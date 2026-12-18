@@ -1,6 +1,8 @@
 # Docs Update Log
 
 ## 2026-12-18
+* **Creation**: [インセプションデッキ](/strategy/inception_deck.md) を作成（human:k2works）
+* **Creation**: [ビジネスアーキテクチャ](/strategy/business_architecture.md) を作成（human:k2works）
 * **Update**: プロジェクト名を「花束問題のケーススタディ」に設定し、[ドキュメント索引](/index.md) の見出しと MkDocs のサイト名を更新（claude-code/claude-sonnet-5-5）
 
 ## 2026-12-17

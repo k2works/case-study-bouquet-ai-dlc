@@ -1,3 +1,12 @@
+---
+type: Strategy
+title: "インセプションデッキ"
+description: "フレール・メモワール WEB ショップ開発の目的、ビジョン、スコープ、リスク、ロードマップを 10 の問いで整理したインセプションデッキ。"
+tags: [strategy]
+status: stable
+generated: { by: human:k2works, at: 2026-12-18T03:49:31Z }
+---
+
 # インセプションデッキ
 
 ## 1. なぜやるのか？
