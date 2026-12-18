@@ -1,0 +1,480 @@
+{
+  "schema_version": 1,
+  "documents": [
+    {
+      "id": "01a287d8-2eb8-756e-8f1c-d731744a4c09",
+      "source": {
+        "kind": "managed",
+        "path": "documents/booster/AI-DLC用語集.md"
+      },
+      "sha256": "e7300d1993482a8e989e18ebec5079ebda8f633910cb52d989e75ece920af0be",
+      "bytes": 30694,
+      "indexed_at": "2026-12-18T06:30:21.562Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 14983,
+        "truncated": false,
+        "source_revision": "e7300d1993482a8e989e18ebec5079ebda8f633910cb52d989e75ece920af0be"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a287d8-2eb8-756e-8f1c-d731744a4c09/content.md",
+      "content_sha256": "e7300d1993482a8e989e18ebec5079ebda8f633910cb52d989e75ece920af0be"
+    },
+    {
+      "id": "01a287d8-2eba-7429-b70b-dff220068d89",
+      "source": {
+        "kind": "managed",
+        "path": "documents/booster/UI設計ガイド.md"
+      },
+      "sha256": "53cddfebb868aa44141b338d1e78f66917d9b2dc71fe053e0ebda21c9fa5e297",
+      "bytes": 12224,
+      "indexed_at": "2026-12-18T06:30:21.562Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 8654,
+        "truncated": false,
+        "source_revision": "53cddfebb868aa44141b338d1e78f66917d9b2dc71fe053e0ebda21c9fa5e297"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a287d8-2eba-7429-b70b-dff220068d89/content.md",
+      "content_sha256": "53cddfebb868aa44141b338d1e78f66917d9b2dc71fe053e0ebda21c9fa5e297"
+    },
+    {
+      "id": "01a287d8-2ebf-7511-bcbe-cf826b1a67fe",
+      "source": {
+        "kind": "managed",
+        "path": "documents/booster/アーキテクチャ設計ガイド.md"
+      },
+      "sha256": "5d6c6000ace1a5b0e9328ff3456b1df1354267ed85167328dabed654af0d0e8d",
+      "bytes": 62247,
+      "indexed_at": "2026-12-18T06:30:21.562Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 42213,
+        "truncated": false,
+        "source_revision": "5d6c6000ace1a5b0e9328ff3456b1df1354267ed85167328dabed654af0d0e8d"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a287d8-2ebf-7511-bcbe-cf826b1a67fe/content.md",
+      "content_sha256": "5d6c6000ace1a5b0e9328ff3456b1df1354267ed85167328dabed654af0d0e8d"
+    },
+    {
+      "id": "01a287d8-2ec1-7cef-af56-8dd5cc3de0ed",
+      "source": {
+        "kind": "managed",
+        "path": "documents/booster/インフラ設計ガイド.md"
+      },
+      "sha256": "3af3339405a5db9e628ea898a51cdad92dbe02ad7931842e6a0882bf6e12c32b",
+      "bytes": 50464,
+      "indexed_at": "2026-12-18T06:30:21.562Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 47342,
+        "truncated": false,
+        "source_revision": "3af3339405a5db9e628ea898a51cdad92dbe02ad7931842e6a0882bf6e12c32b"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a287d8-2ec1-7cef-af56-8dd5cc3de0ed/content.md",
+      "content_sha256": "3af3339405a5db9e628ea898a51cdad92dbe02ad7931842e6a0882bf6e12c32b"
+    },
+    {
+      "id": "01a287d8-2ec3-7c67-8574-cade504a981a",
+      "source": {
+        "kind": "managed",
+        "path": "documents/booster/コーディングとテストガイド_AI-DLC版.md"
+      },
+      "sha256": "58c9a9a017b5dec443b4cfb9519f7f63eb6213b6e3be687bafd9e7d1a7436f88",
+      "bytes": 43059,
+      "indexed_at": "2026-12-18T06:30:21.562Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 23425,
+        "truncated": false,
+        "source_revision": "58c9a9a017b5dec443b4cfb9519f7f63eb6213b6e3be687bafd9e7d1a7436f88"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a287d8-2ec3-7c67-8574-cade504a981a/content.md",
+      "content_sha256": "58c9a9a017b5dec443b4cfb9519f7f63eb6213b6e3be687bafd9e7d1a7436f88"
+    },
+    {
+      "id": "01a287d8-2ec5-7199-a4db-f9921094edf6",
+      "source": {
+        "kind": "managed",
+        "path": "documents/booster/テスト戦略ガイド.md"
+      },
+      "sha256": "65e71a621480a6f6d55ae6b69550e3d05f6ade53a623f93f2a4764bba042b949",
+      "bytes": 43219,
+      "indexed_at": "2026-12-18T06:30:21.562Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 36595,
+        "truncated": false,
+        "source_revision": "65e71a621480a6f6d55ae6b69550e3d05f6ade53a623f93f2a4764bba042b949"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a287d8-2ec5-7199-a4db-f9921094edf6/content.md",
+      "content_sha256": "65e71a621480a6f6d55ae6b69550e3d05f6ade53a623f93f2a4764bba042b949"
+    },
+    {
+      "id": "01a287d8-2ec7-79d2-9ac5-82bddf3fbe9c",
+      "source": {
+        "kind": "managed",
+        "path": "documents/booster/データモデル設計ガイド.md"
+      },
+      "sha256": "4a146de487d195276333958f77e03e14746f1e08e934227838f68eece55e25a3",
+      "bytes": 11029,
+      "indexed_at": "2026-12-18T06:30:21.562Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 7515,
+        "truncated": false,
+        "source_revision": "4a146de487d195276333958f77e03e14746f1e08e934227838f68eece55e25a3"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a287d8-2ec7-79d2-9ac5-82bddf3fbe9c/content.md",
+      "content_sha256": "4a146de487d195276333958f77e03e14746f1e08e934227838f68eece55e25a3"
+    },
+    {
+      "id": "01a287d8-2ec9-7708-9179-6a6919ec5fd9",
+      "source": {
+        "kind": "managed",
+        "path": "documents/booster/ドメインモデル設計ガイド.md"
+      },
+      "sha256": "c745a363598ce054f5fdf17a77d3e41de93065797d6bcd8259f36df6240a337b",
+      "bytes": 17102,
+      "indexed_at": "2026-12-18T06:30:21.562Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 12614,
+        "truncated": false,
+        "source_revision": "c745a363598ce054f5fdf17a77d3e41de93065797d6bcd8259f36df6240a337b"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a287d8-2ec9-7708-9179-6a6919ec5fd9/content.md",
+      "content_sha256": "c745a363598ce054f5fdf17a77d3e41de93065797d6bcd8259f36df6240a337b"
+    },
+    {
+      "id": "01a287d8-2ecb-713c-b78c-08b552890c05",
+      "source": {
+        "kind": "managed",
+        "path": "documents/booster/ビジネスアーキテクチャ分析ガイド.md"
+      },
+      "sha256": "3bafc67d7cbc466c28925e3c6d1faee7aaa69044cbe4bf1c00ff2027723dc6c1",
+      "bytes": 15378,
+      "indexed_at": "2026-12-18T06:30:21.562Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 8058,
+        "truncated": false,
+        "source_revision": "3bafc67d7cbc466c28925e3c6d1faee7aaa69044cbe4bf1c00ff2027723dc6c1"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a287d8-2ecb-713c-b78c-08b552890c05/content.md",
+      "content_sha256": "3bafc67d7cbc466c28925e3c6d1faee7aaa69044cbe4bf1c00ff2027723dc6c1"
+    },
+    {
+      "id": "01a287d8-2ecd-775e-866d-71117b2c91d1",
+      "source": {
+        "kind": "managed",
+        "path": "documents/booster/ユースケース作成ガイド_AI-DLC版.md"
+      },
+      "sha256": "17607f93be92d7fb029b92f451f53148d06768ccaae7455209cb61b527be7baf",
+      "bytes": 50609,
+      "indexed_at": "2026-12-18T06:30:21.562Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 25465,
+        "truncated": false,
+        "source_revision": "17607f93be92d7fb029b92f451f53148d06768ccaae7455209cb61b527be7baf"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a287d8-2ecd-775e-866d-71117b2c91d1/content.md",
+      "content_sha256": "17607f93be92d7fb029b92f451f53148d06768ccaae7455209cb61b527be7baf"
+    },
+    {
+      "id": "01a287d8-2ecf-7516-8d33-8c52dee09e3b",
+      "source": {
+        "kind": "managed",
+        "path": "documents/booster/リリースガイド.md"
+      },
+      "sha256": "e707d811b9e68c7077b3e331add9262e36ddd3945b5973c2abedae2e0d7d4b4d",
+      "bytes": 12918,
+      "indexed_at": "2026-12-18T06:30:21.562Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 8090,
+        "truncated": false,
+        "source_revision": "e707d811b9e68c7077b3e331add9262e36ddd3945b5973c2abedae2e0d7d4b4d"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a287d8-2ecf-7516-8d33-8c52dee09e3b/content.md",
+      "content_sha256": "e707d811b9e68c7077b3e331add9262e36ddd3945b5973c2abedae2e0d7d4b4d"
+    },
+    {
+      "id": "01a287d8-2ed1-79ff-92f0-6ce37c10f3bf",
+      "source": {
+        "kind": "managed",
+        "path": "documents/booster/リリース・イテレーション計画ガイド_AI-DLC版.md"
+      },
+      "sha256": "688f5eb60c60d9a18c2502de9225c6ba2a4684fbb1febedbf6337fc6d002ec23",
+      "bytes": 47088,
+      "indexed_at": "2026-12-18T06:30:21.562Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 23400,
+        "truncated": false,
+        "source_revision": "688f5eb60c60d9a18c2502de9225c6ba2a4684fbb1febedbf6337fc6d002ec23"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a287d8-2ed1-79ff-92f0-6ce37c10f3bf/content.md",
+      "content_sha256": "688f5eb60c60d9a18c2502de9225c6ba2a4684fbb1febedbf6337fc6d002ec23"
+    },
+    {
+      "id": "01a287d8-2ed3-727b-b4ca-d4719ef8febe",
+      "source": {
+        "kind": "managed",
+        "path": "documents/booster/環境変数管理ガイド.md"
+      },
+      "sha256": "a4fa54590255ad6558200a0dfa3b1e6e625a673fa25e531718d5f2401ad029a5",
+      "bytes": 17121,
+      "indexed_at": "2026-12-18T06:30:21.562Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 11363,
+        "truncated": false,
+        "source_revision": "a4fa54590255ad6558200a0dfa3b1e6e625a673fa25e531718d5f2401ad029a5"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a287d8-2ed3-727b-b4ca-d4719ef8febe/content.md",
+      "content_sha256": "a4fa54590255ad6558200a0dfa3b1e6e625a673fa25e531718d5f2401ad029a5"
+    },
+    {
+      "id": "01a287d8-2ed4-7f54-9b21-e12a75d3865e",
+      "source": {
+        "kind": "managed",
+        "path": "documents/booster/要件定義ガイド.md"
+      },
+      "sha256": "186f2e114596be6d6b6e64851b1eba6b9579848760b6dd99053ce9ab7b49e634",
+      "bytes": 38904,
+      "indexed_at": "2026-12-18T06:30:21.562Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 21336,
+        "truncated": false,
+        "source_revision": "186f2e114596be6d6b6e64851b1eba6b9579848760b6dd99053ce9ab7b49e634"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a287d8-2ed4-7f54-9b21-e12a75d3865e/content.md",
+      "content_sha256": "186f2e114596be6d6b6e64851b1eba6b9579848760b6dd99053ce9ab7b49e634"
+    },
+    {
+      "id": "01a287d8-2ed6-76ad-b7c4-dc564984f137",
+      "source": {
+        "kind": "managed",
+        "path": "documents/booster/言語別開発ガイド.md"
+      },
+      "sha256": "9d52042ed663d4242f55e56fc8d4532ae5817a687f6e28d6fb7944898c3e4a38",
+      "bytes": 15472,
+      "indexed_at": "2026-12-18T06:30:21.562Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 12146,
+        "truncated": false,
+        "source_revision": "9d52042ed663d4242f55e56fc8d4532ae5817a687f6e28d6fb7944898c3e4a38"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a287d8-2ed6-76ad-b7c4-dc564984f137/content.md",
+      "content_sha256": "9d52042ed663d4242f55e56fc8d4532ae5817a687f6e28d6fb7944898c3e4a38"
+    },
+    {
+      "id": "01a287d8-2ed8-7fa3-b673-0e6725dfb72c",
+      "source": {
+        "kind": "managed",
+        "path": "documents/booster/運用スクリプト作成ガイド.md"
+      },
+      "sha256": "e02852820cf41eaf2dea538e20066a674f0afbe353869dfa7cab124e3f77facf",
+      "bytes": 14578,
+      "indexed_at": "2026-12-18T06:30:21.562Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 10670,
+        "truncated": false,
+        "source_revision": "e02852820cf41eaf2dea538e20066a674f0afbe353869dfa7cab124e3f77facf"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a287d8-2ed8-7fa3-b673-0e6725dfb72c/content.md",
+      "content_sha256": "e02852820cf41eaf2dea538e20066a674f0afbe353869dfa7cab124e3f77facf"
+    },
+    {
+      "id": "01a287d8-2eda-7007-8389-5c34ffb94c63",
+      "source": {
+        "kind": "managed",
+        "path": "documents/booster/運用要件定義ガイド.md"
+      },
+      "sha256": "9df901a210817555ba75ebc1256ad03651ca3502d1f4ed0d5800492e1b004dba",
+      "bytes": 10711,
+      "indexed_at": "2026-12-18T06:30:21.562Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 5751,
+        "truncated": false,
+        "source_revision": "9df901a210817555ba75ebc1256ad03651ca3502d1f4ed0d5800492e1b004dba"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a287d8-2eda-7007-8389-5c34ffb94c63/content.md",
+      "content_sha256": "9df901a210817555ba75ebc1256ad03651ca3502d1f4ed0d5800492e1b004dba"
+    },
+    {
+      "id": "01a287d8-2edc-7bc1-aa7b-3da5f9f8bcb7",
+      "source": {
+        "kind": "managed",
+        "path": "documents/booster/開発ガイド_AI-DLC版.md"
+      },
+      "sha256": "f1f9288e4c793b658dc3a54002b2b2941ba0bbaea41d05ea5690b8b59c7eea0b",
+      "bytes": 27833,
+      "indexed_at": "2026-12-18T06:30:21.562Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 14003,
+        "truncated": false,
+        "source_revision": "f1f9288e4c793b658dc3a54002b2b2941ba0bbaea41d05ea5690b8b59c7eea0b"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a287d8-2edc-7bc1-aa7b-3da5f9f8bcb7/content.md",
+      "content_sha256": "f1f9288e4c793b658dc3a54002b2b2941ba0bbaea41d05ea5690b8b59c7eea0b"
+    },
+    {
+      "id": "01a287d8-2ede-7142-9f7a-1625c7fdf8c7",
+      "source": {
+        "kind": "managed",
+        "path": "documents/booster/非機能要件定義ガイド.md"
+      },
+      "sha256": "530d382a5737c931b14de613823281cdb16f76157d8cc826d3f4ce2b782c1ee3",
+      "bytes": 38228,
+      "indexed_at": "2026-12-18T06:30:21.562Z",
+      "extraction": {
+        "state": "extracted",
+        "extractor": {
+          "name": "builtin-text",
+          "version": "1"
+        },
+        "chars": 29888,
+        "truncated": false,
+        "source_revision": "530d382a5737c931b14de613823281cdb16f76157d8cc826d3f4ce2b782c1ee3"
+      },
+      "summary": {
+        "state": "absent"
+      },
+      "content": "documentkb/01a287d8-2ede-7142-9f7a-1625c7fdf8c7/content.md",
+      "content_sha256": "530d382a5737c931b14de613823281cdb16f76157d8cc826d3f4ce2b782c1ee3"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a287d8-2eb8-756e-8f1c-d731744a4c09",
+  "source": {
+    "kind": "managed",
+    "path": "documents/booster/AI-DLC用語集.md"
+  },
+  "sha256": "e7300d1993482a8e989e18ebec5079ebda8f633910cb52d989e75ece920af0be",
+  "bytes": 30694,
+  "indexed_at": "2026-12-18T06:30:21.562Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 14983,
+    "truncated": false,
+    "source_revision": "e7300d1993482a8e989e18ebec5079ebda8f633910cb52d989e75ece920af0be"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a287d8-2eb8-756e-8f1c-d731744a4c09/content.md",
+  "content_sha256": "e7300d1993482a8e989e18ebec5079ebda8f633910cb52d989e75ece920af0be",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a287d8-2ebf-7511-bcbe-cf826b1a67fe",
+  "source": {
+    "kind": "managed",
+    "path": "documents/booster/アーキテクチャ設計ガイド.md"
+  },
+  "sha256": "5d6c6000ace1a5b0e9328ff3456b1df1354267ed85167328dabed654af0d0e8d",
+  "bytes": 62247,
+  "indexed_at": "2026-12-18T06:30:21.562Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 42213,
+    "truncated": false,
+    "source_revision": "5d6c6000ace1a5b0e9328ff3456b1df1354267ed85167328dabed654af0d0e8d"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a287d8-2ebf-7511-bcbe-cf826b1a67fe/content.md",
+  "content_sha256": "5d6c6000ace1a5b0e9328ff3456b1df1354267ed85167328dabed654af0d0e8d",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

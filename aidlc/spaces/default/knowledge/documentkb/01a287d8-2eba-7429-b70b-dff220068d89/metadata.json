@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a287d8-2eba-7429-b70b-dff220068d89",
+  "source": {
+    "kind": "managed",
+    "path": "documents/booster/UI設計ガイド.md"
+  },
+  "sha256": "53cddfebb868aa44141b338d1e78f66917d9b2dc71fe053e0ebda21c9fa5e297",
+  "bytes": 12224,
+  "indexed_at": "2026-12-18T06:30:21.562Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 8654,
+    "truncated": false,
+    "source_revision": "53cddfebb868aa44141b338d1e78f66917d9b2dc71fe053e0ebda21c9fa5e297"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a287d8-2eba-7429-b70b-dff220068d89/content.md",
+  "content_sha256": "53cddfebb868aa44141b338d1e78f66917d9b2dc71fe053e0ebda21c9fa5e297",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

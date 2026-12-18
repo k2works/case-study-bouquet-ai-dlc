@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a287d8-2ec9-7708-9179-6a6919ec5fd9",
+  "source": {
+    "kind": "managed",
+    "path": "documents/booster/ドメインモデル設計ガイド.md"
+  },
+  "sha256": "c745a363598ce054f5fdf17a77d3e41de93065797d6bcd8259f36df6240a337b",
+  "bytes": 17102,
+  "indexed_at": "2026-12-18T06:30:21.562Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 12614,
+    "truncated": false,
+    "source_revision": "c745a363598ce054f5fdf17a77d3e41de93065797d6bcd8259f36df6240a337b"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a287d8-2ec9-7708-9179-6a6919ec5fd9/content.md",
+  "content_sha256": "c745a363598ce054f5fdf17a77d3e41de93065797d6bcd8259f36df6240a337b",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

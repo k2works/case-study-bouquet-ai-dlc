@@ -1,50 +1,49 @@
 # Team-Level Rules
 
-> This team's affirmed practices and corrections. Loaded after `org.md` as
-> strict-additive guidance.
-> Populated by the practices-discovery affirmation gate. Edit at the gate,
-> not directly.
+> claude-code-booster のガイド（`knowledge/documents/booster/`）から、守られなければ差し戻す規律だけを抜き出したもの。
+> 参考にするだけの内容は知識（`knowledge/`）に置き、ここには書かない。
+> このチームで合わない行は消し、足りない規律はゲートでの修正から育てる。
 
 ## Way of Working
 
-<!-- Affirmed during practices-discovery. Example: -->
-<!-- We use GitHub Flow with feature branches. Branches live 3-5 days max. -->
-<!-- Hotfixes branch from main and merge back via expedited review. -->
+- AI が計画・分解・生成を担い、人が承認ゲートで検証・決定する
+- AI が書いたコードでも、理解していないコードはマージしない
+- 人が AI の振る舞いを修正した内容は、ルールか知識に反映し、同じ修正を繰り返さない
+- Bolt の順序を変えたいときは bolt-plan.md ではなく Unit の依存 DAG（2.7）を直す
 
 ## Walking Skeleton
 
-<!-- Affirmed during practices-discovery. Example: -->
-<!-- We don't run a walking skeleton — our deployment pipeline is mature -->
-<!-- and the slice cost outweighs the value at our maturity stage. -->
+<!-- 例: 最初の Unit はウォーキングスケルトンとして全ステーションを通し、AI の出力品質を確かめてからゲート密度を決める -->
 
 ## Testing Posture
 
-<!-- Affirmed during practices-discovery. Example: -->
-<!-- We use BDD. Specifications drive scenarios; scenarios drive code. -->
-<!-- Each Unit ships with feature files in /features/. -->
+- 失敗するテストを書くまで、プロダクションコードを書かない
+- 失敗するテストは、失敗するのに十分なだけ書く
+- 現在失敗しているテストを成功させる以上のプロダクションコードを書かない
+- テストが本当に失敗したことを確認してから実装に進む
 
 ## Guard Policy
 
-<!-- Affirmed by the team. Mode: strict, relaxed, or off. Strict here holds for every intent, whatever one person asks in chat; relaxed or off here applies to every intent whose policy came from its scope, unless project.md or the person sets another; changing this line changes it. A section under the retired Change Control heading, written by an earlier release, is still read. -->
+<!-- strict / relaxed / off のどれかを書くと、このスペースの全作業に効く。空のままならスコープの既定に従う -->
 
 ## Deployment
 
-<!-- Affirmed during practices-discovery. -->
+<!-- このチームのデプロイ方針 -->
 
 ## Code Style
 
-<!-- Team-specific conventions beyond the linter. Example: -->
-<!-- - Prefer named exports over default exports -->
-<!-- - All async functions return Result<T, E>, never throw -->
+- コミットメッセージは Conventional Commits 形式（`<type>(<scope>): <subject>`）にする
+- 1 コミットは 1 つの論理的な変更にし、ビルドが通る状態でコミットする
+- 承認ゲートを通過していない生成物はコミットしない
 
 ## Forbidden
 
-<!-- Team-specific forbidden patterns -->
+<!-- AI に渡してはいけないデータ・鍵・操作 -->
 
 ## Mandated
 
-<!-- Team-specific mandates -->
+<!-- 必ず行うこと -->
 
 ## Corrections
 
-<!-- Self-learning loop appends here. -->
+<!-- 学習ループが追記する -->

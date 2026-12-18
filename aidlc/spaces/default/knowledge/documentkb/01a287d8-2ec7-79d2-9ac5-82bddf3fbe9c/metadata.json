@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a287d8-2ec7-79d2-9ac5-82bddf3fbe9c",
+  "source": {
+    "kind": "managed",
+    "path": "documents/booster/データモデル設計ガイド.md"
+  },
+  "sha256": "4a146de487d195276333958f77e03e14746f1e08e934227838f68eece55e25a3",
+  "bytes": 11029,
+  "indexed_at": "2026-12-18T06:30:21.562Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 7515,
+    "truncated": false,
+    "source_revision": "4a146de487d195276333958f77e03e14746f1e08e934227838f68eece55e25a3"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a287d8-2ec7-79d2-9ac5-82bddf3fbe9c/content.md",
+  "content_sha256": "4a146de487d195276333958f77e03e14746f1e08e934227838f68eece55e25a3",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

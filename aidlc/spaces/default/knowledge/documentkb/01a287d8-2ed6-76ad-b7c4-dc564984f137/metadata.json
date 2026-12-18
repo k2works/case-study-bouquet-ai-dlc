@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a287d8-2ed6-76ad-b7c4-dc564984f137",
+  "source": {
+    "kind": "managed",
+    "path": "documents/booster/言語別開発ガイド.md"
+  },
+  "sha256": "9d52042ed663d4242f55e56fc8d4532ae5817a687f6e28d6fb7944898c3e4a38",
+  "bytes": 15472,
+  "indexed_at": "2026-12-18T06:30:21.562Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 12146,
+    "truncated": false,
+    "source_revision": "9d52042ed663d4242f55e56fc8d4532ae5817a687f6e28d6fb7944898c3e4a38"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a287d8-2ed6-76ad-b7c4-dc564984f137/content.md",
+  "content_sha256": "9d52042ed663d4242f55e56fc8d4532ae5817a687f6e28d6fb7944898c3e4a38",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

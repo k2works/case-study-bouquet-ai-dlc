@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a287d8-2ec1-7cef-af56-8dd5cc3de0ed",
+  "source": {
+    "kind": "managed",
+    "path": "documents/booster/インフラ設計ガイド.md"
+  },
+  "sha256": "3af3339405a5db9e628ea898a51cdad92dbe02ad7931842e6a0882bf6e12c32b",
+  "bytes": 50464,
+  "indexed_at": "2026-12-18T06:30:21.562Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 47342,
+    "truncated": false,
+    "source_revision": "3af3339405a5db9e628ea898a51cdad92dbe02ad7931842e6a0882bf6e12c32b"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a287d8-2ec1-7cef-af56-8dd5cc3de0ed/content.md",
+  "content_sha256": "3af3339405a5db9e628ea898a51cdad92dbe02ad7931842e6a0882bf6e12c32b",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

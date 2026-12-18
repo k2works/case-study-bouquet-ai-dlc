@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a287d8-2ecd-775e-866d-71117b2c91d1",
+  "source": {
+    "kind": "managed",
+    "path": "documents/booster/ユースケース作成ガイド_AI-DLC版.md"
+  },
+  "sha256": "17607f93be92d7fb029b92f451f53148d06768ccaae7455209cb61b527be7baf",
+  "bytes": 50609,
+  "indexed_at": "2026-12-18T06:30:21.562Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 25465,
+    "truncated": false,
+    "source_revision": "17607f93be92d7fb029b92f451f53148d06768ccaae7455209cb61b527be7baf"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a287d8-2ecd-775e-866d-71117b2c91d1/content.md",
+  "content_sha256": "17607f93be92d7fb029b92f451f53148d06768ccaae7455209cb61b527be7baf",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}
