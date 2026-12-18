@@ -1,6 +1,7 @@
 # Docs Update Log
 
 ## 2026-12-18
+* **Creation**: [要件定義](/requirements/bouquet/requirements_definition.md) の初稿を作成。bouquet プロジェクトのディレクトリ一式（7 カテゴリと apps/bouquet）を追加（claude-code/claude-fable-5-2）
 * **Creation**: [インセプションデッキ](/strategy/inception_deck.md) を作成（human:k2works）
 * **Creation**: [ビジネスアーキテクチャ](/strategy/business_architecture.md) を作成（human:k2works）
 * **Update**: プロジェクト名を「花束問題のケーススタディ」に設定し、[ドキュメント索引](/index.md) の見出しと MkDocs のサイト名を更新（claude-code/claude-sonnet-5-5）
