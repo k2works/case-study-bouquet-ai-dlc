@@ -15,7 +15,7 @@ class MigrationTest extends DatabaseTest {
   @Autowired private Flyway flyway;
 
   @Test
-  void 空のデータベースから_10_個の表と通し番号ができる() {
+  void 空のデータベースから_11_個の表と通し番号ができる() {
     assertThat(
             jdbc.queryForList(
                 """
@@ -28,6 +28,7 @@ class MigrationTest extends DatabaseTest {
             "accounts.staff_role",
             "accounts.customer",
             "accounts.login_session",
+            "accounts.login_failure",
             "catalog.item",
             "catalog.bouquet",
             "catalog.bouquet_component",
@@ -40,7 +41,7 @@ class MigrationTest extends DatabaseTest {
 
   @Test
   void もう一度動かしても変わらない() {
-    assertThat(flyway.info().applied()).hasSize(3);
+    assertThat(flyway.info().applied()).hasSize(4);
     assertThat(flyway.migrate().migrationsExecuted).isZero();
   }
 
@@ -66,6 +67,8 @@ class MigrationTest extends DatabaseTest {
                 select distinct table_schema || '.' || table_name from information_schema.columns
                 where table_schema in ('accounts', 'catalog', 'ordering')
                   and column_name ~ '(email|phone|address|password|message|orderer|recipient)'
+                  -- 鍵を混ぜて変えた値なので、誰のアドレスかは読めない（NFR4.10）
+                  and (table_name, column_name) <> ('login_failure', 'email_key')
                 """,
                 String.class))
         .containsExactlyInAnyOrder(
