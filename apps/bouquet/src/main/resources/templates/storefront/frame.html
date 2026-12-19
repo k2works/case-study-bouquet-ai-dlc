@@ -20,10 +20,6 @@
       <th:block th:replace="~{web/parts :: alert}"></th:block>
       <th:block th:replace="${main}"></th:block>
     </main>
-    <footer>
-      フレール・メモワール　電話
-      <th:block th:text="${@shopContact.phone}"></th:block>（受付
-      <th:block th:text="${@shopContact.hours}"></th:block>）
-    </footer>
+    <footer th:replace="~{web/parts :: shopFooter}"></footer>
   </body>
 </html>

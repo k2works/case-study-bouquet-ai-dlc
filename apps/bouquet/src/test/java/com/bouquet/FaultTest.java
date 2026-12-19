@@ -173,7 +173,7 @@ class FaultTest extends DatabaseTest {
     }
 
     assertThat(page.status()).isEqualTo(500);
-    assertThat(page.body()).contains("表示できませんでした", "もう一度読み込む");
+    assertThat(page.body()).contains("表示できませんでした", "もう一度読み込む", "電話", "00-0000-0000");
     assertFaultLoggedOnce(output, page, "catalog.onSaleBouquets");
   }
 

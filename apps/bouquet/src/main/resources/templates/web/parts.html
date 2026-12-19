@@ -9,6 +9,13 @@
     <script th:src="@{/assets/app.js}" defer></script>
   </head>
   <body>
+    <!--/* 店の連絡先。得意先向けの画面と、失敗の画面のいちばん下に出します */-->
+    <footer th:fragment="shopFooter">
+      フレール・メモワール　電話
+      <th:block th:text="${@shopContact.phone}"></th:block>（受付
+      <th:block th:text="${@shopContact.hours}"></th:block>）
+    </footer>
+
     <!--/* 誤りと失敗の知らせ。画面を開いたときに、ここから読み上げます */-->
     <div
       th:fragment="alert"
