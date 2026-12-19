@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html
+  lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{storefront/frame :: page('ご注文を受け付けました', 'narrow', ~{:: #content})}"
+>
+  <!-- S-02c 注文の完了。注文したときに写した内容を出します（BR4.8） -->
+  <body>
+    <th:block id="content">
+      <h1>ご注文を受け付けました</h1>
+      <p>確認のメールはお送りしません。<b>注文番号をお控えください。</b></p>
+      <dl class="sum">
+        <dt>注文番号</dt>
+        <dd
+          ><b class="order-number" th:text="${order.orderNumber.display()}" data-testid="order-number"></b
+        ></dd>
+        <dt>花束</dt>
+        <dd th:text="${order.bouquetName + '　' + @displayText.price(order.price)}" data-testid="bouquet"></dd>
+        <dt>届け日</dt>
+        <dd th:text="${@displayText.customerDate(order.deliveryDate)}" data-testid="delivery-date"></dd>
+        <dt>届け先</dt>
+        <dd
+          th:replace="~{storefront/parts :: recipient(${order.recipient.name}, ${order.recipient.address}, ${order.recipient.phone})}"
+        ></dd>
+        <dt>メッセージ</dt>
+        <dd
+          class="message"
+          th:text="${order.message != null ? order.message : 'なし'}"
+          data-testid="message"
+        ></dd>
+      </dl>
+      <div class="actions">
+        <a class="btn" th:href="@{/}" data-testid="back-to-products">商品一覧へ戻る</a>
+      </div>
+    </th:block>
+  </body>
+</html>

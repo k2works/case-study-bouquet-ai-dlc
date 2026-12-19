@@ -1,0 +1,57 @@
+# bouquet のアプリの確認です。開発者のパソコンと同じ「すべて確かめる」（verifyAll）を動かします。
+# 変えたファイルでは絞り込みません。絞り込むと、文書だけの Pull Request で合格を待ち続けてしまうためです。
+name: bouquet CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+# 同じ Pull Request に新しい変更が来たら、前の実行を止めます。main の実行は、変更ごとに分けて止めません
+concurrency:
+  group: bouquet-ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: すべて確かめる
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # Action は GitHub 公式のものだけを、コミットの番号で固定します。番号は Bolt の終わりごとに見直します
+    steps:
+      - name: ソースを取り出す
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Java 25 を用意する
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Node.js 26 を用意する
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
+      - name: すべて確かめる
+        run: apps/bouquet/gradlew -p apps/bouquet verifyAll
+
+      - name: 失敗したときだけ、テストの結果と画面の写真を残す
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bouquet-test-results
+          path: |
+            apps/bouquet/build/reports/tests/
+            apps/bouquet/build/e2e-artifacts/
+          retention-days: 7
+          if-no-files-found: ignore

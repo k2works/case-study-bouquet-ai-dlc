@@ -1,0 +1,74 @@
+package com.bouquet.shared;
+
+import java.sql.SQLException;
+import java.util.Arrays;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * ログに残す 3 種類の行を書きます。残す項目はここにあるものだけです（observability-design.md）。
+ *
+ * <p>入力された値、アドレスの値、例外の文章は残しません。日時と問い合わせ番号は、ログの設定が付けます。
+ */
+public final class EventLog {
+
+  private static final Logger LOG = LoggerFactory.getLogger(EventLog.class);
+
+  private EventLog() {}
+
+  /**
+   * 1 回の呼び出しが終わったことを残します。
+   *
+   * @param addressPattern アドレスの型。値は入れない
+   */
+  public static void request(String method, String addressPattern, int status, long millis) {
+    LOG.info(
+        "kind=request method={} address={} status={} millis={}",
+        method,
+        addressPattern,
+        status,
+        millis);
+  }
+
+  /** 業務の部品が断ったことを、理由の名前だけで残します。 */
+  public static void refusal(String operation, Result.Refused<?> refused) {
+    String fields =
+        refused.errors().stream()
+            .map(error -> error.field() + ":" + error.reason())
+            .collect(Collectors.joining(",", "[", "]"));
+    LOG.info("kind=refusal operation={} reason={} fields={}", operation, refused.reason(), fields);
+  }
+
+  /** 想定外の故障を、種類と起きた場所だけで残します。 */
+  public static void fault(String operation, Throwable failure) {
+    LOG.error(
+        "kind=fault operation={} type={} at={} sqlState={}",
+        operation,
+        failure.getClass().getSimpleName(),
+        placeOf(failure),
+        sqlStateOf(failure));
+  }
+
+  /** このプログラムの中で、故障に最も近い行です。なければ、故障が起きた行です。 */
+  private static String placeOf(Throwable failure) {
+    StackTraceElement[] frames = failure.getStackTrace();
+    return Arrays.stream(frames)
+        .filter(frame -> frame.getClassName().startsWith("com.bouquet."))
+        .findFirst()
+        .or(() -> Arrays.stream(frames).findFirst())
+        .map(frame ->
+            "%s.%s:%d"
+                .formatted(frame.getClassName(), frame.getMethodName(), frame.getLineNumber()))
+        .orElse("-");
+  }
+
+  private static String sqlStateOf(Throwable failure) {
+    for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+      if (cause instanceof SQLException sql && sql.getSQLState() != null) {
+        return sql.getSQLState();
+      }
+    }
+    return "-";
+  }
+}

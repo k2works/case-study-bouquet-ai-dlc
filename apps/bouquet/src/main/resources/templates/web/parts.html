@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+  <!--/* 得意先向けとスタッフ向けの画面に共通の部品です */-->
+  <head th:fragment="head(title)">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title th:text="${(alert != null ? '誤り：' : '') + title + ' - フレール・メモワール'}"></title>
+    <link rel="stylesheet" th:href="@{/assets/app.css}" />
+    <script th:src="@{/assets/app.js}" defer></script>
+  </head>
+  <body>
+    <!--/* 店の連絡先。得意先向けの画面と、失敗の画面のいちばん下に出します */-->
+    <footer th:fragment="shopFooter">
+      フレール・メモワール　電話
+      <th:block th:text="${@shopContact.phone}"></th:block>（受付
+      <th:block th:text="${@shopContact.hours}"></th:block>）
+    </footer>
+
+    <!--/* 誤りと失敗の知らせ。画面を開いたときに、ここから読み上げます */-->
+    <div
+      th:fragment="alert"
+      th:if="${alert != null}"
+      class="note bad"
+      role="alert"
+      tabindex="-1"
+      autofocus
+      data-testid="alert"
+    >
+      <p th:text="${alert.text}"></p>
+      <p th:if="${alert.requestId != null}">問い合わせ番号：<b th:text="${alert.requestId}"></b></p>
+    </div>
+
+    <!--/* 入力欄。autocomplete と hint は、なければ null を渡します */-->
+    <div th:fragment="field(name, label, type, hint, autocomplete)" class="field">
+      <label th:for="${name}"><th:block th:text="${label}"></th:block><span class="need">必須</span></label>
+      <p th:if="${hint != null}" class="hint" th:id="${name + '-hint'}" th:text="${hint}"></p>
+      <input
+        th:type="${type == 'number' ? 'text' : type}"
+        th:inputmode="${type == 'number' ? 'numeric' : null}"
+        th:id="${name}"
+        th:name="${name}"
+        th:value="${type == 'password' ? '' : form.get(name)}"
+        th:autocomplete="${autocomplete}"
+        th:aria-describedby="${hint != null ? name + '-hint' : null}"
+        th:data-testid="${name}"
+        required
+      />
+    </div>
+  </body>
+</html>

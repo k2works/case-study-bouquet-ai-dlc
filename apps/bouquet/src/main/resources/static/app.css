@@ -1,0 +1,342 @@
+/* 画面の見た目です。値は refined-mockups/mockups.html に合わせています */
+:root {
+  --green: #1f5c43;
+  --green-dark: #164431;
+  --green-soft: #eaf3ee;
+  --text: #1f2622;
+  --sub: #55605a;
+  --line: #d5dcd8;
+  --field: #6f7a74;
+  --bg: #fff;
+  --soft: #f6f8f7;
+  --bad: #9b1c1c;
+  --bad-bg: #fdecea;
+  --focus: #1a5fb4;
+}
+
+/* ---- 共通 ---- */
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--bg);
+  font:
+    16px/1.7 "Hiragino Sans",
+    "Noto Sans JP",
+    "Yu Gothic",
+    sans-serif;
+}
+a {
+  color: var(--green);
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+main:focus-visible {
+  outline: none;
+}
+h1 {
+  font-size: 1.6rem;
+  line-height: 1.4;
+  margin: 0 0 1rem;
+}
+h2 {
+  font-size: 1.15rem;
+  line-height: 1.5;
+  margin: 1.75rem 0 0.5rem;
+}
+.skip {
+  position: absolute;
+  left: -999px;
+}
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  background: #fff;
+  color: var(--green);
+  padding: 0.5rem;
+  z-index: 9;
+}
+header.site {
+  border-bottom: 1px solid var(--line);
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  justify-content: space-between;
+  align-items: center;
+}
+.brand {
+  font-weight: 700;
+  color: var(--green-dark);
+  text-decoration: none;
+  font-size: 1.1rem;
+}
+
+/* ---- ボタン ---- */
+button,
+.btn {
+  font: inherit;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 0.5rem 1.25rem;
+  border-radius: 6px;
+  border: 1px solid var(--green);
+  background: #fff;
+  color: var(--green-dark);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+button:hover,
+.btn:hover {
+  background: var(--green-soft);
+}
+.primary {
+  background: var(--green);
+  color: #fff;
+}
+.primary:hover {
+  background: var(--green-dark);
+}
+button[disabled] {
+  background: #e4e8e6;
+  border-color: #e4e8e6;
+  color: #55605a;
+  cursor: not-allowed;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+/* ---- 入力欄 ---- */
+.field {
+  margin: 1rem 0;
+}
+.field label {
+  display: block;
+  font-weight: 700;
+}
+.need,
+.opt {
+  font-size: 0.78rem;
+  font-weight: 400;
+  margin-left: 0.5rem;
+  color: var(--sub);
+}
+input,
+select,
+textarea {
+  font: inherit;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--field);
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+}
+.hint {
+  color: var(--sub);
+  font-size: 0.875rem;
+  margin: 0.2rem 0;
+}
+
+/* ---- 知らせ ---- */
+.note {
+  border-left: 4px solid var(--green);
+  background: var(--green-soft);
+  padding: 0.75rem 1rem;
+  margin: 1.25rem 0;
+}
+.note.bad {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+}
+.note p {
+  margin: 0;
+}
+
+/* ---- 内容のまとめと表 ---- */
+dl.sum {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr;
+  margin: 1rem 0;
+  border-top: 1px solid var(--line);
+}
+dl.sum > * {
+  padding: 0.65rem 0;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+dt {
+  color: var(--sub);
+}
+.message {
+  white-space: pre-line;
+}
+.order-number {
+  font-size: 1.4rem;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.75rem 0;
+}
+caption {
+  color: var(--sub);
+  font-size: 0.875rem;
+  text-align: left;
+}
+th,
+td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+thead th {
+  background: var(--soft);
+  white-space: nowrap;
+}
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- 得意先向け。幅 375 px から使えます ---- */
+.customer main {
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+.customer main.wide {
+  max-width: 1040px;
+}
+.customer main.narrow {
+  max-width: 600px;
+}
+.customer header nav {
+  display: flex;
+  gap: 1rem;
+}
+.customer footer {
+  border-top: 1px solid var(--line);
+  padding: 1.25rem;
+  color: var(--sub);
+  font-size: 0.875rem;
+  text-align: center;
+}
+.grid {
+  display: grid;
+  gap: 2rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.grid h2 {
+  margin: 0.75rem 0 0;
+  overflow-wrap: anywhere;
+}
+.grid .btn {
+  width: 100%;
+}
+.price {
+  margin: 0.1rem 0 0.75rem;
+}
+.photo {
+  aspect-ratio: 4/3;
+  background: var(--green-soft);
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--green-dark);
+  font-size: 0.875rem;
+}
+@media (min-width: 768px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 767px) {
+  .customer .actions {
+    flex-direction: column-reverse;
+  }
+  .customer .actions > * {
+    width: 100%;
+  }
+  dl.sum {
+    grid-template-columns: 6.5rem 1fr;
+  }
+}
+
+/* ---- スタッフ向け。幅 1280 px から使えます ---- */
+.staff {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.staff header.site {
+  padding: 0.5rem 1.25rem;
+  background: var(--green-dark);
+  color: #fff;
+}
+.staff header.site .brand {
+  color: #fff;
+}
+.staff nav {
+  border-bottom: 1px solid var(--line);
+  padding: 0 1.25rem;
+  display: flex;
+  gap: 0.25rem;
+  background: var(--soft);
+}
+.staff nav a {
+  padding: 0.65rem 1rem;
+  text-decoration: none;
+  color: var(--text);
+  border-bottom: 3px solid transparent;
+}
+.staff nav a[aria-current] {
+  border-color: var(--green);
+  font-weight: 700;
+  color: var(--green-dark);
+}
+.staff main {
+  padding: 1.25rem;
+  max-width: 1400px;
+}
+.staff.login main {
+  max-width: 440px;
+  margin: 2rem auto;
+}
+.staff h1 {
+  font-size: 1.35rem;
+}
+.staff button,
+.staff .btn {
+  min-height: 34px;
+  padding: 0.25rem 0.9rem;
+}
+.staff input,
+.staff select {
+  min-height: 34px;
+  padding: 0.2rem 0.5rem;
+}
+.form {
+  max-width: 640px;
+}
+.cells td input,
+.cells td select {
+  min-width: 8rem;
+}

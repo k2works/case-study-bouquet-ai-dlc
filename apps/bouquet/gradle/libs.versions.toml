@@ -1,0 +1,37 @@
+# 使うライブラリの版の一覧です。
+# 版を書いていないものは、Spring Boot か Spring Modulith が決める版を使います。
+
+[versions]
+java = "25"
+springBoot = "4.2.1"
+springModulith = "2.2.0"
+bouncyCastle = "1.87"
+playwright = "1.66.1"
+axe = "4.14.1"
+jacoco = "0.8.16"
+checkstyle = "14.5.0"
+spotless = "8.12.0"
+googleJavaFormat = "2.0.0"
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+
+[libraries]
+spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
+spring-boot-starter-thymeleaf = { module = "org.springframework.boot:spring-boot-starter-thymeleaf" }
+spring-boot-starter-security = { module = "org.springframework.boot:spring-boot-starter-security" }
+spring-boot-starter-data-jdbc = { module = "org.springframework.boot:spring-boot-starter-data-jdbc" }
+spring-boot-starter-flyway = { module = "org.springframework.boot:spring-boot-starter-flyway" }
+flyway-database-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
+postgresql = { module = "org.postgresql:postgresql" }
+bouncycastle-provider = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncyCastle" }
+spring-modulith-bom = { module = "org.springframework.modulith:spring-modulith-bom", version.ref = "springModulith" }
+spring-modulith-api = { module = "org.springframework.modulith:spring-modulith-api" }
+
+spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
+spring-modulith-starter-test = { module = "org.springframework.modulith:spring-modulith-starter-test" }
+testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+playwright = { module = "com.microsoft.playwright:playwright", version.ref = "playwright" }
+axe-playwright = { module = "com.deque.html.axe-core:playwright", version.ref = "axe" }

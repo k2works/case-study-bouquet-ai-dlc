@@ -1,0 +1,218 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u1-walking-skeleton",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR1.4",
+    "NFR1.5",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR4.1",
+    "NFR4.3",
+    "NFR4.4",
+    "NFR4.5",
+    "NFR4.6",
+    "NFR5.1",
+    "NFR5.4",
+    "NFR5.5",
+    "NFR5.6",
+    "NFR5.8",
+    "NFR6.1",
+    "NFR6.2",
+    "NFR6.3",
+    "NFR6.4",
+    "NFR6.5",
+    "NFR7.1",
+    "NFR8.1",
+    "NFR8.2",
+    "NFR8.3",
+    "NFR8.4",
+    "NFR8.5",
+    "NFR8.6",
+    "NFR9.1",
+    "NFR9.2",
+    "NFR10.4"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "infrastructure-specification.md：「速さを測る」の操作。開発用のパソコンで測る"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "infrastructure-specification.md：「速さを測る」の操作。開発用のパソコンで測る"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "infrastructure-specification.md：状態を PostgreSQL の名前付きの置き場に残す"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "N/A",
+      "target": "環境の用意は要らない。プログラムの作りだけで守る（NFR Design）"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "N/A",
+      "target": "環境の用意は要らない。プログラムの作りだけで守る（NFR Design）"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "cicd-pipeline.md：段階 5 の axe の検査"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "cicd-pipeline.md：段階 5 の画面からの通しのテスト"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "cicd-pipeline.md：段階 5 の画面からの通しのテスト"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "cicd-pipeline.md：段階 5 の画面からの通しのテスト"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "cicd-pipeline.md：段階 1 で Chromium を入れ、段階 5 で使う"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "infrastructure-specification.md：アプリのメモリーの上限 1 GiB"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "N/A",
+      "target": "環境の用意は要らない。プログラムの作りだけで守る（NFR Design）"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "N/A",
+      "target": "環境の用意は要らない。プログラムの作りだけで守る（NFR Design）"
+    },
+    {
+      "id": "NFR4.5",
+      "status": "OK",
+      "target": "infrastructure-specification.md：通信は 127.0.0.1 だけ。外に出す環境では HTTPS を必須にする"
+    },
+    {
+      "id": "NFR4.6",
+      "status": "OK",
+      "target": "infrastructure-specification.md：.env.local と、初期データを入れる操作"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "N/A",
+      "target": "環境の用意は要らない。プログラムの作りだけで守る（NFR Design）"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "cicd-pipeline.md：段階 3 のまとまりの境目の検査"
+    },
+    {
+      "id": "NFR5.5",
+      "status": "N/A",
+      "target": "環境の用意は要らない。プログラムの作りだけで守る（NFR Design）"
+    },
+    {
+      "id": "NFR5.6",
+      "status": "N/A",
+      "target": "環境の用意は要らない。プログラムの作りだけで守る（NFR Design）"
+    },
+    {
+      "id": "NFR5.8",
+      "status": "N/A",
+      "target": "環境の用意は要らない。プログラムの作りだけで守る（NFR Design）"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "monitoring-design.md：ログの出す先と残す期間。CI の記録に個人情報を出さない"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "N/A",
+      "target": "環境の用意は要らない。プログラムの作りだけで守る（NFR Design）"
+    },
+    {
+      "id": "NFR6.3",
+      "status": "OK",
+      "target": "infrastructure-specification.md：アプリとデータベースを 127.0.0.1 だけに結び付ける"
+    },
+    {
+      "id": "NFR6.4",
+      "status": "N/A",
+      "target": "環境の用意は要らない。プログラムの作りだけで守る（NFR Design）"
+    },
+    {
+      "id": "NFR6.5",
+      "status": "OK",
+      "target": "infrastructure-specification.md：安全の確認の表。例用の値だけを使う"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "N/A",
+      "target": "環境の用意は要らない。プログラムの作りだけで守る（NFR Design）"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "N/A",
+      "target": "環境の用意は要らない。プログラムの作りだけで守る（NFR Design）"
+    },
+    {
+      "id": "NFR8.2",
+      "status": "OK",
+      "target": "infrastructure-specification.md：テスト用の PostgreSQL（Testcontainers）で同時登録を確かめる"
+    },
+    {
+      "id": "NFR8.3",
+      "status": "OK",
+      "target": "infrastructure-specification.md：テスト用の PostgreSQL（Testcontainers）で同時の注文を確かめる"
+    },
+    {
+      "id": "NFR8.4",
+      "status": "OK",
+      "target": "infrastructure-specification.md：Docker の名前付きの置き場"
+    },
+    {
+      "id": "NFR8.5",
+      "status": "OK",
+      "target": "infrastructure-specification.md：故障のテスト用に、ポートを固定した PostgreSQL"
+    },
+    {
+      "id": "NFR8.6",
+      "status": "OK",
+      "target": "infrastructure-specification.md：アプリを動かす操作で、表の変更を当てる"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "N/A",
+      "target": "環境の用意は要らない。プログラムの作りだけで守る（NFR Design）"
+    },
+    {
+      "id": "NFR9.2",
+      "status": "N/A",
+      "target": "環境の用意は要らない。プログラムの作りだけで守る（NFR Design）"
+    },
+    {
+      "id": "NFR10.4",
+      "status": "OK",
+      "target": "monitoring-design.md：使えるかを /health の答え（200 か 503）で見る"
+    }
+  ]
+}

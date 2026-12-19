@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+  <!--/* S-10 スタッフのログイン */-->
+  <head th:replace="~{web/parts :: head('スタッフのログイン')}"></head>
+  <body class="staff login">
+    <header class="site"><span class="brand">フレール・メモワール 店舗用</span></header>
+    <main id="main">
+      <th:block th:replace="~{web/parts :: alert}"></th:block>
+      <h1>スタッフのログイン</h1>
+      <form method="post" th:action="@{/staff/login}" novalidate data-busy="ログインしています…">
+        <th:block th:replace="~{web/parts :: field('email', 'メールアドレス', 'email', null, 'username')}"></th:block>
+        <th:block
+          th:replace="~{web/parts :: field('password', 'パスワード', 'password', null, 'current-password')}"
+        ></th:block>
+        <div class="actions">
+          <button type="submit" class="primary" data-testid="login">ログインする</button>
+        </div>
+      </form>
+    </main>
+  </body>
+</html>

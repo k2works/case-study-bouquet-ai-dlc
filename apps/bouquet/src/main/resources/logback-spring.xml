@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ログの設定です（observability-design.md）。
+  - 1 行に 1 件を、標準出力に出します。日時は日本時間です。
+  - 例外の文章と足跡には、入力された値が入ることがあるので、どのログにも付けません（%nopex）。
+-->
+<configuration>
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <charset>UTF-8</charset>
+      <pattern>%d{"yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Asia/Tokyo} level=%level requestId=%X{requestId:--} logger=%logger{0} %replace(%msg){'[\r\n]+', ' '}%nopex%n</pattern>
+    </encoder>
+  </appender>
+
+  <!-- 骨組みのログは、警告以上だけにします -->
+  <root level="WARN">
+    <appender-ref ref="CONSOLE"/>
+  </root>
+  <logger name="com.bouquet" level="INFO"/>
+
+  <!-- 呼び出しの処理中に、入力された値を文章に書くことがあるので止めます。代わりに EventLog が残します -->
+  <logger name="org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver" level="OFF"/>
+  <logger name="org.springframework.web.servlet.PageNotFound" level="OFF"/>
+  <logger name="org.apache.catalina.core.ContainerBase" level="OFF"/>
+  <logger name="org.thymeleaf.TemplateEngine" level="OFF"/>
+</configuration>

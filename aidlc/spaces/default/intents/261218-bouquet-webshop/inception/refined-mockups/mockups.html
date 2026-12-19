@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>フレール・メモワール 画面の見本</title>
+<style>
+:root{
+  --green:#1f5c43;--green-dark:#164431;--green-soft:#eaf3ee;
+  --text:#1f2622;--sub:#55605a;--line:#d5dcd8;--field:#6f7a74;--bg:#fff;--soft:#f6f8f7;
+  --bad:#9b1c1c;--bad-bg:#fdecea;--warn:#6b4a00;--warn-bg:#fff3d1;--focus:#1a5fb4;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);background:var(--bg);font:16px/1.7 "Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+a{color:var(--green)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.demo :focus-visible,.staff header.site :focus-visible{outline-color:#fff}
+h1{font-size:1.6rem;line-height:1.4;margin:0 0 1rem}
+h2{font-size:1.15rem;line-height:1.5;margin:1.75rem 0 .5rem}
+.demo{background:#26302b;color:#fff;padding:.5rem 1rem;display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;font-size:.875rem}
+.demo label{display:flex;gap:.5rem;align-items:center}
+.demo select{font:inherit;max-width:60vw;padding:.2rem}
+.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:#fff;padding:.5rem;z-index:9}
+header.site{border-bottom:1px solid var(--line);padding:1rem 1.25rem;display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;justify-content:space-between;align-items:center}
+.brand{font-weight:700;color:var(--green-dark);text-decoration:none;font-size:1.1rem}
+.customer main{max-width:1040px;margin:0 auto;padding:2rem 1.25rem 4rem}
+.customer main.narrow{max-width:600px}
+.customer footer{border-top:1px solid var(--line);padding:1.25rem;color:var(--sub);font-size:.875rem;text-align:center}
+.staff{font-size:14px;line-height:1.5}
+.staff header.site{padding:.5rem 1.25rem;background:var(--green-dark);color:#fff}
+.staff header.site .brand,.staff header.site a{color:#fff}
+.staff nav{border-bottom:1px solid var(--line);padding:0 1.25rem;display:flex;gap:.25rem;background:var(--soft)}
+.staff nav a{padding:.65rem 1rem;text-decoration:none;color:var(--text);border-bottom:3px solid transparent}
+.staff nav a[aria-current]{border-color:var(--green);font-weight:700;color:var(--green-dark)}
+.staff main{padding:1.25rem;max-width:1400px}
+.staff h1{font-size:1.35rem}
+.staff.login main{max-width:440px;margin:2rem auto}
+button,.btn{font:inherit;font-weight:700;min-height:44px;padding:.5rem 1.25rem;border-radius:6px;border:1px solid var(--green);background:#fff;color:var(--green-dark);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:hover,.btn:hover{background:var(--green-soft)}
+.primary{background:var(--green);color:#fff}.primary:hover{background:var(--green-dark)}
+.danger{border-color:var(--bad);color:var(--bad)}.danger.primary{background:var(--bad);color:#fff}
+.staff button,.staff .btn{min-height:34px;padding:.25rem .9rem}
+button[disabled]{background:#e4e8e6;border-color:#e4e8e6;color:#55605a;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.75rem}
+.grid{display:grid;gap:2rem;list-style:none;padding:0;margin:0}
+.grid h2{margin:.75rem 0 0}.price{margin:.1rem 0 .75rem}
+.photo{aspect-ratio:4/3;background:var(--green-soft);border-radius:8px;display:grid;place-items:center;color:var(--green-dark);font-size:.875rem}
+.grid .btn{width:100%}
+.field{margin:1rem 0}.field label,.lab{display:block;font-weight:700}
+.need,.opt{font-size:.78rem;font-weight:400;margin-left:.5rem;color:var(--sub)}
+input,select.f,textarea{font:inherit;width:100%;min-height:44px;padding:.45rem .65rem;border:1px solid var(--field);border-radius:6px;background:#fff;color:inherit}
+.staff input,.staff select.f{min-height:34px;padding:.2rem .5rem}
+[aria-invalid=true]{border:2px solid var(--bad)}
+.hint{color:var(--sub);font-size:.875rem;margin:.2rem 0}
+.err{color:var(--bad);font-weight:700;margin:.25rem 0}
+.note{border-left:4px solid var(--green);background:var(--green-soft);padding:.75rem 1rem;margin:1.25rem 0}
+.note.bad{border-color:var(--bad);background:var(--bad-bg)}.note.warn{border-color:#a87400;background:var(--warn-bg)}
+.note p{margin:0}
+dl.sum{display:grid;grid-template-columns:8.5rem 1fr;margin:1rem 0;border-top:1px solid var(--line)}
+dl.sum>*{padding:.65rem 0;margin:0;border-bottom:1px solid var(--line)}dt{color:var(--sub)}
+table{border-collapse:collapse;width:100%;margin:.75rem 0}
+th,td{border-bottom:1px solid var(--line);padding:.45rem .65rem;text-align:left}
+thead th{background:var(--soft);white-space:nowrap}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.short>*{background:var(--bad-bg)}tr.waste>*{background:var(--warn-bg)}
+tr.short .msg{color:var(--bad);font-weight:700}tr.waste .msg{color:var(--warn);font-weight:700}
+.filters{display:flex;flex-wrap:wrap;gap:.75rem;align-items:end}.filters .field{margin:0;width:11rem}
+.two{display:grid;grid-template-columns:260px 1fr;gap:1.5rem}
+.list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:6px;align-self:start}
+.list a{display:flex;justify-content:space-between;gap:.5rem;padding:.6rem .8rem;text-decoration:none;color:inherit;border-bottom:1px solid var(--line)}
+.list li:last-child a{border:0}.list a[aria-current]{background:var(--green-soft);font-weight:700}
+.tag{font-size:.8rem;border:1px solid currentColor;border-radius:4px;padding:0 .4rem;white-space:nowrap;font-weight:400}
+.tag.warn{color:var(--warn)}.tag.off{color:var(--sub)}.tag.bad{color:var(--bad)}
+.form{max-width:640px}.cells td input,.cells td select{min-width:8rem}
+.facts{display:flex;flex-wrap:wrap;gap:.25rem 2rem;margin:.75rem 0}.facts b{font-size:1.1em}
+svg{width:100%;height:auto;max-width:900px}svg text{font-size:12px;fill:var(--text)}
+dialog{border:0;border-radius:10px;padding:1.5rem;max-width:440px;width:calc(100% - 2rem);color:var(--text)}dialog::backdrop{background:rgba(20,30,25,.55)}
+dialog h2{margin-top:0}
+@media(min-width:768px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:767px){.customer .actions>*{width:100%}.customer .actions{flex-direction:column-reverse}dl.sum{grid-template-columns:6.5rem 1fr}}
+</style>
+</head>
+<body>
+<div class="demo" role="region" aria-label="見本の切り替え">
+  <span>画面の見本（製品では使いません。人名と数値は例です）</span>
+  <label>画面 <select id="pick"></select></label>
+  <label>表示 <select id="state"></select></label>
+</div>
+<div id="app"></div>
+<script>
+'use strict';
+let st='normal', seq=0;
+const on=(s,h)=>[].concat(s).includes(st)?h:'';
+const not=(s,h)=>[].concat(s).includes(st)?'':h;
+// 入力欄。err は「入力の誤り」の表示のときだけ出す
+function field(label,val,o={}){
+  const id='f'+(++seq), bad=o.err&&st==='error', d=[o.hint&&id+'h',bad&&id+'e'].filter(Boolean).join(' ');
+  const at=`id="${id}" ${d?`aria-describedby="${d}"`:''} ${bad?'aria-invalid="true"':''} ${o.opt?'':'required'} ${o.at||''}`;
+  const v=bad&&o.bad!==undefined?o.bad:val;
+  const c=o.options?`<select class="f" ${at}>${o.options.map(x=>`<option>${x}</option>`).join('')}</select>`
+    :o.area?`<textarea rows="3" ${at}>${v}</textarea>`:`<input type="${o.type||'text'}" value="${v}" ${at}>`;
+  return `<div class="field"><label for="${id}">${label}${o.plain?'':`<span class="${o.opt?'opt':'need'}">${o.opt?'任意':'必須'}</span>`}</label>
+  ${o.hint?`<p class="hint" id="${id}h">${o.hint}</p>`:''}${c}${bad?`<p class="err" id="${id}e">${o.err}</p>`:''}</div>`;
+}
+const sumErr=n=>on('error',`<div class="note bad" role="alert"><p><b>${n} か所を直してください。</b>入力した内容は残っています。</p></div>`);
+const busy=on2=>`<p role="status">読み込んでいます…</p>`;
+const failed=`<div class="note bad" role="alert"><p><b>表示できませんでした。</b>時間をおいて、もう一度お試しください。</p></div><button>もう一度読み込む</button>`;
+const cust=(body,o={})=>`<div class="customer"><a class="skip" href="#main">本文へ移動</a><header class="site"><a class="brand" href="#S-01">フレール・メモワール</a>
+<span>${o.in?'山田 太郎 さん　<a href="#S-01">ログアウト</a>':'<a href="#S-08">ログイン</a>　<a href="#S-09">会員登録</a>'}</span></header><main id="main" class="${o.wide?'':'narrow'}">${body}</main><footer>フレール・メモワール　電話 03-0000-0000（受付 10:00〜18:00）</footer></div>`;
+const menus=[['受注','S-03'],['在庫推移','S-07'],['在庫と入荷予定','S-06'],['単品','S-04'],['花束','S-05']];
+const staff=(cur,body,only)=>`<div class="staff"><a class="skip" href="#main">本文へ移動</a><header class="site"><span class="brand">フレール・メモワール 店舗用</span><span>佐藤 さん　<a href="#S-10">ログアウト</a></span></header>
+<nav aria-label="メニュー">${menus.filter(m=>!only||only.includes(m[0])).map(([n,h])=>`<a href="#${h}" ${n===cur?'aria-current="page"':''}>${n}</a>`).join('')}</nav><main id="main">${body}</main></div>`;
+const table=(cap,heads,rows,cls='')=>`<table class="${cls}"><caption class="hint" style="text-align:left">${cap}</caption><thead><tr>${heads.map(h=>`<th scope="col" class="${h[0]==='#'?'num':''}">${h.replace('#','')}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+const tr=(c,cls='')=>`<tr class="${cls}">${c.map(x=>String(x)[0]==='#'?`<td class="num">${String(x).slice(1)}</td>`:`<td>${x}</td>`).join('')}</tr>`;
+// 赤バラの例。品質維持日数 5 日、12/21 の朝の在庫 30 本（12/18 入荷）
+const days=[['12/21（月）',0,10,0,20],['12/22（火）',20,5,0,35],['12/23（水）',0,8,7,20],['12/24（木）',0,26,0,-6],['12/25（金）',10,0,0,4],['12/26（土）',0,3,0,1],['12/27（日）',0,0,0,1],['12/28（月）',20,6,0,15],['12/29（火）',0,5,0,10],['12/30（水）',0,4,0,6],['12/31（木）',0,0,0,6],['1/1（金）',0,0,0,6],['1/2（土）',0,3,3,0],['1/3（日）',0,0,0,0]];
+function graph(){
+  const y=v=>190-v*4, x=i=>60+i*60;
+  return `<svg viewBox="0 0 880 250" role="img" aria-label="赤バラの在庫予定数。12 月 22 日に 35 本で最も多く、12 月 24 日に 6 本不足します。数値は上の表と同じです">
+  ${[0,10,20,30,40].map(v=>`<line x1="40" x2="860" y1="${y(v)}" y2="${y(v)}" stroke="${v?'#d5dcd8':'#1f2622'}"/><text x="30" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('')}
+  ${days.map((d,i)=>{const h=Math.abs(d[4])*4,neg=d[4]<0;return `<rect x="${x(i)-16}" width="32" y="${neg?y(0):y(d[4])}" height="${h}" fill="${neg?'#9b1c1c':'#1f5c43'}"/><text x="${x(i)}" y="${neg?y(d[4])+14:y(d[4])-5}" text-anchor="middle">${d[4]<0?'−'+-d[4]:d[4]}</text><text x="${x(i)}" y="244" text-anchor="middle">${d[0].split('（')[0]}</text>`}).join('')}</svg>`;
+}
+const orderFields=()=>`
+${field('届け日','2026-12-25',{type:'date',at:'min="2026-12-25" max="2027-03-21"',hint:'2026 年 12 月 25 日から 2027 年 3 月 21 日まで選べます。',bad:'2026-12-24',err:'この花束を届けられる最短の日は 12 月 25 日です。'})}
+<h2>届け先</h2>${field('お名前','山田 花子',{at:'autocomplete="off"'})}${field('住所','東京都千代田区例町 1-2-3',{bad:'',err:'住所を入力してください。'})}${field('電話番号','03-0000-0000',{type:'tel'})}
+${field('お届けメッセージ','お誕生日おめでとう',{area:1,opt:1,hint:'200 文字まで'})}`;
+const pay=`<div class="note"><p><b>お支払いについて</b><br>事前に登録したクレジットカードでのお支払いです。カードの登録とご請求は、このサイトの外で当店が行います。ここでカード番号を入力することはありません。</p></div>`;
+
+const N=['normal','通常'],E=['error','入力の誤り'],L=['loading','読み込み中'],F=['failed','読み込みの失敗'],Z=['empty','空'];
+const screens={
+'S-01':['商品一覧',[N,Z,L,F],()=>cust(`<h1>花束を選ぶ</h1>${on('loading',busy())}${on('failed',failed)}${on('empty','<p>現在、注文できる花束がありません。</p>')}${on('normal',`<ul class="grid">${[['記念日のバラ','5,000'],['季節のブーケ','3,500'],['ありがとうの花束','4,000']].map(([n,p])=>`<li><div class="photo" role="img" aria-label="写真は準備中です">写真は準備中です</div><h2>${n}</h2><p class="price">${p} 円（税込み）</p><a class="btn primary" href="#S-08" aria-label="${n}を注文する">この花束を注文する</a></li>`).join('')}</ul>`)}`,{wide:1})],
+'S-08':['得意先のログイン',[N,E,['lock','受け付けの停止']],()=>cust(`<h1>ログイン</h1><p>「記念日のバラ」の注文に進むには、ログインしてください。</p>
+${on('error','<div class="note bad" role="alert"><p>メールアドレスまたはパスワードが違います。</p></div>')}${on('lock','<div class="note bad" role="alert"><p>続けて失敗したため、ログインを止めています。15 分ほどたってから、もう一度お試しください。</p></div>')}
+${field('メールアドレス','taro@example.com',{type:'email',at:'autocomplete="username"'})}${field('パスワード','',{type:'password',at:'autocomplete="current-password"'})}
+<div class="actions"><a class="btn primary" href="#S-02a">ログインする</a></div><p>はじめての方は <a href="#S-09">会員登録</a> へ。</p><p class="hint">パスワードを忘れた方は、店（03-0000-0000）にお電話ください。本人であることを確かめてから、設定し直します。</p>`)],
+'S-09':['会員登録',[N,E,['dup','登録済みのメールアドレス']],()=>cust(`<h1>会員登録</h1>${sumErr(2)}${on('dup','<div class="note bad" role="alert"><p>このメールアドレスは、すでに登録されています。 <a href="#S-08">ログインへ</a></p></div>')}${field('お名前','山田 太郎',{at:'autocomplete="name"'})}${field('メールアドレス','taro@example.com',{type:'email',bad:'abc',err:'メールアドレスの形で入力してください。例：name@example.com'})}${field('電話番号','03-0000-0000',{type:'tel'})}${field('パスワード','',{type:'password',hint:'12 文字以上',err:'パスワードは 12 文字以上で入力してください。',at:'autocomplete="new-password"'})}
+<div class="note"><p><b>個人情報の利用目的</b><br>ご注文の受け付け、お届け、ご連絡のために使います。</p></div><div class="actions"><a class="btn primary" href="#S-02a">登録する</a></div>`)],
+'S-02a':['注文（入力）',[N,E],()=>cust(`<h1>注文の入力</h1>${sumErr(2)}<dl class="sum"><dt>花束</dt><dd>記念日のバラ　5,000 円（税込み）</dd></dl>${orderFields()}${pay}<div class="actions"><a class="btn" href="#S-01">花束を選び直す</a><a class="btn primary" href="#S-02b">確認へ進む</a></div>`,{in:1})],
+'S-02b':['注文（確認）',[N,['sending','送信中'],['stopped','販売停止になった'],['late','届け日が過ぎた']],()=>cust(`<h1>注文の確認</h1><p>まだ注文は終わっていません。内容を確かめてください。</p>
+${on('stopped','<div class="note bad" role="alert"><p><b>注文できませんでした。</b>この花束は販売を停止しました。ほかの花束をお選びください。</p></div>')}${on('late','<div class="note bad" role="alert"><p><b>注文できませんでした。</b>選んだ届け日には間に合わなくなりました。12 月 26 日以降をお選びください。</p></div>')}
+<dl class="sum"><dt>花束</dt><dd>記念日のバラ　5,000 円（税込み）</dd><dt>届け日</dt><dd><b>2026 年 12 月 25 日（金）</b></dd><dt>届け先</dt><dd>山田 花子<br>東京都千代田区例町 1-2-3<br>03-0000-0000</dd><dt>メッセージ</dt><dd>お誕生日おめでとう</dd></dl>${pay}
+<div class="actions">${on('stopped','<a class="btn primary" href="#S-01">花束を選び直す</a>')}${on('late','<a class="btn primary" href="#S-02a">届け日を選び直す</a>')}${on('sending','<button class="primary" disabled>注文しています…</button>')}${on('normal','<a class="btn" href="#S-02a">入力に戻る</a><a class="btn primary" href="#S-02c">この内容で注文する</a>')}</div>`,{in:1})],
+'S-02c':['注文（完了）',[N],()=>cust(`<h1>ご注文を受け付けました</h1><p>確認のメールはお送りしません。<b>注文番号をお控えください。</b></p><dl class="sum"><dt>注文番号</dt><dd><b style="font-size:1.4rem">00123</b></dd><dt>花束</dt><dd>記念日のバラ　5,000 円（税込み）</dd><dt>届け日</dt><dd>2026 年 12 月 25 日（金）</dd><dt>届け先</dt><dd>山田 花子<br>東京都千代田区例町 1-2-3<br>03-0000-0000</dd></dl><p>取り消したいときは、12 月 23 日までに店へお電話ください。<b>03-0000-0000</b>（受付 10:00〜18:00）</p><div class="actions"><a class="btn" href="#S-01">商品一覧へ戻る</a></div>`,{in:1})],
+'S-10':['スタッフのログイン',[N,E,['lock','受け付けの停止']],()=>`<div class="staff login"><header class="site"><span class="brand">フレール・メモワール 店舗用</span></header><main id="main"><h1>スタッフのログイン</h1>${on('error','<div class="note bad" role="alert"><p>メールアドレスまたはパスワードが違います。</p></div>')}${on('lock','<div class="note bad" role="alert"><p>続けて失敗したため、ログインを止めています。15 分ほどたってから、もう一度お試しください。</p></div>')}${field('メールアドレス','sato@example.com',{type:'email'})}${field('パスワード','',{type:'password'})}<div class="actions"><a class="btn primary" href="#S-03">ログインする</a></div></main></div>`],
+'S-13':['使えない画面を開いたとき',[N],()=>staff('',`<h1>この画面は使えません</h1><p>あなたの役割では、この画面を開けません。必要なときは、店の担当者に相談してください。</p><p class="hint">見本は、仕入スタッフが受注一覧のアドレスを開いたときの例です。</p><a class="btn" href="#S-07">在庫推移へ戻る</a>`,['在庫推移','在庫と入荷予定','単品'])],
+'S-03':['受注一覧',[N,Z,L,F],()=>staff('受注',`<h1>受注一覧</h1><form class="filters" onsubmit="return false">${field('届け日','',{type:'date',opt:1,plain:1})}${field('出荷日','2026-12-24',{type:'date',opt:1,plain:1})}${field('状態','',{options:['すべて','受注済','取消'],opt:1,plain:1})}<button class="primary">絞り込む</button><button>条件を消す</button><a class="btn" style="margin-left:auto" href="#S-12">電話注文を登録する</a></form>
+${on('loading',busy())}${on('failed',failed)}${on('empty','<p role="status">条件に合う受注はありません。</p>')}${on('normal',table('3 件。出荷日の早い順、同じ日は注文番号の順',['注文番号','得意先','花束','届け先','出荷日','届け日','状態'],[tr(['<a href="#S-11">00123</a>','山田 太郎','記念日のバラ','山田 花子','12/24（木）','12/25（金）','受注済']),tr(['<a href="#S-11">00124</a>','鈴木 一郎 <span class="tag">電話</span>','季節のブーケ','鈴木 桜','12/24（木）','12/25（金）','受注済']),tr(['<a href="#S-11">00125</a>','高橋 京子','記念日のバラ','高橋 実','12/24（木）','12/25（金）','<span class="tag bad">取消</span>'])]))}`)],
+'S-11':['受注の詳細',[N,['confirm','取り消しの確認'],['cancelled','取り消した後'],['late','取り消せない日'],['nomsg','メッセージなし']],()=>staff('受注',`<p><a href="#S-03">受注一覧へ戻る</a></p><h1>受注 00123</h1>${on('cancelled','<div class="note" role="status"><p>受注 00123 を取り消しました。在庫推移の出庫予定からも除きました。</p></div>')}
+<dl class="sum form"><dt>状態</dt><dd>${on('cancelled','<span class="tag bad">取消</span>　2026/12/21 10:15　佐藤')}${not('cancelled','受注済')}</dd><dt>受付</dt><dd>2026/12/21 09:40　WEB</dd><dt>得意先</dt><dd>山田 太郎　03-0000-0000</dd><dt>花束</dt><dd>記念日のバラ　5,000 円<br>赤バラ 10 本、カスミソウ 3 本（注文したときの内容）</dd><dt>出荷日</dt><dd><b>2026/12/24（木）</b></dd><dt>届け日</dt><dd><b>2026/12/25（金）</b></dd><dt>届け先</dt><dd>山田 花子<br>東京都千代田区例町 1-2-3<br>03-0000-0000</dd><dt>メッセージ</dt><dd>${st==='nomsg'?'なし':'お誕生日おめでとう'}</dd></dl>
+${on(['normal','confirm','nomsg'],'<button class="danger" id="cancel">この受注を取り消す</button><p class="hint">12 月 23 日まで取り消せます。</p>')}${on('late','<p class="note warn">出荷日になったため、取り消せません。</p>')}
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">受注 00123 を取り消しますか</h2><p>届け先：山田 花子<br>届け日：2026/12/25（金）</p><p><b>取り消すと、元に戻せません。</b></p><div class="actions"><button id="no" autofocus>取り消さずに戻る</button><button class="danger primary" id="yes">受注を取り消す</button></div></dialog>`)],
+'S-12':['電話注文の代行登録',[N,E,['stopped','販売停止になった']],()=>staff('受注',`<p><a href="#S-03">受注一覧へ戻る</a></p><h1>電話注文を登録する</h1><div class="form">${sumErr(2)}${on('stopped','<div class="note bad" role="alert"><p><b>登録できませんでした。</b>この花束は販売を停止しました。ほかの花束を選んでください。入力した内容は残っています。</p></div>')}<h2>注文した人</h2>${field('お名前','鈴木 一郎')}${field('電話番号','03-1111-1111',{type:'tel'})}<h2>注文の内容</h2>${field('花束','',{options:['記念日のバラ　5,000 円','季節のブーケ　3,500 円'],hint:'販売中の花束だけが出ます。'})}${orderFields()}<div class="actions"><a class="btn" href="#S-03">やめる</a><a class="btn primary" href="#S-11">登録する</a></div></div>`)],
+'S-04':['単品の一覧',[N,Z],()=>staff('単品',`<h1>単品</h1><a class="btn primary" href="#S-04b">単品を登録する</a>${on('empty','<p>単品はまだありません。最初の単品を登録してください。</p>')}${on('normal',table('2 件',['単品名','#品質維持日数','#購入単位','#リードタイム','仕入先','操作'],[tr(['赤バラ','#5 日','#10 本','#2 日','A 生花','<a href="#S-04b" aria-label="赤バラを直す">直す</a>']),tr(['カスミソウ','#7 日','#20 本','#3 日','B 園芸','<a href="#S-04b" aria-label="カスミソウを直す">直す</a>'])]))}`)],
+'S-04b':['単品の登録と修正',[N,E,['new','新しく登録するとき']],()=>staff('単品',`<h1>${st==='new'?'単品を登録する':'単品を直す'}</h1><div class="form">${sumErr(1)}${field('単品名',st==='new'?'':'赤バラ')}${field('品質維持日数（日）',st==='new'?'':'5',{at:'inputmode="numeric"',hint:'入荷日から何日使えるか。1 以上の整数',bad:'0',err:'1 以上の整数を入力してください。'})}${field('購入単位（本）',st==='new'?'':'10',{at:'inputmode="numeric"'})}${field('リードタイム（日）',st==='new'?'':'2',{at:'inputmode="numeric"',hint:'発注してから届くまでの日数。0 以上の整数'})}${field('仕入先',st==='new'?'':'A 生花')}
+${not('new',`<div class="note"><p>品質維持日数とリードタイムを変えると、今ある在庫と、これから受ける注文に反映します。受付済みの注文の日付は変わりません。</p></div>`)}<div class="actions"><a class="btn" href="#S-04">やめる</a><a class="btn primary" href="#S-04">保存する</a></div></div>`)],
+'S-05':['花束の一覧（スタッフ）',[N,Z],()=>staff('花束',`<h1>花束</h1><a class="btn primary" href="#S-05b">花束を登録する</a>${on('empty','<p>花束はまだありません。先に単品を登録し、その後に花束を登録してください。</p>')}${on('normal',table('3 件。販売停止の花束も表示します',['花束','#価格（税込み）','使う単品','状態','操作'],[['記念日のバラ','5,000','赤バラ 10、カスミソウ 3',1],['季節のブーケ','3,500','カスミソウ 5',1],['夏のひまわり','4,200','ひまわり 5',0]].map(([n,p,c,s])=>tr([n,'#'+p+' 円',c,s?'販売中':'<span class="tag off">販売停止</span>',`<a href="#S-05b" aria-label="${n}を直す">直す</a>　<button aria-label="${n}${s?'の販売を止める':'を販売中に戻す'}">${s?'販売を止める':'販売中に戻す'}</button>`]))))}`)],
+'S-05b':['花束の登録と修正',[N,E],()=>staff('花束',`<h1>花束を登録する</h1><div class="form">${sumErr(2)}${field('花束の名前','記念日のバラ')}${field('価格（税込み、円）','5000',{at:'inputmode="numeric"',bad:'0',err:'1 以上の整数を入力してください。'})}<h2>使う単品</h2>${on('error','<p class="err" role="alert">赤バラが 2 行あります。1 行にまとめてください。</p>')}${table('単品と数量',['単品','数量（本）','操作'],[['赤バラ',10],[st==='error'?'赤バラ':'カスミソウ',3]].map(([n,q],i)=>tr([`<select class="f" aria-label="${i+1} 行目の単品" ${st==='error'&&i?'aria-invalid="true"':''}><option>${n}</option></select>`,`<input aria-label="${i+1} 行目の数量" inputmode="numeric" value="${q}">`,`<button aria-label="${i+1} 行目を外す">外す</button>`])),'cells')}<button>単品を足す</button>${field('状態','',{options:['販売中','販売停止']})}<div class="actions"><a class="btn" href="#S-05">やめる</a><a class="btn primary" href="#S-05">保存する</a></div></div>`)],
+'S-06':['在庫と入荷予定',[N,E,['stale','今日はまだ数えていない'],['conflict','ほかの人が先に更新'],['latest','最新の内容を見た後'],['unsaved','保存せずに移るとき'],['expire','ログインが切れる前'],['saved','保存した後']],()=>staff('在庫と入荷予定',`<h1>在庫と入荷予定</h1><div class="two"><ul class="list" aria-label="単品">${[['赤バラ',st==='stale'],['カスミソウ',true],['ひまわり',false]].map(([n,w],i)=>`<li><a href="#S-06" ${i?'':'aria-current="true"'}>${n}${w?'<span class="tag warn">今日は未入力</span>':''}</a></li>`).join('')}</ul><div>
+<h2 style="margin-top:0">赤バラ</h2><p class="hint">品質維持日数 5 日　最後の更新：${st==='stale'?'2026/12/20 08:50':'2026/12/21 09:00'}　佐藤</p>
+${on('stale','<div class="note warn"><p>今日の在庫がまだ入っていません。結束を始める前に数えてください。</p></div>')}${on('saved','<div class="note" role="status"><p>保存しました。</p></div>')}${on('conflict','<div class="note bad" role="alert"><p><b>保存できませんでした。</b>10:02 に田中さんが先に更新しました。入力した内容は画面に残っています。「最新の内容を見る」を選ぶと、入力欄は最新の内容に変わり、あなたの入力は参考として下に残ります。</p></div><button>最新の内容を見る</button>')}${on('latest','<div class="note" role="status"><p>田中さんが 10:02 に保存した内容を表示しています。</p></div><div class="note warn"><p><b>あなたが入れた内容（保存されていません）</b><br>数えた日 2026/12/21　在庫：12/18 入荷 28 本　入荷予定：12/22 20 本、12/25 10 本、12/28 20 本</p></div>')}${on('expire','<div class="note warn" role="alert"><p><b>あと 5 分でログインが切れます。</b>切れると、保存していない内容は消えます。</p></div><button>ログインを延ばす</button>')}${sumErr(1)}
+<h2>現在の在庫</h2><div style="max-width:14rem">${field('数えた日',st==='stale'?'2026-12-20':'2026-12-21',{type:'date',at:'max="2026-12-21"'})}</div><p class="hint">保存すると、前に入れた在庫をすべて置き換えます。今日届く分は、下の入荷予定に入れてください。</p>
+${table('入荷した日ごとの残り',['入荷した日','残りの数量（本）','使える最後の日','操作'],[tr([`<input type="date" aria-label="1 行目の入荷した日" value="${st==='error'?'2026-12-15':'2026-12-18'}" ${st==='error'?'aria-invalid="true" aria-describedby="exp"':''}>${on('error','<p class="err" id="exp">使える最後の日（12 月 20 日）を過ぎています。</p>')}`,'<input aria-label="1 行目の残りの数量" inputmode="numeric" value="30">',st==='error'?'2026/12/20（日）':'2026/12/23（水）','<button aria-label="1 行目の在庫を外す">外す</button>'])],'cells')}<button>在庫の行を足す</button>
+<h2>入荷予定</h2>${table('これから届く分',['入荷する日','数量（本）','操作'],[['2026-12-22',20],['2026-12-25',10],['2026-12-28',20]].map(([d,q],i)=>tr([`<input type="date" aria-label="${i+1} 行目の入荷する日" min="2026-12-21" value="${d}">`,`<input aria-label="${i+1} 行目の入荷予定の数量" inputmode="numeric" value="${q}">`,`<button aria-label="${i+1} 行目の入荷予定を削除する">削除する</button>`])),'cells')}<button>入荷予定の行を足す</button>
+<div class="actions"><button class="primary">保存する</button><a class="btn" href="#S-07">保存して在庫推移を見る</a></div></div></div>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">保存していない変更があります</h2><p>赤バラの変更は、まだ保存していません。</p><div class="actions"><button id="no" autofocus>この画面に残る</button><button class="danger" id="yes">保存せずに移る</button></div></dialog>`)],
+'S-07':['在庫推移',[N,Z,['stale','今日はまだ数えていない'],['order','受注スタッフが見たとき'],L,F],()=>staff('在庫推移',`<h1>在庫推移</h1><div style="max-width:16rem">${field('単品','',{options:[st==='empty'?'カスミソウ':'赤バラ'],plain:1})}</div>${on('loading',busy())}${on('failed',failed)}
+${on('empty','<div class="note"><p>カスミソウの在庫がまだ入っていないため、在庫推移を計算できません。</p></div><a class="btn primary" href="#S-06">在庫を入力する</a>')}${on('stale','<div class="note warn"><p>12 月 20 日に数えた在庫をもとに計算しています。今日の在庫を入れると、より正しくなります。 <a href="#S-06">在庫を入力する</a></p></div>')}
+${on(['normal','stale','order'],`<p class="facts"><span>足りない日 <b>12/24（6 本）</b></span><span>廃棄が出る日 <b>12/23（7 本）、1/2（3 本）</b></span></p><p class="facts"><span>購入単位 <b>10 本</b></span><span>リードタイム <b>2 日</b></span><span>今日発注した場合の入荷日 <b>12/23（水）</b></span><span>数えた日 <b>${st==='stale'?'12/20':'12/21'}</b></span></p>
+${table('単位は本。出庫予定は、届け日ではなく出荷日に入ります',['日付','#入荷予定','#出庫予定','#廃棄予定','#在庫予定数','注意'],days.map(d=>tr([d[0],'#'+d[1],'#'+d[2],'#'+d[3],'#<b>'+(d[4]<0?'−'+-d[4]:d[4])+'</b>',`<span class="msg">${d[4]<0?`不足：${-d[4]} 本足りません`:d[3]?`廃棄：${d[3]} 本出ます`:''}</span>`],d[4]<0?'short':d[3]?'waste':'')))}<p class="hint">15 日目以降の不足は、この画面では分かりません。</p><h2>在庫予定数のグラフ</h2>${graph()}${not('order','<div class="actions"><a class="btn" href="#S-06">在庫と入荷予定を直す</a></div>')}`)}`,st==='order'?['受注','在庫推移']:null)]
+};
+const pick=document.getElementById('pick'),state=document.getElementById('state'),app=document.getElementById('app');
+pick.innerHTML=Object.entries(screens).map(([k,v])=>`<option value="${k}">${k} ${v[0]}</option>`).join('');
+let cur='';
+function draw(focus){
+  seq=0; app.innerHTML=screens[cur][2](); pick.value=cur; state.value=st; document.title=screens[cur][0]+'｜画面の見本';
+  const d=document.getElementById('dlg');
+  if(d){const b=document.getElementById('cancel');
+    if(b)b.onclick=()=>d.showModal();
+    document.getElementById('no').onclick=()=>d.close();
+    d.onclose=()=>{if(b)b.focus()};
+    document.getElementById('yes').onclick=()=>{d.onclose=null;d.close();st=st==='unsaved'?'normal':'cancelled';draw(true)};
+    if(['confirm','unsaved'].includes(st))d.showModal();}
+  const i=app.querySelector('[aria-invalid=true]'); if(st==='error'&&i)i.focus();
+  else if(focus){const h=app.querySelector('h1');h.tabIndex=-1;h.style.outline='none';h.focus()}
+}
+function go(){
+  const [id,s]=location.hash.slice(1).split('/'); if(id==='main')return;
+  cur=screens[id]?id:'S-01'; state.innerHTML=screens[cur][1].map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');
+  st=screens[cur][1].some(x=>x[0]===s)?s:'normal'; draw(true); scrollTo(0,0);
+}
+pick.onchange=()=>location.hash=pick.value; state.onchange=()=>location.hash=cur+'/'+state.value; addEventListener('hashchange',go); go();
+</script>
+</body>
+</html>

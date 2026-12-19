@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html
+  lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
+  th:fragment="page(title, width, main)"
+>
+  <!--/* 得意先向けの画面の枠です。title は題名、width は本文の幅（narrow か wide）、main は本文です */-->
+  <head th:replace="~{web/parts :: head(${title})}"></head>
+  <body class="customer">
+    <a class="skip" href="#main" data-testid="skip">本文へ移動</a>
+    <header class="site">
+      <a class="brand" th:href="@{/}" data-testid="home">フレール・メモワール</a>
+      <span th:if="${visitor.customer}" data-testid="customer-name" th:text="${visitor.customerName + ' さん'}"></span>
+      <nav th:if="${visitor.known and !visitor.customer}" aria-label="アカウント">
+        <a th:href="@{/login}" data-testid="to-login">ログイン</a>
+        <a th:href="@{/register}" data-testid="to-register">会員登録</a>
+      </nav>
+    </header>
+    <main id="main" tabindex="-1" th:class="${width}">
+      <th:block th:replace="~{web/parts :: alert}"></th:block>
+      <th:block th:replace="${main}"></th:block>
+    </main>
+    <footer th:replace="~{web/parts :: shopFooter}"></footer>
+  </body>
+</html>

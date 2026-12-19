@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html
+  lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{staff/frame :: page('受注一覧', ~{:: #content})}"
+>
+  <!-- S-03 受注一覧 -->
+  <body>
+    <th:block id="content">
+      <h1>受注一覧</h1>
+      <p th:if="${orders.isEmpty()}">受注はまだありません。</p>
+      <table th:unless="${orders.isEmpty()}" data-testid="orders">
+        <caption th:text="${orders.size() + ' 件。注文番号の順'}"></caption>
+        <thead>
+          <tr>
+            <th scope="col">注文番号</th>
+            <th scope="col">得意先</th>
+            <th scope="col">花束</th>
+            <th scope="col">届け先</th>
+            <th scope="col">出荷日</th>
+            <th scope="col">届け日</th>
+            <th scope="col">状態</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="order : ${orders}" data-testid="order">
+            <td th:text="${order.orderNumber.display()}"></td>
+            <td th:text="${order.ordererName}"></td>
+            <td th:text="${order.bouquetName}"></td>
+            <td th:text="${order.recipientName}"></td>
+            <td th:text="${@displayText.staffDate(order.shippingDate)}"></td>
+            <td th:text="${@displayText.staffDate(order.deliveryDate)}"></td>
+            <td th:text="${order.status.label()}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </th:block>
+  </body>
+</html>

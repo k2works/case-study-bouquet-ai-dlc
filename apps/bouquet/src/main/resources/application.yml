@@ -1,0 +1,57 @@
+# どの環境でも使う設定です。環境ごとの違いは application-dev.yml（開発）と、テスト用の設定に書きます。
+# 開発用とテスト用のどちらも選ばないときは、安全な側（Cookie に Secure が付く、初期データは動かない）に倒れます。
+bouquet:
+  cookies:
+    secure: true
+  shop:
+    # 例の値です。オーナーが、本番で使う前に決めます
+    phone: "00-0000-0000"
+    hours: "（例）10:00〜18:00"
+
+server:
+  address: 127.0.0.1
+  port: 8080
+  shutdown: graceful
+  tomcat:
+    # 画面の入力には十分な大きさです。これより大きい送信は、読まずに断ります
+    max-http-form-post-size: 1MB
+
+spring:
+  application:
+    name: bouquet
+  main:
+    banner-mode: "off"
+  lifecycle:
+    timeout-per-shutdown-phase: 10s
+  autoconfigure:
+    # ログインは accounts が受け持つので、Spring Security の仮の利用者は作らせません
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+  datasource:
+    hikari:
+      # 待つ時間の合計が 10 秒を超えないように決めた値です（reliability-design.md）
+      maximum-pool-size: 10
+      connection-timeout: 3000
+      validation-timeout: 500
+      data-source-properties:
+        connectTimeout: 3
+        socketTimeout: 6
+        options: "-c statement_timeout=5000"
+        # 故障の文章に、入力された値（重なったメールアドレスなど）を入れさせません
+        logServerErrorDetail: false
+  mvc:
+    static-path-pattern: /assets/**
+  thymeleaf:
+    servlet:
+      # 途中で失敗したときに、失敗の画面へ替えられるように、全部できてから送ります
+      produce-partial-output-while-processing: false
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          max-age: 365d
+      chain:
+        strategy:
+          content:
+            # ファイルの名前に中身から作った値を入れるので、変わらない間はブラウザーに残せます
+            enabled: true
+            paths: /**

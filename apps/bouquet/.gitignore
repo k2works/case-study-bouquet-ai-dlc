@@ -1,0 +1,7 @@
+# Gradle と検査の道具が作るもの
+.gradle/
+build/
+node_modules/
+
+# 手元の設定。パスワードが入るので、Git に入れません
+.env.local
