@@ -58,6 +58,8 @@
 <!-- Format: - NEVER [behavior] (affirmed [date]) -->
 <!-- Example: - NEVER throw exceptions across service layer boundaries (affirmed 2026-05-17) -->
 
+- NEVER 明示の許可なしに `pure-aidlc` 以外のブランチへ push すること、および force push すること（どちらも禁止する）。 (affirmed 2026-12-19)
+
 ## Mandated
 
 <!-- Populated by practices-discovery affirmation gate. -->
