@@ -1,0 +1,7 @@
+# テスト用の設定です。データベースの場所とパスワードは、テストが実行のたびに用意して渡します。
+server:
+  port: 0
+
+spring:
+  main:
+    banner-mode: "off"

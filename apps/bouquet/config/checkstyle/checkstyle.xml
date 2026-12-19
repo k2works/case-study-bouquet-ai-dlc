@@ -18,6 +18,12 @@
     <property name="files" value="com[\\/]bouquet[\\/]shared[\\/]JapanClock\.java$"/>
   </module>
 
+  <!-- テストのメソッドには、確かめることを日本語の文で書く -->
+  <module name="SuppressionSingleFilter">
+    <property name="checks" value="MethodName"/>
+    <property name="files" value="src[\\/](test|e2eTest)[\\/]"/>
+  </module>
+
   <module name="FileTabCharacter">
     <property name="eachLine" value="true"/>
   </module>
