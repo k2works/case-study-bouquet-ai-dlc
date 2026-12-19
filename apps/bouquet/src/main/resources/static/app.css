@@ -11,6 +11,9 @@
   --soft: #f6f8f7;
   --bad: #9b1c1c;
   --bad-bg: #fdecea;
+  --warn: #a87400;
+  --warn-bg: #fff3d1;
+  --warn-text: #6b4a00;
   --focus: #1a5fb4;
 }
 
@@ -78,6 +81,13 @@ header.site {
   text-decoration: none;
   font-size: 1.1rem;
 }
+.operator {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
 
 /* ---- ボタン ---- */
 button,
@@ -112,6 +122,15 @@ button[disabled] {
   border-color: #e4e8e6;
   color: #55605a;
   cursor: not-allowed;
+}
+/* 見出しのログアウト。見た目はリンクで、押せる大きさはボタンのままにします */
+.logout button {
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 400;
+  text-decoration: underline;
 }
 .actions {
   display: flex;
@@ -152,6 +171,14 @@ textarea {
   font-size: 0.875rem;
   margin: 0.2rem 0;
 }
+.err {
+  color: var(--bad);
+  font-weight: 700;
+  margin: 0.25rem 0;
+}
+[aria-invalid="true"] {
+  border: 2px solid var(--bad);
+}
 
 /* ---- 知らせ ---- */
 .note {
@@ -164,8 +191,17 @@ textarea {
   border-color: var(--bad);
   background: var(--bad-bg);
 }
+.note.warn {
+  border-color: var(--warn);
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
 .note p {
   margin: 0;
+}
+/* ログインの期限の知らせ。本文の上に場所を取り、入力欄に重ねません */
+.session-notice button {
+  margin-top: 0.5rem;
 }
 
 /* ---- 内容のまとめと表 ---- */

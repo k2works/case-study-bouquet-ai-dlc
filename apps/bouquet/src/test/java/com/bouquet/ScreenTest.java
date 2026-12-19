@@ -112,7 +112,7 @@ class ScreenTest extends DatabaseTest {
   }
 
   @Test
-  void 会員登録の誤りでは_重なりだとは示さず_パスワードだけを空に戻す() {
+  void 会員登録の誤りでは_重なりだと示し_パスワードだけを空に戻す() {
     testAccounts.customer("例 太郎", "taro@example.com");
 
     Page page =
@@ -128,7 +128,10 @@ class ScreenTest extends DatabaseTest {
                 "password",
                 "rei-no-aikotoba");
 
-    assertThat(page.body()).contains(ALERT).doesNotContain("登録されています");
+    assertThat(page.status()).isEqualTo(422);
+    assertThat(page.body())
+        .contains("1 か所を直してください。", "このメールアドレスは、すでに登録されています。")
+        .doesNotContain("例 太郎");
     assertThat(page.field("name")).isEqualTo("例 次郎");
     assertThat(page.field("password")).isEmpty();
   }

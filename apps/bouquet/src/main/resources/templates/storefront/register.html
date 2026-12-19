@@ -12,10 +12,18 @@
         <input type="hidden" name="return" th:value="${returnAddress}" />
         <th:block th:replace="~{web/parts :: field('name', 'お名前', 'text', null, 'name')}"></th:block>
         <th:block th:replace="~{web/parts :: field('email', 'メールアドレス', 'email', null, 'email')}"></th:block>
+        <p th:if="${fieldErrors != null and fieldErrors.duplicate}">
+          <a th:href="@{${loginLink}}" data-testid="login-link">ログインする</a>
+        </p>
         <th:block th:replace="~{web/parts :: field('phone', '電話番号', 'tel', null, 'tel')}"></th:block>
         <th:block
           th:replace="~{web/parts :: field('password', 'パスワード', 'password', '12 文字以上', 'new-password')}"
         ></th:block>
+        <!--/* 個人情報の利用目的の文章は、ここだけに置きます（BR8.3） */-->
+        <div class="note" data-testid="purpose">
+          <p><b>個人情報の利用目的</b></p>
+          <p>ご注文の受け付け、お届け、ご連絡のために使います。</p>
+        </div>
         <div class="actions">
           <button type="submit" class="primary" data-testid="register">登録する</button>
         </div>

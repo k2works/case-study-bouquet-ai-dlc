@@ -11,7 +11,7 @@ import com.bouquet.accounts.screen.LoginTicket;
 import com.bouquet.catalog.BouquetSnapshot;
 import com.bouquet.shared.Result;
 import com.bouquet.shared.SessionToken;
-import com.bouquet.web.Alert;
+import com.bouquet.web.FieldErrors;
 import com.bouquet.web.FormInput;
 import com.bouquet.web.LoginCookies;
 import com.bouquet.web.LoginNotice;
@@ -113,7 +113,7 @@ class CustomerLoginController {
       cookies.open(request, response, ticket.token());
       return redirect(returnAddress.isPresent() ? returnAddress.address() : "/");
     }
-    return Alert.of(result).addTo(form(template, returnAddress, form));
+    return FieldErrors.show(result, form(template, returnAddress, form));
   }
 
   private static ReturnAddress returnIn(FormInput form) {

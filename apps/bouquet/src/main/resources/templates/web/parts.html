@@ -16,14 +16,14 @@
       <th:block th:text="${@shopContact.hours}"></th:block>）
     </footer>
 
-    <!--/* 誤りと失敗の知らせ。画面を開いたときに、ここから読み上げます */-->
+    <!--/* 誤りと失敗の知らせ。画面を開いたときに、ここから読み上げます。欄ごとの理由があるときは、最初の誤りの欄へ移ります */-->
     <div
       th:fragment="alert"
       th:if="${alert != null}"
       class="note bad"
       role="alert"
       tabindex="-1"
-      autofocus
+      th:autofocus="${fieldErrors == null}"
       data-testid="alert"
     >
       <p th:text="${alert.text}"></p>
@@ -65,8 +65,13 @@
       </th:block>
     </th:block>
 
-    <!--/* 入力欄。autocomplete と hint は、なければ null を渡します */-->
-    <div th:fragment="field(name, label, type, hint, autocomplete)" class="field">
+    <!--/* 入力欄。autocomplete と hint は、なければ null を渡します。誤りの理由は、fieldErrors にあれば欄の下に出します */-->
+    <div
+      th:fragment="field(name, label, type, hint, autocomplete)"
+      th:with="error=${fieldErrors != null ? fieldErrors.get(name) : null},
+        explained=${(hint != null ? name + '-hint ' : '') + (error != null ? name + '-error' : '')}"
+      class="field"
+    >
       <label th:for="${name}"><th:block th:text="${label}"></th:block><span class="need">必須</span></label>
       <p th:if="${hint != null}" class="hint" th:id="${name + '-hint'}" th:text="${hint}"></p>
       <input
@@ -76,10 +81,19 @@
         th:name="${name}"
         th:value="${type == 'password' ? '' : form.get(name)}"
         th:autocomplete="${autocomplete}"
-        th:aria-describedby="${hint != null ? name + '-hint' : null}"
+        th:aria-describedby="${#strings.isEmpty(explained) ? null : #strings.trim(explained)}"
+        th:aria-invalid="${error != null ? 'true' : null}"
+        th:autofocus="${error != null and fieldErrors.isFirst(name)}"
         th:data-testid="${name}"
         required
       />
+      <p
+        th:if="${error != null}"
+        class="err"
+        th:id="${name + '-error'}"
+        th:text="${error}"
+        th:data-testid="${name + '-error'}"
+      ></p>
     </div>
   </body>
 </html>

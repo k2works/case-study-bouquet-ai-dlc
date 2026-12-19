@@ -13,7 +13,7 @@ import org.springframework.web.servlet.ModelAndView;
 public record Alert(String text, String requestId, HttpStatus status) {
 
   /** 入力を直して、もう一度送ってもらうときの知らせです（BR1.1、BR2.4）。 */
-  private static Alert ofInput(String text) {
+  static Alert ofInput(String text) {
     return new Alert(text, null, HttpStatus.UNPROCESSABLE_CONTENT);
   }
 

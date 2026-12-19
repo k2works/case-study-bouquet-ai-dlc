@@ -73,4 +73,221 @@
   }
 
   document.querySelectorAll("[data-rows]").forEach(setUpRows);
+
+  // ---- ログインの期限の 5 分前に知らせ、期限になるとログインの画面へ移ります ----
+
+  /** 経過を見る間隔です。長い待ち時間を 1 回で設定すると、機器の休みの間に止まるので、短く見ます。 */
+  const TICK = 5_000;
+  /** 見る間隔がこれより空いたら、機器が休みから戻ったか、時計が変わったとみなします。 */
+  const GAP = 30_000;
+  /** サーバーの答えを待つ長さです。 */
+  const TIMEOUT = 10_000;
+
+  function watchSession(area) {
+    const warning = document.querySelector("[data-session-warning]");
+    let readAt;
+    let untilWarning;
+    let untilExpiry;
+    let tickedAt = Date.now();
+    // 最後に始めた確かめの番号と、答えが出た確かめの番号です。古い確かめの答えは使いません
+    let started = 0;
+    let answered = 0;
+    let place = null;
+    let extending = false;
+
+    function remember(times, at) {
+      readAt = at;
+      untilWarning = times.secondsUntilWarning * 1_000;
+      untilExpiry = times.secondsUntilExpiry * 1_000;
+    }
+
+    function elapsed() {
+      return Date.now() - readAt;
+    }
+
+    async function ask(address, options) {
+      try {
+        const response = await window.fetch(address, {
+          ...options,
+          cache: "no-store",
+          signal: window.AbortSignal.timeout(TIMEOUT),
+        });
+        if (response.ok) {
+          return { times: await response.json() };
+        }
+        if (response.status === 401) {
+          const expired = (await response.text()) === "expired";
+          return { next: expired ? area.dataset.expiredAddress : area.dataset.signedOutAddress };
+        }
+      } catch {
+        // 通信できないときと、待っても答えがないときは、読めなかったものとして扱います
+      }
+      return {};
+    }
+
+    // 移った先から「戻る」で、今の画面へ戻らないようにします
+    function leave(address) {
+      window.location.replace(address);
+    }
+
+    // ほかの画面でログインし直すと印が替わるので、この画面の送信でも使えるようにします
+    function renewCsrf(csrf) {
+      for (const input of document.querySelectorAll('input[name="_csrf"]')) {
+        input.value = csrf;
+      }
+    }
+
+    function isWarned() {
+      return area.querySelector("[data-session-text]") !== null;
+    }
+
+    function keepPlace(element) {
+      if (element && element !== document.body && !area.contains(element)) {
+        place = element;
+      }
+    }
+
+    function showWarning() {
+      if (!isWarned()) {
+        keepPlace(document.activeElement);
+        area.replaceChildren(warning.content.cloneNode(true));
+      }
+    }
+
+    // 知らせの中のボタンを使っていた人を、知らせが出る前にいた場所へ戻します
+    function closeWarning(text) {
+      const used = area.contains(document.activeElement);
+      area.textContent = text;
+      if (used) {
+        (place?.isConnected ? place : document.getElementById("main")).focus();
+      }
+    }
+
+    function isCovered() {
+      return document.body.style.visibility === "hidden";
+    }
+
+    function accept(times, at) {
+      remember(times, at);
+      renewCsrf(times.csrf);
+      document.body.style.visibility = "";
+      if (untilWarning <= 0) {
+        showWarning();
+      } else if (isWarned()) {
+        closeWarning("");
+      }
+    }
+
+    /** 読めなかったとき。strict は、使えると分かるまで画面を出せないときです。 */
+    function giveUp(strict) {
+      if (strict || isCovered() || elapsed() >= untilExpiry) {
+        leave(area.dataset.signedOutAddress);
+      } else if (elapsed() >= untilWarning) {
+        showWarning();
+      }
+    }
+
+    async function check(strict) {
+      const turn = ++started;
+      const at = Date.now();
+      const answer = await ask("/session");
+      if (turn !== started) {
+        return;
+      }
+      answered = turn;
+      if (answer.next) {
+        leave(answer.next);
+      } else if (answer.times) {
+        accept(answer.times, at);
+      } else {
+        giveUp(strict);
+      }
+    }
+
+    function isDue() {
+      return elapsed() >= untilExpiry || (elapsed() >= untilWarning && !isWarned());
+    }
+
+    function tick() {
+      if (document.hidden) {
+        return;
+      }
+      const gap = Math.abs(Date.now() - tickedAt);
+      tickedAt = Date.now();
+      if (gap > GAP) {
+        check(true);
+      } else if (started === answered && isDue()) {
+        check(false);
+      }
+    }
+
+    function checkAgain(strict) {
+      tickedAt = Date.now();
+      check(strict);
+    }
+
+    /** 先に期限を読み、今の印を受け取ってから送ります。 */
+    async function askToExtend() {
+      const current = await ask("/session");
+      if (!current.times) {
+        return current;
+      }
+      renewCsrf(current.times.csrf);
+      return ask("/session/extend", {
+        method: "POST",
+        body: new window.URLSearchParams({ _csrf: current.times.csrf }),
+      });
+    }
+
+    async function extend() {
+      const at = Date.now();
+      const answer = await askToExtend();
+      if (answer.next) {
+        leave(answer.next);
+      } else if (answer.times) {
+        // 延ばす前に始めた確かめの答えは、もう使いません
+        answered = ++started;
+        remember(answer.times, at);
+        closeWarning(area.dataset.extended);
+      } else if (isWarned()) {
+        area.querySelector("[data-session-text]").textContent = area.dataset.failed;
+      }
+    }
+
+    async function extendOnce() {
+      if (!extending) {
+        extending = true;
+        await extend();
+        extending = false;
+      }
+    }
+
+    remember(area.dataset, Date.now());
+    window.setInterval(tick, TICK);
+    // 知らせが出た後に別の欄で入力を続けた人は、その欄へ戻します。
+    // Tab で通り過ぎただけの部品は覚えません。キーボードで知らせへ移る途中の部品へ戻ってしまうためです
+    document.addEventListener("input", (event) => keepPlace(event.target));
+    area.addEventListener("pointerdown", () => keepPlace(document.activeElement));
+    area.addEventListener("click", (event) => {
+      if (event.target.closest("[data-session-extend]")) {
+        extendOnce();
+      }
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        checkAgain(false);
+      }
+    });
+    // 離れるときに中身を隠し、「戻る」で写しが出たときは、使えると確かめてから出します
+    window.addEventListener("pagehide", () => {
+      document.body.style.visibility = "hidden";
+    });
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) {
+        checkAgain(true);
+      }
+    });
+  }
+
+  document.querySelectorAll("[data-session]").forEach(watchSession);
 })();
