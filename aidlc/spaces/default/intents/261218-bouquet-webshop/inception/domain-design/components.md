@@ -113,6 +113,19 @@ components:
           - entity: StaffMember
             owned_by: Accounts
             relationship: 取り消した受注は、操作したスタッフ 1 人を指す
+          - entity: OrderSubmission
+            owned_by: Ordering
+            relationship: 受注は、確定に使った番号の発行の記録 1 つを指す
+      - name: OrderSubmission
+        identifier: submissionKey
+        attributes: [operatorKind, operatorId, issuedAt]
+        references:
+          - entity: Customer
+            owned_by: Accounts
+            relationship: WEB の注文のための番号は、発行した得意先 1 人を指す
+          - entity: StaffMember
+            owned_by: Accounts
+            relationship: 電話注文のための番号は、発行した受注スタッフ 1 人を指す
 
   - name: Inventory
     summary: 単品ごとに、数えた在庫と入荷予定を持つ
@@ -349,7 +362,7 @@ graph TD
 | Component | Purpose | Depends On | Dependents | Entities Owned |
 | :--- | :--- | :--- | :--- | :--- |
 | Catalog | 単品と花束の登録、日数の決まり | Accounts | Ordering、Inventory、StockProjection、StorefrontUI、StaffConsoleUI | Item、Bouquet |
-| Ordering | 注文の受け付け、確認、取り消し | Catalog、Accounts | StockProjection、StorefrontUI、StaffConsoleUI、OperationsTools | Order |
+| Ordering | 注文の受け付け、確認、取り消し | Catalog、Accounts | StockProjection、StorefrontUI、StaffConsoleUI、OperationsTools | Order、OrderSubmission |
 | Inventory | 数えた在庫と入荷予定 | Catalog、Accounts | StockProjection、StaffConsoleUI | ItemStock、ExpectedArrival |
 | StockProjection | 在庫推移の計算 | Catalog、Inventory、Ordering、Accounts | StaffConsoleUI | なし |
 | Accounts | アカウント、ログイン、役割 | なし | Catalog、Ordering、Inventory、StockProjection、StorefrontUI、StaffConsoleUI、OperationsTools | Customer、StaffMember、LoginSession |
@@ -398,13 +411,15 @@ graph TD
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Item | 単品 | Catalog | itemId | 名前、品質維持日数、購入単位、リードタイム、仕入先名 | なし |
 | Bouquet | 花束 | Catalog | bouquetId | 名前、価格、販売状態、構成（単品と数量） | なし（構成の単品は同じ部品の中） |
-| Order | 受注 | Ordering | orderNumber | 受付方法、状態、受付日時、二重の確定を防ぐ番号、注文した人、花束の写し、届け日、出荷日、届け先、メッセージ、取り消しの記録 | Customer、Bouquet、Item、StaffMember |
+| Order | 受注 | Ordering | orderNumber | 受付方法、状態、受付日時、二重の確定を防ぐ番号、注文した人、花束の写し、届け日、出荷日、届け先、メッセージ、取り消しの記録 | Customer、Bouquet、Item、StaffMember、OrderSubmission |
+| OrderSubmission | 確定用の番号の発行の記録 | Ordering | submissionKey | 発行した相手の種類と ID、発行した日時 | Customer、StaffMember |
 | ItemStock | 単品の在庫 | Inventory | itemId | 数えた日、入荷日ごとの数量、更新の記録、版の番号 | Item、StaffMember |
 | ExpectedArrival | 入荷予定 | Inventory | arrivalId | 単品、入荷する日、数量 | Item |
 | Customer | 得意先 | Accounts | customerId | 氏名、メールアドレス、電話番号、パスワードの保存用の値、失敗の回数、停止の期限、消去した日時 | なし |
 | StaffMember | スタッフ | Accounts | staffId | 氏名、メールアドレス、役割、有効かどうか、パスワードの保存用の値、失敗の回数、停止の期限 | なし |
 | LoginSession | ログインの状態 | Accounts | sessionId | アカウントの種類と ID、最後の操作の日時 | なし（アカウントは同じ部品の中） |
 
+- OrderSubmission は、U1 の機能設計（Q1）で足した。期限は発行から 24 時間で、個人情報は持たない。
 - ItemStock の版の番号は、同じ単品の入荷予定の更新も見張ります。在庫と入荷予定は、同じ画面でまとめて保存するためです（S-06、FR8.6）。
 - 一度も数えていない単品に入荷予定だけを入れたときは、数えた日が空の ItemStock ができます。数えた日が空なら「在庫を一度も入れていない」とみなします（FR9.8、補足）。
 
