@@ -1,7 +1,10 @@
 import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.PosixFilePermissions
 import java.security.SecureRandom
 import java.util.Base64
+import java.util.UUID
 import org.springframework.boot.gradle.plugin.SpringBootPlugin
 import org.springframework.boot.gradle.tasks.run.BootRun
 
@@ -194,7 +197,11 @@ val checkWebFormat = tasks.register<Exec>("checkWebFormat") {
 val staticChecks = listOf(tasks.named("spotlessCheck"), lintJavaScript, checkWebFormat) +
     sourceSets.map { tasks.named(it.getTaskName("checkstyle", null)) }
 
-tasks.test { mustRunAfter(staticChecks) }
+tasks.test {
+    mustRunAfter(staticChecks)
+    // LocalSettingsTest が、準備の操作をこのファイルから動かして確かめます
+    inputs.files("build.gradle.kts", ".env.example").withPathSensitivity(PathSensitivity.RELATIVE)
+}
 e2eTestTask { mustRunAfter(staticChecks) }
 
 tasks.register("verifyAll") {
@@ -213,33 +220,70 @@ fun newPassword(): String {
     return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
 }
 
+/** ログインの失敗の記録に使う鍵です。アプリは、標準の Base64 で 32 バイト以上を求めます。 */
+fun newKey(): String =
+    Base64.getEncoder().encodeToString(ByteArray(32).also { SecureRandom().nextBytes(it) })
+
+/** 見本の行を、手元の設定の行にします。秘密の値だけは、ここで作ります。 */
+fun filled(line: String): String = when {
+    line.matches(Regex("[A-Z_]+_PASSWORD=")) -> line + newPassword()
+    line == "BOUQUET_LOGIN_FAILURE_KEY=" -> line + newKey()
+    else -> line
+}
+
+fun isItem(line: String) = line.contains("=") && !line.startsWith("#")
+
+fun nameOf(line: String) = line.substringBefore("=").trim()
+
 fun localSettings(): Map<String, String> {
     if (!settingsFile.exists()) {
         throw GradleException(".env.local がありません。先に setupDev で準備してください。")
     }
     return settingsFile.readLines()
-        .filter { it.contains("=") && !it.startsWith("#") }
-        .associate { it.substringBefore("=").trim() to it.substringAfter("=").trim() }
+        .filter(::isItem)
+        .associate { nameOf(it) to it.substringAfter("=").trim() }
+}
+
+/** 初めから本人だけが読める権限で作ります。もうあれば失敗します。 */
+fun createPrivateFile(path: Path): Path = Files.createFile(
+    path,
+    PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")),
+)
+
+/** 今ある中身はそのままにして、末尾に行を足します。途中で止まっても元の設定をなくさないように、別のファイルに全部書いてから入れ替えます。 */
+fun appendToSettings(lines: List<String>) {
+    val old = settingsFile.readBytes()
+    val separator = if (old.isEmpty() || old.last() == '\n'.code.toByte()) "" else "\n"
+    val added = separator + lines.joinToString("\n", postfix = "\n")
+    val next = settingsFile.toPath().resolveSibling(".env.local.${UUID.randomUUID()}")
+    try {
+        Files.write(createPrivateFile(next), old + added.toByteArray())
+        Files.move(next, settingsFile.toPath(), StandardCopyOption.ATOMIC_MOVE)
+    } finally {
+        Files.deleteIfExists(next)
+    }
 }
 
 val createLocalSettings = tasks.register("createLocalSettings") {
     group = "bouquet"
-    description = "手元の設定 .env.local を作ります。もうあるときは、何も変えません。"
+    description = "手元の設定 .env.local を作ります。もうあるときは、足りない項目だけを足します。"
     doLast {
-        if (settingsFile.exists()) {
-            logger.lifecycle(".env.local はもうあるので、変えませんでした。")
+        val example = settingsExample.readLines()
+        if (!settingsFile.exists()) {
+            createPrivateFile(settingsFile.toPath())
+            settingsFile.writeText(example.joinToString("\n", postfix = "\n", transform = ::filled))
+            logger.lifecycle(".env.local を作りました。スタッフのパスワードは、エディターで開いて見てください。")
             return@doLast
         }
-        val lines = settingsExample.readLines().map {
-            if (it.matches(Regex("[A-Z_]+_PASSWORD="))) it + newPassword() else it
+        val present = localSettings().keys
+        val missing = example.filter { isItem(it) && nameOf(it) !in present }
+        if (missing.isEmpty()) {
+            logger.lifecycle(".env.local に足りない項目はありません。何も変えませんでした。")
+            return@doLast
         }
-        // 初めから本人だけが読める権限で作ります。間に合わずに誰かが作っていたら、失敗します
-        Files.createFile(
-            settingsFile.toPath(),
-            PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")),
-        )
-        settingsFile.writeText(lines.joinToString("\n", postfix = "\n"))
-        logger.lifecycle(".env.local を作りました。スタッフのパスワードは、エディターで開いて見てください。")
+        appendToSettings(missing.map(::filled))
+        // 値は出さず、項目の名前だけを知らせます
+        logger.lifecycle(".env.local に、足りない項目を足しました：${missing.joinToString("、", transform = ::nameOf)}")
     }
 }
 
