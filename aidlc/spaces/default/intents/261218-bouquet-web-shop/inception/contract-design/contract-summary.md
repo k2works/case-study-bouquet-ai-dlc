@@ -1,0 +1,594 @@
+# 受け渡しの設計：フレール・メモワール WEB ショップ（最初の版）
+
+[作る単位](../units-generation/unit-of-work.md)（unit-of-work）と[依存関係](../units-generation/unit-of-work-dependency.md)（unit-of-work-dependency）にある、単位と単位の間の受け渡しを決めます。渡す内容は[部品の一覧](../domain-design/components.md)（components）、守る条件は[要件](../requirements-analysis/requirements.md)（requirements）と[ストーリー](../user-stories/stories.md)から取りました。
+
+- 受け渡しは、すべて 1 つのアプリの中の呼び出しです。アプリの外に向けた API はありません（C-01）
+- 使う技術に依らない形で書きます。技術を決めたあと、コードの型に写します
+- 呼び出す側は、その場で答えを待ちます。待ち時間の上限と自動のやり直しは置きません（ADR-007）
+
+## Contracts
+
+| # | 受け渡し | Provider Unit | Consumer | Mechanism | Owner |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| CT1 | 共通の決まり | U1 | U2 から U9 | 共有する型 | U1 |
+| CT2 | 商品を読む | U1。U3 が写真と使用の確かめを足す | U2、U3、U4、U5、U6、U8 | アプリの中の呼び出し | ProductCatalog（U1、U3） |
+| CT3 | 商品を登録する、直す、消す | U1。U3 が変更、写真、削除を足す | U3 | アプリの中の呼び出し | ProductCatalog、CatalogRemoval（U1、U3） |
+| CT4 | 注文を確かめる、確定する | U1。U4 が検査を足す | U4、U8 | アプリの中の呼び出し | Ordering（U1、U4） |
+| CT5 | 受注を見る、取り消す | U1。U3 が使用の確かめ、U5 が絞り込みと内容、U9 が取り消しを足す | U3、U5、U8、U9 | アプリの中の呼び出し | Ordering（U1、U3、U5、U9） |
+| CT6 | 日ごとの出庫予定 | U1 | U6 | アプリの中の呼び出し | Ordering（U1） |
+| CT7 | 在庫と入荷予定 | U1。U2 が入荷予定と「入荷した」、U3 が片づけを足す | U2、U3、U6 | アプリの中の呼び出し | Inventory（U1、U2、U3） |
+| CT8 | 在庫推移 | U1。U6 がすべての計算を足す | U6 | アプリの中の呼び出し | InventoryProjection（U1、U6） |
+| CT9 | ログインと、ログイン中かの確かめ | U1。U7 が止める決まりと管理を足す | U2、U3、U5、U6、U7、U8、U9 | アプリの中の呼び出し | StaffAccess（U1、U7） |
+
+「Owner」は、受け渡しの意味を決める部品と、そのコードと試験を作る単位です。「Consumer」には、別の単位だけを書きます。U1 は 9 つすべてを自分でも使いますが、U1 の中で閉じるため書いていません。
+
+### 依存関係との対応
+
+| 依存 | 使う受け渡し |
+| :--- | :--- |
+| U2 → U1 | CT1、CT2、CT7、CT9 |
+| U3 → U1 | CT1、CT2、CT3、CT5、CT7、CT9 |
+| U3 → U2 | CT7（入荷予定の残り） |
+| U4 → U1 | CT1、CT2、CT4 |
+| U4 → U3 | CT2（写真）。U3 で花束を直せるようになると、CT4 の quoteChanged と notOrderable を実際の操作で試せる。CT3 は呼ばない |
+| U5 → U1 | CT1、CT2、CT5、CT9 |
+| U6 → U1 | CT1、CT2、CT6、CT7、CT8、CT9 |
+| U6 → U2 | CT7（入荷予定） |
+| U7 → U1 | CT1、CT9 |
+| U8 → U4、U5 | CT4、CT5。U1 の CT1、CT2、CT9 も、この 2 つを通して使う |
+| U9 → U5 | CT5。U1 の CT1、CT9 も、U5 を通して使う。CT6 は呼ばない。取り消した受注は、U1 で作る CT6 が除く |
+
+## 読み方
+
+- `since` は、その操作や項目を最初に作る単位です。書いていないものは U1 で作ります
+- `outcomes` は、返る答えの種類です。呼び出す側は、どれが返ったかを必ず見分けます
+- `optional` は、ないことがある項目です。`list of` は並びです
+- 操作と項目の名前は英語です。業務用語との対応は、Functional Design で用語集に書きます
+
+## CT1 共通の決まり
+
+```yaml
+contract: CT1-common
+kind: shared-schema
+types:
+  Date: 日本時間の日付。形は 2026-12-22
+  DateTime: 日本時間の日時。形は 2026-12-19T09:40:00。秒まで
+  Yen: 1 以上の整数。税込みの円
+  Quantity: 0 以上の整数。本
+  Id: 部品が決める、意味を持たない文字。使う側は中身を読み取らない
+  Version: 1 以上の整数。保存するたびに 1 増える。まだ保存がないときは 0
+  FieldError:
+    field: 欄の名前。例 recipient.phone
+    row: optional。並びの中の誤りのとき、先頭を 0 とした行の番号
+    kind: 誤りの種類。各操作の errorKinds にあるもの
+    limit: optional。文字数などの上限
+  Conflict:
+    current: 今の内容。読む操作が返すものと同じ形
+    changedAt: DateTime。先の変更が保存された日時
+rules:
+  - 業務の部品は時計を読まない。今の日時が要る操作は now を受け取る
+  - 入力の誤りは、最初の 1 つで止めず、見つかった分をすべて返す
+  - 業務の部品は、示す文を返さない。文は画面が作る
+  - 版の番号が違うときは、何も変えずに conflict を返す
+  - 変更する操作は、すべて成功するか、何も変わらないかのどちらかになる
+  - 成功の答えは、保存が終わってから返す
+fault:
+  meaning: 保存先が使えないなど、業務の決まりではない故障
+  delivery: 答えではなく、例外のような別の道で知らせる
+  contents: [発生した日時, 操作の名前, 原因]
+  rules:
+    - 個人情報とパスワードを入れない
+    - 呼び出す側の画面で受け止め、記録を残し、次にすることを示す
+    - 途中の部品で握りつぶさない
+```
+
+## CT2 商品を読む
+
+```yaml
+contract: CT2-catalog-read
+provider: ProductCatalog
+types:
+  Recipe: list of materialId と quantity の組。quantity は 1 以上の整数
+  Material: [materialId, name, shelfLifeDays, version]
+  ListedBouquet:
+    bouquetId: Id
+    name: 文字
+    price: Yen
+    photoDescription: optional。写真があるときだけ入る。since U3
+  Bouquet: [bouquetId, name, price, recipe, listed, photoDescription, version]
+operations:
+  listListedBouquets:
+    input: なし
+    outcomes:
+      ok: list of ListedBouquet。「出す」の花束だけ。1 つもなければ空の並び
+  listBouquets:
+    input: なし
+    outcomes:
+      ok: list of Bouquet。「出さない」も含む
+  getBouquet:
+    input: [bouquetId]
+    outcomes:
+      ok: Bouquet
+      notFound: なし
+  listMaterials:
+    input: なし
+    outcomes:
+      ok: list of Material
+  getPhoto:
+    since: U3
+    input: [bouquetId]
+    outcomes:
+      ok: [format, bytes]
+      notFound: 花束がないか、写真がない
+  findBouquetsUsingMaterial:
+    since: U3
+    input: [materialId]
+    outcomes:
+      ok: list of 花束の名前。使われていなければ空の並び
+rules:
+  - 得意先用の画面は、CT2 では listListedBouquets と getPhoto だけを使う。「出さない」の花束と、商品一覧での構成は渡さない
+  - 得意先用の画面が構成を受け取るのは、CT4 の Quote だけ
+  - 花材の品質維持日数は、いつも今の値を返す
+```
+
+## CT3 商品を登録する、直す、消す
+
+```yaml
+contract: CT3-catalog-write
+provider: ProductCatalog
+types:
+  MaterialInput: [name, shelfLifeDays]
+  BouquetInput: [name, price, recipe, listed, photo]
+  PhotoInput:
+    since: U3
+    change: keep か replace か remove
+    bytes: replace のとき必須
+    description: 写真があるとき必須
+operations:
+  registerMaterial:
+    input: [MaterialInput]
+    outcomes:
+      saved: Material
+      invalidInput: list of FieldError
+    errorKinds: [required, notPositiveInteger, duplicateName]
+  updateMaterial:
+    since: U3
+    input: [materialId, MaterialInput, expectedVersion, now]
+    outcomes:
+      saved: Material
+      invalidInput: list of FieldError
+      conflict: Conflict
+      notFound: 先に消されていた
+  registerBouquet:
+    input: [BouquetInput]
+    outcomes:
+      saved: Bouquet
+      invalidInput: list of FieldError
+    errorKinds: [required, notPositiveInteger, emptyRecipe, duplicateMaterial, unknownMaterial, photoFormat, photoTooLarge, photoUnreadable]
+  updateBouquet:
+    since: U3
+    input: [bouquetId, BouquetInput, expectedVersion, now]
+    outcomes:
+      saved: Bouquet
+      invalidInput: list of FieldError
+      conflict: Conflict
+      notFound: 先に消されていた
+  removeMaterial:
+    provider: CatalogRemoval
+    since: U3
+    input: [materialId]
+    outcomes:
+      removed: なし
+      inUse:
+        bouquetNames: list of 花束の名前
+        orderCount: 受注の件数。取り消したものを含む
+        remainingStock: Quantity
+        remainingArrivals: Quantity
+      notFound: 先に消されていた
+  removeBouquet:
+    provider: CatalogRemoval
+    since: U3
+    input: [bouquetId]
+    outcomes:
+      removed: なし
+      inUse:
+        orderCount: 受注の件数。取り消したものを含む
+      notFound: 先に消されていた
+rules:
+  - U1 で返す errorKinds は required だけ。残りは U3 で足す
+  - 名前は、前後の空白を除いてから比べ、除いた形で保存する
+  - 確かめと削除の間に、注文、花束の変更、在庫の入力が入っても、使われているものは消えない
+  - 花材を消すと、0 本の在庫の記録と、0 本の入荷予定の行も一緒に消える
+  - 画面が CatalogRemoval を通さずに削除する道は作らない
+```
+
+## CT4 注文を確かめる、確定する
+
+```yaml
+contract: CT4-order-placement
+provider: Ordering
+types:
+  Person: [name, address, phone]
+  OrderInput:
+    bouquetId: Id
+    deliveryDate: Date
+    recipient: Person
+    message: optional
+    customer: [name, phone, email]
+  Quote:
+    bouquetName: 文字
+    price: Yen
+    materials: list of materialId と materialName と quantity の組。花束の構成
+  DeliveryRange: [firstDate, lastDate]
+operations:
+  getDeliveryRange:
+    input: [now]
+    outcomes:
+      ok: DeliveryRange。注文日の 3 日後から 30 日後まで。両端を含む
+  checkOrder:
+    input: [OrderInput, now]
+    outcomes:
+      ok: [Quote, deliveryDate, shippingDate]
+      invalidInput: list of FieldError
+      notOrderable: 花束が「出さない」か、消されている
+    errorKinds: [required, outOfRange, tooLong, badFormat]
+  placeOrder:
+    input:
+      order: OrderInput
+      quote: checkOrder が返した Quote をそのまま渡す
+      submissionKey: 1 回の注文を見分ける値
+      channel: web か phone
+      now: DateTime
+    outcomes:
+      placed: [orderNumber, bouquetName, deliveryDate]
+      invalidInput: list of FieldError
+      notOrderable: 花束が「出さない」か、消されている
+      deliveryDateOutOfRange: DeliveryRange
+      quoteChanged:
+        before: Quote。画面が渡したもの
+        current: Quote。今の内容。このまま次の placeOrder に渡せる
+limits:
+  recipient.name: 50
+  recipient.address: 200
+  message: 200
+  customer.name: 50
+  customer.email: 254
+rules:
+  - customer.email と message は任意。ほかは必須
+  - U1 で返す errorKinds は required と outOfRange だけ。残りは U4 で足す
+  - submissionKey は画面が作る。注文の入力を始めたときに 1 つ作り、C4 に着くまで同じ値を使う
+  - 同じ submissionKey の受注がすでにあれば、ほかの確かめより先に、その受注の placed を返す。新しい受注は作らない
+  - placeOrder では、届け日が範囲の外のときは deliveryDateOutOfRange だけを返す。invalidInput の outOfRange は checkOrder だけが返す
+  - quoteChanged は、価格か構成（materialId と quantity の組）が違うときだけ返す。花束と花材の名前だけが違うときは受け付け、花束の名前は今のものを写す
+  - 画面は、ふだんは materials を示さない。quoteChanged のときだけ、価格は price の前と今を、構成は materials の前と今を、花材の名前と本数で示す（AC2.4.4）
+  - checkOrder も placeOrder も、花材が足りない見込みを確かめず、答えにも入れない
+  - checkOrder は何も保存しない
+  - orderNumber は、取り消した受注を含めて重ならない
+  - 住所、電話番号、名前、メールアドレス、メッセージを、アドレスと記録に出さない
+```
+
+## CT5 受注を見る、取り消す
+
+```yaml
+contract: CT5-order-desk
+provider: Ordering
+types:
+  OrderSummary: [orderNumber, orderedAt, bouquetName, shippingDate, deliveryDate, recipientName, channel, status]
+  OrderStatus: accepted か cancelled
+  OrderDetail:
+    summary: OrderSummary
+    recipient: Person
+    message: optional
+    customer: [name, phone, email]
+    price: Yen。注文時の値
+    requiredMaterials: list of materialId と materialName と quantity の組。名前は今の値、本数は注文時の値
+    cancelledAt: optional
+    cancellation: possible か tooLate か alreadyCancelled。since U9
+operations:
+  listOrders:
+    input:
+      scope: upcoming か past。past は since U5
+      deliveryDate: optional。since U5
+      shippingDate: optional。since U5
+      page: optional。1 から数える。1 ページは 50 件。省くと全件を返す。since U5
+      now: DateTime
+    outcomes:
+      ok:
+        orders: list of OrderSummary
+        totalCount: 絞り込んだ後の全件数
+        selectableDeliveryDates: その範囲に受注がある届け日の並び。since U5
+        selectableShippingDates: その範囲に受注がある出荷日の並び。since U5
+  getOrder:
+    since: U5
+    input: [orderNumber, now]
+    outcomes:
+      ok: OrderDetail
+      notFound: なし
+  cancelOrder:
+    since: U9
+    input: [orderNumber, now]
+    outcomes:
+      cancelled: OrderDetail
+      alreadyCancelled: OrderDetail
+      tooLate: 出荷日の当日か、過ぎている
+      notFound: なし
+  countOrdersUsing:
+    since: U3
+    input: materialId か bouquetId のどちらか 1 つ
+    outcomes:
+      ok: 件数。取り消した受注と過去の受注を含む
+rules:
+  - upcoming は、出荷日が今日以降。出荷日の近い順、同じ日は受注日時の早い順
+  - past は、出荷日が昨日まで。出荷日の新しい順、同じ日は受注日時の早い順
+  - deliveryDate と shippingDate の両方があれば、両方に当てはまる受注だけを返す
+  - 取り消せるかは Ordering が now から決め、cancellation で返す。画面は日付から計算しない。開いている間に日付が変わったときは、cancelOrder の tooLate で断る
+  - 取り消した受注も一覧に入れ、status で見分ける
+  - channel と status は U1 から返す。U1 で作る受注は web と accepted だけ
+  - 個人情報の扱いは CT4 と同じ
+  - 得意先用の画面は、この受け渡しを使わない
+```
+
+## CT6 日ごとの出庫予定
+
+```yaml
+contract: CT6-demand
+provider: Ordering
+operations:
+  getDemand:
+    input:
+      from: Date
+      to: Date
+    outcomes:
+      ok: list of materialId と shippingDate と quantity の組
+rules:
+  - from と to の両端を含む
+  - 花材と出荷日ごとに、受注の注文時の本数を足し合わせる。同じ組は 1 つだけ返す
+  - 出庫のない花材と日は返さない。使う側は 0 本と読む
+  - 取り消した受注は、U1 から除く
+  - 在庫の入力日より前の受注を除くのは、InventoryProjection の仕事。ここでは除かない
+```
+
+## CT7 在庫と入荷予定
+
+```yaml
+contract: CT7-inventory
+provider: Inventory
+types:
+  Lot: [arrivedOn, quantity]
+  Stock:
+    materialId: Id
+    lots: list of Lot。1 つもなければ 0 本
+    countedAt: DateTime。在庫を入力した日時
+    version: Version
+  PlannedArrival: [arrivalId, expectedOn, quantity]
+  ArrivalPlan:
+    since: U2
+    materialId: Id
+    arrivals: list of PlannedArrival。日を過ぎたものも含む
+    version: Version。まだ保存がなければ 0
+operations:
+  getStock:
+    input: [materialId]
+    outcomes:
+      ok: Stock
+      notEntered: 一度も入力していない。version は 0 として扱う
+  listStocks:
+    input: なし
+    outcomes:
+      ok: list of Stock。未入力の花材は入れない
+  replaceStock:
+    input: [materialId, lots, expectedVersion, now]
+    outcomes:
+      saved: Stock
+      invalidInput: list of FieldError
+      conflict: Conflict
+      materialNotFound: なし
+    errorKinds: [required, notNonNegativeInteger, futureDate]
+  getArrivalPlan:
+    since: U2
+    input: [materialId]
+    outcomes:
+      ok: ArrivalPlan
+  listArrivalPlans:
+    since: U2
+    input: なし
+    outcomes:
+      ok: list of ArrivalPlan
+  replaceArrivalPlan:
+    since: U2
+    input:
+      materialId: Id
+      arrivals: list of PlannedArrival。新しい行は arrivalId を省く
+      expectedVersion: Version
+      now: DateTime
+    outcomes:
+      saved: ArrivalPlan
+      invalidInput: list of FieldError
+      conflict: Conflict
+      materialNotFound: なし
+    errorKinds: [required, notNonNegativeInteger, pastDate]
+  receiveArrival:
+    since: U2
+    input:
+      materialId: Id
+      arrivalId: Id
+      arrivedOn: Date
+      quantity: Quantity
+      alreadyCounted: optional。はい か いいえ
+      expectedStockVersion: Version
+      expectedPlanVersion: Version
+      now: DateTime
+    outcomes:
+      received: [Stock, ArrivalPlan]
+      countedAnswerRequired: countedAt
+      invalidInput: list of FieldError
+      stockNotEntered: なし
+      arrivalGone: その予定がない。ほかの人が先に移したか、消した
+      conflict:
+        stock: optional。Conflict。在庫の版が違うときに入る
+        plan: optional。Conflict。入荷予定の版が違うときに入る
+      materialNotFound: なし
+    errorKinds: [required, notNonNegativeInteger, futureDate]
+  getRemaining:
+    since: U3
+    input: [materialId]
+    outcomes:
+      ok: [stockQuantity, arrivalQuantity]
+  clearMaterial:
+    since: U3
+    input: [materialId]
+    outcomes:
+      cleared: なし
+      stillRemaining: [stockQuantity, arrivalQuantity]
+rules:
+  - replaceStock は前の内容と入れ替える。足し合わせない。countedAt は now になる
+  - replaceArrivalPlan と receiveArrival は、countedAt を変えない
+  - replaceArrivalPlan は、日を過ぎた行が保存済みのまま変わっていなければ受け付ける。新しい行と、日を直した行には、今日より前の日を認めない
+  - receiveArrival は、arrivedOn が countedAt の日と同じか前で、alreadyCounted がなければ countedAnswerRequired を返す
+  - alreadyCounted が「はい」なら予定だけを消す。「いいえ」か、arrivedOn が countedAt の日より後なら、在庫に足して予定を消す
+  - receiveArrival の conflict には、stock と plan の少なくとも 1 つが入る。両方が違えば、両方が入る
+  - arrivalGone は、conflict より先に確かめる
+  - 在庫に足したときは Stock の version が、予定を消したときは ArrivalPlan の version が増える
+  - getRemaining の arrivalQuantity は、日を過ぎた予定も数える
+  - clearMaterial は、0 本の在庫の記録と、0 本の入荷予定の行を両方とも消す。どちらかに 1 本以上あれば、何も消さずに stillRemaining を返す
+  - clearMaterial は CatalogRemoval だけが呼ぶ
+```
+
+## CT8 在庫推移
+
+```yaml
+contract: CT8-projection
+provider: InventoryProjection
+types:
+  DayFigure:
+    date: Date
+    demand: Quantity。出庫予定
+    available: Quantity。1 日の終わりの見込み。不足があれば 0
+    shortage: Quantity。前の日からの持ち越しを含む
+    arrival: Quantity。入荷予定。since U6
+    discard: Quantity。廃棄予定。since U6
+  LotFigure:
+    since: U6
+    source: stock か planned
+    arrivedOn: Date
+    quantity: stock は、今日の出庫を引く前に残っている本数。planned は、入荷する本数
+    lastUsableDate: Date
+  MaterialProjection:
+    materialId: Id
+    name: 文字
+    stockEntered: はい か いいえ
+    countedAt: stockEntered が「はい」のとき必須
+    stale: countedAt が今日でないとき「はい」。since U6
+    days: list of DayFigure。今日から days 日分。日を飛ばさない
+    expired: Quantity。期限切れ。since U6
+    unconfirmedArrivals: list of expectedOn と quantity の組。since U6
+    lots: list of LotFigure。since U6
+operations:
+  getProjection:
+    input:
+      days: 7 か 30。30 は since U6
+      onlyProblems: はい か いいえ。不足か廃棄のある花材だけにする。since U6
+      now: DateTime
+    outcomes:
+      ok: list of MaterialProjection
+rules:
+  - 計算の手順は requirements の FR4 のとおり。計算の例 1 から例 3 と一致する
+  - stockEntered が「いいえ」のとき、days には date と demand だけが入り、ほかの本数は入れない。0 で埋めない
+  - U1 では arrival、discard、expired、unconfirmedArrivals、lots、stale を入れない。画面は、ない項目を 0 と示さない
+  - U6 から、不足、廃棄、そのほかの順に並べ、同じまとまりの中は花材名の順にする。期間は days で決める
+  - 結果は保存しない。呼ばれるたびに計算する
+  - 発注数の提案を入れない
+```
+
+## CT9 ログインと、ログイン中かの確かめ
+
+```yaml
+contract: CT9-staff-access
+provider: StaffAccess
+types:
+  Session:
+    sessionId: 推測できない文字
+    displayName: 文字
+    expiresAt: DateTime。操作がなければログアウトする日時。since U7
+operations:
+  login:
+    input: [loginName, password, now]
+    outcomes:
+      loggedIn: Session
+      rejected: ログイン名かパスワードが違う。どちらかは返さない。利用を停止した人も同じ
+      suspended: 続けて誤ったため止めている。since U7
+  checkSession:
+    input: [sessionId, now]
+    outcomes:
+      active: Session
+      expired: 30 分操作がなかった。since U7
+      notLoggedIn: なし
+  logout:
+    input: [sessionId]
+    outcomes:
+      loggedOut: すでにログアウトしていても同じ
+  registerStaff:
+    input: [loginName, displayName, password, now]
+    outcomes:
+      registered: なし
+      invalidInput: list of FieldError
+      alreadyExists: since U7
+    errorKinds: [required]
+  resetPassword:
+    since: U7
+    input: [loginName, password, now]
+    outcomes:
+      reset: なし
+      invalidInput: list of FieldError
+      notFound: なし
+    errorKinds: [required]
+  disableStaff:
+    since: U7
+    input: [loginName]
+    outcomes:
+      disabled: なし
+      notFound: なし
+rules:
+  - ログインの画面を除くスタッフ用の画面と操作は、どれも最初に checkSession を呼ぶ
+  - active 以外の答えは、知らない種類も含めて、すべて使わせない
+  - active のとき、最後に操作した日時を now に進め、進めたあとの expiresAt を返す
+  - 2 分前の知らせは、画面が手元の expiresAt だけを見て出す。知らせるために checkSession を呼ばない
+  - 知らせの窓の「続けて使う」は checkSession を呼ぶ。active なら、新しい expiresAt から数え直す
+  - suspended は、登録のないログイン名でも同じように返す
+  - U1 の registerStaff は、同じログイン名があれば何も変えず、故障として知らせる。U7 で alreadyExists に変える
+  - registerStaff、resetPassword、disableStaff は、管理用のコマンドだけが呼ぶ。画面からは呼ばない
+  - パスワードと sessionId を、記録とアドレスに出さない
+```
+
+## Contract ownership rules
+
+- 受け渡しの意味は、答えを返す側の部品が決めます。文書の正本は、このファイルです
+- 使う側は、相手の保存したデータを直接読み書きしません。必ず、この一覧の操作を通します
+- **足す変更**（新しい操作、任意の項目）は、このファイルとコードを同じ変更で直して進めます。使う側は、知らない項目を無視します
+- **変える変更**（名前、意味、必須かどうか、並び順）と**減らす変更**は、先に依頼者の承認を得ます。使う側もすべて同じ変更で直し、古い形は残しません
+- 答えの種類（outcomes）と誤りの種類（errorKinds）を新しく足すことは、使う側の見分けが要るため、変える変更として扱います。この一覧に `since` 付きで書いてあるものは承認済みとして、その単位で足せます
+- 受け渡しごとに、約束を確かめる試験を、答えを返す側の単位が作ります。広げる単位は、前の単位の試験を通したまま足します
+
+## うまくいかないとき
+
+| 起きること | 返し方 | 使う側の動き |
+| :--- | :--- | :--- |
+| 入力の誤り | `invalidInput` | 欄のそばと、画面の先頭に直し方を示す。入力は残す |
+| 先に変更があった | `conflict` | 今の内容と自分の入力を並べて示す（NFR4） |
+| 業務の決まりで断った | `inUse`、`tooLate`、`notOrderable` など | 理由と、次にできることを示す |
+| 保存先が使えないなどの故障 | 故障の知らせ（CT1 の `fault`） | 記録を残し、入力を残したまま、もう一度試すように示す（NFR11） |
+| 注文の結果が分からない | 答えが届かない | 同じ submissionKey で送り直す。受注は 1 件だけになる（FR2.9） |
+
+## Open questions
+
+どれも、単位の分け方と、上の操作の一覧は変えません。
+
+| Contract | Question | Blocks |
+| :--- | :--- | :--- |
+| CT1 | `changedAt` を返すには、花材、花束、在庫、入荷予定に「最後に変えた日時」を持つ必要がある。部品の一覧の属性にはまだない。Functional Design で足す。U1 で作るデータから持たせる案 | U1、U2、U3 |
+| CT3、CT7 | 花材名と花束名の長さの上限、同じ入荷日の行や空の行の扱い。決まると errorKinds が増える（画面の設計のレビューの R-04） | U1、U2、U3 |
+| CT4 | 結果が分からないまま C2 に戻って内容を直し、同じ submissionKey で送ったとき、先の受注の内容が返る。直した内容が入っていないことを、どう示すか | U1、U4 |
+| CT3、CT4、CT7 | いくつかの保存をひとまとまりにする方法。Functional Design と NFR Design で決める | U1、U2、U3 |
+| CT8 | `lots` の stock の本数を「今日の出庫を引く前に残っている本数」とした読み方でよいか。画面の見本には、どの時点の本数かが書かれていない | U6 |
+| CT9 | 利用を停止したスタッフがログイン中のとき、`checkSession` が何を返すか。要件に書かれていない | U7 |
+| CT9 | ログインを止める 15 分の終わりの境目（ストーリーのレビューの R-10） | U7 |
