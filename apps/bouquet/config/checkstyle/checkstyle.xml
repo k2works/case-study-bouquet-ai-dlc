@@ -1,0 +1,83 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+  "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<!--
+  書き方の検査です。形は google-java-format（Spotless）が受け持つので、ここでは形を調べません。
+  - 循環的複雑度は 10 以下（NFR11.2）
+  - 今の日時は shared の JapanClock だけで求める（NFR9.1）
+-->
+<module name="Checker">
+  <property name="charset" value="UTF-8"/>
+  <property name="severity" value="error"/>
+  <property name="fileExtensions" value="java"/>
+
+  <!-- 時計そのものだけは、今の日時を求めてよい -->
+  <module name="SuppressionSingleFilter">
+    <property name="checks" value=".*"/>
+    <property name="id" value="noDirectNow"/>
+    <property name="files" value="com[\\/]bouquet[\\/]shared[\\/]JapanClock\.java$"/>
+  </module>
+
+  <module name="FileTabCharacter">
+    <property name="eachLine" value="true"/>
+  </module>
+
+  <module name="TreeWalker">
+    <module name="CyclomaticComplexity">
+      <property name="max" value="10"/>
+    </module>
+
+    <module name="RegexpSinglelineJava">
+      <property name="id" value="noDirectNow"/>
+      <property name="ignoreComments" value="true"/>
+      <property name="format"
+        value="\b(LocalDate|LocalDateTime|LocalTime|ZonedDateTime|OffsetDateTime|Instant|Year|YearMonth)\.now\(|\bClock\.(system|tick)\w*\(|new Date\(\)|currentTimeMillis\(|(?i:\bnow\(\)\s*(,|&quot;|at)|current_(date|timestamp|time)\b)"/>
+      <property name="message" value="今の日時は shared の JapanClock から求めてください。"/>
+    </module>
+
+    <!-- 名前 -->
+    <module name="TypeName"/>
+    <module name="MethodName"/>
+    <module name="MemberName"/>
+    <module name="ParameterName"/>
+    <module name="LocalVariableName"/>
+    <module name="LocalFinalVariableName"/>
+    <module name="ConstantName"/>
+    <module name="StaticVariableName"/>
+    <module name="RecordComponentName"/>
+    <module name="PackageName">
+      <property name="format" value="^[a-z]+(\.[a-z][a-z0-9]*)*$"/>
+    </module>
+
+    <!-- import -->
+    <module name="AvoidStarImport"/>
+    <module name="UnusedImports"/>
+    <module name="RedundantImport"/>
+
+    <!-- 間違えやすい書き方 -->
+    <module name="NeedBraces"/>
+    <module name="EmptyBlock">
+      <property name="option" value="TEXT"/>
+    </module>
+    <module name="EmptyCatchBlock"/>
+    <module name="EqualsHashCode"/>
+    <module name="StringLiteralEquality"/>
+    <module name="FallThrough"/>
+    <module name="MissingSwitchDefault"/>
+    <module name="MultipleVariableDeclarations"/>
+    <module name="OneTopLevelClass"/>
+    <module name="NoFinalizer"/>
+    <module name="MissingOverride"/>
+    <module name="OverloadMethodsDeclarationOrder"/>
+    <module name="SimplifyBooleanExpression"/>
+    <module name="SimplifyBooleanReturn"/>
+    <module name="MethodLength">
+      <property name="max" value="60"/>
+    </module>
+
+    <!-- 外から使う型には、何のためのものかを書く -->
+    <module name="MissingJavadocType">
+      <property name="scope" value="package"/>
+    </module>
+  </module>
+</module>

@@ -1,0 +1,26 @@
+# どの環境でも使う設定です。環境ごとの違いは application-dev.yml（開発）と、テスト用の設定に書きます。
+# 開発用とテスト用のどちらも選ばないときは、安全な側（Cookie に Secure が付く、初期データは動かない）に倒れます。
+server:
+  address: 127.0.0.1
+  port: 8080
+  shutdown: graceful
+
+spring:
+  application:
+    name: bouquet
+  main:
+    banner-mode: "off"
+  lifecycle:
+    timeout-per-shutdown-phase: 10s
+  datasource:
+    hikari:
+      # 待つ時間の合計が 10 秒を超えないように決めた値です（reliability-design.md）
+      maximum-pool-size: 10
+      connection-timeout: 3000
+      validation-timeout: 500
+      data-source-properties:
+        connectTimeout: 3
+        socketTimeout: 6
+        options: "-c statement_timeout=5000"
+        # 故障の文章に、入力された値（重なったメールアドレスなど）を入れさせません
+        logServerErrorDetail: false

@@ -1,0 +1,6 @@
+# 開発者のパソコンで動かすときの設定です。値は .env.local から、Gradle の操作が渡します。
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:55432/bouquet
+    username: bouquet
+    password: ${BOUQUET_DB_PASSWORD}
