@@ -243,13 +243,16 @@ components:
     entities:
       - name: Customer
         identifier: customerId
-        attributes: [name, email, phone, passwordHash, failedLoginCount, lockedUntil, erasedAt]
+        attributes: [name, email, phone, passwordHash, erasedAt]
       - name: StaffMember
         identifier: staffId
-        attributes: [name, email, roles, active, passwordHash, failedLoginCount, lockedUntil]
+        attributes: [name, email, roles, active, passwordHash]
       - name: LoginSession
         identifier: sessionId
         attributes: [accountKind, accountId, lastActivityAt]
+      - name: LoginFailure
+        identifier: [accountKind, emailKey]
+        attributes: [failedCount, lastFailedAt, lockedUntil]
 
   - name: StorefrontUI
     summary: 得意先が花束を選び、会員登録をして注文する画面
@@ -365,7 +368,7 @@ graph TD
 | Ordering | 注文の受け付け、確認、取り消し | Catalog、Accounts | StockProjection、StorefrontUI、StaffConsoleUI、OperationsTools | Order、OrderSubmission |
 | Inventory | 数えた在庫と入荷予定 | Catalog、Accounts | StockProjection、StaffConsoleUI | ItemStock、ExpectedArrival |
 | StockProjection | 在庫推移の計算 | Catalog、Inventory、Ordering、Accounts | StaffConsoleUI | なし |
-| Accounts | アカウント、ログイン、役割 | なし | Catalog、Ordering、Inventory、StockProjection、StorefrontUI、StaffConsoleUI、OperationsTools | Customer、StaffMember、LoginSession |
+| Accounts | アカウント、ログイン、役割 | なし | Catalog、Ordering、Inventory、StockProjection、StorefrontUI、StaffConsoleUI、OperationsTools | Customer、StaffMember、LoginSession、LoginFailure |
 | StorefrontUI | 得意先向けの画面 | Catalog、Ordering、Accounts | なし | なし |
 | StaffConsoleUI | スタッフ向けの画面 | Catalog、Ordering、Inventory、StockProjection、Accounts | なし | なし |
 | OperationsTools | 手順書で使うコマンド | Accounts、Ordering | なし | なし |
@@ -415,11 +418,13 @@ graph TD
 | OrderSubmission | 確定用の番号の発行の記録 | Ordering | submissionKey | 発行した相手の種類と ID、発行した日時 | Customer、StaffMember |
 | ItemStock | 単品の在庫 | Inventory | itemId | 数えた日、入荷日ごとの数量、更新の記録、版の番号 | Item、StaffMember |
 | ExpectedArrival | 入荷予定 | Inventory | arrivalId | 単品、入荷する日、数量 | Item |
-| Customer | 得意先 | Accounts | customerId | 氏名、メールアドレス、電話番号、パスワードの保存用の値、失敗の回数、停止の期限、消去した日時 | なし |
-| StaffMember | スタッフ | Accounts | staffId | 氏名、メールアドレス、役割、有効かどうか、パスワードの保存用の値、失敗の回数、停止の期限 | なし |
+| Customer | 得意先 | Accounts | customerId | 氏名、メールアドレス、電話番号、パスワードの保存用の値、消去した日時 | なし |
+| StaffMember | スタッフ | Accounts | staffId | 氏名、メールアドレス、役割、有効かどうか、パスワードの保存用の値 | なし |
 | LoginSession | ログインの状態 | Accounts | sessionId | アカウントの種類と ID、最後の操作の日時 | なし（アカウントは同じ部品の中） |
+| LoginFailure | ログインの失敗の記録 | Accounts | accountKind と emailKey の組 | 続けて失敗した回数、最後の失敗の日時、停止の期限 | なし（登録のないメールアドレスでも作る） |
 
 - OrderSubmission は、U1 の機能設計（Q1）で足した。期限は発行から 24 時間で、個人情報は持たない。
+- LoginFailure は、U2 の機能設計（Q1）で足した。得意先とスタッフに置く予定だった失敗の回数と停止の期限を、ここへ移した。emailKey は、メールアドレスを元の文字に戻しにくい値に変えたもの。
 - ItemStock の版の番号は、同じ単品の入荷予定の更新も見張ります。在庫と入荷予定は、同じ画面でまとめて保存するためです（S-06、FR8.6）。
 - 一度も数えていない単品に入荷予定だけを入れたときは、数えた日が空の ItemStock ができます。数えた日が空なら「在庫を一度も入れていない」とみなします（FR9.8、補足）。
 

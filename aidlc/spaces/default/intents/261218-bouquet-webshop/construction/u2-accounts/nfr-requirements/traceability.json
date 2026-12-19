@@ -1,0 +1,18 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u2-accounts",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.6, NFR1.7, NFR1.8, NFR1.9, NFR1.10, NFR1.11（20 人、90 日分の負荷テストは Build and Test）" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.4, NFR2.5, NFR2.6, NFR2.7" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.3（Chrome、Safari、Edge での確認は Build and Test）" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.7, NFR4.8, NFR4.9, NFR4.10, NFR4.11, NFR4.12, NFR4.13, NFR4.14" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.9, NFR5.10, NFR5.11, NFR5.12, NFR5.13" },
+    { "id": "NFR6", "status": "OK", "target": "NFR6.6, NFR6.7, NFR6.8, NFR6.9" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.2（消去の道具は U7）" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.7, NFR8.8, NFR8.9, NFR8.10, NFR8.11, NFR8.12, NFR8.13, NFR8.14" },
+    { "id": "NFR9", "status": "OK", "target": "NFR9.3" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.6, NFR10.7, NFR10.8" },
+    { "id": "NFR11", "status": "OK", "target": "NFR11.6, NFR11.7" }
+  ]
+}

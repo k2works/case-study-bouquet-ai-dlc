@@ -65,6 +65,30 @@
 
 - **Construction Verification Command**: apps/bouquet/gradlew -p apps/bouquet verifyAll --no-build-cache --rerun-tasks
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+- **Active Unit**: u3-catalog
+
+- **Unit Stage**: functional-design
+
+- **Unit State**: in-progress
+
 ## Phase Progress
 <!-- Status values: Pending, Active, Verified, Skipped -->
 
@@ -125,7 +149,9 @@
 - **Current Stage**: functional-design
 - **Next Stage**: nfr-requirements
 - **Status**: Running
-- **Last Updated**: 2026-12-19T03:46:47Z
+- **Last Updated**: 2026-12-19T23:30:32Z
+
+- **Construction Autonomy Mode**: gated
 
 ## Session Resume Point
 - **Last Completed Stage**: delivery-planning
