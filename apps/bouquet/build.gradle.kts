@@ -1,4 +1,9 @@
+import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
+import java.security.SecureRandom
+import java.util.Base64
 import org.springframework.boot.gradle.plugin.SpringBootPlugin
+import org.springframework.boot.gradle.tasks.run.BootRun
 
 buildscript {
     configurations.classpath {
@@ -88,9 +93,17 @@ val postgresImage: String = providers.gradleProperty("postgresImage").get()
 // -Punit=u1 のように渡すと、その目印（@Tag）が付いたテストだけを動かします
 val unitTag = providers.gradleProperty("unit")
 
+// 速さを測るテストの目印です。ふだんのテストと CI では動かしません
+val speedTag = "speed"
+
 tasks.withType<Test>().configureEach {
     useJUnitPlatform {
-        unitTag.orNull?.let { includeTags(it) }
+        if (name == "measureSpeed") {
+            includeTags(speedTag)
+        } else {
+            unitTag.orNull?.let { includeTags(it) }
+            excludeTags(speedTag)
+        }
     }
     systemProperty("bouquet.postgres.image", postgresImage)
     systemProperty("bouquet.artifacts.dir", layout.buildDirectory.dir("e2e-artifacts").get().asFile.path)
@@ -110,10 +123,183 @@ val e2eTestTask = tasks.register<Test>("e2eTest") {
     environment("PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD", "1")
 }
 
-tasks.register<JavaExec>("installTestBrowser") {
+val installTestBrowser = tasks.register<JavaExec>("installTestBrowser") {
     group = "bouquet"
     description = "テスト用の Chromium を入れます。"
     classpath = e2eTest.runtimeClasspath
     mainClass = "com.microsoft.playwright.CLI"
     args("install", "--only-shell", "chromium")
+}
+
+e2eTestTask { mustRunAfter(installTestBrowser) }
+
+tasks.register<Test>("measureSpeed") {
+    group = "bouquet"
+    description = "画面と保存の速さを測ります。「すべて確かめる」には入りません。"
+    testClassesDirs = e2eTest.output.classesDirs
+    classpath = e2eTest.runtimeClasspath
+    maxHeapSize = "1g"
+    environment("PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD", "1")
+    outputs.upToDateWhen { false }
+    testLogging.showStandardStreams = true
+}
+
+// ---- カバレッジ：部品のテストと、画面からの通しのテストを合わせて数えます ----
+
+tasks.jacocoTestReport {
+    dependsOn(tasks.test, e2eTestTask)
+    executionData(tasks.test.get(), e2eTestTask.get())
+    reports.csv.required = true
+}
+
+tasks.jacocoTestCoverageVerification {
+    dependsOn(tasks.jacocoTestReport)
+    executionData(tasks.test.get(), e2eTestTask.get())
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE"
+                minimum = "0.80".toBigDecimal()
+            }
+        }
+    }
+}
+
+// ---- JavaScript と CSS の検査 ----
+
+val installNpmPackages = tasks.register<Exec>("installNpmPackages") {
+    group = "bouquet"
+    description = "JavaScript と CSS の検査の道具を、固定した版で入れます。"
+    inputs.files("package.json", "package-lock.json")
+    outputs.file("node_modules/.package-lock.json")
+    commandLine("npm", "ci", "--no-fund")
+}
+
+val lintJavaScript = tasks.register<Exec>("lintJavaScript") {
+    group = "verification"
+    description = "JavaScript の書き方と複雑度を検査します。"
+    dependsOn(installNpmPackages)
+    commandLine("npm", "run", "lint")
+}
+
+val checkWebFormat = tasks.register<Exec>("checkWebFormat") {
+    group = "verification"
+    description = "JavaScript と CSS の形を検査します。"
+    dependsOn(installNpmPackages)
+    commandLine("npm", "run", "format:check")
+}
+
+// ---- すべて確かめる：開発者のパソコンと CI で同じものを動かします ----
+
+val staticChecks = listOf(tasks.named("spotlessCheck"), lintJavaScript, checkWebFormat) +
+    sourceSets.map { tasks.named(it.getTaskName("checkstyle", null)) }
+
+tasks.test { mustRunAfter(staticChecks) }
+e2eTestTask { mustRunAfter(staticChecks) }
+
+tasks.register("verifyAll") {
+    group = "bouquet"
+    description = "ビルド、検査、すべてのテスト、カバレッジを確かめます。CI と同じです。"
+    dependsOn(tasks.assemble, staticChecks, installTestBrowser, tasks.jacocoTestCoverageVerification)
+}
+
+// ---- 手元の設定（.env.local）。値は画面に出しません ----
+
+val settingsExample = file(".env.example")
+val settingsFile = file(".env.local")
+
+fun newPassword(): String {
+    val bytes = ByteArray(24).also { SecureRandom().nextBytes(it) }
+    return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+}
+
+fun localSettings(): Map<String, String> {
+    if (!settingsFile.exists()) {
+        throw GradleException(".env.local がありません。先に setupDev で準備してください。")
+    }
+    return settingsFile.readLines()
+        .filter { it.contains("=") && !it.startsWith("#") }
+        .associate { it.substringBefore("=").trim() to it.substringAfter("=").trim() }
+}
+
+val createLocalSettings = tasks.register("createLocalSettings") {
+    group = "bouquet"
+    description = "手元の設定 .env.local を作ります。もうあるときは、何も変えません。"
+    doLast {
+        if (settingsFile.exists()) {
+            logger.lifecycle(".env.local はもうあるので、変えませんでした。")
+            return@doLast
+        }
+        val lines = settingsExample.readLines().map {
+            if (it.matches(Regex("[A-Z_]+_PASSWORD="))) it + newPassword() else it
+        }
+        // 初めから本人だけが読める権限で作ります。間に合わずに誰かが作っていたら、失敗します
+        Files.createFile(
+            settingsFile.toPath(),
+            PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")),
+        )
+        settingsFile.writeText(lines.joinToString("\n", postfix = "\n"))
+        logger.lifecycle(".env.local を作りました。スタッフのパスワードは、エディターで開いて見てください。")
+    }
+}
+
+tasks.register("setupDev") {
+    group = "bouquet"
+    description = "準備をします。手元の設定、検査の道具、テスト用のブラウザーを用意します。"
+    dependsOn(createLocalSettings, installNpmPackages, installTestBrowser)
+}
+
+// ---- 開発用のデータベース ----
+
+fun Exec.compose(vararg arguments: String) {
+    group = "bouquet"
+    commandLine("docker", "compose", "--env-file", settingsFile.path, *arguments)
+    environment("BOUQUET_POSTGRES_IMAGE", postgresImage)
+    doFirst { localSettings() }
+}
+
+tasks.register<Exec>("dbUp") {
+    description = "開発用のデータベースを動かし、使えるようになるまで待ちます。"
+    compose("up", "--detach", "--wait")
+}
+
+tasks.register<Exec>("dbDown") {
+    description = "開発用のデータベースを止めます。中身は残ります。"
+    compose("down")
+}
+
+val deleteData = providers.gradleProperty("deleteData")
+
+tasks.register<Exec>("dbReset") {
+    description = "開発用のデータベースの中身をすべて消します。戻せません。-PdeleteData=yes が要ります。"
+    compose("down", "--volumes")
+    // 引数がないときは、Docker を呼ぶ前に止めます
+    doFirst {
+        if (deleteData.orNull != "yes") {
+            throw GradleException("中身をすべて消す操作です。戻せません。消してよいときだけ、-PdeleteData=yes を付けてください。")
+        }
+    }
+}
+
+// ---- アプリ ----
+
+fun JavaExec.useLocalSettings() {
+    environment("SPRING_PROFILES_ACTIVE", "dev")
+    doFirst { environment(localSettings()) }
+}
+
+tasks.named<BootRun>("bootRun") {
+    group = "bouquet"
+    description = "表の変更を当ててから、アプリを http://127.0.0.1:8080 で動かします。"
+    maxHeapSize = "1g"
+    useLocalSettings()
+}
+
+tasks.register<JavaExec>("seedStaff") {
+    group = "bouquet"
+    description = "開発用のスタッフ 4 人を作ります。2 回動かしても増えません。"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "com.bouquet.BouquetApplication"
+    args("--bouquet.seed-staff=true", "--spring.main.web-application-type=none")
+    useLocalSettings()
 }
