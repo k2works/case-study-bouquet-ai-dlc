@@ -7,6 +7,8 @@ import com.bouquet.shared.Role;
 import com.microsoft.playwright.Page;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** 画面の JavaScript の動き（保存中のボタン、花束の行の増減）を確かめます。 */
 @Tag("u1")
@@ -58,10 +60,11 @@ class ScreenBehaviorTest extends BrowserTest {
     assertThat(page.getByTestId("name")).hasValue("記念日のバラ");
   }
 
-  @Test
-  void 入力欄で_Enter_を押すと_行は外れずに保存が動く() {
+  @ParameterizedTest(name = "JavaScript が動く：{0}")
+  @ValueSource(booleans = {true, false})
+  void 入力欄で_Enter_を押すと_行は外れずに保存が動く(boolean javaScript) {
     shop.item("赤バラ");
-    Page page = open(DESKTOP_WIDTH, testAccounts.loggedInStaff(Role.FLORIST));
+    Page page = open(DESKTOP_WIDTH, javaScript, testAccounts.loggedInStaff(Role.FLORIST));
     page.navigate("/staff/bouquets/new");
     page.getByTestId("name").fill("記念日のバラ");
     page.getByTestId("price").fill("5000");
@@ -71,5 +74,7 @@ class ScreenBehaviorTest extends BrowserTest {
     assertThat(page.getByTestId("alert")).hasText("入力を確かめてください。");
     assertThat(page.getByTestId("row")).hasCount(1);
     assertThat(page.getByTestId("name")).hasValue("記念日のバラ");
+    // JavaScript が動かないときだけ、入力欄の前にも保存のボタンが見える
+    assertThat(page.getByTestId("save-first")).hasCount(javaScript ? 0 : 1);
   }
 }

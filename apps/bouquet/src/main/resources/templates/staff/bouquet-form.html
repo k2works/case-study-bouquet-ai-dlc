@@ -25,8 +25,8 @@
         novalidate
         data-busy="保存しています…"
       >
-        <!--/* Enter を押したときに、「外す」ではなく保存が動くように、見えない保存のボタンを最初に置きます */-->
-        <button type="submit" hidden>保存する</button>
+        <!--/* JavaScript が動かないときに Enter を押しても、「外す」ではなく保存が動くように、入力欄の前にも置きます */-->
+        <noscript><button type="submit" data-testid="save-first">保存する</button></noscript>
         <input type="hidden" name="choices" th:value="${itemChoices.hiddenText()}" />
         <th:block th:replace="~{web/parts :: field('name', '花束の名前', 'text', null, 'off')}"></th:block>
         <th:block

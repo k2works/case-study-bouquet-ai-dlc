@@ -75,7 +75,11 @@ abstract class BrowserTest extends DatabaseTest {
 
   /** ログインした状態の利用者として、画面を 1 つ開けるようにします。 */
   Page open(int width, SessionToken token) {
-    Page page = open(width);
+    return open(width, true, token);
+  }
+
+  Page open(int width, boolean javaScript, SessionToken token) {
+    Page page = open(width, javaScript);
     page.context()
         .addCookies(
             List.of(
