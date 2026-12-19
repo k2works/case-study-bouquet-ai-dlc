@@ -1,0 +1,71 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+    "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+    "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<!--
+  書き方の検査。並びと字下げは Spotless（google-java-format）に任せ、
+  ここでは、読み間違いや誤りのもとになる書き方と、分岐の複雑さを調べる。
+  警告が 1 つでもあれば、検査を失敗させる。
+-->
+<module name="Checker">
+  <property name="charset" value="UTF-8"/>
+  <property name="severity" value="warning"/>
+  <property name="fileExtensions" value="java, html"/>
+
+  <!-- 画面のひな型：そのまま HTML にする書き方と、直接書いたスクリプトや見た目を禁じる（NFR7.2、SD4） -->
+  <module name="RegexpSingleline">
+    <property name="fileExtensions" value="html"/>
+    <property name="format" value="th:utext|data-th-utext|\[\("/>
+    <property name="message" value="入力をそのまま HTML にする書き方は使えません。th:text を使ってください"/>
+  </module>
+  <module name="RegexpSingleline">
+    <property name="fileExtensions" value="html"/>
+    <property name="format" value="&lt;script(?![^&gt;]*\ssrc=)(?![^&gt;]*\sth:src=)"/>
+    <property name="message" value="画面の中にスクリプトを直接書けません。app.js に書いてください"/>
+  </module>
+  <module name="RegexpSingleline">
+    <property name="fileExtensions" value="html"/>
+    <property name="format" value="\s(th:)?on[a-z]+\s*=|\s(th:)?style\s*=|&lt;style|javascript:"/>
+    <property name="message" value="画面の中に動きや見た目を直接書けません。app.js か app.css に書いてください"/>
+  </module>
+
+  <module name="FileTabCharacter">
+    <property name="fileExtensions" value="java, html"/>
+  </module>
+
+  <module name="TreeWalker">
+    <module name="CyclomaticComplexity">
+      <property name="max" value="10"/>
+    </module>
+    <module name="AvoidStarImport"/>
+    <module name="UnusedImports"/>
+    <module name="RedundantImport"/>
+    <module name="OneTopLevelClass"/>
+    <module name="OuterTypeFilename"/>
+    <module name="NeedBraces"/>
+    <module name="EmptyBlock"/>
+    <module name="EmptyCatchBlock"/>
+    <module name="EmptyStatement"/>
+    <module name="EqualsHashCode"/>
+    <module name="StringLiteralEquality"/>
+    <module name="MissingSwitchDefault"/>
+    <module name="FallThrough"/>
+    <module name="SimplifyBooleanExpression"/>
+    <module name="SimplifyBooleanReturn"/>
+    <module name="MultipleVariableDeclarations"/>
+    <module name="ParameterAssignment"/>
+    <module name="ModifierOrder"/>
+    <module name="TypeName"/>
+    <module name="MethodName"/>
+    <module name="MemberName"/>
+    <module name="ParameterName"/>
+    <module name="LocalVariableName"/>
+    <module name="ConstantName"/>
+    <module name="PackageName">
+      <property name="format" value="^[a-z]+(\.[a-z][a-z0-9]*)*$"/>
+    </module>
+    <module name="MissingJavadocType">
+      <property name="scope" value="public"/>
+    </module>
+  </module>
+</module>

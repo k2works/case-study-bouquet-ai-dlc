@@ -44,6 +44,27 @@
 - **Construction Iteration**: unit-major
 - **Construction Execution**: serial
 
+- **Unit Ownership**: solo
+
+- **Skeleton Stance**: on
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+- **Construction Verification Command**: npx gulp bouquet:verify
+
 ## Phase Progress
 <!-- Status values: Pending, Active, Verified, Skipped -->
 
@@ -104,7 +125,7 @@
 - **Current Stage**: functional-design
 - **Next Stage**: nfr-requirements
 - **Status**: Running
-- **Last Updated**: 2026-12-19T02:37:13Z
+- **Last Updated**: 2026-12-19T11:30:54Z
 
 ## Session Resume Point
 - **Last Completed Stage**: delivery-planning

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<!-- どの画面でも使う部品。画面からは th:replace で入れる -->
+<head th:fragment="head(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title}">題名</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/assets/icon.svg}">
+  <link rel="stylesheet" th:href="@{/assets/app.css}">
+  <script defer th:src="@{/assets/app.js}"></script>
+</head>
+<body>
+
+  <!-- スタッフ用の上のメニュー。current に、今いる画面の名前を渡す -->
+  <th:block th:fragment="staffBar(current)">
+    <a class="skip-link" href="#main" data-testid="skip-link">本文へ進む</a>
+    <header class="bar">
+      <span class="brand">フレール・メモワール　スタッフ用</span>
+      <nav class="menu" aria-label="スタッフ用のメニュー">
+        <a th:href="@{/staff/orders}" th:aria-current="${current == 'orders' ? 'page' : null}" data-testid="menu-orders">受注</a>
+        <a th:href="@{/staff/projection}" th:aria-current="${current == 'projection' ? 'page' : null}" data-testid="menu-projection">在庫推移</a>
+        <a th:href="@{/staff/materials}" th:aria-current="${current == 'materials' ? 'page' : null}" data-testid="menu-materials">花材</a>
+        <a th:href="@{/staff/bouquets}" th:aria-current="${current == 'bouquets' ? 'page' : null}" data-testid="menu-bouquets">花束</a>
+      </nav>
+      <span class="staff-name" data-testid="staff-name" th:text="${staffName}">名前</span>
+      <form method="post" th:action="@{/staff/logout}">
+        <button type="submit" class="button" data-testid="logout" data-sending="ログアウトしています…">ログアウト</button>
+      </form>
+    </header>
+  </th:block>
+
+  <!-- 誤りの一覧。errors は、欄の id と直し方の組を、画面の上からの順に並べたもの -->
+  <div th:fragment="errorList(errors)" th:unless="${#maps.isEmpty(errors)}"
+       class="notice error" tabindex="-1" data-focus-on-load data-testid="error-list">
+    <h2 th:text="|${#maps.size(errors)} か所を直してください|">直すところ</h2>
+    <ul>
+      <li th:each="error : ${errors}"><a th:href="|#${error.key}|" th:text="${error.value}">直し方</a></li>
+    </ul>
+  </div>
+
+  <!-- 保存できなかった理由。番号は、故障のときだけ示す -->
+  <div th:fragment="saveProblem(problem, inquiryNumber)" th:if="${problem != null}"
+       class="notice error" tabindex="-1" data-focus-on-load data-testid="save-problem">
+    <p th:text="${problem}">理由</p>
+    <p th:if="${inquiryNumber != null}" class="small" th:text="|問い合わせの番号：${inquiryNumber}|">番号</p>
+  </div>
+
+  <!-- 知らせの枠。kind は success、info、error のどれか -->
+  <p th:fragment="notice(kind, text)" class="notice" th:classappend="${kind}"
+     th:role="${kind == 'error' ? 'alert' : 'status'}" th:data-testid="|notice-${kind}|" th:text="${text}">知らせ</p>
+
+  <!-- 確認の窓。proceed に、進む側のボタンを渡す。data-opens-dialog に id を書いたボタンで開く -->
+  <dialog th:fragment="confirmDialog(id, heading, text, back, proceed)" class="dialog" th:id="${id}"
+          th:aria-labelledby="|${id}-heading|" th:aria-describedby="|${id}-text|" data-testid="dialog">
+    <h2 th:id="|${id}-heading|" th:text="${heading}">見出し</h2>
+    <p th:id="|${id}-text|" th:text="${text}">内容</p>
+    <div class="actions">
+      <button type="button" class="button" autofocus data-closes-dialog data-testid="dialog-back" th:text="${back}">戻る</button>
+      <th:block th:replace="${proceed}"></th:block>
+    </div>
+  </dialog>
+
+</body>
+</html>

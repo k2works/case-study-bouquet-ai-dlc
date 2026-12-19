@@ -1,5 +1,9 @@
 # Docs Update Log
 
+## 2026-12-19
+* **Update**: [アプリケーション開発環境セットアップ手順書](/operation/bouquet/アプリケーション開発環境セットアップ手順書.md) を更新（claude-code）
+* **Creation**: [アプリケーション開発環境セットアップ手順書](/operation/bouquet/アプリケーション開発環境セットアップ手順書.md) を作成（claude-code）
+
 ## 2026-12-18
 * **Creation**: [要件定義](/requirements/bouquet/requirements_definition.md) の初稿を作成。bouquet プロジェクトのディレクトリ一式（7 カテゴリと apps/bouquet）を追加（claude-code/claude-fable-5-2）
 * **Creation**: [インセプションデッキ](/strategy/inception_deck.md) を作成（human:k2works）

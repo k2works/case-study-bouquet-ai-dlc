@@ -1,0 +1,173 @@
+package com.example.bouquet.bootstrap;
+
+import java.util.List;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+/** 表の形を確かめ、表が 1 つもなければ作る（RD6）。 */
+public final class DatabaseSchema {
+
+  /** このアプリが使う、表の形の番号。 */
+  static final int VERSION = 4;
+
+  /** 表と、はじめから要る行を作る順番。 */
+  private static final List<String> TABLES =
+      List.of(
+          """
+          CREATE TABLE staff_account (
+            login_name    VARCHAR PRIMARY KEY,
+            display_name  VARCHAR NOT NULL,
+            password_hash VARCHAR NOT NULL,
+            active        BOOLEAN NOT NULL
+          )
+          """,
+          """
+          CREATE TABLE staff_session (
+            session_hash     VARCHAR PRIMARY KEY,
+            login_name       VARCHAR NOT NULL REFERENCES staff_account (login_name),
+            last_operated_at TIMESTAMP(0) WITH TIME ZONE NOT NULL
+          )
+          """,
+          """
+          CREATE TABLE material (
+            material_id      VARCHAR PRIMARY KEY,
+            name             VARCHAR NOT NULL,
+            shelf_life_days  INT NOT NULL,
+            registered_order BIGINT GENERATED ALWAYS AS IDENTITY UNIQUE,
+            version          INT NOT NULL
+          )
+          """,
+          """
+          CREATE TABLE bouquet (
+            bouquet_id       VARCHAR PRIMARY KEY,
+            name             VARCHAR NOT NULL,
+            price            INT NOT NULL,
+            listed           BOOLEAN NOT NULL,
+            registered_order BIGINT GENERATED ALWAYS AS IDENTITY UNIQUE,
+            version          INT NOT NULL
+          )
+          """,
+          """
+          CREATE TABLE recipe_line (
+            bouquet_id  VARCHAR NOT NULL REFERENCES bouquet (bouquet_id),
+            line_no     INT NOT NULL,
+            material_id VARCHAR NOT NULL REFERENCES material (material_id),
+            quantity    INT NOT NULL,
+            PRIMARY KEY (bouquet_id, line_no),
+            UNIQUE (bouquet_id, material_id)
+          )
+          """,
+          // 在庫の花材は別の部品のものなので、参照の制約を付けず、番号だけを持つ（LC4）
+          """
+          CREATE TABLE stock (
+            material_id VARCHAR PRIMARY KEY,
+            counted_at  TIMESTAMP(0) WITH TIME ZONE NOT NULL,
+            changed_at  TIMESTAMP(0) WITH TIME ZONE NOT NULL,
+            version     INT NOT NULL
+          )
+          """,
+          """
+          CREATE TABLE lot (
+            material_id VARCHAR NOT NULL REFERENCES stock (material_id),
+            arrived_on  DATE NOT NULL,
+            quantity    INT NOT NULL,
+            PRIMARY KEY (material_id, arrived_on)
+          )
+          """,
+          // 花束と花材は別の部品のものなので、参照の制約を付けず、番号だけを持つ（LC4）
+          """
+          CREATE TABLE orders (
+            order_number      VARCHAR PRIMARY KEY,
+            submission_key    VARCHAR NOT NULL UNIQUE,
+            channel           VARCHAR NOT NULL,
+            ordered_at        TIMESTAMP(0) WITH TIME ZONE NOT NULL,
+            delivery_date     DATE NOT NULL,
+            shipping_date     DATE NOT NULL,
+            recipient_name    VARCHAR NOT NULL,
+            recipient_address VARCHAR NOT NULL,
+            recipient_phone   VARCHAR NOT NULL,
+            message           VARCHAR,
+            customer_name     VARCHAR NOT NULL,
+            customer_phone    VARCHAR NOT NULL,
+            customer_email    VARCHAR,
+            bouquet_id        VARCHAR NOT NULL,
+            bouquet_name      VARCHAR NOT NULL,
+            price             INT NOT NULL,
+            status            VARCHAR NOT NULL,
+            cancelled_at      TIMESTAMP(0) WITH TIME ZONE
+          )
+          """,
+          // 受注一覧と出庫予定は、出荷日で探す。ほかの探し方の索引は、主キーと UNIQUE が兼ねる（PD1）
+          "CREATE INDEX orders_shipping_date ON orders (shipping_date)",
+          """
+          CREATE TABLE required_material (
+            order_number VARCHAR NOT NULL REFERENCES orders (order_number),
+            material_id  VARCHAR NOT NULL,
+            quantity     INT NOT NULL,
+            PRIMARY KEY (order_number, material_id)
+          )
+          """,
+          "CREATE TABLE order_number_counter (last_number INT NOT NULL)",
+          // 行は 1 つだけ。注文の確定は、この行を押さえた順に進む（RD2）
+          "INSERT INTO order_number_counter (last_number) VALUES (0)");
+
+  private static final String VERSION_TABLE = "schema_version";
+
+  private final JdbcClient client;
+
+  /** 保存先とのつなぎを受け取る。 */
+  public DatabaseSchema(JdbcClient client) {
+    this.client = client;
+  }
+
+  /** 表を使える形にする。形が違えば、何も変えずに例外にする。 */
+  public void prepare() {
+    List<String> tables = existingTables();
+    if (tables.isEmpty()) {
+      rebuild(() -> {});
+    } else if (!tables.contains(VERSION_TABLE) || !versions().equals(List.of(VERSION))) {
+      throw new StartupProblem(
+          "データの表の形が、このアプリと合いません。データを作り直してください。"
+              + "作り直すには、リポジトリの最上位で npx gulp bouquet:reset を動かします（今のデータは消えます）。");
+    }
+  }
+
+  /** 表の行の数。表がなければ 0。 */
+  long count(String table) {
+    return existingTables().contains(table)
+        ? client.sql("SELECT COUNT(*) FROM " + table).query(Long.class).single()
+        : 0;
+  }
+
+  /**
+   * すべての表を消して作り、最初のデータを入れる。
+   *
+   * <p>どこで止まっても起動のときに分かるように、形の番号を最初に消し、最後に書く（RD6）。
+   */
+  void rebuild(Runnable insertFirstData) {
+    client.sql("CREATE TABLE IF NOT EXISTS schema_version (version INT PRIMARY KEY)").update();
+    client.sql("DELETE FROM schema_version").update();
+    existingTables().stream()
+        .filter(table -> !table.equals(VERSION_TABLE))
+        .forEach(table -> client.sql("DROP TABLE " + table + " CASCADE").update());
+    TABLES.forEach(table -> client.sql(table).update());
+    insertFirstData.run();
+    client
+        .sql("INSERT INTO schema_version (version) VALUES (:version)")
+        .param("version", VERSION)
+        .update();
+  }
+
+  private List<String> existingTables() {
+    return client
+        .sql(
+            """
+            SELECT LOWER(table_name) FROM information_schema.tables WHERE table_schema = 'PUBLIC'
+            """)
+        .query(String.class)
+        .list();
+  }
+
+  private List<Integer> versions() {
+    return client.sql("SELECT version FROM schema_version").query(Integer.class).list();
+  }
+}

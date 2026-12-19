@@ -1,0 +1,860 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-walking-skeleton",
+  "upstream_ids": [
+    "AC1.1.1",
+    "AC1.1.2",
+    "AC1.1.3",
+    "AC1.1.4",
+    "AC1.1.5",
+    "AC1.1.6",
+    "AC1.1.7",
+    "AC1.2.1",
+    "AC1.2.2",
+    "AC1.2.3",
+    "AC1.2.4",
+    "AC1.2.5",
+    "AC1.2.6",
+    "AC1.2.7",
+    "AC1.2.8",
+    "AC2.1.1",
+    "AC2.1.2",
+    "AC2.1.3",
+    "AC2.2.1",
+    "AC2.2.2",
+    "AC2.2.3",
+    "AC2.2.4",
+    "AC2.2.5",
+    "AC2.2.6",
+    "AC2.2.7",
+    "AC2.3.1",
+    "AC2.3.2",
+    "AC2.3.3",
+    "AC2.4.1",
+    "AC2.4.2",
+    "AC2.4.3",
+    "AC2.4.4",
+    "AC2.4.5",
+    "AC2.4.6",
+    "AC3.1.1",
+    "AC3.1.2",
+    "AC3.1.3",
+    "AC3.1.4",
+    "AC4.1.1",
+    "AC4.1.2",
+    "AC4.1.3",
+    "AC4.1.4",
+    "AC4.1.5",
+    "AC4.1.6",
+    "AC4.4.1",
+    "AC4.4.2",
+    "AC4.4.3",
+    "AC4.4.4",
+    "AC4.4.5",
+    "AC4.4.6",
+    "AC5.1.1",
+    "AC5.1.2",
+    "AC5.1.3",
+    "AC5.1.4",
+    "AC5.1.5",
+    "AC5.1.6",
+    "AC5.1.7",
+    "AC5.1.8",
+    "AC5.2.1",
+    "AC5.2.2",
+    "AC5.2.3",
+    "AC5.2.4",
+    "AC5.2.5",
+    "NFR1.1",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR5.4",
+    "NFR7.5",
+    "NFR6.1",
+    "NFR6.2",
+    "NFR7.1",
+    "NFR7.2",
+    "NFR7.3",
+    "NFR7.4",
+    "NFR4.1",
+    "NFR8.1",
+    "NFR8.2",
+    "NFR8.3",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR3.3",
+    "NFR3.4",
+    "NFR13.1",
+    "NFR13.2",
+    "NFR14.1",
+    "NFR14.2",
+    "NFR14.3",
+    "NFR9.1",
+    "NFR9.2",
+    "NFR10.1",
+    "NFR10.2",
+    "NFR12.1",
+    "NFR12.2",
+    "NFR12.3",
+    "NFR12.4",
+    "BR1.1",
+    "BR1.2",
+    "BR1.3",
+    "BR1.4",
+    "BR2.1",
+    "BR2.2",
+    "BR3.1",
+    "BR3.2",
+    "BR3.3",
+    "BR3.4",
+    "BR3.5",
+    "BR4.1",
+    "BR4.2",
+    "BR4.3",
+    "BR4.4",
+    "BR4.5",
+    "BR4.6",
+    "BR4.7",
+    "BR5.1",
+    "BR5.2",
+    "BR6.1",
+    "BR6.2",
+    "BR6.3",
+    "BR6.4",
+    "BR6.5",
+    "BR6.6",
+    "BR7.1",
+    "BR7.2",
+    "BR7.3",
+    "BR7.4",
+    "BR8.1",
+    "BR8.2",
+    "BR8.3",
+    "BR8.4",
+    "BR8.5",
+    "BR8.6",
+    "BR8.7",
+    "BR9.1",
+    "BR9.2",
+    "BR9.3",
+    "BR9.4"
+  ],
+  "coverage": [
+    {
+      "id": "AC1.1.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/application/ProductCatalog.java"
+    },
+    {
+      "id": "AC1.1.2",
+      "status": "N/A",
+      "target": "u3-catalog"
+    },
+    {
+      "id": "AC1.1.3",
+      "status": "N/A",
+      "target": "u3-catalog"
+    },
+    {
+      "id": "AC1.1.4",
+      "status": "N/A",
+      "target": "u3-catalog"
+    },
+    {
+      "id": "AC1.1.5",
+      "status": "N/A",
+      "target": "u3-catalog"
+    },
+    {
+      "id": "AC1.1.6",
+      "status": "N/A",
+      "target": "u3-catalog"
+    },
+    {
+      "id": "AC1.1.7",
+      "status": "N/A",
+      "target": "u3-catalog"
+    },
+    {
+      "id": "AC1.2.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/application/ProductCatalog.java"
+    },
+    {
+      "id": "AC1.2.2",
+      "status": "N/A",
+      "target": "u3-catalog"
+    },
+    {
+      "id": "AC1.2.3",
+      "status": "N/A",
+      "target": "u3-catalog"
+    },
+    {
+      "id": "AC1.2.4",
+      "status": "N/A",
+      "target": "u3-catalog"
+    },
+    {
+      "id": "AC1.2.5",
+      "status": "N/A",
+      "target": "u3-catalog"
+    },
+    {
+      "id": "AC1.2.6",
+      "status": "N/A",
+      "target": "u3-catalog"
+    },
+    {
+      "id": "AC1.2.7",
+      "status": "N/A",
+      "target": "u3-catalog"
+    },
+    {
+      "id": "AC1.2.8",
+      "status": "N/A",
+      "target": "u3-catalog"
+    },
+    {
+      "id": "AC2.1.1",
+      "status": "N/A",
+      "target": "u3-catalog"
+    },
+    {
+      "id": "AC2.1.2",
+      "status": "N/A",
+      "target": "u4-web-order"
+    },
+    {
+      "id": "AC2.1.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/storefrontui/BouquetListController.java"
+    },
+    {
+      "id": "AC2.2.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/ordering/domain/DeliveryPeriod.java"
+    },
+    {
+      "id": "AC2.2.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/Ordering.java"
+    },
+    {
+      "id": "AC2.2.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/Ordering.java"
+    },
+    {
+      "id": "AC2.2.4",
+      "status": "N/A",
+      "target": "u4-web-order"
+    },
+    {
+      "id": "AC2.2.5",
+      "status": "N/A",
+      "target": "u4-web-order"
+    },
+    {
+      "id": "AC2.2.6",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/storefrontui/OrderEntryController.java"
+    },
+    {
+      "id": "AC2.2.7",
+      "status": "N/A",
+      "target": "u4-web-order"
+    },
+    {
+      "id": "AC2.3.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/storefrontui/ConfirmationScreen.java"
+    },
+    {
+      "id": "AC2.3.2",
+      "status": "N/A",
+      "target": "u4-web-order"
+    },
+    {
+      "id": "AC2.3.3",
+      "status": "N/A",
+      "target": "u4-web-order"
+    },
+    {
+      "id": "AC2.4.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/Ordering.java"
+    },
+    {
+      "id": "AC2.4.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/Ordering.java"
+    },
+    {
+      "id": "AC2.4.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/Ordering.java"
+    },
+    {
+      "id": "AC2.4.4",
+      "status": "N/A",
+      "target": "u4-web-order"
+    },
+    {
+      "id": "AC2.4.5",
+      "status": "N/A",
+      "target": "u4-web-order"
+    },
+    {
+      "id": "AC2.4.6",
+      "status": "N/A",
+      "target": "u4-web-order"
+    },
+    {
+      "id": "AC3.1.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/staffui/OrdersController.java"
+    },
+    {
+      "id": "AC3.1.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/ordering/infrastructure/JdbcOrderRepository.java"
+    },
+    {
+      "id": "AC3.1.3",
+      "status": "N/A",
+      "target": "u5-order-desk"
+    },
+    {
+      "id": "AC3.1.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/staffui/OrdersController.java"
+    },
+    {
+      "id": "AC4.1.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/inventory/application/Inventory.java"
+    },
+    {
+      "id": "AC4.1.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/staffui/StockController.java"
+    },
+    {
+      "id": "AC4.1.3",
+      "status": "N/A",
+      "target": "u2-inventory"
+    },
+    {
+      "id": "AC4.1.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/inventory/application/Inventory.java"
+    },
+    {
+      "id": "AC4.1.5",
+      "status": "N/A",
+      "target": "u2-inventory"
+    },
+    {
+      "id": "AC4.1.6",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/inventory/application/Inventory.java"
+    },
+    {
+      "id": "AC4.4.1",
+      "status": "N/A",
+      "target": "u6-projection"
+    },
+    {
+      "id": "AC4.4.2",
+      "status": "N/A",
+      "target": "u6-projection"
+    },
+    {
+      "id": "AC4.4.3",
+      "status": "N/A",
+      "target": "u6-projection"
+    },
+    {
+      "id": "AC4.4.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/inventoryprojection/application/InventoryProjection.java"
+    },
+    {
+      "id": "AC4.4.5",
+      "status": "N/A",
+      "target": "u6-projection"
+    },
+    {
+      "id": "AC4.4.6",
+      "status": "N/A",
+      "target": "u6-projection"
+    },
+    {
+      "id": "AC5.1.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/gateway/StaffGateFilter.java"
+    },
+    {
+      "id": "AC5.1.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/gateway/StaffGateFilter.java"
+    },
+    {
+      "id": "AC5.1.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/staffui/LoginController.java"
+    },
+    {
+      "id": "AC5.1.4",
+      "status": "N/A",
+      "target": "u7-staff-access"
+    },
+    {
+      "id": "AC5.1.5",
+      "status": "N/A",
+      "target": "u7-staff-access"
+    },
+    {
+      "id": "AC5.1.6",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/application/StaffAccess.java"
+    },
+    {
+      "id": "AC5.1.7",
+      "status": "N/A",
+      "target": "u7-staff-access"
+    },
+    {
+      "id": "AC5.1.8",
+      "status": "N/A",
+      "target": "u7-staff-access"
+    },
+    {
+      "id": "AC5.2.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/bootstrap/RegisterStaffCommand.java"
+    },
+    {
+      "id": "AC5.2.2",
+      "status": "N/A",
+      "target": "u7-staff-access"
+    },
+    {
+      "id": "AC5.2.3",
+      "status": "N/A",
+      "target": "u7-staff-access"
+    },
+    {
+      "id": "AC5.2.4",
+      "status": "N/A",
+      "target": "u7-staff-access"
+    },
+    {
+      "id": "AC5.2.5",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/infrastructure/Pbkdf2PasswordHasher.java"
+    },
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/screen/ScreenSpeedPerf.java"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/screen/ScreenSpeedPerf.java"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/screen/ScreenSpeedPerf.java"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/staffaccess/infrastructure/StaffSecretsTest.java"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/RepositorySecretsTest.java"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/staffaccess/infrastructure/StaffSecretsTest.java"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/gateway/ConcurrentUsePerf.java"
+    },
+    {
+      "id": "NFR7.5",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/gateway/EntryTest.java"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/gateway/StartupIT.java"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/gateway/StartupIT.java"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/gateway/CatalogScreensTest.java"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/gateway/OrderListScreenTest.java"
+    },
+    {
+      "id": "NFR7.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/productcatalog/infrastructure/CatalogRepositoriesTest.java"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/gateway/EntryTest.java"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/gateway/UnitOfSavingTest.java"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/gateway/OrderScreensTest.java"
+    },
+    {
+      "id": "NFR8.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/screen/OrderScreenIT.java"
+    },
+    {
+      "id": "NFR8.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/gateway/EntryTest.java"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/gateway/ConcurrentUsePerf.java"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/gateway/OrderPlacementTest.java"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/screen/ScreenSpeedPerf.java"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/gateway/OrderPlacementTest.java"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/gateway/UnitOfSavingTest.java"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/gateway/SavedDataSurvivesIT.java"
+    },
+    {
+      "id": "NFR3.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/gateway/OrderPlacementTest.java"
+    },
+    {
+      "id": "NFR13.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/bootstrap/ResetCommandTest.java"
+    },
+    {
+      "id": "NFR13.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/gateway/StartupIT.java"
+    },
+    {
+      "id": "NFR14.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/shared/JapanClockTest.java"
+    },
+    {
+      "id": "NFR14.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/ordering/application/OrderingTest.java"
+    },
+    {
+      "id": "NFR14.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/bootstrap/DatabaseSchemaTest.java"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/screen/CatalogAndStockScreenIT.java"
+    },
+    {
+      "id": "NFR9.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/screen/OrderScreenIT.java"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/screen/OrderScreenIT.java"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/screen/OrderToProjectionScreenIT.java"
+    },
+    {
+      "id": "NFR12.1",
+      "status": "OK",
+      "target": "apps/bouquet/pom.xml"
+    },
+    {
+      "id": "NFR12.2",
+      "status": "OK",
+      "target": "apps/bouquet/checkstyle.xml"
+    },
+    {
+      "id": "NFR12.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/ComponentBoundaryTest.java"
+    },
+    {
+      "id": "NFR12.4",
+      "status": "OK",
+      "target": "ops/scripts/bouquet.js"
+    },
+    {
+      "id": "BR1.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/application/ProductCatalog.java"
+    },
+    {
+      "id": "BR1.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/application/ProductCatalog.java"
+    },
+    {
+      "id": "BR1.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/application/ProductCatalog.java"
+    },
+    {
+      "id": "BR1.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/shared/WholeNumber.java"
+    },
+    {
+      "id": "BR2.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/application/ProductCatalog.java"
+    },
+    {
+      "id": "BR2.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/storefrontui/BouquetListController.java"
+    },
+    {
+      "id": "BR3.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/Ordering.java"
+    },
+    {
+      "id": "BR3.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/ordering/domain/DeliveryPeriod.java"
+    },
+    {
+      "id": "BR3.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/Ordering.java"
+    },
+    {
+      "id": "BR3.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/storefrontui/ConfirmationScreen.java"
+    },
+    {
+      "id": "BR3.5",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/storefrontui/OrderEntryController.java"
+    },
+    {
+      "id": "BR4.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/Ordering.java"
+    },
+    {
+      "id": "BR4.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/Ordering.java"
+    },
+    {
+      "id": "BR4.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/Ordering.java"
+    },
+    {
+      "id": "BR4.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/Ordering.java"
+    },
+    {
+      "id": "BR4.5",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/Ordering.java"
+    },
+    {
+      "id": "BR4.6",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/Ordering.java"
+    },
+    {
+      "id": "BR4.7",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/Ordering.java"
+    },
+    {
+      "id": "BR5.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/ordering/infrastructure/JdbcOrderRepository.java"
+    },
+    {
+      "id": "BR5.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/ordering/infrastructure/JdbcOrderRepository.java"
+    },
+    {
+      "id": "BR6.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/inventory/application/Inventory.java"
+    },
+    {
+      "id": "BR6.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/inventory/application/Inventory.java"
+    },
+    {
+      "id": "BR6.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/inventory/application/Inventory.java"
+    },
+    {
+      "id": "BR6.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/inventory/application/Inventory.java"
+    },
+    {
+      "id": "BR6.5",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/inventory/application/Inventory.java"
+    },
+    {
+      "id": "BR6.6",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/staffui/StockController.java"
+    },
+    {
+      "id": "BR7.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/inventoryprojection/domain/CountedStock.java"
+    },
+    {
+      "id": "BR7.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/inventoryprojection/application/InventoryProjection.java"
+    },
+    {
+      "id": "BR7.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/inventoryprojection/application/InventoryProjection.java"
+    },
+    {
+      "id": "BR7.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/resources/templates/staffui/projection.html"
+    },
+    {
+      "id": "BR8.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/gateway/StaffGateFilter.java"
+    },
+    {
+      "id": "BR8.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/application/StaffAccess.java"
+    },
+    {
+      "id": "BR8.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/application/StaffAccess.java"
+    },
+    {
+      "id": "BR8.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/bootstrap/RegisterStaffCommand.java"
+    },
+    {
+      "id": "BR8.5",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/infrastructure/Pbkdf2PasswordHasher.java"
+    },
+    {
+      "id": "BR8.6",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/domain/StaffRegistration.java"
+    },
+    {
+      "id": "BR8.7",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/application/StaffAccess.java"
+    },
+    {
+      "id": "BR9.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/shared/operationlog/EventConverter.java"
+    },
+    {
+      "id": "BR9.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/gateway/ErrorScreenController.java"
+    },
+    {
+      "id": "BR9.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/gateway/ClockReadingTest.java"
+    },
+    {
+      "id": "BR9.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/main/java/com/example/bouquet/gateway/EntryFilter.java"
+    }
+  ]
+}

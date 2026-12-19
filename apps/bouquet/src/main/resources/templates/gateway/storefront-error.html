@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/parts :: head('表示できませんでした｜フレール・メモワール')}"></head>
+<body>
+  <header class="bar"><span class="brand">フレール・メモワール</span></header>
+  <main class="page stack" data-testid="storefront-error">
+    <h1>表示できませんでした</h1>
+    <div class="notice error">
+      <p th:text="${message}">次にすること</p>
+      <p th:if="${inquiryNumber}" class="small" th:text="|問い合わせの番号：${inquiryNumber}|">番号</p>
+    </div>
+  </main>
+</body>
+</html>

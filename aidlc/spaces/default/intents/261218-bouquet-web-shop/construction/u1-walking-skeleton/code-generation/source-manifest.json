@@ -1,0 +1,637 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-walking-skeleton",
+  "version": 1,
+  "writes": [
+    {
+      "path": ".gitignore"
+    },
+    {
+      "path": "apps/bouquet/.gitattributes"
+    },
+    {
+      "path": "apps/bouquet/.gitkeep"
+    },
+    {
+      "path": "apps/bouquet/.mvn/maven.config"
+    },
+    {
+      "path": "apps/bouquet/checkstyle.xml"
+    },
+    {
+      "path": "apps/bouquet/pom.xml"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/bootstrap/BouquetApplication.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/bootstrap/CommandConfiguration.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/bootstrap/CommonConfiguration.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/bootstrap/ConsoleTerminal.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/bootstrap/DatabaseFile.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/bootstrap/DatabaseSchema.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/bootstrap/RegisterStaffCommand.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/bootstrap/ResetCommand.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/bootstrap/ResetConfiguration.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/bootstrap/SampleData.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/bootstrap/StartupConfiguration.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/bootstrap/StartupMessages.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/bootstrap/StartupProblem.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/bootstrap/StorageConfiguration.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/bootstrap/Terminal.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/gateway/AssetConfiguration.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/gateway/EntryFilter.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/gateway/ErrorScreenController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/gateway/GatewayConfiguration.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/gateway/PublicAddresses.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/gateway/RequestSizeFilter.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/gateway/StaffGateFilter.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/inventory/application/Inventory.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/inventory/application/LotInput.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/inventory/application/StockSaveResult.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/inventory/application/StockView.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/inventory/domain/Lot.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/inventory/domain/Stock.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/inventory/domain/StockCount.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/inventory/domain/StockRepository.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/inventory/infrastructure/JdbcStockRepository.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/inventoryprojection/application/InventoryProjection.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/inventoryprojection/application/MaterialProjection.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/inventoryprojection/domain/CountedStock.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/inventoryprojection/domain/Forecast.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/DeliveryRange.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/Demand.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/OrderChannel.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/OrderCheckResult.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/OrderInput.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/OrderList.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/OrderScope.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/OrderStatus.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/OrderSummary.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/Ordering.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/PlacementResult.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/Quote.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/domain/Customer.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/domain/DeliveryPeriod.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/domain/ListedOrder.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/domain/MaterialDemand.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/domain/OfferedBouquet.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/domain/Order.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/domain/OrderNumber.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/domain/OrderRepository.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/domain/OrderRequest.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/domain/OrderText.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/domain/Recipient.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/domain/RequiredMaterial.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/domain/ShippingDate.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/infrastructure/JdbcOrderRepository.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/application/BouquetInput.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/application/BouquetView.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/application/CatalogSaveResult.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/application/ListedBouquetView.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/application/MalformedInput.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/application/MaterialView.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/application/ProductCatalog.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/domain/Bouquet.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/domain/BouquetRegistration.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/domain/BouquetRepository.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/domain/Material.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/domain/MaterialRegistration.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/domain/MaterialRepository.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/domain/RecipeLine.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/infrastructure/JdbcBouquetRepository.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/productcatalog/infrastructure/JdbcMaterialRepository.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/shared/FieldError.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/shared/InputText.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/shared/JapanClock.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/shared/SecretText.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/shared/WholeNumber.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/shared/operationlog/EventConverter.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/shared/operationlog/FaultTrail.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/shared/operationlog/OperationLog.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/application/LoginResult.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/application/RegistrationResult.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/application/Session.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/application/SessionCheck.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/application/StaffAccess.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/domain/PasswordHasher.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/domain/SessionIds.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/domain/StaffAccount.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/domain/StaffAccountRepository.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/domain/StaffRegistration.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/domain/StaffSession.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/domain/StaffSessionRepository.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/infrastructure/JdbcStaffAccountRepository.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/infrastructure/JdbcStaffSessionRepository.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/infrastructure/Pbkdf2PasswordHasher.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffaccess/infrastructure/RandomSessionIds.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/BouquetsController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/DateTexts.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/LoginController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/MaterialsController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/OrdersController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/ProjectionController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/SaveProblems.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/SeeOther.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/SentRows.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/StaffAddresses.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/StaffCookies.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/StaffScreenAdvice.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/StockController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/storefrontui/BouquetListController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/storefrontui/ConfirmationScreen.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/storefrontui/DeliveryDates.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/storefrontui/OrderEntryController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/storefrontui/OrderForm.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/storefrontui/OrderPlacementController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/storefrontui/SentQuote.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/storefrontui/StorefrontAddresses.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/storefrontui/SubmissionKeyCheck.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/storefrontui/SubmissionKeys.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/application.properties"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/assets/app.css"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/assets/app.js"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/assets/icon.svg"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/logback-spring.xml"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/common/parts.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/gateway/staff-error.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/gateway/storefront-error.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/staffui/bouquets.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/staffui/login.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/staffui/materials.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/staffui/orders.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/staffui/projection.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/staffui/rows.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/staffui/stock.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/storefrontui/bouquets.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/storefrontui/order-completion.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/storefrontui/order-confirmation.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/storefrontui/order-entry.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/storefrontui/parts.html"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/ComponentBoundaryTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/PerfReport.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/RunningApp.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/TestPasswords.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/bootstrap/DatabasePremiseTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/bootstrap/DatabaseSchemaTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/bootstrap/FakeTerminal.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/bootstrap/PerfSeed.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/bootstrap/PremiseCommitter.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/bootstrap/PremiseReopener.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/bootstrap/RegisterStaffCommandTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/bootstrap/ResetCommandTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/bootstrap/StaffSeed.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/bootstrap/StartupMessagesTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/AssetTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/CatalogScreensTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/CommonPartsIT.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/ConcurrentUsePerf.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/EntryClient.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/EntryTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/EntryTestApp.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/OrderListScreenTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/OrderPlacementTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/OrderScreensTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/ProjectionScreenTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/ProjectionSnapshotTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/SavedDataSurvivesIT.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/StartupIT.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/StockScreenTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/UnitOfSavingTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/inventory/application/InventoryTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/inventory/infrastructure/StockRepositoryTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/inventoryprojection/application/InventoryProjectionTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/inventoryprojection/domain/CountedStockTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/ordering/application/OrderingTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/ordering/domain/OrderNumberTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/ordering/infrastructure/OrderRepositoryTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/productcatalog/application/ProductCatalogTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/productcatalog/infrastructure/CatalogRepositoriesTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/screen/BrowserToolsIT.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/screen/Browsers.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/screen/CatalogAndStockScreenIT.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/screen/LoginScreenIT.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/screen/OrderScreenIT.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/screen/OrderToProjectionScreenIT.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/screen/ScreenSpeedPerf.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/shared/JapanClockTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/shared/WholeNumberTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/staffaccess/application/StaffAccessTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/staffaccess/infrastructure/StaffRepositoriesTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/staffaccess/infrastructure/StaffSecretsTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/resources/templates/probe/parts.html"
+    },
+    {
+      "path": "docs/log.md"
+    },
+    {
+      "path": "docs/operation/bouquet/index.md"
+    },
+    {
+      "path": "docs/operation/bouquet/アプリケーション開発環境セットアップ手順書.md"
+    },
+    {
+      "path": "gulpfile.js"
+    },
+    {
+      "path": "mkdocs.yml"
+    },
+    {
+      "path": "ops/scripts/bouquet.js"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/RepositorySecretsTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/ClockReadingTest.java"
+    }
+  ]
+}

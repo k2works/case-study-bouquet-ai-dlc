@@ -1,0 +1,84 @@
+package com.example.bouquet.bootstrap;
+
+import com.example.bouquet.shared.JapanClock;
+import com.example.bouquet.shared.operationlog.OperationLog;
+import java.nio.file.Path;
+import java.time.OffsetDateTime;
+import java.util.function.Consumer;
+
+/** 架空のデータから作り直す、管理用のコマンド（W9）。 */
+final class ResetCommand {
+
+  private static final String OPERATION = "reset";
+  private static final String YES = "はい";
+
+  private final Terminal terminal;
+  private final Path file;
+  private final DatabaseSchema schema;
+  private final Consumer<OffsetDateTime> sampleData;
+  private final JapanClock clock;
+  private final OperationLog operationLog;
+
+  ResetCommand(
+      Terminal terminal,
+      Path file,
+      DatabaseSchema schema,
+      Consumer<OffsetDateTime> sampleData,
+      JapanClock clock,
+      OperationLog operationLog) {
+    this.terminal = terminal;
+    this.file = file;
+    this.schema = schema;
+    this.sampleData = sampleData;
+    this.clock = clock;
+    this.operationLog = operationLog;
+  }
+
+  /**
+   * 対象を示して尋ね、「はい」のときだけ作り直す。
+   *
+   * <p>件数を数えるときにデータのファイルを開くので、アプリが動いていれば、尋ねる前に例外で終わる（NFR13.2）。
+   *
+   * @return 尋ねた答えのとおりにできたか。「はい」のほかの答えで何も変えなかったときも true
+   */
+  boolean run() {
+    terminal.show("作り直すデータ: " + file + ".mv.db");
+    terminal.show(
+        "今のデータ（"
+            + counts()
+            + "、スタッフ "
+            + schema.count("staff_account")
+            + " 人と、その在庫とログイン）は、すべて消えます。");
+    if (!terminal.isInteractive()) {
+      terminal.show("この端末では確かめられないため、作り直しませんでした。ふつうの端末の画面から動かしてください。");
+      return false;
+    }
+    if (!terminal.ask("作り直しますか？ 進めるときは「" + YES + "」と打ってください: ").strip().equals(YES)) {
+      terminal.show("作り直しませんでした。何も変わっていません。");
+      return true;
+    }
+    return rebuild();
+  }
+
+  private boolean rebuild() {
+    String operationId = operationLog.begin();
+    try {
+      schema.rebuild(() -> sampleData.accept(clock.now()));
+      operationLog.done(OPERATION);
+      terminal.show("架空のデータから作り直しました（" + counts() + "）。");
+      terminal.show("スタッフも消えました。npx gulp bouquet:staff で登録してください。");
+      return true;
+    } catch (RuntimeException fault) {
+      operationLog.fault(OPERATION, fault);
+      terminal.show("作り直しが途中で止まりました。もう一度、npx gulp bouquet:reset を動かしてください。問い合わせの番号：" + operationId);
+      return false;
+    } finally {
+      operationLog.end();
+    }
+  }
+
+  private String counts() {
+    return "花材 %d 件、花束 %d 件、受注 %d 件"
+        .formatted(schema.count("material"), schema.count("bouquet"), schema.count("orders"));
+  }
+}

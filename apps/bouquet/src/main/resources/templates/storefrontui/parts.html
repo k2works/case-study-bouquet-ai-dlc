@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<!-- 得意先の画面で使う部品 -->
+<body>
+
+  <header th:fragment="bar" class="bar"><span class="brand">フレール・メモワール</span></header>
+
+  <!-- 1 行の欄。id は送る名前と同じ。任意の欄は optional を true にする -->
+  <div th:fragment="textField(id, testId, label, type, value, error, autocomplete, optional)" class="field">
+    <label th:for="${id}"><th:block th:text="${label}">お名前</th:block><span th:if="${optional}" class="hint">（任意）</span></label>
+    <input th:id="${id}" th:name="${id}" th:type="${type}" th:value="${value}" th:autocomplete="${autocomplete}"
+           th:required="${!optional}" th:aria-invalid="${error != null ? 'true' : null}"
+           th:aria-describedby="${error != null ? id + '-error' : null}" th:data-testid="${testId}">
+    <th:block th:replace="~{storefrontui/parts :: fieldError(${id}, ${error})}"></th:block>
+  </div>
+
+  <!-- 欄のすぐ下の直し方。誤りの一覧と同じ文を示す -->
+  <p th:fragment="fieldError(id, error)" th:if="${error != null}" class="field-error" th:id="|${id}-error|" th:text="|誤り：${error}|">誤り</p>
+
+  <!-- 届いた注文の入力。見えない欄に置き、次の操作で送り直す -->
+  <th:block th:fragment="hiddenOrder(form)">
+    <input type="hidden" name="submissionKey" th:value="${form.submissionKey}" autocomplete="off">
+    <input type="hidden" name="bouquetId" th:value="${form.order.bouquetId}" autocomplete="off">
+  </th:block>
+
+</body>
+</html>

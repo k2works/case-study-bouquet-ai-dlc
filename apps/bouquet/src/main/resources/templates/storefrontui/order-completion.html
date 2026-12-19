@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/parts :: head('ご注文を受け付けました｜フレール・メモワール')}"></head>
+<body>
+  <header th:replace="~{storefrontui/parts :: bar}"></header>
+  <main class="page stack narrow" data-order-screen data-order-completed>
+    <h1 tabindex="-1" data-focus-on-load>ご注文を受け付けました</h1>
+    <p th:if="${placed.differsFromAccepted}" class="notice error" data-testid="order-differs">先に送った内容で、注文を受け付けています。直した内容は入っていません。変えたいときは店へご連絡ください</p>
+    <div>
+      <p>受注番号</p>
+      <p class="order-number" data-testid="order-number" th:text="${placed.orderNumber}">A-0012</p>
+    </div>
+    <dl class="contents" data-testid="order-contents">
+      <div><dt>花束</dt><dd th:text="${placed.bouquetName}">春のバラの花束</dd></div>
+      <div><dt>届け日</dt><dd th:text="${deliveryDate}">2026/12/22（火）</dd></div>
+      <div><dt>店の連絡先</dt><dd th:text="${shopContact}">000-0000-0000</dd></div>
+    </dl>
+    <p class="notice info">確認のメールは送られません。受注番号を控えてください。お問い合わせのときにお聞きします。</p>
+    <p><a class="button" th:href="@{/}" data-testid="back-to-bouquets">花束の一覧に戻る</a></p>
+  </main>
+</body>
+</html>

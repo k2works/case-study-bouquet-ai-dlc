@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/parts :: head('受注一覧｜フレール・メモワール スタッフ用')}"></head>
+<body>
+  <th:block th:replace="~{common/parts :: staffBar('orders')}"></th:block>
+  <main id="main" class="page stack" tabindex="-1">
+    <h1>受注一覧</h1>
+    <th:block th:if="${orders.isEmpty()}"><p th:replace="~{common/parts :: notice('info', '今日以降の受注はありません')}"></p></th:block>
+    <th:block th:unless="${orders.isEmpty()}">
+      <p data-testid="order-count" th:text="|今日以降に出荷する受注：${totalCount} 件|">今日以降に出荷する受注：1 件</p>
+      <div class="table-frame" role="region" aria-label="受注の一覧" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">受注番号</th><th scope="col">受注日時</th><th scope="col">花束</th><th scope="col">出荷日</th><th scope="col">届け日</th><th scope="col">届け先</th></tr></thead>
+          <tbody>
+            <tr th:each="order : ${orders}" data-testid="order-row">
+              <th scope="row" th:text="${order.orderNumber}">A-0001</th>
+              <td th:text="${order.orderedAt}">12/17 11:30</td>
+              <td th:text="${order.bouquetName}">花束</td>
+              <td th:text="${order.shippingDate}">12/19（土）</td>
+              <td th:text="${order.deliveryDate}">12/20（日）</td>
+              <td th:text="${order.recipientName}">届け先の名前</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </th:block>
+  </main>
+</body>
+</html>

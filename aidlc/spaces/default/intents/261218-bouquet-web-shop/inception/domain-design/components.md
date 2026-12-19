@@ -50,10 +50,10 @@ components:
     entities:
       - name: Material
         identifier: materialId
-        attributes: [materialId, name, shelfLifeDays, version]
+        attributes: [materialId, name, shelfLifeDays, registeredOrder, changedAt, version]
       - name: Bouquet
         identifier: bouquetId
-        attributes: [bouquetId, name, price, recipe, photo, photoDescription, listed, version]
+        attributes: [bouquetId, name, price, recipe, photo, photoDescription, listed, registeredOrder, changedAt, version]
 
   - name: Ordering
     summary: WEB と電話の注文、受注の確認、取り消し（受注）
@@ -136,7 +136,7 @@ components:
     entities:
       - name: Stock
         identifier: materialId
-        attributes: [materialId, lots, countedAt, version]
+        attributes: [materialId, lots, countedAt, changedAt, version]
         references:
           - entity: Material
             owned_by: ProductCatalog
@@ -360,10 +360,10 @@ flowchart TD
 
 | Entity | Owning Component | Identifier | Attributes | References |
 | :--- | :--- | :--- | :--- | :--- |
-| Material（花材） | ProductCatalog | materialId | 名前、品質維持日数、version | なし |
-| Bouquet（花束） | ProductCatalog | bouquetId | 名前、価格、構成、写真、写真の説明、商品一覧に出すか、version | 構成が、同じ部品の Material を指す |
+| Material（花材） | ProductCatalog | materialId | 名前、品質維持日数、登録した順、最後に変えた日時、version | なし |
+| Bouquet（花束） | ProductCatalog | bouquetId | 名前、価格、構成、写真、写真の説明、商品一覧に出すか、登録した順、最後に変えた日時、version | 構成が、同じ部品の Material を指す |
 | Order（受注） | Ordering | orderNumber | 送り直しを見分ける値、WEB か電話か、受注日時、届け日、出荷日、届け先、メッセージ、注文者、花束の番号、注文時の花束名と価格と花材の本数、状態、取り消した日時 | Bouquet、Material |
-| Stock（現在の在庫） | Inventory | materialId | 入荷日と本数の組、在庫を入力した日時、version | Material |
+| Stock（現在の在庫） | Inventory | materialId | 入荷日と本数の組、在庫を入力した日時、最後に変えた日時、version | Material |
 | ArrivalPlan（入荷予定） | Inventory | materialId | 行の番号と入荷する日と本数の組、version | Material |
 | StaffAccount（スタッフ） | StaffAccess | loginName | 表示する名前、元に戻せない形のパスワード、使えるか | なし |
 | LoginFailure（ログインの失敗） | StaffAccess | loginName | 続けて誤った回数、最後に誤った日時 | なし。登録のないログイン名でも記録するため、StaffAccount とは結び付けない |

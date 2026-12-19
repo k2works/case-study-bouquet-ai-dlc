@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<!-- 足したり除いたりできる行。index がなければ、app.js が写して使うひな型になり、番号は app.js が入れる -->
+<body>
+
+  <!-- 行の番号。欄とボタンの読み上げにも入れる -->
+  <span th:fragment="number(index)" data-row-number th:text="${index == null ? '' : index + 1}">1</span>
+
+  <!-- S6 構成の行 -->
+  <div th:fragment="recipeLine(line, index)" class="row" data-row>
+    <p class="row-number" data-testid="row-number"><span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目</p>
+    <label>
+      <span class="unseen"><span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目の</span>花材
+      <select name="materialId" th:id="${index == null ? null : 'materialId-' + index}" data-testid="recipe-material">
+        <option value="">選んでください</option>
+        <option th:if="${line.materialId != '' and !materialNames.containsKey(line.materialId)}" th:value="${line.materialId}" selected>一覧にない花材</option>
+        <option th:each="material : ${materials}" th:value="${material.materialId}" th:selected="${material.materialId == line.materialId}" th:text="${material.name}">花材</option>
+      </select>
+    </label>
+    <label>
+      <span class="unseen"><span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目の</span>本数
+      <input name="quantity" type="text" inputmode="numeric" autocomplete="off" class="number" th:id="${index == null ? null : 'quantity-' + index}" th:value="${line.quantity}" data-testid="recipe-quantity">
+    </label>
+    <button type="button" class="button" data-removes-row data-testid="recipe-remove">行を除く<span class="unseen">（<span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目）</span></button>
+  </div>
+
+  <!-- S4 入荷分の行 -->
+  <div th:fragment="lot(lot, index)" class="row" data-row>
+    <p class="row-number" data-testid="row-number"><span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目</p>
+    <label>
+      <span class="unseen"><span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目の</span>入荷日
+      <input name="arrivedOn" type="date" th:id="${index == null ? null : 'arrivedOn-' + index}" th:max="${today}" th:value="${lot.arrivedOn}" data-testid="lot-arrived-on">
+    </label>
+    <label>
+      <span class="unseen"><span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目の</span>残りの本数
+      <input name="quantity" type="text" inputmode="numeric" autocomplete="off" class="number" th:id="${index == null ? null : 'quantity-' + index}" th:value="${lot.quantity}" data-testid="lot-quantity">
+    </label>
+    <button type="button" class="button" data-removes-row data-testid="lot-remove">行を除く<span class="unseen">（<span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目）</span></button>
+  </div>
+
+</body>
+</html>

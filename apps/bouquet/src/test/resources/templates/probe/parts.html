@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/parts :: head('部品の見本')}"></head>
+<body>
+  <main class="page">
+    <h1>部品の見本</h1>
+    <div th:replace="~{common/parts :: errorList(${errors})}"></div>
+    <p th:replace="~{common/parts :: notice('success', '保存しました')}"></p>
+    <p th:replace="~{common/parts :: notice('info', '案内の文')}"></p>
+    <p th:replace="~{common/parts :: notice('error', '保存できませんでした')}"></p>
+    <form class="stack">
+      <div class="field">
+        <label for="first">1 つめの欄</label>
+        <input id="first" data-testid="field-first" type="text">
+      </div>
+      <div class="field">
+        <label for="second">2 つめの欄</label>
+        <input id="second" data-testid="field-second" type="text">
+      </div>
+      <button type="button" class="button danger" data-testid="open-dialog" data-opens-dialog="sample-dialog">消す</button>
+    </form>
+    <dialog th:replace="~{common/parts :: confirmDialog('sample-dialog', '見本を消しますか', '消すと、元に戻せません', '消さずに戻る', ~{:: proceed})}">
+      <button type="button" class="button danger-fill" data-testid="dialog-proceed" th:fragment="proceed">はい、消す</button>
+    </dialog>
+  </main>
+</body>
+</html>

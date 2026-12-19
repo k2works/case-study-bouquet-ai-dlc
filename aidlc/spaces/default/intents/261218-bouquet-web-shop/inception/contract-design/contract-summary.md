@@ -61,7 +61,7 @@ types:
     field: 欄の名前。例 recipient.phone
     row: optional。並びの中の誤りのとき、先頭を 0 とした行の番号
     kind: 誤りの種類。各操作の errorKinds にあるもの
-    limit: optional。文字数などの上限
+    limit: optional。文字数などの上限。tooShort のときは下限
   Conflict:
     current: 今の内容。読む操作が返すものと同じ形
     changedAt: DateTime。先の変更が保存された日時
@@ -129,6 +129,7 @@ rules:
   - 得意先用の画面は、CT2 では listListedBouquets と getPhoto だけを使う。「出さない」の花束と、商品一覧での構成は渡さない
   - 得意先用の画面が構成を受け取るのは、CT4 の Quote だけ
   - 花材の品質維持日数は、いつも今の値を返す
+  - 花材と花束の並びは、登録した順に返す
 ```
 
 ## CT3 商品を登録する、直す、消す
@@ -150,7 +151,7 @@ operations:
     outcomes:
       saved: Material
       invalidInput: list of FieldError
-    errorKinds: [required, notPositiveInteger, duplicateName]
+    errorKinds: [required, notPositiveInteger, duplicateName, tooLong]
   updateMaterial:
     since: U3
     input: [materialId, MaterialInput, expectedVersion, now]
@@ -164,7 +165,7 @@ operations:
     outcomes:
       saved: Bouquet
       invalidInput: list of FieldError
-    errorKinds: [required, notPositiveInteger, emptyRecipe, duplicateMaterial, unknownMaterial, photoFormat, photoTooLarge, photoUnreadable]
+    errorKinds: [required, notPositiveInteger, tooLong, emptyRecipe, duplicateMaterial, unknownMaterial, photoFormat, photoTooLarge, photoUnreadable]
   updateBouquet:
     since: U3
     input: [bouquetId, BouquetInput, expectedVersion, now]
@@ -196,6 +197,8 @@ operations:
       notFound: 先に消されていた
 rules:
   - U1 で返す errorKinds は required だけ。残りは U3 で足す
+  - U1 では、必須の欄はそろっていても形に合わない値（1 以上の整数でない、同じ花材が 2 回ある、登録のない花材）は保存せず、故障として知らせる
+  - 花材名と花束名の上限は 50 文字。検査は U3 で足す
   - 名前は、前後の空白を除いてから比べ、除いた形で保存する
   - 確かめと削除の間に、注文、花束の変更、在庫の入力が入っても、使われているものは消えない
   - 花材を消すと、0 本の在庫の記録と、0 本の入荷予定の行も一緒に消える
@@ -240,7 +243,11 @@ operations:
       channel: web か phone
       now: DateTime
     outcomes:
-      placed: [orderNumber, bouquetName, deliveryDate]
+      placed:
+        orderNumber: 受注番号
+        bouquetName: 受け付けた花束の名前
+        deliveryDate: 受け付けた届け日
+        differsFromAccepted: optional。送り直した内容が、受け付けた内容と違うとき「はい」
       invalidInput: list of FieldError
       notOrderable: 花束が「出さない」か、消されている
       deliveryDateOutOfRange: DeliveryRange
@@ -258,6 +265,7 @@ rules:
   - U1 で返す errorKinds は required と outOfRange だけ。残りは U4 で足す
   - submissionKey は画面が作る。注文の入力を始めたときに 1 つ作り、C4 に着くまで同じ値を使う
   - 同じ submissionKey の受注がすでにあれば、ほかの確かめより先に、その受注の placed を返す。新しい受注は作らない
+  - そのとき、送られた OrderInput が受け付けた内容と違えば differsFromAccepted を付ける。受け付けた受注は変えない。画面は、直した内容が入っていないことを示す
   - placeOrder では、届け日が範囲の外のときは deliveryDateOutOfRange だけを返す。invalidInput の outOfRange は checkOrder だけが返す
   - quoteChanged は、価格か構成（materialId と quantity の組）が違うときだけ返す。花束と花材の名前だけが違うときは受け付け、花束の名前は今のものを写す
   - 画面は、ふだんは materials を示さない。quoteChanged のときだけ、価格は price の前と今を、構成は materials の前と今を、花材の名前と本数で示す（AC2.4.4）
@@ -383,7 +391,7 @@ operations:
       invalidInput: list of FieldError
       conflict: Conflict
       materialNotFound: なし
-    errorKinds: [required, notNonNegativeInteger, futureDate]
+    errorKinds: [required, notNonNegativeInteger, futureDate, duplicateDate]
   getArrivalPlan:
     since: U2
     input: [materialId]
@@ -495,7 +503,7 @@ rules:
   - 計算の手順は requirements の FR4 のとおり。計算の例 1 から例 3 と一致する
   - stockEntered が「いいえ」のとき、days には date と demand だけが入り、ほかの本数は入れない。0 で埋めない
   - U1 では arrival、discard、expired、unconfirmedArrivals、lots、stale を入れない。画面は、ない項目を 0 と示さない
-  - U6 から、不足、廃棄、そのほかの順に並べ、同じまとまりの中は花材名の順にする。期間は days で決める
+  - U6 から、不足、廃棄、そのほかの順に並べ、同じまとまりの中は登録した順にする。U1 では登録した順だけで並べる。期間は days で決める
   - 結果は保存しない。呼ばれるたびに計算する
   - 発注数の提案を入れない
 ```
@@ -533,7 +541,7 @@ operations:
       registered: なし
       invalidInput: list of FieldError
       alreadyExists: since U7
-    errorKinds: [required]
+    errorKinds: [required, tooShort]
   resetPassword:
     since: U7
     input: [loginName, password, now]
@@ -541,7 +549,7 @@ operations:
       reset: なし
       invalidInput: list of FieldError
       notFound: なし
-    errorKinds: [required]
+    errorKinds: [required, tooShort]
   disableStaff:
     since: U7
     input: [loginName]
@@ -554,6 +562,7 @@ rules:
   - active のとき、最後に操作した日時を now に進め、進めたあとの expiresAt を返す
   - 2 分前の知らせは、画面が手元の expiresAt だけを見て出す。知らせるために checkSession を呼ばない
   - 知らせの窓の「続けて使う」は checkSession を呼ぶ。active なら、新しい expiresAt から数え直す
+  - パスワードは 12 文字以上。短いときは tooShort を返す
   - suspended は、登録のないログイン名でも同じように返す
   - U1 の registerStaff は、同じログイン名があれば何も変えず、故障として知らせる。U7 で alreadyExists に変える
   - registerStaff、resetPassword、disableStaff は、管理用のコマンドだけが呼ぶ。画面からは呼ばない
@@ -585,9 +594,8 @@ rules:
 
 | Contract | Question | Blocks |
 | :--- | :--- | :--- |
-| CT1 | `changedAt` を返すには、花材、花束、在庫、入荷予定に「最後に変えた日時」を持つ必要がある。部品の一覧の属性にはまだない。Functional Design で足す。U1 で作るデータから持たせる案 | U1、U2、U3 |
-| CT3、CT7 | 花材名と花束名の長さの上限、同じ入荷日の行や空の行の扱い。決まると errorKinds が増える（画面の設計のレビューの R-04） | U1、U2、U3 |
-| CT4 | 結果が分からないまま C2 に戻って内容を直し、同じ submissionKey で送ったとき、先の受注の内容が返る。直した内容が入っていないことを、どう示すか | U1、U4 |
+| CT1 | 花材、花束、入荷予定の「最後に変えた日時」。在庫は U1 から持つと決めた。残りは、変更を作る単位で足す | U2、U3 |
+| CT7 | 入荷予定に、同じ日の行や空の行があるときの扱い。名前の上限（50 文字）と、在庫の同じ入荷日の行（誤り）は U1 で決めた | U2 |
 | CT3、CT4、CT7 | いくつかの保存をひとまとまりにする方法。Functional Design と NFR Design で決める | U1、U2、U3 |
 | CT8 | `lots` の stock の本数を「今日の出庫を引く前に残っている本数」とした読み方でよいか。画面の見本には、どの時点の本数かが書かれていない | U6 |
 | CT9 | 利用を停止したスタッフがログイン中のとき、`checkSession` が何を返すか。要件に書かれていない | U7 |

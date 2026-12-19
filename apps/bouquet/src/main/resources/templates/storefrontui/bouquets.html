@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/parts :: head('花束を選ぶ｜フレール・メモワール')}"></head>
+<body>
+  <header th:replace="~{storefrontui/parts :: bar}"></header>
+  <main class="page stack">
+    <h1>花束を選ぶ</h1>
+    <th:block th:if="${problem != null}">
+      <th:block th:replace="~{common/parts :: saveProblem(${problem}, ${inquiryNumber})}"></th:block>
+      <p><a class="button" th:href="@{/}" data-testid="reload-bouquets">もう一度読み込む</a></p>
+    </th:block>
+    <p th:if="${bouquets != null and bouquets.isEmpty()}" data-testid="no-bouquets">いま注文できる花束はありません</p>
+    <ul th:if="${bouquets != null and !bouquets.isEmpty()}" class="cards">
+      <li th:each="bouquet : ${bouquets}" class="card stack" data-testid="bouquet-card">
+        <h2 th:text="${bouquet.name}">春のバラの花束</h2>
+        <p th:text="|${#numbers.formatInteger(bouquet.price, 1, 'COMMA')} 円（税込）|">5,500 円（税込）</p>
+        <p><a class="button primary" th:href="@{/order(bouquetId=${bouquet.bouquetId})}" th:aria-label="|この花束を注文する：${bouquet.name}|" data-testid="bouquet-order">この花束を注文する</a></p>
+      </li>
+    </ul>
+  </main>
+</body>
+</html>

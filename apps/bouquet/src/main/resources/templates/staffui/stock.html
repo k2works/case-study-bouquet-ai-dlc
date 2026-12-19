@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/parts :: head('在庫の入力｜フレール・メモワール スタッフ用')}"></head>
+<body>
+  <th:block th:replace="~{common/parts :: staffBar('stock')}"></th:block>
+  <main id="main" class="page stack" tabindex="-1">
+    <p><a th:href="@{/staff/projection}" data-testid="go-to-projection">在庫推移に戻る</a></p>
+    <div class="page-head">
+      <h1>在庫を入力する</h1>
+      <form th:unless="${materials.isEmpty()}" class="field" method="get" th:action="@{/staff/stock}" data-submits-on-change>
+        <label for="materialId">花材</label>
+        <select id="materialId" name="materialId" autocomplete="off" aria-describedby="materialId-hint" data-testid="stock-material">
+          <option th:if="${form == null}" value="" selected disabled>選んでください</option>
+          <option th:each="material : ${materials}" th:value="${material.materialId}" th:selected="${form != null and material.materialId == form.materialId}" th:text="${material.name}">花材</option>
+        </select>
+        <p id="materialId-hint" class="hint">選ぶと、下の内容が変わります</p>
+        <noscript><button type="submit" class="button">表示する</button></noscript>
+      </form>
+    </div>
+    <th:block th:if="${materials.isEmpty()}"><p th:replace="~{common/parts :: notice('info', '花材がまだありません')}"></p>
+      <p><a class="button primary" th:href="@{/staff/materials}" data-testid="go-to-materials">花材を登録する</a></p></th:block>
+    <th:block th:if="${form == null}">
+      <th:block th:replace="~{common/parts :: saveProblem(${problem}, ${inquiryNumber})}"></th:block>
+    </th:block>
+    <section th:if="${form != null}" class="panel stack" aria-labelledby="stock-heading">
+      <h2 id="stock-heading">現在の在庫</h2>
+      <th:block th:if="${saved}"><p th:replace="~{common/parts :: notice('success', '現在の在庫を保存しました')}"></p></th:block>
+      <th:block th:replace="~{common/parts :: errorList(${errors})}"></th:block>
+      <th:block th:replace="~{common/parts :: saveProblem(${problem}, ${inquiryNumber})}"></th:block>
+      <div class="notice info">
+        <p><strong>今日の出荷の分を引く前の本数を入れてください</strong></p>
+        <p>保存すると、前の内容と入れ替わります。</p>
+      </div>
+      <form class="stack" method="post" th:action="@{/staff/stock}" novalidate>
+        <input type="hidden" name="materialId" th:value="${form.materialId}">
+        <input type="hidden" name="version" th:value="${form.version}" autocomplete="off">
+        <div data-rows>
+          <div data-row-list>
+            <th:block th:each="lot, position : ${form.lots}">
+              <div th:replace="~{staffui/rows :: lot(${lot}, ${position.index})}"></div>
+            </th:block>
+          </div>
+          <template><div th:replace="~{staffui/rows :: lot(${emptyLot}, null)}"></div></template>
+          <button type="button" class="button" data-adds-row data-testid="lot-add">入荷日を足す</button>
+        </div>
+        <p th:if="${countedAt == null}" class="hint" data-testid="stock-not-entered">在庫をまだ入力していません</p>
+        <p th:if="${countedAt != null}" class="hint" data-testid="stock-counted-at" th:text="|最後の入力：${countedAt}|">最後の入力：12/18 08:50</p>
+        <div class="actions">
+          <button type="submit" class="button primary" data-testid="stock-save" data-sending="保存しています…">現在の在庫を保存する</button>
+          <a class="button" th:href="@{/staff/stock(materialId=${form.materialId})}" data-testid="stock-reset">入力を元に戻す</a>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

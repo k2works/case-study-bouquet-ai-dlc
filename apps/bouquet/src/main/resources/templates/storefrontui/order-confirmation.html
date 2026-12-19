@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/parts :: head('注文の内容の確認｜フレール・メモワール')}"></head>
+<body>
+  <header th:replace="~{storefrontui/parts :: bar}"></header>
+  <main class="page stack narrow" data-order-screen>
+    <h1>内容を確認する</h1>
+    <th:block th:replace="~{common/parts :: saveProblem(${problem}, ${inquiryNumber})}"></th:block>
+    <div th:if="${refusal != null}" class="notice error" tabindex="-1" data-focus-on-load data-testid="order-refusal">
+      <p><strong>注文は完了していません</strong></p>
+      <p th:text="${refusal}">理由</p>
+    </div>
+    <dl class="contents" data-testid="order-contents">
+      <div><dt>花束</dt><dd th:text="${quote.bouquetName}">春のバラの花束</dd></div>
+      <div><dt>価格</dt><dd th:text="|${#numbers.formatInteger(quote.price, 1, 'COMMA')} 円（税込）|">5,500 円（税込）</dd></div>
+      <div><dt>届け日</dt><dd th:text="${deliveryDate}">2026/12/22（火）</dd></div>
+      <div>
+        <dt>届け先</dt>
+        <dd><p th:text="|${form.order.recipient.name} 様|">見本 花子 様</p><p class="lines" th:text="${form.order.recipient.address}">見本市見本町 1-2-3</p><p th:text="${form.order.recipient.phone}">000-0000-0000</p></dd>
+      </div>
+      <div><dt>メッセージ</dt><dd class="lines" th:text="${form.order.message.isBlank() ? 'なし' : form.order.message}">お誕生日おめでとう</dd></div>
+      <div>
+        <dt>ご注文者</dt>
+        <dd><p th:text="|${form.order.customer.name} 様|">見本 太郎 様</p><p th:text="${form.order.customer.phone}">000-0000-0000</p><p th:text="|メールアドレス：${form.order.customer.email.isBlank() ? 'なし' : form.order.customer.email}|">メールアドレス：なし</p></dd>
+      </div>
+    </dl>
+    <p th:if="${refusal != null}"><a class="button" th:href="@{/}" data-testid="back-to-bouquets">花束を選び直す</a></p>
+    <form th:if="${refusal == null}" class="stack" method="post" th:action="@{/order/place}" data-places-order>
+      <th:block th:replace="~{storefrontui/parts :: hiddenOrder(${form})}"></th:block>
+      <input type="hidden" name="deliveryDate" th:value="${form.order.deliveryDate}" autocomplete="off">
+      <input type="hidden" name="recipientName" th:value="${form.order.recipient.name}" autocomplete="off">
+      <input type="hidden" name="recipientAddress" th:value="${form.order.recipient.address}" autocomplete="off">
+      <input type="hidden" name="recipientPhone" th:value="${form.order.recipient.phone}" autocomplete="off">
+      <input type="hidden" name="message" th:value="${form.order.message}" autocomplete="off">
+      <input type="hidden" name="customerName" th:value="${form.order.customer.name}" autocomplete="off">
+      <input type="hidden" name="customerPhone" th:value="${form.order.customer.phone}" autocomplete="off">
+      <input type="hidden" name="customerEmail" th:value="${form.order.customer.email}" autocomplete="off">
+      <input type="hidden" name="bouquetName" th:value="${quote.bouquetName}" autocomplete="off">
+      <input type="hidden" name="price" th:value="${quote.price}" autocomplete="off">
+      <th:block th:each="material : ${quote.materials}">
+        <input type="hidden" name="materialId" th:value="${material.materialId}" autocomplete="off">
+        <input type="hidden" name="materialName" th:value="${material.materialName}" autocomplete="off">
+        <input type="hidden" name="quantity" th:value="${material.quantity}" autocomplete="off">
+      </th:block>
+      <p>お支払い方法は店からご案内します。</p>
+      <p class="notice error" tabindex="-1" hidden data-order-unknown data-testid="order-unknown">結果を確かめられませんでした。もう一度「この内容で注文する」を押してください。注文が重なることはありません</p>
+      <p class="unseen" role="status" data-order-status data-testid="order-status"></p>
+      <div class="actions">
+        <button type="submit" class="button primary" data-testid="order-place" data-sending="送信しています…">この内容で注文する</button>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 動作の記録（OD2、OD3）。1 行に 1 つのできごとを、日本時間で、ファイルと端末に同じ形で書く -->
+<configuration>
+  <springProperty scope="context" name="VAR_DIR" source="bouquet.var-dir"/>
+  <conversionRule conversionWord="event" class="com.example.bouquet.shared.operationlog.EventConverter"/>
+  <property name="LINE"
+            value="%d{&quot;yyyy-MM-dd'T'HH:mm:ss.SSSXXX&quot;, Asia/Tokyo} %level id=%X{id:--} %event%nopex%n"/>
+
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>${LINE}</pattern>
+    </encoder>
+  </appender>
+
+  <!-- 10 MB ごとに分ける。今のファイルと古い 9 つで、合わせて 100 MB まで -->
+  <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>${VAR_DIR}/log/bouquet.log</file>
+    <encoder>
+      <pattern>${LINE}</pattern>
+    </encoder>
+    <rollingPolicy class="ch.qos.logback.core.rolling.FixedWindowRollingPolicy">
+      <fileNamePattern>${VAR_DIR}/log/bouquet.%i.log</fileNamePattern>
+      <minIndex>1</minIndex>
+      <maxIndex>9</maxIndex>
+    </rollingPolicy>
+    <triggeringPolicy class="ch.qos.logback.core.rolling.SizeBasedTriggeringPolicy">
+      <maxFileSize>10MB</maxFileSize>
+    </triggeringPolicy>
+  </appender>
+
+  <root level="WARN">
+    <appender-ref ref="CONSOLE"/>
+    <appender-ref ref="FILE"/>
+  </root>
+  <logger name="bouquet" level="INFO"/>
+  <!-- 起動できない理由は、アプリの入り口が自分で示す -->
+  <logger name="org.springframework.boot.SpringApplication" level="OFF"/>
+  <logger name="org.springframework.boot.diagnostics" level="OFF"/>
+</configuration>

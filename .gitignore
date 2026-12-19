@@ -15,6 +15,10 @@ dist/
 build/
 coverage/
 apps/manual/
+apps/bouquet/target/
+
+# アプリのデータと動作の記録
+apps/bouquet/var/
 
 # ログ・一時ファイル
 *.log
