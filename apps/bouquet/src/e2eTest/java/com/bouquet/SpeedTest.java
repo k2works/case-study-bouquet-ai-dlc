@@ -4,6 +4,7 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 
 import com.bouquet.accounts.screen.Credentials;
 import com.bouquet.shared.Role;
+import com.bouquet.testing.TestClock;
 import com.microsoft.playwright.Page;
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -14,10 +15,10 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * 画面と保存の速さを測ります（NFR1.1、NFR1.2、performance-design.md）。
+ * 画面と保存の速さを測ります（NFR1.1、NFR1.2、NFR1.6、NFR1.7、performance-design.md）。
  *
- * <p>単品 50 件、花束 20 件、受注 100 件を入れ、30 回温めた後に 100 回測ります。操作したときから表示し終わる（load）までの時間の、小さい順で 95 番目が 1
- * 秒以内であることを確かめます。ふだんのテストと CI では動かしません。
+ * <p>単品 50 件、花束 20 件、受注 100 件、ログインの状態 1,000 件、ログインの失敗の記録 10,000 件を入れ、30 回温めた後に 100
+ * 回測ります。操作したときから表示し終わる（load）までの時間の、小さい順で 95 番目が 1 秒以内であることを確かめます。ふだんのテストと CI では動かしません。
  */
 @Tag("u1")
 @Tag("speed")
@@ -40,6 +41,21 @@ class SpeedTest extends BrowserTest {
       shop.item("単品 " + i);
     }
     shop.orders(100);
+    // 時計の 1 時間前の記録なので、期限にも掃除にもかからない
+    jdbc.update(
+        """
+        insert into accounts.login_session (session_id, account_kind, account_id, last_activity_at)
+        select md5(n::text) || md5('session' || n), 'CUSTOMER', 1, ?
+        from generate_series(1, 1000) n
+        """,
+        TestClock.DEFAULT_NOW.minusHours(1));
+    jdbc.update(
+        """
+        insert into accounts.login_failure (account_kind, email_key, failed_count, last_failed_at)
+        select 'CUSTOMER', md5(n::text) || md5('failure' || n), 1, ?
+        from generate_series(1, 10000) n
+        """,
+        TestClock.DEFAULT_NOW.minusHours(1));
   }
 
   @Test
@@ -104,6 +120,81 @@ class SpeedTest extends BrowserTest {
     measureSave("花束を保存する", staff, "save", "registered", () -> toBouquet(staff));
     measureSave("単品を保存する", staff, "save", "registered", () -> toItem(staff));
     softly.assertAll();
+  }
+
+  @Test
+  @Tag("u2")
+  void アカウントの画面と操作() {
+    Page visitor = open(DESKTOP_WIDTH);
+    measureScreen("S-08 ログイン（知らせつき）", visitor, "/login?notice=expired");
+    measureScreen("S-10 スタッフのログイン（戻り先つき）", visitor, "/staff/login?return=%2Fstaff%2Fitems");
+    Credentials taro = testAccounts.customer("例 太郎", "taro@example.com");
+    Credentials hanako = testAccounts.staff("hanako@example.com", Role.FLORIST);
+    measureFailure("得意先：登録のあるアドレスの失敗", visitor, "/login", taro.email());
+    measureFailure("得意先：登録のないアドレスの失敗", visitor, "/login", "nashi@example.com");
+    measureFailure("スタッフ：登録のあるアドレスの失敗", visitor, "/staff/login", hanako.email());
+    measureFailure("スタッフ：登録のないアドレスの失敗", visitor, "/staff/login", "nashi@example.com");
+
+    Page florist = open(DESKTOP_WIDTH, testAccounts.loggedInStaff(Role.FLORIST));
+    measureScreen("S-13 使えない画面", florist, "/staff/orders");
+    Page jiro = open(PHONE_WIDTH, testAccounts.loggedInCustomer("例 次郎", "jiro@example.com"));
+    measureExtend("得意先：ログインを延ばす", jiro, "/");
+    measureExtend("スタッフ：ログインを延ばす", florist, "/staff/bouquets/new");
+    measureSave(
+        "得意先：ログアウトする", visitor, "logout", "notice", () -> toLogout(visitor, "/login", taro));
+    measureSave(
+        "スタッフ：ログアウトする",
+        visitor,
+        "logout",
+        "notice",
+        () -> toLogout(visitor, "/staff/login", hanako));
+    softly.assertAll();
+  }
+
+  /** 5 回で止まると計算をしなくなるので、1 回ごとに、この測定で付いた失敗の記録を消します。 */
+  private void measureFailure(String name, Page page, String path, String email) {
+    measureSave(
+        name,
+        page,
+        "login",
+        "alert",
+        () -> {
+          jdbc.update(
+              "delete from accounts.login_failure where last_failed_at >= ?",
+              TestClock.DEFAULT_NOW);
+          page.navigate(path);
+          fillCredentials(page, new Credentials(email, "chigau-aikotoba"));
+        });
+  }
+
+  /** 期限を読み、延ばし、延ばしたと出るまでを測ります。 */
+  private void measureExtend(String name, Page page, String path) {
+    page.navigate(path);
+    AtomicInteger seconds = new AtomicInteger();
+    measure(
+        name,
+        () -> {
+          // 1 秒より短い間は期限を書き込まないので、書き込みも含めて測れるように時計を進める
+          testClock.set(TestClock.DEFAULT_NOW.plusSeconds(seconds.addAndGet(2)));
+          page.evaluate(
+              """
+              document.querySelector("[data-session]").replaceChildren(
+                document.querySelector("[data-session-warning]").content.cloneNode(true))
+              """);
+        },
+        () -> {
+          page.getByTestId("extend").click();
+          page.locator("[data-session]:text-is('ログインを延ばしました。')").waitFor();
+        },
+        () -> {});
+    testClock.set(TestClock.DEFAULT_NOW);
+  }
+
+  private static void toLogout(Page page, String path, Credentials credentials) {
+    page.navigate(path);
+    fillCredentials(page, credentials);
+    page.getByTestId("login").click();
+    assertThat(page.getByTestId("logout")).isVisible();
   }
 
   private void toLogin(Page page, Credentials credentials) {
