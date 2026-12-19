@@ -58,6 +58,14 @@
 <!-- Format: - NEVER [behavior] (affirmed [date]) -->
 <!-- Example: - NEVER throw exceptions across service layer boundaries (affirmed 2026-05-17) -->
 
+- NEVER 最初の版のアプリを、開発用の PC の外（AWS などのクラウドを含む）に配置する (affirmed 2026-12-18)
+
+- NEVER 有料のサービスを新しく契約する (affirmed 2026-12-18)
+
+- NEVER 実在の個人情報やカード情報を扱う（データは架空のものだけを使う） (affirmed 2026-12-18)
+
+- NEVER Mac で進めている作業の成果物を取り込む（フェーズの区切りごとに比べるだけにする） (affirmed 2026-12-18)
+
 ## Mandated
 
 <!-- Populated by practices-discovery affirmation gate. -->
