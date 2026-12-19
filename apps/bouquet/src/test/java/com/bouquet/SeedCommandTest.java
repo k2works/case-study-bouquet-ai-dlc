@@ -3,6 +3,7 @@ package com.bouquet;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.bouquet.testing.DatabaseTest;
+import com.bouquet.testing.TestPostgres;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -38,6 +39,7 @@ class SeedCommandTest extends DatabaseTest {
     for (String role : new String[] {"ALL", "ORDER_CLERK", "PURCHASER", "FLORIST"}) {
       settings.put("BOUQUET_STAFF_" + role + "_PASSWORD", UUID.randomUUID().toString());
     }
+    settings.put(TestPostgres.LOGIN_FAILURE_KEY_SETTING, TestPostgres.LOGIN_FAILURE_KEY);
     settings.put("bouquet.seed-staff", "true");
     // 引数で渡すと、失敗したときに値が記録に出ることがあるので、設定として渡します
     new SpringApplicationBuilder(BouquetApplication.class)
