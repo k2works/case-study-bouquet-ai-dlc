@@ -122,7 +122,7 @@ class OrderToProjectionScreenIT {
       assertThat(Browsers.focused(page)).isEqualTo("projection-table");
       page.getByTestId("projection-stock").focus();
       page.keyboard().press("Enter");
-      assertThat(page.locator("h1")).hasText("在庫を入力する");
+      assertThat(page.locator("h1")).hasText("在庫と入荷予定を入力する");
       assertThat(problems).isEmpty();
     }
   }

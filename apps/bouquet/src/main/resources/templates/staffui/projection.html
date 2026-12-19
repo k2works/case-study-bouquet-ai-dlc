@@ -6,7 +6,7 @@
   <main id="main" class="page stack" tabindex="-1">
     <div class="page-head">
       <h1>在庫推移</h1>
-      <a th:unless="${rows.isEmpty()}" class="button" th:href="@{/staff/stock}" data-testid="projection-stock">在庫を入力する</a>
+      <a th:unless="${rows.isEmpty()}" class="button" th:href="@{/staff/stock}" data-testid="projection-stock">在庫と入荷予定を入力する</a>
     </div>
     <th:block th:if="${rows.isEmpty()}">
       <p th:replace="~{common/parts :: notice('info', '花材がまだありません')}"></p>

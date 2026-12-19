@@ -8,16 +8,20 @@ document.querySelector('[data-focus-on-load]')?.focus();
 // 送っている間は、押したボタンの文を変えて、押せなくする
 document.addEventListener('submit', (event) => {
   const button = event.submitter;
-  if (button?.dataset.sending && !('placesOrder' in event.target.dataset)) {
+  if (button?.dataset.sending && !('replacesScreen' in event.target.dataset)) {
     button.textContent = button.dataset.sending;
     button.disabled = true;
   }
 });
 
-// 注文の確定。答えの画面を受け取って入れ替え、10 秒で答えがなければ待つのをやめる
-const ORDER_WAIT_MILLIS = 10000;
-let confirmingScreen;
-let completedScreen;
+// 送って画面を入れ替える（form に data-replaces-screen）。答えの画面を受け取って入れ替え、10 秒で答えがなければ待つのをやめる。
+// form の中に、結果が分からないときの知らせ（data-answer-unknown）と、送っている間の読み上げ（data-sending-status）を置き、
+// 答えになる画面の main には data-answer-screen を、「戻る」で前の画面に戻すものには data-adds-history も付ける。
+// 入力を失わせたくない form には data-keeps-input を付け、断られた理由を示すところ（data-answer-refused）を置く。
+// 送っている間は、入力の枠（data-input-pane）を操作できなくする
+const ANSWER_WAIT_MILLIS = 10000;
+let previousScreen;
+let nextScreen;
 
 const showScreen = ({ main, title }) => {
   document.querySelector('main').replaceWith(main);
@@ -27,38 +31,64 @@ const showScreen = ({ main, title }) => {
   (main.querySelector('[data-focus-on-load]') ?? heading).focus();
 };
 
-const askForOrder = async (form) => {
-  const response = await fetch(form.action, {
+const askForScreen = async (address, fields) => {
+  const response = await fetch(address, {
     method: 'POST',
-    body: new URLSearchParams(new FormData(form)),
-    signal: AbortSignal.timeout(ORDER_WAIT_MILLIS),
+    body: new URLSearchParams(fields),
+    signal: AbortSignal.timeout(ANSWER_WAIT_MILLIS),
   });
   const answer = new DOMParser().parseFromString(await response.text(), 'text/html');
   const main = answer.querySelector('main');
-  // 注文の画面でない故障の答えからは、受注ができたかどうかが分からない
-  if (!main || (response.status >= 500 && !('orderScreen' in main.dataset))) {
+  // 答えになる画面でない故障からは、保存されたかどうかが分からない
+  if (!main || (response.status >= 500 && !('answerScreen' in main.dataset))) {
     throw new Error('結果が分からない');
   }
-  return { main, title: answer.title };
+  return { main, title: answer.title, movedTo: response.redirected ? response.url : undefined };
+};
+
+const lockPanes = (form, locked) => {
+  form.querySelectorAll('[data-input-pane]').forEach((pane) => {
+    pane.inert = locked;
+  });
+};
+
+// 答えが入力の画面でなければ、画面を入れ替えずに、ほかの画面へ移るか、断られた理由だけを示す
+const keepsInput = (form, screen) => {
+  if (!('keepsInput' in form.dataset) || 'answerScreen' in screen.main.dataset) {
+    return false;
+  }
+  if (screen.movedTo) {
+    leaveTo(() => location.assign(screen.movedTo));
+    return true;
+  }
+  const refused = form.querySelector('[data-answer-refused]');
+  refused.textContent = (screen.main.querySelector('.notice') ?? screen.main).textContent.trim();
+  refused.hidden = false;
+  refused.focus();
+  return true;
 };
 
 document.addEventListener('submit', async (event) => {
   const form = event.target;
-  if (!('placesOrder' in form.dataset)) {
+  if (!('replacesScreen' in form.dataset)) {
     return;
   }
   event.preventDefault();
   const button = event.submitter;
-  const unknown = form.querySelector('[data-order-unknown]');
-  const status = form.querySelector('[data-order-status]');
+  const unknown = form.querySelector('[data-answer-unknown]');
+  const status = form.querySelector('[data-sending-status]');
   const label = button.textContent;
   button.textContent = button.dataset.sending;
   button.disabled = true;
   status.textContent = button.dataset.sending;
-  unknown.hidden = true;
+  form.querySelectorAll('[data-answer-unknown], [data-answer-refused]').forEach((notice) => {
+    notice.hidden = true;
+  });
+  lockPanes(form, true);
   let screen;
   try {
-    screen = await askForOrder(form);
+    const address = button.hasAttribute('formaction') ? button.formAction : form.action;
+    screen = await askForScreen(address, new FormData(form));
   } catch {
     // 受け付けられているかもしれないので、「完了していません」とは示さない
     document.querySelector('[data-testid="save-problem"]')?.remove();
@@ -68,20 +98,20 @@ document.addEventListener('submit', async (event) => {
   button.textContent = label;
   button.disabled = false;
   status.textContent = '';
-  if (!screen) {
+  lockPanes(form, false);
+  if (!screen || keepsInput(form, screen)) {
     return;
   }
-  if ('orderCompleted' in screen.main.dataset) {
-    // 「戻る」で C3 に戻れるようにする。もう一度押しても、同じ受注番号が返る
-    confirmingScreen = { main: document.querySelector('main'), title: document.title };
-    completedScreen = screen;
-    history.pushState({ orderCompleted: true }, '');
+  if ('addsHistory' in screen.main.dataset) {
+    previousScreen = { main: document.querySelector('main'), title: document.title };
+    nextScreen = screen;
+    history.pushState({ nextScreen: true }, '');
   }
   showScreen(screen);
 });
 
 window.addEventListener('popstate', (event) => {
-  const screen = event.state?.orderCompleted ? completedScreen : confirmingScreen;
+  const screen = event.state?.nextScreen ? nextScreen : previousScreen;
   if (screen) {
     showScreen(screen);
   }
@@ -96,19 +126,93 @@ document.addEventListener('click', (event) => {
   event.target.closest('[data-closes-dialog]')?.closest('dialog').close();
 });
 
+// 保存していない入力があれば、ほかの画面へ移る前に確かめる。main の data-confirms-leaving に、確認の窓の id を書く。
+// 入力の枠（data-input-pane）の中で、今の値（data-input-value）と開いたときの値（data-opened-value）を、並んだ順に比べる。
+// data-always-unsaved を付けた枠は、値が同じでも、保存していないとみなす
+let leaving = false;
+let heldMove;
+
+const leaveTo = (move) => {
+  leaving = true;
+  move();
+};
+
+const isUnsaved = () => [...document.querySelectorAll('[data-input-pane]')].some((pane) => {
+  const values = (selector) =>
+    JSON.stringify([...pane.querySelectorAll(selector)].map((field) => field.value));
+  return 'alwaysUnsaved' in pane.dataset
+    || values('[data-input-value]') !== values('[data-opened-value]');
+});
+
+// 移るのを止めて確かめたら true。stay は、残ると決めたときにすること
+const holdsMove = (event, move, stay) => {
+  const dialog = document.getElementById(document.querySelector('main')?.dataset.confirmsLeaving);
+  if (leaving || !dialog || !isUnsaved()) {
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  heldMove = move;
+  dialog.addEventListener('close', () => {
+    if (!leaving) {
+      stay();
+    }
+  }, { once: true });
+  dialog.showModal();
+};
+
+document.addEventListener('click', (event) => {
+  const link = event.target.closest('a[href]');
+  const opensElsewhere = event.ctrlKey || event.metaKey || event.shiftKey;
+  if (link && !opensElsewhere && !link.getAttribute('href').startsWith('#')) {
+    holdsMove(event, () => location.assign(link.href), () => {});
+  }
+}, { capture: true });
+
+document.addEventListener('submit', (event) => {
+  const form = event.target;
+  if (!('replacesScreen' in form.dataset)) {
+    holdsMove(event, () => form.requestSubmit(event.submitter), () => form.reset());
+  }
+}, { capture: true });
+
+document.addEventListener('click', (event) => {
+  if (event.target.closest('[data-leaves-screen]')) {
+    event.target.closest('dialog').close();
+    leaveTo(heldMove);
+  }
+});
+
+// 閉じるときと、読み直すときは、ブラウザーの決まった確認を出す
+window.addEventListener('beforeunload', (event) => {
+  if (!leaving && isUnsaved()) {
+    event.preventDefault();
+  }
+});
+
+// 「戻る」で戻ってきたら、もう一度確かめる
+window.addEventListener('pageshow', () => {
+  leaving = false;
+});
+
 // 選ぶと内容が変わる欄。選んだらすぐに開き直す
 document.addEventListener('change', (event) => {
   event.target.closest('[data-submits-on-change]')?.requestSubmit();
 });
 
-// 行を足す、除く。行のまとまりに data-rows、その中に並び（data-row-list）とひな型（template）を置く
-const firstField = (row) => row.querySelector('input, select');
+// 行を足す、除く。行のまとまりに data-rows、その中に並び（data-row-list）とひな型（template）を置く。
+// 行が 1 つもないときだけ見せる文があれば、data-no-rows を付ける
+const firstField = (row) => row.querySelector('input:not([type="hidden"]), select, button');
 
 const renumberRows = (rows) => {
-  rows.querySelectorAll('[data-row]').forEach((row, index) => {
+  const list = rows.querySelectorAll('[data-row]');
+  list.forEach((row, index) => {
     row.querySelectorAll('[data-row-number]').forEach((number) => {
       number.textContent = index + 1;
     });
+  });
+  rows.querySelectorAll('[data-no-rows]').forEach((text) => {
+    text.hidden = list.length > 0;
   });
 };
 

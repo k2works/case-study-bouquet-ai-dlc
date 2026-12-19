@@ -1,14 +1,18 @@
 package com.example.bouquet.bootstrap;
 
 import com.example.bouquet.TestPasswords;
+import com.example.bouquet.inventory.application.ArrivalInput;
 import com.example.bouquet.inventory.application.Inventory;
 import com.example.bouquet.ordering.application.Ordering;
+import com.example.bouquet.productcatalog.application.CatalogSaveResult;
+import com.example.bouquet.productcatalog.application.MaterialView;
 import com.example.bouquet.productcatalog.application.ProductCatalog;
 import com.example.bouquet.shared.JapanClock;
 import com.example.bouquet.shared.SecretText;
 import com.example.bouquet.staffaccess.application.StaffAccess;
 import java.nio.file.Path;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Map;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.core.env.MapPropertySource;
@@ -46,6 +50,24 @@ public final class StaffSeed {
               context.getBean(Ordering.class));
       OffsetDateTime now = context.getBean(JapanClock.class).now();
       new DatabaseSchema(context.getBean(JdbcClient.class)).rebuild(() -> sampleData.insert(now));
+    }
+  }
+
+  /** 花材を 1 つ登録し、昨日入荷するはずだった予定を入れる。日を過ぎた予定は、画面からは作れない。 */
+  public static void registerMaterialWithAwaitingArrival(
+      Path varDir, String name, String quantity) {
+    try (AnnotationConfigApplicationContext context = open(varDir, ResetConfiguration.class)) {
+      OffsetDateTime now = context.getBean(JapanClock.class).now();
+      String materialId =
+          ((CatalogSaveResult.Saved<MaterialView>)
+                  context.getBean(ProductCatalog.class).registerMaterial(name, "5"))
+              .item()
+              .materialId();
+      ArrivalInput yesterday =
+          new ArrivalInput("", now.toLocalDate().minusDays(1).toString(), quantity);
+      context
+          .getBean(Inventory.class)
+          .replaceArrivalPlan(materialId, List.of(yesterday), 0, now.minusDays(3));
     }
   }
 

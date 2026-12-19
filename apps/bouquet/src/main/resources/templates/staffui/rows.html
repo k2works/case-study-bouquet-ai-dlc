@@ -29,13 +29,50 @@
     <p class="row-number" data-testid="row-number"><span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目</p>
     <label>
       <span class="unseen"><span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目の</span>入荷日
-      <input name="arrivedOn" type="date" th:id="${index == null ? null : 'arrivedOn-' + index}" th:max="${today}" th:value="${lot.arrivedOn}" data-testid="lot-arrived-on">
+      <input name="arrivedOn" type="date" autocomplete="off" th:id="${index == null ? null : 'arrivedOn-' + index}" th:max="${today}" th:value="${lot.arrivedOn}" data-input-value data-testid="lot-arrived-on"
+             th:with="failed=${errors != null and errors.containsKey('arrivedOn-' + index)}" th:aria-invalid="${failed ? 'true' : null}" th:aria-describedby="${failed ? 'error-arrivedOn-' + index : null}">
     </label>
     <label>
       <span class="unseen"><span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目の</span>残りの本数
-      <input name="quantity" type="text" inputmode="numeric" autocomplete="off" class="number" th:id="${index == null ? null : 'quantity-' + index}" th:value="${lot.quantity}" data-testid="lot-quantity">
+      <input name="quantity" type="text" inputmode="numeric" autocomplete="off" class="number" th:id="${index == null ? null : 'quantity-' + index}" th:value="${lot.quantity}" data-input-value data-testid="lot-quantity"
+             th:with="failed=${errors != null and errors.containsKey('quantity-' + index)}" th:aria-invalid="${failed ? 'true' : null}" th:aria-describedby="${failed ? 'error-quantity-' + index : null}">
     </label>
     <button type="button" class="button" data-removes-row data-testid="lot-remove">行を除く<span class="unseen">（<span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目）</span></button>
+    <div class="row-errors">
+      <th:block th:replace="~{common/parts :: fieldError(${'arrivedOn-' + index})}"></th:block>
+      <th:block th:replace="~{common/parts :: fieldError(${'quantity-' + index})}"></th:block>
+    </div>
+  </div>
+
+  <!-- S4 入荷予定の行。欄で直せない行は、日と本数を文字で示し、送る値は見えない欄に入れる -->
+  <div th:fragment="arrival(line, index)" class="row" data-row data-testid="arrival-row" th:id="${index == null ? null : 'arrival-' + index}"
+       th:with="failed=${errors != null and errors.containsKey('arrival-' + index)}" th:tabindex="${failed ? '-1' : null}" th:role="${failed ? 'group' : null}" th:aria-describedby="${failed ? 'error-arrival-' + index : null}">
+    <p class="row-number" data-testid="row-number"><span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目</p>
+    <input type="hidden" name="arrivalId" th:value="${line.input.arrivalId}" autocomplete="off" data-input-value>
+    <th:block th:if="${line.kind.name() != 'EDITABLE'}">
+      <input type="hidden" name="expectedOn" th:value="${line.input.expectedOn}" autocomplete="off" data-input-value>
+      <input type="hidden" name="arrivalQuantity" th:value="${line.input.quantity}" autocomplete="off" data-input-value>
+    </th:block>
+    <p th:if="${line.kind.name() == 'AWAITING'}" class="row-text" data-testid="arrival-awaiting"><span th:text="|${line.date} ${line.quantity} 本|">12/18 15 本</span> <span class="tag">入荷の確認待ち</span></p>
+    <p th:if="${line.kind.name() == 'GONE'}" class="row-text field-error" data-testid="arrival-gone" th:text="|${line.date} の ${line.quantity} 本は、もう在庫に移されたか、消されています。この行は保存しません|">もうない行</p>
+    <th:block th:if="${line.kind.name() == 'EDITABLE'}">
+      <label>
+        <span class="unseen"><span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目の</span>日
+        <input name="expectedOn" type="date" autocomplete="off" th:id="${index == null ? null : 'expectedOn-' + index}" th:min="${today}" th:value="${line.input.expectedOn}" data-input-value data-testid="arrival-expected-on"
+               th:with="failed=${errors != null and errors.containsKey('expectedOn-' + index)}" th:aria-invalid="${failed ? 'true' : null}" th:aria-describedby="${failed ? 'error-expectedOn-' + index : null}">
+      </label>
+      <label>
+        <span class="unseen"><span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目の</span>本数
+        <input name="arrivalQuantity" type="text" inputmode="numeric" autocomplete="off" class="number" th:id="${index == null ? null : 'arrivalQuantity-' + index}" th:value="${line.input.quantity}" data-input-value data-testid="arrival-quantity"
+               th:with="failed=${errors != null and errors.containsKey('arrivalQuantity-' + index)}" th:aria-invalid="${failed ? 'true' : null}" th:aria-describedby="${failed ? 'error-arrivalQuantity-' + index : null}">
+      </label>
+    </th:block>
+    <button type="button" class="button" data-removes-row data-testid="arrival-remove">行を除く<span class="unseen">（<span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目）</span></button>
+    <div class="row-errors">
+      <th:block th:replace="~{common/parts :: fieldError(${'arrival-' + index})}"></th:block>
+      <th:block th:replace="~{common/parts :: fieldError(${'expectedOn-' + index})}"></th:block>
+      <th:block th:replace="~{common/parts :: fieldError(${'arrivalQuantity-' + index})}"></th:block>
+    </div>
   </div>
 
 </body>

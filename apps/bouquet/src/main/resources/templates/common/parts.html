@@ -45,6 +45,22 @@
     <p th:if="${inquiryNumber != null}" class="small" th:text="|問い合わせの番号：${inquiryNumber}|">番号</p>
   </div>
 
+  <!-- 欄のすぐ下の、誤りの文。id は、欄の id。欄には aria-invalid と aria-describedby を付けて結び付ける -->
+  <p th:fragment="fieldError(id)" th:if="${errors != null and errors.containsKey(id)}" class="field-error small"
+     th:id="|error-${id}|" th:text="${errors.get(id)}">直し方</p>
+
+  <!-- ほかの人が先に直していたことの知らせ。current に今の内容の文を並べ、1 つもなければ none を示す -->
+  <div th:fragment="conflictNotice(name, changedAt, current, none, focused)" class="notice error" tabindex="-1"
+       th:data-focus-on-load="${focused ? 'true' : null}" th:data-testid="|${name}-conflict|">
+    <p><strong>ほかの人が先に直していました。保存していません</strong></p>
+    <p th:if="${changedAt != null}" class="small" th:text="|先に直された日時：${changedAt}|">日時</p>
+    <h3>今の内容</h3>
+    <div th:data-testid="|${name}-current|">
+      <ul th:unless="${current.isEmpty()}"><li th:each="line : ${current}" th:text="${line}">内容</li></ul>
+      <p th:if="${current.isEmpty()}" th:text="${none}">ないとき</p>
+    </div>
+  </div>
+
   <!-- 知らせの枠。kind は success、info、error のどれか -->
   <p th:fragment="notice(kind, text)" class="notice" th:classappend="${kind}"
      th:role="${kind == 'error' ? 'alert' : 'status'}" th:data-testid="|notice-${kind}|" th:text="${text}">知らせ</p>

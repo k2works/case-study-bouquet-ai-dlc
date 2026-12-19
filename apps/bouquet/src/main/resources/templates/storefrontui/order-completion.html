@@ -3,7 +3,7 @@
 <head th:replace="~{common/parts :: head('ご注文を受け付けました｜フレール・メモワール')}"></head>
 <body>
   <header th:replace="~{storefrontui/parts :: bar}"></header>
-  <main class="page stack narrow" data-order-screen data-order-completed>
+  <main class="page stack narrow" data-answer-screen data-adds-history>
     <h1 tabindex="-1" data-focus-on-load>ご注文を受け付けました</h1>
     <p th:if="${placed.differsFromAccepted}" class="notice error" data-testid="order-differs">先に送った内容で、注文を受け付けています。直した内容は入っていません。変えたいときは店へご連絡ください</p>
     <div>

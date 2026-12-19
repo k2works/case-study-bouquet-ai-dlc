@@ -47,6 +47,37 @@ class DatabaseSchemaTest {
   }
 
   @Test
+  @Tag("u2")
+  @DisplayName("入荷予定の行は、花材ですぐに探せる（PD6）")
+  void createsArrivalIndex() {
+    schema.prepare();
+
+    assertThat(firstIndexedColumns()).contains("planned_arrival.material_id");
+  }
+
+  @Test
+  @Tag("u2")
+  @DisplayName("U1 の形（番号 4）のデータでは、作り直すように示して止まり、表も中身も変えない（NFR13.4）")
+  void refusesShapeOfPreviousUnit() {
+    client.sql("CREATE TABLE schema_version (version INT PRIMARY KEY)").update();
+    client.sql("INSERT INTO schema_version VALUES (4)").update();
+    client.sql("CREATE TABLE staff_account (login_name VARCHAR PRIMARY KEY)").update();
+    client.sql("INSERT INTO staff_account VALUES ('hanako')").update();
+    List<String> before = columns();
+
+    assertThatThrownBy(schema::prepare)
+        .isInstanceOf(StartupProblem.class)
+        .hasMessageContaining("npx gulp bouquet:reset");
+
+    assertThat(columns()).isEqualTo(before);
+    assertThat(client.sql("SELECT version FROM schema_version").query(Integer.class).single())
+        .isEqualTo(4);
+    assertThat(client.sql("SELECT login_name FROM staff_account").query(String.class).single())
+        .isEqualTo("hanako");
+  }
+
+  @Test
+  @Tag("u2")
   @DisplayName("表が 1 つもなければ、計画にある表と列だけを作り、形の番号を書く")
   void createsPlannedTablesOnEmptyDatabase() {
     schema.prepare();
@@ -82,6 +113,14 @@ class DatabaseSchemaTest {
             "lot.material_id",
             "lot.arrived_on",
             "lot.quantity",
+            "arrival_plan.material_id",
+            "arrival_plan.changed_at",
+            "arrival_plan.version",
+            "planned_arrival.arrival_id",
+            "planned_arrival.material_id",
+            "planned_arrival.expected_on",
+            "planned_arrival.quantity",
+            "planned_arrival.added_order",
             "orders.order_number",
             "orders.submission_key",
             "orders.channel",

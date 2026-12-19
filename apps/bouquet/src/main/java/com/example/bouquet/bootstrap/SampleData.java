@@ -1,5 +1,8 @@
 package com.example.bouquet.bootstrap;
 
+import com.example.bouquet.inventory.application.ArrivalInput;
+import com.example.bouquet.inventory.application.ArrivalPlanSaveResult;
+import com.example.bouquet.inventory.application.ArrivalPlanView;
 import com.example.bouquet.inventory.application.Inventory;
 import com.example.bouquet.inventory.application.LotInput;
 import com.example.bouquet.inventory.application.StockSaveResult;
@@ -18,8 +21,9 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
-/** 作り直したときに入れる、架空の花材、花束、在庫、受注（W9）。画面からの保存と同じ検査を通す。 */
+/** 作り直したときに入れる、架空の花材、花束、在庫、入荷予定、受注（W9）。画面からの保存と同じ検査を通す。 */
 final class SampleData {
 
   private final ProductCatalog catalog;
@@ -51,6 +55,12 @@ final class SampleData {
     addStock(tulip, now, lot(now, 1, "30"));
     addStock(gerbera, now, lot(now, 3, "15"));
     addStock(lily, now, lot(now, 4, "10"));
+
+    addAwaitingArrival(gypsophila, now, arrival(now, -1, "15"));
+    addArrivals(
+        gypsophila, now, arrival(now, 0, "10"), arrival(now, 3, "20"), arrival(now, 3, "5"));
+    addArrivals(rose, now, arrival(now, 2, "30"), arrival(now, 4, "20"));
+    addArrivals(tulip, now, arrival(now, 1, "20"));
 
     // 出荷日は、順に今日、明日、あさって、4 日後になる
     LocalDate today = now.toLocalDate();
@@ -93,6 +103,31 @@ final class SampleData {
     if (!(result instanceof StockSaveResult.Saved)) {
       throw new IllegalStateException("架空の在庫が、在庫の決まりに合いません");
     }
+  }
+
+  /** 日を過ぎた予定は新しく足せないので、過ぎる前に保存したことにする。 */
+  private void addAwaitingArrival(String materialId, OffsetDateTime now, ArrivalInput arrival) {
+    addArrivals(materialId, now.minusDays(2), arrival);
+  }
+
+  /** 今の予定を残して足す。 */
+  private void addArrivals(String materialId, OffsetDateTime now, ArrivalInput... added) {
+    ArrivalPlanView plan = inventory.getArrivalPlan(materialId);
+    Stream<ArrivalInput> kept =
+        plan.arrivals().stream()
+            .map(row ->
+                new ArrivalInput(
+                    row.arrivalId(), row.expectedOn().toString(), String.valueOf(row.quantity())));
+    List<ArrivalInput> rows = Stream.concat(kept, Stream.of(added)).toList();
+    ArrivalPlanSaveResult result =
+        inventory.replaceArrivalPlan(materialId, rows, plan.version(), now);
+    if (!(result instanceof ArrivalPlanSaveResult.Saved)) {
+      throw new IllegalStateException("架空の入荷予定が、入荷予定の決まりに合いません");
+    }
+  }
+
+  private static ArrivalInput arrival(OffsetDateTime now, int daysLater, String quantity) {
+    return new ArrivalInput("", now.toLocalDate().plusDays(daysLater).toString(), quantity);
   }
 
   private static LotInput lot(OffsetDateTime now, int daysAgo, String quantity) {

@@ -31,6 +31,8 @@ body {
 
 h1 { margin: 0; font-size: 22px; }
 h2 { margin: 0; font-size: 18px; }
+h3 { margin: 0; font-size: 16px; }
+[hidden] { display: none; }
 p { margin: 0; }
 a { color: var(--green); }
 .small { font-size: 14px; }
@@ -137,6 +139,10 @@ legend { padding: 0; font-weight: bold; }
 .row input[type="date"] { width: 170px; }
 .row select { width: 220px; max-width: 100%; }
 .row input.number { width: 96px; }
+.row [aria-invalid="true"] { border: 2px solid var(--error); }
+.row-text { flex: 1 1 200px; align-self: center; }
+.row-empty { margin-bottom: 12px; }
+.row-errors { width: 100%; }
 
 /* 表。狭い幅では、表の中だけを横に動かす */
 .table-frame { overflow-x: auto; }
@@ -178,6 +184,7 @@ a.button { display: inline-flex; align-items: center; text-decoration: none; }
 .button.primary:hover { background: var(--green-dark); }
 .button.danger { border-color: var(--error); color: var(--error); }
 .button.danger-fill { border-color: var(--error); color: #fff; background: var(--error); }
+[inert] .button,
 .button:disabled {
   border-color: var(--field);
   color: var(--sub);
@@ -202,6 +209,7 @@ a.button { display: inline-flex; align-items: center; text-decoration: none; }
 .dialog {
   width: 480px;
   max-width: calc(100vw - 32px);
+  margin: auto;
   padding: 24px;
   border: 1px solid var(--field);
   border-radius: 8px;

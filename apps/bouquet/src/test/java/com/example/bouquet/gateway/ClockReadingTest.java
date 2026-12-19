@@ -36,6 +36,7 @@ class ClockReadingTest extends EntryTestApp {
   }
 
   @Test
+  @Tag("u2")
   @DisplayName("在庫を保存する")
   void savesStock() {
     String materialId = registerMaterial("時計の保存の花材");
@@ -52,7 +53,7 @@ class ClockReadingTest extends EntryTestApp {
                             "version", "0",
                             "arrivedOn", "2026-12-01",
                             "quantity", "3")),
-                303))
+                200))
         .isEqualTo(1);
   }
 

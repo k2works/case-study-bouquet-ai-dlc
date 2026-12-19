@@ -18,8 +18,17 @@ public final class StaffAddresses {
   /** S3 在庫推移。 */
   static final String PROJECTION = PREFIX + "/projection";
 
-  /** S4 在庫。 */
+  /** S4 在庫と入荷予定。現在の在庫の保存も、ここに送る。 */
   static final String STOCK = PREFIX + "/stock";
+
+  /** S4 の「現在の在庫」の枠を、今の内容に戻す。 */
+  static final String STOCK_RESET = STOCK + "/reset";
+
+  /** S4 の入荷予定の保存。 */
+  static final String ARRIVALS = STOCK + "/arrivals";
+
+  /** S4 の「入荷予定」の枠を、今の内容に戻す。 */
+  static final String ARRIVALS_RESET = ARRIVALS + "/reset";
 
   /** S5 花材。 */
   static final String MATERIALS = PREFIX + "/materials";

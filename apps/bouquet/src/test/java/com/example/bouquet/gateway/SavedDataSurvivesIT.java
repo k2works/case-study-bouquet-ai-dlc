@@ -33,6 +33,9 @@ class SavedDataSurvivesIT {
   /** ふだんの検査では 5 回。bouquet:perf では 10 回にする（NFR3.3）。 */
   private static final int TIMES = Integer.getInteger("bouquet.test.times", 5);
 
+  /** 入荷予定は、ふだんの検査では 1 回。bouquet:perf では 10 回にする（NFR3.8）。 */
+  private static final int ARRIVAL_TIMES = Integer.getInteger("bouquet.test.times", 1);
+
   @TempDir Path varDir;
 
   private final int port = RunningApp.freePort();
@@ -52,12 +55,34 @@ class SavedDataSurvivesIT {
       String quantity = String.valueOf(100 + version);
 
       HttpResponse<String> response = whileRunning(() -> save(materialId, opened, quantity));
-      assertThat(response.statusCode()).isEqualTo(303);
+      assertThat(response.statusCode()).isEqualTo(200);
 
       String page = whileRunning(() -> client.get(STOCK + "?materialId=" + materialId).body());
       assertThat(page)
           .contains("value=\"" + quantity + "\"", "value=\"" + today + "\"")
           .contains("name=\"version\" value=\"" + (version + 1) + "\"");
+    }
+  }
+
+  @Test
+  @Tag("u2")
+  @DisplayName("入荷予定を保存したと答えた直後に強制で終わらせても、起動し直すと、保存した予定が残っている（NFR3.8）")
+  void keepsArrivalsAfterForcedStop() {
+    password = StaffSeed.register(varDir, "hanako", "架空 花子");
+    String materialId = whileRunning(this::registerMaterial);
+
+    for (int version = 0; version < ARRIVAL_TIMES; version++) {
+      String opened = String.valueOf(version);
+      String quantity = String.valueOf(100 + version);
+
+      HttpResponse<String> response = whileRunning(() -> saveArrival(materialId, opened, quantity));
+      assertThat(response.statusCode()).isEqualTo(200);
+      assertThat(response.body()).contains("入荷予定を保存しました");
+
+      String page = whileRunning(() -> client.get(STOCK + "?materialId=" + materialId).body());
+      assertThat(page)
+          .contains("value=\"" + quantity + "\"", "value=\"" + today + "\"")
+          .contains("name=\"arrivalVersion\" value=\"" + (version + 1) + "\"");
     }
   }
 
@@ -129,6 +154,17 @@ class SavedDataSurvivesIT {
     Matcher matcher = MATERIAL_ID.matcher(client.get(MATERIALS).body());
     assertThat(matcher.find()).isTrue();
     return matcher.group(1);
+  }
+
+  private HttpResponse<String> saveArrival(String materialId, String version, String quantity) {
+    String[] fields = {
+      "materialId", materialId,
+      "arrivalVersion", version,
+      "arrivalId", "",
+      "expectedOn", today,
+      "arrivalQuantity", quantity
+    };
+    return client.submit(STOCK, STOCK + "/arrivals", fields);
   }
 
   private HttpResponse<String> save(String materialId, String version, String quantity) {

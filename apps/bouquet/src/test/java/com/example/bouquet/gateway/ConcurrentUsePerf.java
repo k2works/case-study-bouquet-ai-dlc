@@ -226,7 +226,7 @@ class ConcurrentUsePerf {
       open("S3 在庫推移", 200, () -> client.get("/staff/projection"));
       String stock = client.get(stockAddress).body();
       Map<String, String> entered = Map.of("arrivedOn", today().toString(), "quantity", "100");
-      open("在庫の保存", 303, () -> client.sendBack(stock, STOCK, entered));
+      open("在庫の保存", 200, () -> client.sendBack(stock, STOCK, entered));
     }
   }
 }

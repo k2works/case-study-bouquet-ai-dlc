@@ -68,6 +68,11 @@ public final class OperationLog {
     logger.info("op={} kind=done material={}", operation, materialId);
   }
 
+  /** ほかの人が先に変えていたので、花材についての操作を断った（OD4）。 */
+  public void conflict(String operation, String materialId) {
+    logger.info("op={} kind=conflict material={}", operation, materialId);
+  }
+
   /** 受注についての操作が終わった。受注番号だけを書き、注文の内容は書かない（BR9.2）。 */
   public void doneForOrder(String operation, String orderNumber) {
     logger.info("op={} kind=done order={}", operation, orderNumber);

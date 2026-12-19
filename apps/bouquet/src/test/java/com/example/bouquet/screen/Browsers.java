@@ -47,6 +47,17 @@ public final class Browsers implements AutoCloseable {
     return page;
   }
 
+  /** JavaScript を止めた新しい画面を、決めた幅で開く。 */
+  public Page newPageWithoutScripts(int width) {
+    Page page =
+        browser.newPage(
+            new Browser.NewPageOptions()
+                .setViewportSize(width, HEIGHT)
+                .setJavaScriptEnabled(false));
+    page.setDefaultTimeout(LIMIT_MILLIS);
+    return page;
+  }
+
   /** axe の違反が 1 つもないことを確かめる（NFR9.1）。 */
   public static void assertAccessible(Page page) {
     assertThat(new AxeBuilder(page).analyze().getViolations())

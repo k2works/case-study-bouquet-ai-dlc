@@ -19,6 +19,7 @@ import org.junit.jupiter.api.TestInfo;
 import org.springframework.beans.factory.annotation.Autowired;
 
 @Tag("u1")
+@Tag("u2")
 @DisplayName("S4 現在の在庫の受け付け")
 class StockScreenTest extends EntryTestApp {
 
@@ -54,7 +55,7 @@ class StockScreenTest extends EntryTestApp {
             "保存すると、前の内容と入れ替わります。",
             "max=\"" + today + "\"",
             "name=\"version\" value=\"0\"")
-        .doesNotContain("入荷予定", "最後の入力", "保存しました", "花材がまだありません");
+        .doesNotContain("最後の入力", "保存しました", "花材がまだありません");
     assertThat(lotRows(page)).isEqualTo(1);
   }
 
@@ -64,9 +65,8 @@ class StockScreenTest extends EntryTestApp {
     HttpResponse<String> response =
         save("0", today.toString(), "20", today.minusDays(1).toString(), "40");
 
-    assertThat(response.statusCode()).isEqualTo(303);
-    assertThat(location(response)).isEqualTo(STOCK + "?materialId=" + materialId + "&saved");
-    String page = client.get(location(response)).body();
+    assertThat(response.statusCode()).isEqualTo(200);
+    String page = response.body();
     assertThat(page)
         .contains("現在の在庫を保存しました", "今日の出荷の分を引く前の本数を入れてください", "name=\"version\" value=\"1\"")
         .containsPattern("最後の入力：" + SHORT_DATE.format(today) + " [0-9]{2}:[0-9]{2}")
@@ -80,8 +80,8 @@ class StockScreenTest extends EntryTestApp {
   void savesWithoutRows() {
     HttpResponse<String> response = save("0");
 
-    assertThat(response.statusCode()).isEqualTo(303);
-    String page = client.get(location(response)).body();
+    assertThat(response.statusCode()).isEqualTo(200);
+    String page = response.body();
     assertThat(page).contains("最後の入力：").doesNotContain("在庫をまだ入力していません");
     assertThat(lotRows(page)).isZero();
   }
@@ -129,7 +129,7 @@ class StockScreenTest extends EntryTestApp {
 
     assertThat(response.statusCode()).isEqualTo(409);
     assertThat(response.body())
-        .contains("ほかの人が先に直していました。保存していません", "value=\"99\"", "name=\"version\" value=\"0\"");
+        .contains("ほかの人が先に直していました。保存していません", "value=\"99\"", "name=\"version\" value=\"1\"");
     assertThat(inventory.getStock(materialId).orElseThrow().lots())
         .containsExactly(new StockView.Lot(LocalDate.parse("2026-11-30"), 8));
   }

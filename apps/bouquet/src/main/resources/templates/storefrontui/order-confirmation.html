@@ -3,7 +3,7 @@
 <head th:replace="~{common/parts :: head('注文の内容の確認｜フレール・メモワール')}"></head>
 <body>
   <header th:replace="~{storefrontui/parts :: bar}"></header>
-  <main class="page stack narrow" data-order-screen>
+  <main class="page stack narrow" data-answer-screen>
     <h1>内容を確認する</h1>
     <th:block th:replace="~{common/parts :: saveProblem(${problem}, ${inquiryNumber})}"></th:block>
     <div th:if="${refusal != null}" class="notice error" tabindex="-1" data-focus-on-load data-testid="order-refusal">
@@ -25,7 +25,7 @@
       </div>
     </dl>
     <p th:if="${refusal != null}"><a class="button" th:href="@{/}" data-testid="back-to-bouquets">花束を選び直す</a></p>
-    <form th:if="${refusal == null}" class="stack" method="post" th:action="@{/order/place}" data-places-order>
+    <form th:if="${refusal == null}" class="stack" method="post" th:action="@{/order/place}" data-replaces-screen>
       <th:block th:replace="~{storefrontui/parts :: hiddenOrder(${form})}"></th:block>
       <input type="hidden" name="deliveryDate" th:value="${form.order.deliveryDate}" autocomplete="off">
       <input type="hidden" name="recipientName" th:value="${form.order.recipient.name}" autocomplete="off">
@@ -43,8 +43,8 @@
         <input type="hidden" name="quantity" th:value="${material.quantity}" autocomplete="off">
       </th:block>
       <p>お支払い方法は店からご案内します。</p>
-      <p class="notice error" tabindex="-1" hidden data-order-unknown data-testid="order-unknown">結果を確かめられませんでした。もう一度「この内容で注文する」を押してください。注文が重なることはありません</p>
-      <p class="unseen" role="status" data-order-status data-testid="order-status"></p>
+      <p class="notice error" tabindex="-1" hidden data-answer-unknown data-testid="order-unknown">結果を確かめられませんでした。もう一度「この内容で注文する」を押してください。注文が重なることはありません</p>
+      <p class="unseen" role="status" data-sending-status data-testid="order-status"></p>
       <div class="actions">
         <button type="submit" class="button primary" data-testid="order-place" data-sending="送信しています…">この内容で注文する</button>
       </div>

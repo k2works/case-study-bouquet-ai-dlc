@@ -122,13 +122,13 @@ class ScreenSpeedPerf {
     open(app, page, "S3 在庫推移", "/staff/projection", "在庫推移", "projection-row");
     open(app, page, "S5 花材", "/staff/materials", "花材", "material-row");
     open(app, page, "S6 花束", "/staff/bouquets", "花束", "bouquet-row");
-    open(app, page, "S4 在庫", "/staff/stock", "在庫を入力する", "stock-save");
+    open(app, page, "S4 在庫", "/staff/stock", "在庫と入荷予定を入力する", "stock-save");
     report.measureAfterFirst(
         "在庫の保存",
         () -> {
           page.getByTestId("stock-save").click();
           page.getByTestId("notice-success").waitFor();
-          ready(page, "在庫を入力する", page.getByTestId("stock-save"));
+          ready(page, "在庫と入荷予定を入力する", page.getByTestId("stock-save"));
         });
   }
 

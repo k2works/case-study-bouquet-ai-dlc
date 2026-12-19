@@ -25,7 +25,11 @@ public record FieldError(String field, OptionalInt row, Kind kind, OptionalInt l
     /** 今日より後の日付。 */
     FUTURE_DATE,
     /** 前の行と同じ日付。 */
-    DUPLICATE_DATE
+    DUPLICATE_DATE,
+    /** 今日より前の日付。 */
+    PAST_DATE,
+    /** 行の番号の入荷予定が、もうない。 */
+    ARRIVAL_GONE
   }
 
   /** 必ず入れる欄が空のときの誤り。 */

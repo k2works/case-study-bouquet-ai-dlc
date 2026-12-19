@@ -22,6 +22,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @Tag("u1")
+@Tag("u2")
 @DisplayName("S4 在庫、S5 花材、S6 花束の画面")
 class CatalogAndStockScreenIT {
 
@@ -48,7 +49,7 @@ class CatalogAndStockScreenIT {
       assertThat(page.getByTestId("notice-info")).hasText("先に花材を登録してください");
       assertUsable(page, "花束");
       page.navigate(app.url("/staff/stock"));
-      assertUsable(page, "在庫を入力する");
+      assertUsable(page, "在庫と入荷予定を入力する");
       page.getByTestId("go-to-materials").click();
       assertThat(page.getByTestId("notice-info")).hasText("花材がまだありません。最初の花材を足してください");
       assertUsable(page, "花材");
@@ -81,10 +82,10 @@ class CatalogAndStockScreenIT {
       page.getByTestId("menu-materials").click();
       page.getByTestId("material-stock").first().click();
       assertThat(page.getByTestId("stock-material").locator("option:checked")).hasText("バラ（赤）");
-      assertUsable(page, "在庫を入力する");
+      assertUsable(page, "在庫と入荷予定を入力する");
       page.getByTestId("stock-save").click();
       assertThat(page.getByTestId("error-list")).containsText("1 行目：入荷日を選んでください");
-      assertUsable(page, "在庫を入力する");
+      assertUsable(page, "在庫と入荷予定を入力する");
 
       // 見た目と動きが、安全の設定（CSP）で止められていない
       assertThat(problems).isEmpty();
@@ -106,7 +107,7 @@ class CatalogAndStockScreenIT {
 
       page.getByTestId("material-stock").focus();
       page.keyboard().press("Enter");
-      assertThat(page.locator("h1")).hasText("在庫を入力する");
+      assertThat(page.locator("h1")).hasText("在庫と入荷予定を入力する");
       page.getByTestId("lot-add").focus();
       page.keyboard().press("Enter");
       assertFocusIsInRow(page, 1, "lot-arrived-on");

@@ -6,6 +6,7 @@ import com.zaxxer.hikari.HikariDataSource;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.sql.SQLException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -138,6 +139,91 @@ class DatabasePremiseTest {
     assertThat(found)
         .as("開き直すたびに読めた、前の保存の番号")
         .containsExactlyElementsOf(IntStream.rangeClosed(0, 12).boxed().toList());
+  }
+
+  @Test
+  @Tag("u2")
+  @DisplayName("表をつないだ 1 回の読み取りでは、保存が続いていても、版の番号と行がずれない（RD12）")
+  void oneReadKeepsVersionAndRowsTogether() throws Exception {
+    try (HikariDataSource dataSource = DatabaseFile.dataSource(varDir);
+        ExecutorService writer = Executors.newSingleThreadExecutor()) {
+      JdbcClient client = JdbcClient.create(dataSource);
+      client.sql("CREATE TABLE premise_plan (version INT)").update();
+      client.sql("CREATE TABLE premise_row (quantity INT)").update();
+      client.sql("INSERT INTO premise_plan VALUES (0)").update();
+      client.sql("INSERT INTO premise_row VALUES (0), (0)").update();
+      CountDownLatch reading = new CountDownLatch(1);
+
+      CompletableFuture<Void> saves =
+          CompletableFuture.runAsync(
+              () -> {
+                await(reading);
+                for (int version = 1; version <= 1_000; version++) {
+                  saveRowsWithVersion(dataSource, client, version);
+                }
+              },
+              writer);
+      int mixed = 0;
+      int reads = 0;
+      while (!saves.isDone()) {
+        mixed +=
+            number(
+                client,
+                """
+                SELECT COUNT(*) FROM
+                  (SELECT p.version, r.quantity FROM premise_plan p LEFT JOIN premise_row r ON TRUE)
+                 WHERE quantity IS NULL OR quantity <> version
+                """);
+        reads++;
+        reading.countDown();
+      }
+      saves.get(10, TimeUnit.SECONDS);
+
+      assertThat(reads).as("保存の間に読んだ回数").isGreaterThan(100);
+      assertThat(mixed).as("版の番号と合わなかった行").isZero();
+    }
+  }
+
+  @Test
+  @Tag("u2")
+  @DisplayName("FOR UPDATE WAIT 1 は、ほかの人が押さえている行を、つなぎの決まりの 3 秒より短い、約 1 秒であきらめる（RD9）")
+  void waitForLockedRowIsShort() {
+    try (HikariDataSource dataSource = DatabaseFile.dataSource(varDir)) {
+      JdbcClient client = JdbcClient.create(dataSource);
+      client.sql("CREATE TABLE premise_plan (version INT)").update();
+      client.sql("INSERT INTO premise_plan VALUES (1)").update();
+      TransactionTemplate transaction = transaction(dataSource);
+      String lock = "SELECT version FROM premise_plan FOR UPDATE WAIT 1";
+
+      transaction.executeWithoutResult(_ -> {
+        number(client, lock);
+        long start = System.nanoTime();
+        Throwable refusal =
+            CompletableFuture.supplyAsync(() -> transaction.execute(_ -> number(client, lock)))
+                .handle((_, failure) -> failure)
+                .join();
+
+        assertThat(Duration.ofNanos(System.nanoTime() - start))
+            .isBetween(Duration.ofMillis(800), Duration.ofMillis(2_500));
+        // 別の流れの誤り、Spring の誤り、H2 の誤りの順に包まれている
+        assertThat(refusal)
+            .cause()
+            .cause()
+            .isInstanceOfSatisfying(
+                SQLException.class, cause -> assertThat(cause.getSQLState()).isEqualTo("HYT00"));
+      });
+    }
+  }
+
+  /** 版の番号を進め、行を消して、同じ番号の入った行に入れ直す。ひとまとまりで行う。 */
+  private static void saveRowsWithVersion(
+      HikariDataSource dataSource, JdbcClient client, int version) {
+    transaction(dataSource)
+        .executeWithoutResult(_ -> {
+          client.sql("UPDATE premise_plan SET version = :v").param("v", version).update();
+          client.sql("DELETE FROM premise_row").update();
+          client.sql("INSERT INTO premise_row VALUES (:v), (:v)").param("v", version).update();
+        });
   }
 
   /** 別のプログラムで前の保存を読み、次の 1 件の「終わった」を受け取った直後に強制で終わらせる。読めた番号を返す。 */

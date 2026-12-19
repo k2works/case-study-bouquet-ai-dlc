@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.bouquet.inventory.application.ArrivalPlanView;
 import com.example.bouquet.inventory.application.Inventory;
 import com.example.bouquet.inventory.application.StockView;
 import com.example.bouquet.inventoryprojection.application.InventoryProjection;
@@ -22,6 +23,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
@@ -98,6 +100,28 @@ class ResetCommandTest {
             .toList();
     LocalDate today = context.getBean(JapanClock.class).now().toLocalDate();
     assertThat(arrivals).contains(today).allMatch(arrivedOn -> !arrivedOn.isAfter(today));
+  }
+
+  @Test
+  @Tag("u2")
+  @DisplayName("架空の入荷予定には、確認待ちのもの、今日のもの、これからのもの、同じ日の 2 行がある（NFR13.3）")
+  void insertsSampleArrivals() {
+    run(new FakeTerminal(true, "はい"));
+
+    Inventory inventory = context.getBean(Inventory.class);
+    LocalDate today = context.getBean(JapanClock.class).now().toLocalDate();
+    List<ArrivalPlanView> plans = inventory.listArrivalPlans();
+    assertThat(plans.stream().flatMap(plan -> expectedDates(plan).stream()).toList())
+        .contains(today)
+        .anyMatch(date -> date.isBefore(today))
+        .anyMatch(date -> date.isAfter(today));
+    assertThat(plans)
+        .map(ResetCommandTest::expectedDates)
+        .anyMatch(dates -> Set.copyOf(dates).size() < dates.size());
+  }
+
+  private static List<LocalDate> expectedDates(ArrivalPlanView plan) {
+    return plan.arrivals().stream().map(ArrivalPlanView.Arrival::expectedOn).toList();
   }
 
   @Test

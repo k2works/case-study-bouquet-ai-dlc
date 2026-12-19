@@ -7,7 +7,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 public final class DatabaseSchema {
 
   /** このアプリが使う、表の形の番号。 */
-  static final int VERSION = 4;
+  static final int VERSION = 5;
 
   /** 表と、はじめから要る行を作る順番。 */
   private static final List<String> TABLES =
@@ -73,6 +73,25 @@ public final class DatabaseSchema {
             PRIMARY KEY (material_id, arrived_on)
           )
           """,
+          """
+          CREATE TABLE arrival_plan (
+            material_id VARCHAR PRIMARY KEY,
+            changed_at  TIMESTAMP(0) WITH TIME ZONE NOT NULL,
+            version     INT NOT NULL
+          )
+          """,
+          // 同じ日の予定を、足した順に並べるための番号を持つ（W10）
+          """
+          CREATE TABLE planned_arrival (
+            arrival_id  VARCHAR PRIMARY KEY,
+            material_id VARCHAR NOT NULL REFERENCES arrival_plan (material_id),
+            expected_on DATE NOT NULL,
+            quantity    INT NOT NULL,
+            added_order BIGINT GENERATED ALWAYS AS IDENTITY UNIQUE
+          )
+          """,
+          // 入荷予定は、花材で探す（PD6）
+          "CREATE INDEX planned_arrival_material ON planned_arrival (material_id)",
           // 花束と花材は別の部品のものなので、参照の制約を付けず、番号だけを持つ（LC4）
           """
           CREATE TABLE orders (
