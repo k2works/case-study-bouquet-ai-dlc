@@ -14,6 +14,10 @@ import java.util.regex.Pattern;
  */
 public final class InputCheck {
 
+  /** 番号がないことを表します。本物の番号は 1 から始まります。 */
+  public static final long NO_ID = 0;
+
+  private static final Pattern ID = Pattern.compile("[1-9][0-9]{0,17}");
   private static final Pattern INTEGER = Pattern.compile("-?[0-9]+");
   private static final Pattern DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
 
@@ -85,6 +89,20 @@ public final class InputCheck {
       reject(field, FieldReason.OUT_OF_RANGE);
     }
     return number;
+  }
+
+  /** 必須の、単品や花束の番号。誤りがあれば {@link #NO_ID} を返します。 */
+  public long id(String field, String value) {
+    String stripped = strip(value);
+    if (stripped.isEmpty()) {
+      reject(field, FieldReason.EMPTY);
+      return NO_ID;
+    }
+    if (!ID.matcher(stripped).matches()) {
+      reject(field, FieldReason.FORMAT);
+      return NO_ID;
+    }
+    return Long.parseLong(stripped);
   }
 
   /** 必須の日付。西暦 4 桁の YYYY-MM-DD だけを受け取ります。 */

@@ -1,5 +1,6 @@
 package com.bouquet.catalog.internal;
 
+import java.time.LocalDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Table;
 
@@ -19,4 +20,15 @@ record Item(
     int shelfLifeDays,
     int purchaseUnit,
     int leadTimeDays,
-    String supplierName) {}
+    String supplierName) {
+
+  /** 使える最後の日は、入荷日に品質維持日数を足した日です（BR3.4）。 */
+  LocalDate usableUntil(LocalDate arrivedOn) {
+    return arrivedOn.plusDays(shelfLifeDays);
+  }
+
+  /** 発注した場合の入荷日は、発注日にリードタイムを足した日です（BR3.5）。 */
+  LocalDate arrivesOn(LocalDate orderedOn) {
+    return orderedOn.plusDays(leadTimeDays);
+  }
+}
