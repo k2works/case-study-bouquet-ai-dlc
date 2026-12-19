@@ -47,7 +47,7 @@ class AccountsStoreTest extends DatabaseTest {
     sessions.add(
         new LoginSession("a".repeat(64), OperatorKind.CUSTOMER, customer.customerId(), NOW));
 
-    assertThat(sessions.findOperator("a".repeat(64)))
+    assertThat(sessions.find("a".repeat(64)).map(LoginState::operator))
         .contains(new Operator(OperatorKind.CUSTOMER, customer.customerId(), "例 太郎", Set.of()));
   }
 
@@ -58,7 +58,7 @@ class AccountsStoreTest extends DatabaseTest {
 
     int queries =
         queryCounter.countDuring(() ->
-            assertThat(sessions.findOperator("b".repeat(64)))
+            assertThat(sessions.find("b".repeat(64)).map(LoginState::operator))
                 .contains(
                     new Operator(
                         OperatorKind.STAFF,
@@ -79,7 +79,7 @@ class AccountsStoreTest extends DatabaseTest {
     sessions.remove("c".repeat(64));
     sessions.remove("d".repeat(64));
 
-    assertThat(sessions.findOperator("c".repeat(64))).isEmpty();
+    assertThat(sessions.find("c".repeat(64))).isEmpty();
   }
 
   private StaffMember saveStaff(Role... roles) {

@@ -66,11 +66,6 @@ class LoginSessionStore {
         .optional();
   }
 
-  /** ログインの状態の持ち主だけを求めます。使えるかどうかは見ません。 */
-  Optional<Operator> findOperator(String sessionId) {
-    return find(sessionId).map(LoginState::operator);
-  }
-
   /**
    * 最後の操作の日時を書き直し、期限を延ばします（BR10.2）。
    *
