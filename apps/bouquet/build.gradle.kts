@@ -106,6 +106,8 @@ val e2eTestTask = tasks.register<Test>("e2eTest") {
     testClassesDirs = e2eTest.output.classesDirs
     classpath = e2eTest.runtimeClasspath
     shouldRunAfter(tasks.test)
+    // 使わないブラウザーまで自動で取りに行かせません。Chromium は installTestBrowser で入れます
+    environment("PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD", "1")
 }
 
 tasks.register<JavaExec>("installTestBrowser") {

@@ -16,7 +16,7 @@
           <a
             class="btn primary"
             th:href="@{/orders/new(bouquetId=${bouquet.bouquetId})}"
-            th:aria-label="${bouquet.name + 'を注文する'}"
+            th:aria-label="${'この花束を注文する：' + bouquet.name}"
             data-testid="order"
             >この花束を注文する</a
           >
