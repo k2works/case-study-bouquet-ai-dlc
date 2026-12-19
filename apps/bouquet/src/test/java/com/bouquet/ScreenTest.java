@@ -27,22 +27,23 @@ class ScreenTest extends DatabaseTest {
   @Autowired private TestShop shop;
 
   @Test
-  void ログインしていなければ_花束の番号だけを持ってログインへ進み_ログインの後に注文へ戻る() {
+  void ログインしていなければ_作り直した戻り先だけを持ってログインへ進み_ログインの後に注文へ戻る() {
     long bouquetId = shop.bouquet("記念日のバラ", 5000);
     Credentials taro = testAccounts.customer("例 太郎", "taro@example.com");
     HttpBrowser browser = new HttpBrowser(port);
 
     String login = browser.get("/orders/new?bouquetId=" + bouquetId + "&next=/evil").location();
-    assertThat(login).isEqualTo("/login?bouquetId=" + bouquetId);
+    String returning = "?return=%2Forders%2Fnew%3FbouquetId%3D" + bouquetId;
+    assertThat(login).isEqualTo("/login" + returning);
     Page form = browser.get(login);
     assertThat(form.body()).contains("「記念日のバラ」の注文に進むには、ログインしてください。");
-    assertThat(form.body()).contains("href=\"/register?bouquetId=" + bouquetId + "\"");
+    assertThat(form.body()).contains("href=\"/register" + returning + "\"");
 
     Page loggedIn =
         browser.post(
             "/login",
-            "bouquetId",
-            form.field("bouquetId"),
+            "return",
+            form.field("return"),
             "email",
             taro.email(),
             "password",
@@ -62,8 +63,8 @@ class ScreenTest extends DatabaseTest {
             new HttpBrowser(port)
                 .post(
                     "/login",
-                    "bouquetId",
-                    bouquetId,
+                    "return",
+                    "/orders/new?bouquetId=" + bouquetId,
                     "email",
                     taro.email(),
                     "password",
@@ -223,12 +224,12 @@ class ScreenTest extends DatabaseTest {
             new HttpBrowser(port)
                 .post("/staff/login", "email", none.email(), "password", none.password())
                 .body())
-        .contains("この画面は使えません。");
+        .contains("この画面は使えません");
   }
 
   @Test
   void メニューに_U1_の_3_つの画面を決まった順に出し_今の画面に印を付ける() {
-    Page page = staff(Role.PURCHASER).get("/staff/items");
+    Page page = staff(Role.values()).get("/staff/items");
 
     assertThat(page.body())
         .containsPattern("(?s)<nav.*>受注</a>.*>単品</a>.*>花束</a>.*</nav>")

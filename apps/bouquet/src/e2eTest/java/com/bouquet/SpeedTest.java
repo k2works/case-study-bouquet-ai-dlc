@@ -47,8 +47,8 @@ class SpeedTest extends BrowserTest {
     Credentials taro = testAccounts.customer("例 太郎", "taro@example.com");
     Page visitor = open(PHONE_WIDTH);
     measureScreen("S-01 商品一覧", visitor, "/");
-    measureScreen("S-08 ログイン", visitor, "/login?bouquetId=" + bouquetId);
-    measureScreen("S-09 会員登録", visitor, "/register?bouquetId=" + bouquetId);
+    measureScreen("S-08 ログイン", visitor, "/login" + returnToOrder());
+    measureScreen("S-09 会員登録", visitor, "/register" + returnToOrder());
     measureSave("ログインする", visitor, "login", "to-confirm", () -> toLogin(visitor, taro));
     measureSave("会員登録をする", visitor, "register", "to-confirm", () -> toRegister(visitor));
 
@@ -108,8 +108,13 @@ class SpeedTest extends BrowserTest {
 
   private void toLogin(Page page, Credentials credentials) {
     page.context().clearCookies();
-    page.navigate("/login?bouquetId=" + bouquetId);
+    page.navigate("/login" + returnToOrder());
     fillCredentials(page, credentials);
+  }
+
+  /** 選んだ花束の注文へ戻る、戻り先の値です。 */
+  private String returnToOrder() {
+    return "?return=%2Forders%2Fnew%3FbouquetId%3D" + bouquetId;
   }
 
   private static void fillCredentials(Page page, Credentials credentials) {
@@ -119,7 +124,7 @@ class SpeedTest extends BrowserTest {
 
   private void toRegister(Page page) {
     page.context().clearCookies();
-    page.navigate("/register?bouquetId=" + bouquetId);
+    page.navigate("/register" + returnToOrder());
     page.getByTestId("name").fill("例 三郎");
     page.getByTestId("email").fill("saburo-" + serial.incrementAndGet() + "@example.com");
     page.getByTestId("phone").fill("000-0000-0003");

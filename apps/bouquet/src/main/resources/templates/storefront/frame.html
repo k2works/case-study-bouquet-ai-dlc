@@ -10,14 +10,19 @@
     <a class="skip" href="#main" data-testid="skip">本文へ移動</a>
     <header class="site">
       <a class="brand" th:href="@{/}" data-testid="home">フレール・メモワール</a>
-      <span th:if="${visitor.customer}" data-testid="customer-name" th:text="${visitor.customerName + ' さん'}"></span>
+      <div th:if="${visitor.customer}" class="operator">
+        <span data-testid="customer-name" th:text="${visitor.customerName + ' さん'}"></span>
+        <form th:replace="~{web/parts :: logout('/logout')}"></form>
+      </div>
       <nav th:if="${visitor.known and !visitor.customer}" aria-label="アカウント">
         <a th:href="@{/login}" data-testid="to-login">ログイン</a>
         <a th:href="@{/register}" data-testid="to-register">会員登録</a>
       </nav>
     </header>
     <main id="main" tabindex="-1" th:class="${width}">
+      <th:block th:replace="~{web/parts :: sessionNotice(${visitor.watch})}"></th:block>
       <th:block th:replace="~{web/parts :: alert}"></th:block>
+      <th:block th:replace="~{web/parts :: notice}"></th:block>
       <th:block th:replace="${main}"></th:block>
     </main>
     <footer th:replace="~{web/parts :: shopFooter}"></footer>

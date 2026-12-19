@@ -23,11 +23,11 @@ class OrdersController {
     return pages.open(
         token,
         StaffMenu.ORDERS,
-        operator ->
+        opened ->
             pages.showOr(
                 ordering.orders(token),
-                operator,
+                opened,
                 orders ->
-                    pages.page("orders", StaffMenu.ORDERS, operator).addObject("orders", orders)));
+                    pages.page("orders", StaffMenu.ORDERS, opened).addObject("orders", orders)));
   }
 }

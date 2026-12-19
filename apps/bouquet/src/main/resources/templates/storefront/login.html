@@ -13,7 +13,7 @@
         th:text="${'「' + bouquetName + '」の注文に進むには、ログインしてください。'}"
       ></p>
       <form method="post" th:action="@{/login}" novalidate data-busy="ログインしています…">
-        <input type="hidden" name="bouquetId" th:value="${choice.bouquetId}" />
+        <input type="hidden" name="return" th:value="${returnAddress}" />
         <th:block th:replace="~{web/parts :: field('email', 'メールアドレス', 'email', null, 'username')}"></th:block>
         <th:block
           th:replace="~{web/parts :: field('password', 'パスワード', 'password', null, 'current-password')}"
@@ -24,11 +24,7 @@
       </form>
       <p>
         はじめての方は
-        <a
-          th:href="${choice.present} ? @{/register(bouquetId=${choice.bouquetId})} : @{/register}"
-          data-testid="register-link"
-          >会員登録をする</a
-        >
+        <a th:href="@{${registerLink}}" data-testid="register-link">会員登録をする</a>
       </p>
       <p class="hint"
         >パスワードを忘れた方は、店（<th:block th:text="${@shopContact.phone}"></th:block

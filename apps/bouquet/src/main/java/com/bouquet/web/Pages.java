@@ -25,6 +25,21 @@ public final class Pages {
         .addObject(REQUEST_ID, currentRequestId());
   }
 
+  /**
+   * ログアウトの失敗。ログインしたままなので、もう一度ログアウトする操作を出します（BR11.1）。
+   *
+   * @param logoutAddress もう一度送る先
+   */
+  public static ModelAndView logoutFailure(String logoutAddress) {
+    return problem(
+            HttpStatus.INTERNAL_SERVER_ERROR,
+            "まだログインしています",
+            "ログアウトできませんでした。もう一度お試しください。",
+            new Link(logoutAddress, "もう一度ログアウトする"))
+        .addObject(REQUEST_ID, currentRequestId())
+        .addObject("retryByPost", true);
+  }
+
   /** 対象がないとき。ほかの人のものであるときも、同じ画面を出します（BR5.4）。 */
   public static ModelAndView notFound() {
     return problem(

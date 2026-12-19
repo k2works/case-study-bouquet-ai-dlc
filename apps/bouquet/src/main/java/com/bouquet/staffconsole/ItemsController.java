@@ -1,12 +1,12 @@
 package com.bouquet.staffconsole;
 
-import com.bouquet.accounts.screen.OperatorView;
 import com.bouquet.catalog.screen.CatalogScreen;
 import com.bouquet.catalog.screen.ItemRegistration;
 import com.bouquet.catalog.screen.ItemView;
 import com.bouquet.shared.Result;
 import com.bouquet.shared.SessionToken;
 import com.bouquet.web.FormInput;
+import com.bouquet.web.OpenedScreen;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,13 +36,13 @@ class ItemsController {
     return pages.open(
         token,
         StaffMenu.ITEMS,
-        operator ->
+        opened ->
             pages.showOr(
                 catalog.items(token),
-                operator,
+                opened,
                 items ->
                     pages
-                        .page("items", StaffMenu.ITEMS, operator)
+                        .page("items", StaffMenu.ITEMS, opened)
                         .addObject("items", items)
                         .addObject(
                             "registeredName",
@@ -53,9 +53,9 @@ class ItemsController {
                                 .orElse(null))));
   }
 
-  @GetMapping("/staff/items/new")
+  @GetMapping(StaffMenu.NEW_ITEM)
   ModelAndView newItem(SessionToken token) {
-    return pages.open(token, StaffMenu.ITEMS, operator -> form(operator, FormInput.empty()));
+    return pages.open(token, StaffMenu.ITEMS, opened -> form(opened, FormInput.empty()));
   }
 
   @PostMapping("/staff/items")
@@ -72,10 +72,10 @@ class ItemsController {
                 form.get("supplierName")));
     return result instanceof Result.Ok<ItemView>(ItemView item)
         ? new ModelAndView("redirect:" + StaffMenu.ITEMS + "?registered=" + item.itemId())
-        : pages.again(result, token, operator -> form(operator, form));
+        : pages.again(result, token, opened -> form(opened, form));
   }
 
-  private ModelAndView form(OperatorView operator, FormInput form) {
-    return pages.page("item-form", StaffMenu.ITEMS, operator).addObject("form", form);
+  private ModelAndView form(OpenedScreen opened, FormInput form) {
+    return pages.page("item-form", StaffMenu.ITEMS, opened).addObject("form", form);
   }
 }

@@ -8,6 +8,10 @@ import com.bouquet.shared.SessionToken;
 import com.bouquet.web.Alert;
 import com.bouquet.web.FormInput;
 import com.bouquet.web.LoginCookies;
+import com.bouquet.web.LoginNotice;
+import com.bouquet.web.Pages;
+import com.bouquet.web.ReturnAddress;
+import com.bouquet.web.ReturnAddresses;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Controller;
@@ -17,7 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
-/** スタッフのログイン（S-10）です。 */
+/** スタッフのログイン（S-10）とログアウトです。 */
 @Controller
 class StaffLoginController {
 
@@ -32,10 +36,13 @@ class StaffLoginController {
   }
 
   @GetMapping("/staff/login")
-  ModelAndView login() {
-    return form(FormInput.empty());
+  ModelAndView login(@RequestParam MultiValueMap<String, String> query) {
+    FormInput sent = FormInput.of(query);
+    return form(returnIn(sent), FormInput.empty())
+        .addObject("notice", LoginNotice.textOf(sent.get(LoginNotice.PARAMETER)));
   }
 
+  /** 成功なら、戻り先か、使える最初の画面へ進みます（BR10.6、BR6.2）。 */
   @PostMapping("/staff/login")
   ModelAndView login(
       SessionToken token,
@@ -43,16 +50,37 @@ class StaffLoginController {
       HttpServletRequest request,
       HttpServletResponse response) {
     FormInput form = FormInput.of(values);
+    ReturnAddress returnAddress = returnIn(form);
     Result<LoginTicket> result =
         accounts.loginStaff(token, new Credentials(form.get("email"), form.get("password")));
     if (result instanceof Result.Ok<LoginTicket>(LoginTicket ticket)) {
       cookies.open(request, response, ticket.token());
-      return pages.firstScreen(ticket.operator());
+      return returnAddress.isPresent()
+          ? new ModelAndView("redirect:" + returnAddress.address())
+          : pages.firstScreen(ticket);
     }
-    return Alert.of(result).addTo(form(form));
+    return Alert.of(result).addTo(form(returnAddress, form));
   }
 
-  private static ModelAndView form(FormInput form) {
-    return new ModelAndView("staff/login").addObject("form", form);
+  /** このブラウザーのログインだけを消します（BR11.1）。 */
+  @PostMapping("/staff/logout")
+  ModelAndView logout(
+      SessionToken token, HttpServletRequest request, HttpServletResponse response) {
+    if (accounts.logout(token) instanceof Result.Failed) {
+      return Pages.logoutFailure("/staff/logout");
+    }
+    cookies.close(request, response);
+    return new ModelAndView(
+        "redirect:" + StaffMenu.RETURNS.login(ReturnAddress.NONE, LoginNotice.LOGGED_OUT));
+  }
+
+  private static ReturnAddress returnIn(FormInput form) {
+    return StaffMenu.RETURNS.accept(form.get(ReturnAddresses.PARAMETER));
+  }
+
+  private static ModelAndView form(ReturnAddress returnAddress, FormInput form) {
+    return new ModelAndView("staff/login")
+        .addObject("returnAddress", returnAddress.address())
+        .addObject("form", form);
   }
 }

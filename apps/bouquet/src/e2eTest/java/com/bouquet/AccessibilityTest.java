@@ -36,7 +36,7 @@ class AccessibilityTest extends BrowserTest {
     Page visitor = open(PHONE_WIDTH);
     visitor.navigate("/");
     inspect("S-01", visitor);
-    visitor.navigate("/login?bouquetId=" + bouquetId);
+    visitor.navigate("/login?return=%2Forders%2Fnew%3FbouquetId%3D" + bouquetId);
     inspect("S-08", visitor);
     visitor.getByTestId("login").click();
     inspectError("S-08", visitor);

@@ -20,6 +20,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
 import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.firewall.RequestRejectedHandler;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -41,7 +42,11 @@ class WebSecurityConfiguration {
   @Bean
   AllowedAddresses commonAddresses() {
     return AllowedAddresses.of(
-        "GET /error", "GET /health", "GET " + ResponseHeaders.STATIC_FILES + "**");
+        "GET /error",
+        "GET /health",
+        "GET /session",
+        "POST /session/extend",
+        "GET " + ResponseHeaders.STATIC_FILES + "**");
   }
 
   @Bean
@@ -60,15 +65,23 @@ class WebSecurityConfiguration {
     return repository;
   }
 
+  @Bean
+  CsrfTokenRequestHandler csrfTokenRequestHandler() {
+    XorCsrfTokenRequestAttributeHandler handler = new XorCsrfTokenRequestAttributeHandler();
+    // 画面を送り始める前に印の Cookie を付けるため、印を後回しにせずに作らせます
+    handler.setCsrfRequestAttributeName(null);
+    return handler;
+  }
+
   // 初期データを入れる操作は画面を出さずに起動するので、そのときは作りません
   @Bean
   @ConditionalOnWebApplication
   SecurityFilterChain securityFilterChain(
-      HttpSecurity http, List<AllowedAddresses> lists, CsrfTokenRepository csrfTokens) {
+      HttpSecurity http,
+      List<AllowedAddresses> lists,
+      CsrfTokenRepository csrfTokens,
+      CsrfTokenRequestHandler csrfHandler) {
     RequestMatcher allowed = matcherOf(lists);
-    XorCsrfTokenRequestAttributeHandler csrfHandler = new XorCsrfTokenRequestAttributeHandler();
-    // 画面を送り始める前に印の Cookie を付けるため、印を後回しにせずに作らせます
-    csrfHandler.setCsrfRequestAttributeName(null);
     return http.sessionManagement(
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .requestCache(cache -> cache.disable())

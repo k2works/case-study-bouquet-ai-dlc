@@ -6,8 +6,10 @@
     <header class="site"><span class="brand">フレール・メモワール 店舗用</span></header>
     <main id="main">
       <th:block th:replace="~{web/parts :: alert}"></th:block>
+      <th:block th:replace="~{web/parts :: notice}"></th:block>
       <h1>スタッフのログイン</h1>
       <form method="post" th:action="@{/staff/login}" novalidate data-busy="ログインしています…">
+        <input type="hidden" name="return" th:value="${returnAddress}" />
         <th:block th:replace="~{web/parts :: field('email', 'メールアドレス', 'email', null, 'username')}"></th:block>
         <th:block
           th:replace="~{web/parts :: field('password', 'パスワード', 'password', null, 'current-password')}"

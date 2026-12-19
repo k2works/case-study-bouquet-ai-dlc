@@ -1,6 +1,7 @@
 package com.bouquet;
 
 import static com.bouquet.PermissionTableTest.Person.CUSTOMER;
+import static com.bouquet.PermissionTableTest.Person.EXPIRED;
 import static com.bouquet.PermissionTableTest.Person.FLORIST;
 import static com.bouquet.PermissionTableTest.Person.NOBODY;
 import static com.bouquet.PermissionTableTest.Person.ORDER_CLERK;
@@ -25,10 +26,12 @@ import com.bouquet.testing.DatabaseTest;
 import com.bouquet.testing.HttpBrowser;
 import com.bouquet.testing.HttpBrowser.Page;
 import com.bouquet.testing.TestAccounts;
+import com.bouquet.testing.TestClock;
 import com.bouquet.testing.TestShop;
 import com.bouquet.web.AllowedAddresses;
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -54,9 +57,11 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 @Tag("u1")
 class PermissionTableTest extends DatabaseTest {
 
-  /** 呼ぶ人の 5 つの種類です。 */
+  /** 呼ぶ人の種類です。EXPIRED は期限が切れた全役割のスタッフ、INACTIVE は停止された全役割のスタッフです（NFR5.9）。 */
   enum Person {
     NOBODY,
+    EXPIRED,
+    INACTIVE,
     CUSTOMER,
     FLORIST,
     PURCHASER,
@@ -64,8 +69,9 @@ class PermissionTableTest extends DatabaseTest {
   }
 
   private static final Set<Person> ANYONE = EnumSet.allOf(Person.class);
-  private static final Set<Person> LOGGED_IN = EnumSet.complementOf(EnumSet.of(NOBODY));
   private static final Set<Person> STAFF = EnumSet.of(FLORIST, PURCHASER, ORDER_CLERK);
+  private static final Set<Person> LOGGED_IN =
+      EnumSet.of(CUSTOMER, FLORIST, PURCHASER, ORDER_CLERK);
   private static final Set<RefusalReason> PERMISSION_REASONS =
       EnumSet.of(
           RefusalReason.NOT_LOGGED_IN,
@@ -221,7 +227,11 @@ class PermissionTableTest extends DatabaseTest {
             new Address(EnumSet.of(FLORIST), "/staff/bouquets", "name", "")),
         Map.entry(
             "POST /staff/bouquets/rows",
-            new Address(EnumSet.of(FLORIST), "/staff/bouquets/rows", "change", "add")));
+            new Address(EnumSet.of(FLORIST), "/staff/bouquets/rows", "change", "add")),
+        Map.entry("GET /session", new Address(LOGGED_IN, "/session")),
+        Map.entry("POST /session/extend", new Address(LOGGED_IN, "/session/extend")),
+        Map.entry("POST /logout", new Address(ANYONE, "/logout")),
+        Map.entry("POST /staff/logout", new Address(ANYONE, "/staff/logout")));
   }
 
   /** 業務の部品を通らない例外です（security-design.md）。 */
@@ -290,26 +300,41 @@ class PermissionTableTest extends DatabaseTest {
   void すべてのアドレスを_許された人だけが使え_ほかの人は決まった行き先へ移る(Person person) {
     SessionToken token = tokenOf(person);
 
-    addresses()
-        .forEach((name, address) -> {
+    // ログアウトは、ほかのアドレスを確かめた後に動かす
+    addresses().entrySet().stream()
+        .sorted(Comparator.comparing(row -> row.getKey().endsWith("/logout")))
+        .forEach(row -> {
+          String name = row.getKey();
+          Address address = row.getValue();
           HttpBrowser browser = new HttpBrowser(port).withSession(token);
           Page page =
               name.startsWith("GET")
                   ? browser.get(address.example())
                   : browser.post(address.example(), address.values());
-          String outcome = page.status() + " " + page.location();
           if (address.allowed().contains(person)) {
             assertThat(page.status()).as(name).isIn(200, 302, 404, 422);
-            assertThat(page.location()).as(name).doesNotContain("login");
-          } else if (!address.example().startsWith("/staff")) {
-            assertThat(outcome).as(name).startsWith("302 /login");
-          } else if (STAFF.contains(person)) {
-            assertThat(outcome).as(name).isEqualTo("403 ");
-            assertThat(page.body()).contains("この画面は使えません。");
+            assertThat(page.location()).as(name).doesNotContain("login?return", "notice=expired");
           } else {
-            assertThat(outcome).as(name).isEqualTo("302 /staff/login");
+            assertRefused(person, name, address.example(), page);
           }
         });
+  }
+
+  private static void assertRefused(Person person, String name, String address, Page page) {
+    String outcome = page.status() + " " + page.location();
+    if (address.startsWith("/session")) {
+      assertThat(outcome + page.body())
+          .as(name)
+          .isEqualTo(person == EXPIRED ? "401 expired" : "401 none");
+    } else if (address.startsWith("/staff") && STAFF.contains(person)) {
+      assertThat(outcome).as(name).isEqualTo("403 ");
+      assertThat(page.body()).contains("この画面は使えません");
+    } else {
+      assertThat(outcome)
+          .as(name)
+          .startsWith("302 " + (address.startsWith("/staff") ? "/staff" : "") + "/login?return=");
+      assertThat(page.location().endsWith("&notice=expired")).as(name).isEqualTo(person == EXPIRED);
+    }
   }
 
   private Set<String> mappedAddresses() {
@@ -331,6 +356,16 @@ class PermissionTableTest extends DatabaseTest {
   private SessionToken tokenOf(Person person) {
     return switch (person) {
       case NOBODY -> SessionToken.NONE;
+      case EXPIRED -> {
+        SessionToken token = testAccounts.loggedInStaff(Role.values());
+        testClock.set(TestClock.DEFAULT_NOW.plusHours(2));
+        yield token;
+      }
+      case INACTIVE -> {
+        SessionToken token = testAccounts.loggedInStaff(Role.values());
+        jdbc.update("update accounts.staff_member set active = false");
+        yield token;
+      }
       case CUSTOMER -> testAccounts.loggedInCustomer();
       case FLORIST -> testAccounts.loggedInStaff(Role.FLORIST);
       case PURCHASER -> testAccounts.loggedInStaff(Role.PURCHASER);
@@ -339,13 +374,13 @@ class PermissionTableTest extends DatabaseTest {
   }
 
   private static RefusalReason reasonFor(Person person, boolean staffOnly) {
-    if (person == NOBODY) {
-      return RefusalReason.NOT_LOGGED_IN;
-    }
-    if (person == CUSTOMER) {
-      return RefusalReason.STAFF_ONLY;
-    }
-    return staffOnly ? RefusalReason.ROLE_MISSING : RefusalReason.CUSTOMER_ONLY;
+    return switch (person) {
+      case NOBODY, INACTIVE -> RefusalReason.NOT_LOGGED_IN;
+      case EXPIRED -> RefusalReason.SESSION_EXPIRED;
+      case CUSTOMER -> RefusalReason.STAFF_ONLY;
+      case FLORIST, PURCHASER, ORDER_CLERK ->
+          staffOnly ? RefusalReason.ROLE_MISSING : RefusalReason.CUSTOMER_ONLY;
+    };
   }
 
   private static String nameOf(Method method) {

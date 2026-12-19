@@ -1,5 +1,6 @@
 package com.bouquet.storefront;
 
+import static com.bouquet.storefront.StorefrontPages.RETURNS;
 import static com.bouquet.storefront.StorefrontPages.page;
 import static com.bouquet.storefront.StorefrontPages.redirect;
 
@@ -13,7 +14,10 @@ import com.bouquet.shared.SessionToken;
 import com.bouquet.web.Alert;
 import com.bouquet.web.FormInput;
 import com.bouquet.web.LoginCookies;
+import com.bouquet.web.LoginNotice;
 import com.bouquet.web.Pages;
+import com.bouquet.web.ReturnAddress;
+import com.bouquet.web.ReturnAddresses;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Controller;
@@ -23,7 +27,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
-/** 得意先のログイン（S-08）と会員登録（S-09）です。選んだ花束を引き継ぎます（BR4.1）。 */
+/** 得意先のログイン（S-08）、会員登録（S-09）、ログアウトです。戻り先を引き継ぎます（BR4.1、BR10.6）。 */
 @Controller
 class CustomerLoginController {
 
@@ -42,11 +46,14 @@ class CustomerLoginController {
 
   @GetMapping("/login")
   ModelAndView login(@RequestParam MultiValueMap<String, String> query) {
-    BouquetChoice choice = BouquetChoice.in(FormInput.of(query));
+    FormInput sent = FormInput.of(query);
+    BouquetChoice choice = BouquetChoice.in(returnIn(sent));
     Result<BouquetSnapshot> bouquet = chosenBouquet(choice);
     return bouquet instanceof Result.Failed
         ? Pages.failure()
-        : form(LOGIN, choice, FormInput.empty()).addObject("bouquetName", nameOf(bouquet));
+        : form(LOGIN, returnIn(sent), FormInput.empty())
+            .addObject("bouquetName", nameOf(bouquet))
+            .addObject("notice", LoginNotice.textOf(sent.get(LoginNotice.PARAMETER)));
   }
 
   @PostMapping("/login")
@@ -58,12 +65,16 @@ class CustomerLoginController {
     FormInput form = FormInput.of(values);
     Result<LoginTicket> result =
         accounts.loginCustomer(token, new Credentials(form.get("email"), form.get("password")));
-    return enter(result, LOGIN, form, request, response);
+    ModelAndView next = enter(result, LOGIN, form, request, response);
+    // 故障の後は、続けてデータベースを読みません（NFR8.12）
+    return result instanceof Result.Refused
+        ? next.addObject("bouquetName", nameOf(chosenBouquet(BouquetChoice.in(returnIn(form)))))
+        : next;
   }
 
   @GetMapping("/register")
   ModelAndView register(@RequestParam MultiValueMap<String, String> query) {
-    return form(REGISTER, BouquetChoice.in(FormInput.of(query)), FormInput.empty());
+    return form(REGISTER, returnIn(FormInput.of(query)), FormInput.empty());
   }
 
   @PostMapping("/register")
@@ -79,19 +90,34 @@ class CustomerLoginController {
     return enter(accounts.registerCustomer(token, registration), REGISTER, form, request, response);
   }
 
-  /** 成功なら、番号を渡して、選んだ花束の注文へ進みます。ほかは、入力を残して同じ画面を出します。 */
+  /** このブラウザーのログインだけを消します（BR11.1）。 */
+  @PostMapping("/logout")
+  ModelAndView logout(
+      SessionToken token, HttpServletRequest request, HttpServletResponse response) {
+    if (accounts.logout(token) instanceof Result.Failed) {
+      return Pages.logoutFailure("/logout");
+    }
+    cookies.close(request, response);
+    return redirect(ReturnAddresses.withReturn("/", ReturnAddress.NONE, LoginNotice.LOGGED_OUT));
+  }
+
+  /** 成功なら、番号を渡して、戻り先へ進みます。戻り先がなければ商品一覧です。ほかは、入力を残して同じ画面を出します。 */
   private ModelAndView enter(
       Result<LoginTicket> result,
       String template,
       FormInput form,
       HttpServletRequest request,
       HttpServletResponse response) {
-    BouquetChoice choice = BouquetChoice.in(form);
+    ReturnAddress returnAddress = returnIn(form);
     if (result instanceof Result.Ok<LoginTicket>(LoginTicket ticket)) {
       cookies.open(request, response, ticket.token());
-      return redirect(choice.orderAddress());
+      return redirect(returnAddress.isPresent() ? returnAddress.address() : "/");
     }
-    return Alert.of(result).addTo(form(template, choice, form));
+    return Alert.of(result).addTo(form(template, returnAddress, form));
+  }
+
+  private static ReturnAddress returnIn(FormInput form) {
+    return RETURNS.accept(form.get(ReturnAddresses.PARAMETER));
   }
 
   private Result<BouquetSnapshot> chosenBouquet(BouquetChoice choice) {
@@ -104,9 +130,11 @@ class CustomerLoginController {
         : null;
   }
 
-  private static ModelAndView form(String template, BouquetChoice choice, FormInput form) {
+  private static ModelAndView form(String template, ReturnAddress returnAddress, FormInput form) {
     return page(template, Visitor.NOT_LOGGED_IN)
-        .addObject("choice", choice)
+        .addObject("returnAddress", returnAddress.address())
+        .addObject("loginLink", RETURNS.login(returnAddress, null))
+        .addObject("registerLink", ReturnAddresses.withReturn("/register", returnAddress, null))
         .addObject("form", form);
   }
 }

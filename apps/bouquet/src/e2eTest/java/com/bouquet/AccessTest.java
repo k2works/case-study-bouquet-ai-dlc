@@ -58,14 +58,14 @@ class AccessTest extends BrowserTest {
   void 役割が違うスタッフには使えないと出し_得意先はスタッフのログインへ移す() {
     Page florist = open(DESKTOP_WIDTH, testAccounts.loggedInStaff(Role.FLORIST));
     florist.navigate("/staff/orders");
-    assertThat(main(florist)).containsText("この画面は使えません。");
-    florist.getByTestId("menu-S-04").click();
-    assertThat(main(florist)).containsText("この画面は使えません。");
+    assertThat(main(florist)).containsText("この画面は使えません");
+    florist.navigate("/staff/items");
+    assertThat(main(florist)).containsText("この画面は使えません");
     florist.getByTestId("menu-S-05b").click();
     assertThat(main(florist)).containsText("先に単品を登録してください。");
 
     Page customer = open(DESKTOP_WIDTH, testAccounts.loggedInCustomer());
     customer.navigate("/staff/orders");
-    assertPath(customer, "/staff/login");
+    assertPath(customer, "/staff/login?return=%2Fstaff%2Forders");
   }
 }

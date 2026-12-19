@@ -57,20 +57,13 @@ class OrderController {
   ModelAndView input(SessionToken token, @RequestParam MultiValueMap<String, String> query) {
     BouquetChoice choice = BouquetChoice.in(FormInput.of(query));
     return showOr(
-        pages.visitor(token),
-        choice,
-        visitor -> {
-          if (!visitor.isCustomer()) {
-            return redirect("/login" + choice.query());
-          }
-          if (!choice.isPresent()) {
-            return redirect(choice.orderAddress());
-          }
-          return showOr(
-              pages.chosenBouquet(choice),
-              choice,
-              bouquet -> form(INPUT, visitor, FormInput.empty(), choice, textOf(bouquet)));
-        });
+        pages.customer(token),
+        visitor ->
+            choice.isPresent()
+                ? showOr(
+                    pages.chosenBouquet(choice),
+                    bouquet -> form(INPUT, visitor, FormInput.empty(), choice, textOf(bouquet)))
+                : redirect(choice.orderAddress()));
   }
 
   /** 入力を送らずに確認の画面を開いたときは、入力の画面へ移します。 */
@@ -95,7 +88,7 @@ class OrderController {
       return confirmation(
           pages.visitorAfter(result, token), form, confirmation.shown(), confirmation.key());
     }
-    return destinationOf(result, choice).orElseGet(() -> inputAgain(result, token, form));
+    return destinationOf(result).orElseGet(() -> inputAgain(result, token, form));
   }
 
   @PostMapping("/orders")
@@ -116,23 +109,19 @@ class OrderController {
                       form.get(SHOWN_BOUQUET),
                       new SubmissionKey(form.get(SUBMISSION_KEY))));
       case Result.Refused<PlacedOrder> _ ->
-          destinationOf(result, BouquetChoice.in(form))
-              .orElseGet(() -> inputAgain(result, token, form));
+          destinationOf(result).orElseGet(() -> inputAgain(result, token, form));
     };
   }
 
   @GetMapping("/orders/{orderNumber}")
   ModelAndView done(SessionToken token, @PathVariable String orderNumber) {
-    BouquetChoice choice = BouquetChoice.NONE;
     return showOr(
         OrderNumber.parse(orderNumber)
             .map(number -> ordering.ownOrder(token, number))
             .orElseGet(() -> Result.refused(RefusalReason.NOT_FOUND)),
-        choice,
         order ->
             showOr(
-                pages.visitor(token),
-                choice,
+                pages.customer(token),
                 visitor -> page("order-done", visitor).addObject("order", order)));
   }
 

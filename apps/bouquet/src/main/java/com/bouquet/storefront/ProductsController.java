@@ -5,8 +5,10 @@ import static com.bouquet.storefront.StorefrontPages.showOr;
 
 import com.bouquet.catalog.screen.CatalogScreen;
 import com.bouquet.shared.SessionToken;
+import com.bouquet.web.LoginNotice;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 /** 商品一覧（S-01）です。ログインしていなくても見られます（BR3.3）。 */
@@ -21,15 +23,23 @@ class ProductsController {
     this.catalog = catalog;
   }
 
+  /**
+   * 一覧を出します。
+   *
+   * @param notice ログアウトの後に伝える知らせ。決まった値のほかは無視する
+   */
   @GetMapping("/")
-  ModelAndView products(SessionToken token) {
+  ModelAndView products(
+      SessionToken token,
+      @RequestParam(name = LoginNotice.PARAMETER, defaultValue = "") String notice) {
     return showOr(
         pages.visitor(token),
-        BouquetChoice.NONE,
         visitor ->
             showOr(
                 catalog.onSaleBouquets(),
-                BouquetChoice.NONE,
-                bouquets -> page("products", visitor).addObject("bouquets", bouquets)));
+                bouquets ->
+                    page("products", visitor)
+                        .addObject("bouquets", bouquets)
+                        .addObject("notice", LoginNotice.textOf(notice))));
   }
 }

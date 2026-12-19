@@ -8,7 +8,10 @@ import java.util.List;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
+import org.springframework.http.ResponseCookie.ResponseCookieBuilder;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
@@ -25,18 +28,35 @@ public class LoginCookies implements HandlerMethodArgumentResolver, WebMvcConfig
 
   private final CookieSettings cookieSettings;
   private final CsrfTokenRepository csrfTokens;
+  private final CsrfTokenRequestHandler csrfHandler;
 
-  LoginCookies(CookieSettings cookieSettings, CsrfTokenRepository csrfTokens) {
+  LoginCookies(
+      CookieSettings cookieSettings,
+      CsrfTokenRepository csrfTokens,
+      CsrfTokenRequestHandler csrfHandler) {
     this.cookieSettings = cookieSettings;
     this.csrfTokens = csrfTokens;
+    this.csrfHandler = csrfHandler;
   }
 
   /** ログインの番号を渡し、CSRF の印も新しくします（NFR4.5、NFR5.5）。 */
   public void open(HttpServletRequest request, HttpServletResponse response, SessionToken token) {
-    ResponseCookie.ResponseCookieBuilder cookie = ResponseCookie.from(COOKIE_NAME, token.value());
+    replace(request, response, ResponseCookie.from(COOKIE_NAME, token.value()));
+  }
+
+  /** ログインの番号の Cookie を消し、CSRF の印も新しくします（BR11.1）。 */
+  public void close(HttpServletRequest request, HttpServletResponse response) {
+    replace(request, response, ResponseCookie.from(COOKIE_NAME, "").maxAge(0));
+  }
+
+  private void replace(
+      HttpServletRequest request, HttpServletResponse response, ResponseCookieBuilder cookie) {
     cookieSettings.applyTo(cookie);
     response.addHeader(HttpHeaders.SET_COOKIE, cookie.build().toString());
-    csrfTokens.saveToken(csrfTokens.generateToken(request), request, response);
+    CsrfToken csrf = csrfTokens.generateToken(request);
+    csrfTokens.saveToken(csrf, request, response);
+    // 移らずに同じ応答で画面を出すときも、新しい印を画面に書くためです
+    csrfHandler.handle(request, response, () -> csrf);
   }
 
   @Override

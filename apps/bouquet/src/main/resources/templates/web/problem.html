@@ -8,7 +8,11 @@
       <h1 th:text="${heading}"></h1>
       <p th:text="${text}"></p>
       <p th:if="${requestId != null}">問い合わせ番号：<b th:text="${requestId}"></b></p>
-      <div class="actions">
+      <!--/* ログアウトの失敗。状態を変えるので、リンクでなく送信にします */-->
+      <form th:if="${retryByPost}" method="post" th:action="@{${link.address}}" class="actions">
+        <button type="submit" class="primary" th:text="${link.text}" data-testid="retry"></button>
+      </form>
+      <div th:unless="${retryByPost}" class="actions">
         <a
           th:if="${!#strings.isEmpty(link.address)}"
           class="btn primary"

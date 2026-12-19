@@ -9,7 +9,7 @@
     <th:block id="content">
       <h1>会員登録</h1>
       <form method="post" th:action="@{/register}" novalidate data-busy="登録しています…">
-        <input type="hidden" name="bouquetId" th:value="${choice.bouquetId}" />
+        <input type="hidden" name="return" th:value="${returnAddress}" />
         <th:block th:replace="~{web/parts :: field('name', 'お名前', 'text', null, 'name')}"></th:block>
         <th:block th:replace="~{web/parts :: field('email', 'メールアドレス', 'email', null, 'email')}"></th:block>
         <th:block th:replace="~{web/parts :: field('phone', '電話番号', 'tel', null, 'tel')}"></th:block>

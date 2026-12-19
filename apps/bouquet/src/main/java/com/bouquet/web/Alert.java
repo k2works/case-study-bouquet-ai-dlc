@@ -25,6 +25,9 @@ public record Alert(String text, String requestId, HttpStatus status) {
     if (result.refusedFor(RefusalReason.CREDENTIALS_MISMATCH)) {
       return ofInput("メールアドレスまたはパスワードが違います。");
     }
+    if (result.refusedFor(RefusalReason.LOGIN_STOPPED)) {
+      return ofInput("続けて失敗したため、ログインを止めています。15 分ほどたってから、もう一度お試しください。");
+    }
     return new Alert(
         "保存できませんでした。もう一度お試しください。", Pages.currentRequestId(), HttpStatus.INTERNAL_SERVER_ERROR);
   }

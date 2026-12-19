@@ -2,7 +2,6 @@ package com.bouquet.staffconsole;
 
 import static com.bouquet.staffconsole.StaffMenu.NEW_BOUQUET;
 
-import com.bouquet.accounts.screen.OperatorView;
 import com.bouquet.catalog.BouquetSnapshot;
 import com.bouquet.catalog.screen.BouquetRegistration;
 import com.bouquet.catalog.screen.CatalogScreen;
@@ -10,6 +9,7 @@ import com.bouquet.catalog.screen.ItemView;
 import com.bouquet.shared.Result;
 import com.bouquet.shared.SessionToken;
 import com.bouquet.web.FormInput;
+import com.bouquet.web.OpenedScreen;
 import java.util.List;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.MultiValueMap;
@@ -40,12 +40,12 @@ class BouquetsController {
     return pages.open(
         token,
         NEW_BOUQUET,
-        operator ->
+        opened ->
             pages.showOr(
                 registeredName(registered),
-                operator,
+                opened,
                 name ->
-                    formWithItems(token, operator, FormInput.empty(), BouquetRows.initial())
+                    formWithItems(token, opened, FormInput.empty(), BouquetRows.initial())
                         .addObject("registeredName", name)));
   }
 
@@ -56,8 +56,8 @@ class BouquetsController {
     return pages.open(
         token,
         NEW_BOUQUET,
-        operator ->
-            formWithItems(token, operator, form, BouquetRows.in(form).changed(form.get("change"))));
+        opened ->
+            formWithItems(token, opened, form, BouquetRows.in(form).changed(form.get("change"))));
   }
 
   @PostMapping("/staff/bouquets")
@@ -72,7 +72,7 @@ class BouquetsController {
         : pages.again(
             result,
             token,
-            operator -> form(operator, form, rows, ItemChoices.parse(form.get("choices"))));
+            opened -> form(opened, form, rows, ItemChoices.parse(form.get("choices"))));
   }
 
   /** 登録した花束の名前です。番号がないか、見つからなければ空の文字です。 */
@@ -91,16 +91,15 @@ class BouquetsController {
   }
 
   private ModelAndView formWithItems(
-      SessionToken token, OperatorView operator, FormInput form, BouquetRows rows) {
+      SessionToken token, OpenedScreen opened, FormInput form, BouquetRows rows) {
     Result<List<ItemView>> items = catalog.items(token);
-    return pages.showOr(
-        items, operator, found -> form(operator, form, rows, ItemChoices.of(found)));
+    return pages.showOr(items, opened, found -> form(opened, form, rows, ItemChoices.of(found)));
   }
 
   private ModelAndView form(
-      OperatorView operator, FormInput form, BouquetRows rows, ItemChoices choices) {
+      OpenedScreen opened, FormInput form, BouquetRows rows, ItemChoices choices) {
     return pages
-        .page("bouquet-form", NEW_BOUQUET, operator)
+        .page("bouquet-form", NEW_BOUQUET, opened)
         .addObject("form", form)
         .addObject("rows", rows)
         .addObject("itemChoices", choices);

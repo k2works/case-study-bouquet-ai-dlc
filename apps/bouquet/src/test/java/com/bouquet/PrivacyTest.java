@@ -11,9 +11,12 @@ import com.bouquet.testing.DatabaseTest;
 import com.bouquet.testing.HttpBrowser;
 import com.bouquet.testing.HttpBrowser.Page;
 import com.bouquet.testing.TestAccounts;
+import com.bouquet.testing.TestClock;
+import com.bouquet.testing.TestPostgres;
 import com.bouquet.testing.TestShop;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -88,6 +91,44 @@ class PrivacyTest extends DatabaseTest {
     assertNoSecretsIn(output.getAll());
     assertNoSecretsIn(
         URLDecoder.decode(registered.location() + placed.location(), StandardCharsets.UTF_8));
+  }
+
+  @Test
+  @Tag("u2")
+  void 失敗と停止と期限切れと延長とログアウトの後で_ログにもアドレスにも出ない(CapturedOutput output) {
+    HttpBrowser browser = new HttpBrowser(port);
+    List<Page> pages = new ArrayList<>();
+    pages.add(register(browser));
+    browser.get("/login"); // 印は登録のたびに変わるので、新しい印を受け取る
+    pages.add(register(browser)); // 登録済み
+    pages.add(browser.post("/register", "name", NAME, "email", "himitsu-taro", "password", "a"));
+    secrets.put("ログインの番号", browser.cookie(HttpBrowser.SESSION_COOKIE).orElseThrow());
+    pages.add(browser.post("/session/extend"));
+    for (int i = 0; i < 6; i++) {
+      pages.add(
+          new HttpBrowser(port).post("/login", "email", EMAIL, "password", "chigau-aikotoba"));
+    }
+    secrets.put(
+        "変えたメールアドレス",
+        jdbc.queryForObject("select email_key from accounts.login_failure", String.class));
+    secrets.put("失敗の記録の鍵", TestPostgres.LOGIN_FAILURE_KEY);
+    secrets.put("入れたパスワード", "chigau-aikotoba");
+    testClock.set(TestClock.DEFAULT_NOW.plusHours(3));
+    pages.add(browser.get("/orders/new?bouquetId=" + bouquetId));
+    pages.add(browser.get("/session"));
+    pages.add(browser.post("/logout"));
+    HttpBrowser staff = new HttpBrowser(port).withSession(testAccounts.loggedInStaff(Role.FLORIST));
+    jdbc.update("update accounts.staff_member set active = false");
+    pages.add(staff.get("/staff/bouquets/new"));
+
+    assertThat(output)
+        .contains("reason=CREDENTIALS_MISMATCH", "reason=LOGIN_STOPPED", "reason=SESSION_EXPIRED")
+        .contains("email:DUPLICATE")
+        .containsOnlyOnce("type=LOGIN_LOCKED account=CUSTOMER")
+        .containsOnlyOnce("type=STAFF_INACTIVE");
+    assertNoSecretsIn(output.getAll());
+    pages.forEach(
+        page -> assertNoSecretsIn(URLDecoder.decode(page.location(), StandardCharsets.UTF_8)));
   }
 
   @Test

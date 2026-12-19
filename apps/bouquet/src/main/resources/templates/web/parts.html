@@ -30,6 +30,41 @@
       <p th:if="${alert.requestId != null}">問い合わせ番号：<b th:text="${alert.requestId}"></b></p>
     </div>
 
+    <!--/* ログアウトや期限切れの後に伝える知らせ */-->
+    <div th:fragment="notice" th:if="${notice != null}" class="note" role="status" data-testid="notice">
+      <p th:text="${notice}"></p>
+    </div>
+
+    <!--/* 見出しの「ログアウト」。見た目はリンクですが、状態を変えるので送信にします */-->
+    <form th:fragment="logout(address)" method="post" th:action="@{${address}}" class="logout">
+      <button type="submit" data-testid="logout">ログアウト</button>
+    </form>
+
+    <!--/* ログインの期限の知らせ。5 分前になると、JavaScript が template の中身をここへ出します。
+         JavaScript が動かないときは何も出ず、次の操作で期限切れが分かります */-->
+    <th:block th:fragment="sessionNotice(watch)">
+      <th:block th:if="${watch != null}">
+        <div
+          role="status"
+          class="session-notice"
+          data-session
+          th:data-seconds-until-warning="${watch.secondsUntilWarning}"
+          th:data-seconds-until-expiry="${watch.secondsUntilExpiry}"
+          th:data-expired-address="@{${watch.expiredAddress}}"
+          th:data-signed-out-address="@{${watch.signedOutAddress}}"
+          data-extended="ログインを延ばしました。"
+          data-failed="延ばせませんでした。もう一度お試しください。"
+          data-testid="session-notice"
+        ></div>
+        <template data-session-warning>
+          <div class="note warn" data-testid="session-warning">
+            <p data-session-text>あと 5 分でログインが切れます。切れると、保存していない内容は消えます。</p>
+            <button type="button" data-session-extend data-testid="extend">ログインを延ばす</button>
+          </div>
+        </template>
+      </th:block>
+    </th:block>
+
     <!--/* 入力欄。autocomplete と hint は、なければ null を渡します */-->
     <div th:fragment="field(name, label, type, hint, autocomplete)" class="field">
       <label th:for="${name}"><th:block th:text="${label}"></th:block><span class="need">必須</span></label>

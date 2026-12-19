@@ -4,11 +4,19 @@
   xmlns:th="http://www.thymeleaf.org"
   th:replace="~{staff/frame :: page('この画面は使えません', ~{:: #content})}"
 >
-  <!-- 役割が足りない人に、その場で出します。専用の画面（S-13）は U2 が足します -->
+  <!-- S-13 使えない画面。開こうとした画面の代わりに、その場で出します -->
   <body>
     <th:block id="content">
-      <h1>この画面は使えません。</h1>
+      <h1>この画面は使えません</h1>
       <p>あなたの役割では、この画面を開けません。必要なときは、店の担当者に相談してください。</p>
+      <div th:unless="${menu.isEmpty()}" class="actions">
+        <a
+          class="btn primary"
+          th:href="@{${menu[0].address}}"
+          data-testid="back"
+          th:text="${menu[0].title + 'へ戻る'}"
+        ></a>
+      </div>
     </th:block>
   </body>
 </html>
