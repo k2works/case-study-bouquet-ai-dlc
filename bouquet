@@ -1,0 +1,483 @@
+#!/usr/bin/env bash
+# フレール・メモワールの業務の仕組みを、この PC で動かす命令。くわしい手順は docs/operations.md にある。
+#
+# macOS に初めからある bash 3.2 でも動く書き方にする。全角の文字の前の変数は、
+# 名前の続きと読まれないように ${名前} と書く。
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
+# 名前を変えるのは、テストのときだけ。
+export BOUQUET_PROJECT="${BOUQUET_PROJECT:-bouquet-pure}"
+readonly IMAGE="$BOUQUET_PROJECT-app"
+readonly VOLUME="$BOUQUET_PROJECT-db-data"
+readonly STATE=.bouquet
+readonly CURRENT="$STATE/current"
+# 作った版の名前を、古い順に 1 行ずつ残す。
+readonly VERSIONS="$STATE/versions"
+readonly KEPT_VERSIONS=3
+readonly KEPT_BACKUPS=5
+readonly READY_SECONDS=60
+
+usage() {
+  cat <<'TEXT'
+使い方:
+  ./bouquet setup                                      .env と入れ物を作り、表を用意する
+  ./bouquet create-admin <担当者ID> <氏名>             最初の管理者を作る
+  ./bouquet start [--date 2026-04-01]                  起動する。--date は確認用の日付
+  ./bouquet stop                                       止める。データは残る
+  ./bouquet status                                     版と、動いているかを示す
+  ./bouquet upgrade                                    今のコードから新しい版を作り、起動する
+  ./bouquet rollback <版>                              前の版で起動する。表は戻さない
+  ./bouquet reset-admin-password <担当者ID>            管理者の仮のパスワードを出し直す
+  ./bouquet check-data add <単品コード> [--from 日付]  確認用のデータを入れる
+  ./bouquet check-data remove <単品コード>             確認用のデータを消す
+TEXT
+}
+
+# ---- 道具 ----
+
+say() { printf '%s\n' "$*"; }
+
+die() {
+  printf '%s\n' "$@" >&2
+  exit 1
+}
+
+wrong_usage() {
+  usage >&2
+  exit 2
+}
+
+require_docker() {
+  command -v docker >/dev/null 2>&1 || die "Docker がありません。Docker Desktop を入れてから、もう一度動かしてください。"
+  docker info >/dev/null 2>&1 || die "Docker が動いていません。Docker Desktop を起動してから、もう一度動かしてください。"
+  docker compose version >/dev/null 2>&1 || die "Docker Compose がありません。Docker Desktop を新しくしてください。"
+}
+
+require_java() {
+  local compiler=javac
+  if [ -n "${JAVA_HOME:-}" ]; then compiler="$JAVA_HOME/bin/javac"; fi
+  local version
+  version="$("$compiler" -version 2>&1)" || version=""
+  case "$version" in
+    "javac 25"*) ;;
+    *) die "Java 25（JDK）がありません。入れてから、もう一度動かしてください。今の Java: ${version:-なし}" ;;
+  esac
+}
+
+require_setup() {
+  if [ ! -f .env ] || [ ! -f "$CURRENT" ]; then
+    die "準備がまだです。先に ./bouquet setup を動かしてください。"
+  fi
+  require_docker
+  load_settings
+}
+
+# 命令として読まずに、決まった項目の値だけを取り出す。
+setting() {
+  sed -n "s/^$1=//p" .env | tail -n 1
+}
+
+load_settings() {
+  DB_OWNER_PASSWORD="$(setting DB_OWNER_PASSWORD)"
+  DB_APP_PASSWORD="$(setting DB_APP_PASSWORD)"
+  APP_PORT="$(setting APP_PORT)"
+  APP_UID="$(id -u)"
+  APP_GID="$(id -g)"
+  BUSINESS_DATE=""
+  if [ -z "$DB_OWNER_PASSWORD" ] || [ -z "$DB_APP_PASSWORD" ]; then
+    die ".env に DB_OWNER_PASSWORD か DB_APP_PASSWORD がありません。項目は .env.example にあります。"
+  fi
+  case "$APP_PORT" in
+    "" | *[!0-9]*) die ".env の APP_PORT に、番号を書いてください。例: APP_PORT=8080" ;;
+  esac
+  if [ -f "$CURRENT" ]; then
+    APP_VERSION="$(cat "$CURRENT")"
+    export APP_VERSION
+  fi
+  export DB_OWNER_PASSWORD DB_APP_PASSWORD APP_PORT APP_UID APP_GID BUSINESS_DATE
+  # 先に作らないと、Docker が管理者の持ち物として作り、書けなくなる。
+  mkdir -p logs
+}
+
+# .env は load_settings が読むため、Compose には読ませない。
+compose() {
+  docker compose --progress quiet --env-file /dev/null "$@"
+}
+
+container() {
+  compose ps --all --quiet "$1"
+}
+
+is_running() {
+  [ -n "$(compose ps --status running --quiet "$1")" ]
+}
+
+start_database() {
+  compose up --detach --wait --wait-timeout "$READY_SECONDS" db ||
+    die "保存場所を起動できませんでした。理由は次の命令で見られます。" "  docker logs $BOUQUET_PROJECT-db-1"
+}
+
+# ふだん使う使い手として、命令を 1 つ動かす。
+as_app() {
+  compose run --rm --no-deps --no-TTY app "$@"
+}
+
+# 表の持ち主として、命令を 1 つ動かす。
+as_owner() {
+  compose run --rm --no-deps --no-TTY migrate "$@"
+}
+
+# ---- 番号の空き ----
+
+# その番号で待っているものの名前。IPv4 と IPv6 の両方を見る。
+port_holder() {
+  local names
+  # 入れ物が使っているなら、Docker ではなく入れ物の名前を示す。
+  names="$(docker ps --filter "publish=$APP_PORT" --format '{{.Names}}（Docker の入れ物）')"
+  if [ -z "$names" ] && command -v lsof >/dev/null 2>&1; then
+    names="$(lsof -nP -iTCP:"$APP_PORT" -sTCP:LISTEN 2>/dev/null |
+      awk 'NR > 1 { print $1 "（処理の番号 " $2 "）" }' | sort -u)"
+  fi
+  if [ -z "$names" ] && is_answering; then
+    # 別の使い手の処理は、lsof では見えないことがある。
+    names="名前の分からない処理"
+  fi
+  printf '%s' "$names"
+}
+
+is_answering() {
+  local address
+  for address in 127.0.0.1 ::1; do
+    if (exec 3<>"/dev/tcp/$address/$APP_PORT") 2>/dev/null; then return 0; fi
+  done
+  return 1
+}
+
+require_free_port() {
+  local holder
+  holder="$(port_holder)"
+  if [ -n "$holder" ]; then
+    die "$APP_PORT 番は、次のものが使っているため、起動しませんでした。" \
+      "$holder" \
+      "別の番号を使うには、.env の APP_PORT を書き換えて（例: APP_PORT=18080）、もう一度動かしてください。"
+  fi
+}
+
+# ---- 版 ----
+
+# 版の名前。Git の番号の初めの 12 文字。確定していない変更があれば、日時を付ける。
+new_version() {
+  if [ -n "${BOUQUET_VERSION:-}" ]; then
+    printf '%s' "$BOUQUET_VERSION"
+    return
+  fi
+  local commit changes
+  commit="$(git rev-parse --short=12 HEAD)" || die "Git の番号を読めませんでした。git clone した場所で動かしてください。"
+  # 動くものに入るファイルだけを見る。文書の変更では、版を変えない。
+  changes="$(git status --porcelain -- src/main src/healthCheck docker/db Dockerfile compose.yaml '*.kts' '*.lockfile' gradle)"
+  if [ -n "$changes" ]; then
+    printf '%s-%s' "$commit" "$(date +%Y%m%d-%H%M%S)"
+  else
+    printf '%s' "$commit"
+  fi
+}
+
+has_version() {
+  docker image inspect "$IMAGE:$1" >/dev/null 2>&1
+}
+
+build_version() {
+  local version="$1"
+  say "版 $version を作っています。"
+  ./gradlew --quiet --console=plain containerFiles "-PappVersion=$version" ||
+    die "組み立てに失敗しました。上の理由を直してから、もう一度動かしてください。"
+  docker build --quiet --tag "$IMAGE:$version" . >/dev/null ||
+    die "入れ物を作れませんでした。上の理由を直してから、もう一度動かしてください。"
+  mkdir -p "$STATE"
+  remember_version "$version"
+}
+
+# 一覧の最後（いちばん新しい所）に置く。
+remember_version() {
+  local others=""
+  if [ -f "$VERSIONS" ]; then others="$(grep -Fxv "$1" "$VERSIONS" || true)"; fi
+  printf '%s\n' "$others" "$1" | sed '/^$/d' >"$VERSIONS.next"
+  mv "$VERSIONS.next" "$VERSIONS"
+}
+
+use_version() {
+  printf '%s\n' "$1" >"$CURRENT.next"
+  mv "$CURRENT.next" "$CURRENT"
+  APP_VERSION="$1"
+  export APP_VERSION
+}
+
+forget_version() {
+  if has_version "$1"; then docker image rm "$IMAGE:$1" >/dev/null || return 0; fi
+  grep -Fxv "$1" "$VERSIONS" >"$VERSIONS.next" || true
+  mv "$VERSIONS.next" "$VERSIONS"
+}
+
+# 新しいものから決まった数を残し、その前を消す。今の版は消さない。
+forget_old_versions() {
+  local version
+  while read -r version; do
+    if [ -z "$version" ] || [ "$version" = "$APP_VERSION" ]; then continue; fi
+    forget_version "$version"
+  done <<EOF
+$(awk -v kept="$KEPT_VERSIONS" '{ line[NR] = $0 } END { for (i = 1; i <= NR - kept; i++) print line[i] }' "$VERSIONS")
+EOF
+}
+
+# ---- 写し ----
+
+# 写しを取り、読めることを確かめる。できなければ 0 でない番号を返す。
+back_up() {
+  local name file
+  name="bouquet-$(date +%Y%m%d-%H%M%S).dump"
+  file="backups/$name"
+  mkdir -p backups
+  # 個人の情報を含むため、持ち主だけが読めるようにする。
+  if ! (umask 077 && compose exec --no-TTY db pg_dump --username=bouquet_owner --format=custom bouquet >"$file.partial"); then
+    rm -f "$file.partial"
+    return 1
+  fi
+  if ! compose exec --no-TTY db pg_restore --list <"$file.partial" | grep -q 'TABLE DATA'; then
+    rm -f "$file.partial"
+    return 1
+  fi
+  mv "$file.partial" "$file"
+  say "写しを取りました: $file"
+  local old
+  find backups -name 'bouquet-*.dump' | sort -r | tail -n "+$((KEPT_BACKUPS + 1))" | while read -r old; do
+    rm "$old"
+  done
+}
+
+# ---- 起動 ----
+
+# 表を変えてから起動し、使えるようになるまで待つ。
+launch() {
+  # 前の役目の入れ物が残っていると、終わったものとみなされるため、作り直す。
+  compose rm --force --stop migrate >/dev/null 2>&1 || true
+  if ! compose up --detach app >/dev/null; then return 1; fi
+  local id deadline health
+  id="$(container app)"
+  deadline=$((SECONDS + READY_SECONDS))
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    health="$(docker inspect --format '{{.State.Status}} {{.State.Health.Status}}' "$id" 2>/dev/null || true)"
+    case "$health" in
+      "running healthy") return 0 ;;
+      running* | created*) sleep 1 ;;
+      *) return 1 ;;
+    esac
+  done
+  return 1
+}
+
+# 起動しなかった理由。仕組みが書いた、エラーの行だけを示す。
+show_reason() {
+  say "起動できませんでした。" >&2
+  {
+    docker logs "$BOUQUET_PROJECT-migrate-1"
+    docker logs "$BOUQUET_PROJECT-app-1"
+  } 2>&1 | grep -E 'ERROR|理由|ください' | tail -n 5 >&2 || true
+  say "くわしい記録は logs/ にあります。" >&2
+}
+
+stop_app() {
+  compose stop app >/dev/null
+}
+
+show_address() {
+  say "起動しました（版 ${APP_VERSION}）。次の場所を開いてください。"
+  say "  http://localhost:$APP_PORT"
+}
+
+# 新しい版で起動できなかったとき、前の版で起動し直す。
+# 2 つ目に、今作って起動できなかった版を渡すと消す。残すと、戻せる版を押し出してしまう。
+return_to() {
+  APP_VERSION="$1"
+  export APP_VERSION
+  if launch; then
+    if [ -n "${2:-}" ]; then forget_version "$2"; fi
+    die "新しい版では起動できなかったため、前の版 $1 で起動し直しました。データは残っています。"
+  fi
+  show_reason
+  die "新しい版でも、前の版 $1 でも起動できませんでした。docs/operations.md の「表まで戻す」を見てください。"
+}
+
+# ---- 命令 ----
+
+new_password() {
+  od -An -N24 -tx1 /dev/urandom | tr -d ' \n'
+}
+
+create_settings() {
+  if docker volume inspect "$VOLUME" >/dev/null 2>&1; then
+    die ".env がないのに、保存場所（${VOLUME}）が残っています。新しいパスワードでは開けません。" \
+      "前の .env を戻してから、もう一度動かしてください。"
+  fi
+  (
+    umask 077
+    {
+      echo "# ./bouquet setup が作った値。Git に入れない。人に渡さない。"
+      echo "DB_OWNER_PASSWORD=$(new_password)"
+      echo "DB_APP_PASSWORD=$(new_password)"
+      echo "APP_PORT=8080"
+    } >.env.next
+  )
+  mv .env.next .env
+  say ".env を作りました。"
+}
+
+setup() {
+  require_docker
+  require_java
+  if [ ! -f .env ]; then create_settings; fi
+  chmod 600 .env
+  load_settings
+  if [ ! -f "$CURRENT" ]; then
+    local version
+    version="$(new_version)"
+    build_version "$version"
+    APP_VERSION="$version"
+    export APP_VERSION
+  fi
+  start_database
+  as_owner migrate || die "表を用意できませんでした。"
+  use_version "$APP_VERSION"
+  say "準備ができました（版 ${APP_VERSION}）。次は ./bouquet create-admin <担当者ID> <氏名> です。"
+}
+
+start() {
+  local date=""
+  case "$#" in
+    0) ;;
+    2) if [ "$1" = --date ]; then date="$2"; else wrong_usage; fi ;;
+    *) wrong_usage ;;
+  esac
+  require_setup
+  if is_running app; then
+    if [ -n "$date" ]; then die "動いています。確認用の日付を変えるには、先に ./bouquet stop を動かしてください。"; fi
+    show_address
+    return
+  fi
+  require_free_port
+  BUSINESS_DATE="$date"
+  if ! launch; then
+    show_reason
+    stop_app
+    exit 1
+  fi
+  show_address
+  if [ -n "$date" ]; then say "確認用の日付: $date"; fi
+}
+
+stop() {
+  require_setup
+  # 置き場所は消さない。
+  compose down
+  say "止めました。データは残っています。"
+}
+
+status() {
+  require_setup
+  say "版: $APP_VERSION"
+  if [ -f "$VERSIONS" ]; then say "残っている版: $(tr '\n' ' ' <"$VERSIONS")"; fi
+  if ! is_running app; then
+    say "止まっています。"
+    return 1
+  fi
+  local health
+  health="$(docker inspect --format '{{.State.Health.Status}}' "$(container app)")"
+  say "場所: http://localhost:$APP_PORT"
+  if [ "$health" = healthy ]; then
+    say "動いています。確かめに成功しています。"
+  else
+    say "動いていますが、確かめに成功していません（${health}）。logs/ を見てください。"
+    return 1
+  fi
+}
+
+upgrade() {
+  require_setup
+  require_java
+  local version previous pending
+  previous="$APP_VERSION"
+  version="$(new_version)"
+  if [ "$version" = "$previous" ]; then
+    say "今の版 $previous と同じコードです。上げるものはありません。"
+    return
+  fi
+  if ! is_running app; then require_free_port; fi
+  build_version "$version"
+  start_database
+  APP_VERSION="$version"
+  if ! pending="$(as_owner migrate --pending)"; then
+    forget_version "$version"
+    die "表の変更が残っているかを確かめられませんでした。版は上げていません。"
+  fi
+  stop_app
+  if [ "$pending" != 0 ]; then
+    say "表の変更が ${pending}件 あります。先に写しを取ります。"
+    if ! back_up; then
+      say "写しを取れませんでした。表は変えていません。" >&2
+      return_to "$previous" "$version"
+    fi
+  fi
+  if ! launch; then
+    show_reason
+    return_to "$previous" "$version"
+  fi
+  use_version "$version"
+  forget_old_versions
+  show_address
+  say "前の版に戻すには: ./bouquet rollback $previous"
+}
+
+rollback() {
+  if [ "$#" -ne 1 ]; then wrong_usage; fi
+  require_setup
+  local previous="$APP_VERSION"
+  if ! has_version "$1"; then
+    die "版 $1 はありません。残っている版: $(tr '\n' ' ' <"$VERSIONS")"
+  fi
+  if ! is_running app; then require_free_port; fi
+  APP_VERSION="$1"
+  if ! launch; then
+    show_reason
+    return_to "$previous"
+  fi
+  use_version "$1"
+  show_address
+}
+
+run_command() {
+  require_setup
+  start_database
+  case "$1" in
+    check-data) as_owner "$@" ;;
+    *) as_app "$@" ;;
+  esac
+}
+
+main() {
+  local command="${1:-}"
+  if [ "$#" -gt 0 ]; then shift; fi
+  case "$command:$#" in
+    setup:0) setup ;;
+    start:*) start "$@" ;;
+    stop:0) stop ;;
+    status:0) status ;;
+    upgrade:0) upgrade ;;
+    rollback:*) rollback "$@" ;;
+    create-admin:2 | reset-admin-password:1) run_command "$command" "$@" ;;
+    check-data:2 | check-data:4) run_command "$command" "$@" ;;
+    *) wrong_usage ;;
+  esac
+}
+
+main "$@"

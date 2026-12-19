@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page(${message}, ~{::main})}">
+<body>
+<main id="main" tabindex="-1" class="narrow">
+  <h1 th:text="${message}" data-testid="failure"></h1>
+  <p th:if="${canReload}"><a class="button" th:href="@{${location}}" data-testid="reload">もう一度読み込む</a></p>
+  <form th:if="${canResend}" method="post" th:action="@{${location}}" data-testid="resend-form">
+    <p>入れた内容は残っています。</p>
+    <input th:each="input : ${inputs}" type="hidden" th:name="${input.name()}" th:value="${input.value()}">
+    <button type="submit" class="primary" data-testid="resend">もう一度送る</button>
+  </form>
+  <p th:if="${home}"><a th:href="@{${home}}">基本情報へ</a></p>
+  <p class="hint">問い合わせ番号: <span th:text="${requestNumber}" data-testid="request-number"></span></p>
+</main>
+</body>
+</html>

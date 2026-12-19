@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('商品の一覧', ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <h1>基本情報</h1>
+  <p th:replace="~{staff/parts :: notice(${notice})}"></p>
+  <nav th:replace="~{staff/parts :: tabs(${tabs}, 'products')}"></nav>
+  <div role="tabpanel" id="list-panel" aria-labelledby="tab-products">
+    <div class="list-heading">
+      <h2 id="list" tabindex="-1">商品の一覧</h2>
+      <a class="button" th:href="@{/basic-info/products/new}" data-testid="add">商品を追加する</a>
+    </div>
+    <p th:if="${rows.isEmpty()}" data-testid="empty">商品がまだ登録されていません。</p>
+    <table th:unless="${rows.isEmpty()}" class="cards" role="table" aria-labelledby="list">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">商品コード</th>
+          <th scope="col" role="columnheader">名称</th>
+          <th scope="col" role="columnheader" class="number">税込価格</th>
+          <th scope="col" role="columnheader">構成</th>
+          <th scope="col" role="columnheader">操作</th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        <tr th:each="product : ${rows}" role="row" th:data-testid="'row-' + ${product.productCode()}">
+          <th scope="row" role="rowheader" data-label="商品コード" th:text="${product.productCode()}"></th>
+          <td role="cell" data-label="名称" th:text="${product.name()}"></td>
+          <td role="cell" data-label="税込価格" class="number" th:text="${product.price()}"></td>
+          <td role="cell" data-label="構成" th:text="${product.recipe()}"></td>
+          <td role="cell" data-label="操作"><a th:href="@{/basic-info/products/{code}/edit(code=${product.productCode()})}" th:aria-label="'直す ' + ${product.productCode()}" th:data-testid="'edit-' + ${product.productCode()}">直す</a></td>
+        </tr>
+      </tbody>
+    </table>
+    <nav th:replace="~{staff/parts :: paging('/basic-info/products', ${page})}"></nav>
+  </div>
+</main>
+</body>
+</html>

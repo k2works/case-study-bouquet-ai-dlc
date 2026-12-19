@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 動作の記録（NFR10）。ファイルには 1 行 1 件の JSON、画面（標準出力）には人が読む形で出す。 -->
+<configuration>
+  <springProperty scope="context" name="LOG_DIRECTORY" source="bouquet.log-directory" defaultValue="logs"/>
+  <conversionRule conversionWord="errorSummary" class="bouquet.shared.logging.ErrorSummaryConverter"/>
+
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+      <level>${CONSOLE_LOG_THRESHOLD:-TRACE}</level>
+    </filter>
+    <encoder>
+      <charset>UTF-8</charset>
+      <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS,Asia/Tokyo} %-5level %msg %kvp{NONE} %X%errorSummary%n</pattern>
+    </encoder>
+  </appender>
+
+  <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <encoder class="org.springframework.boot.logging.logback.StructuredLogEncoder">
+      <format>bouquet.shared.logging.OperationalLogFormat</format>
+      <charset>UTF-8</charset>
+    </encoder>
+    <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+      <fileNamePattern>${LOG_DIRECTORY}/bouquet.%d{yyyy-MM-dd,Asia/Tokyo}.json</fileNamePattern>
+      <maxHistory>30</maxHistory>
+      <totalSizeCap>1GB</totalSizeCap>
+      <cleanHistoryOnStart>true</cleanHistoryOnStart>
+    </rollingPolicy>
+  </appender>
+
+  <!-- 入力の値を含む文を出すことがあるため、使わない。断った要求は request.completed に残る。 -->
+  <logger name="org.springframework.web.servlet.PageNotFound" level="OFF"/>
+  <logger name="org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver" level="OFF"/>
+  <logger name="org.apache.coyote.http11.Http11Processor" level="WARN"/>
+  <logger name="org.apache.tomcat.util.http" level="WARN"/>
+
+  <root level="INFO">
+    <appender-ref ref="CONSOLE"/>
+    <appender-ref ref="FILE"/>
+  </root>
+</configuration>

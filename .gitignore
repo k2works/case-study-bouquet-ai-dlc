@@ -31,3 +31,9 @@ aidlc/diagnostics/
 
 # 花束問題の原文（ローカルのみ）
 inputs/
+build/
+.gradle/
+.env
+logs/
+backups/
+.bouquet/

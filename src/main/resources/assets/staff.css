@@ -1,0 +1,578 @@
+/* 社内の画面の見た目。色、文字、余白は、初めの並びだけで決める。外のフォントと部品は使わない。 */
+:root {
+  --text: #1f2933;
+  --text-sub: #52606d;
+  --main: #1d5c4b;
+  --warning: #8a4b00;
+  --danger: #b42318;
+  --success: #1b6e3c;
+  --border: #6b7785;
+  --background: #ffffff;
+  --surface: #f4f6f8;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2rem;
+
+  --touch: 2.75rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--background);
+  font-family: system-ui, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  margin: 0 0 var(--space-3);
+  font-size: 1.5rem;
+  line-height: 1.4;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+p {
+  margin: 0 0 var(--space-3);
+}
+
+a {
+  color: var(--main);
+}
+
+:focus-visible {
+  outline: 3px solid var(--main);
+  outline-offset: 2px;
+}
+
+main:focus,
+h1:focus {
+  outline: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- 共通の枠 ---- */
+
+.skip-link {
+  position: absolute;
+  top: var(--space-1);
+  left: var(--space-1);
+  z-index: 2;
+  padding: var(--space-2) var(--space-3);
+  background: var(--background);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.date-notice {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--background);
+  background: var(--warning);
+  text-align: center;
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.shop-name {
+  margin: 0;
+  font-weight: bold;
+}
+
+.login-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.menu ul,
+.periods ul,
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu {
+  padding: 0 var(--space-3);
+  background: var(--surface);
+}
+
+.menu a,
+.periods a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  min-width: var(--touch);
+  justify-content: center;
+  text-decoration: none;
+}
+
+.menu a[aria-current],
+.periods a[aria-current] {
+  font-weight: bold;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.4em;
+}
+
+main {
+  display: block;
+  max-width: 75rem;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-3) var(--space-5);
+}
+
+main.narrow > * {
+  max-width: 40rem;
+}
+
+.session-warning,
+.loading {
+  position: fixed;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  z-index: 1;
+  max-width: calc(100% - 2 * var(--space-3));
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--background);
+  border: 2px solid var(--warning);
+}
+
+.loading {
+  right: auto;
+  left: var(--space-3);
+  border-color: var(--border);
+}
+
+/* ---- 知らせ ---- */
+
+.notice {
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border-left: 4px solid var(--border);
+}
+
+.notice p:last-child {
+  margin: 0;
+}
+
+.notice-success {
+  color: var(--success);
+  border-color: var(--success);
+}
+
+.notice-warning {
+  color: var(--warning);
+  border-color: var(--warning);
+}
+
+.notice-error {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.error-summary {
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border: 2px solid var(--danger);
+}
+
+.error-summary ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-4);
+}
+
+.error-summary h2,
+.error-summary a,
+.field-error {
+  color: var(--danger);
+}
+
+.field-error {
+  flex-basis: 100%;
+  margin: var(--space-1) 0 0;
+}
+
+.field-error::before {
+  content: "x " / "";
+}
+
+/* ---- ボタンと入力 ---- */
+
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-3);
+  color: var(--main);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary {
+  color: var(--background);
+  background: var(--main);
+  border-color: var(--main);
+}
+
+[aria-busy="true"],
+.button[aria-disabled="true"] {
+  color: var(--text-sub);
+  background: var(--surface);
+  border-style: dashed;
+  border-color: var(--border);
+  cursor: default;
+}
+
+.default-submit {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  clip-path: inset(50%);
+}
+
+.field {
+  margin-bottom: var(--space-4);
+}
+
+label,
+legend {
+  display: block;
+  font-weight: bold;
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-sub);
+  font-size: 0.875rem;
+}
+
+input[type="text"],
+input[type="password"],
+select,
+textarea {
+  width: 100%;
+  min-height: var(--touch);
+  padding: var(--space-2);
+  color: var(--text);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+}
+
+[aria-invalid="true"] {
+  border: 2px solid var(--danger) !important;
+}
+
+.with-unit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+}
+
+.with-unit input {
+  flex: 1 1 8rem;
+  width: auto;
+  min-width: 0;
+}
+
+.with-unit input.number {
+  flex: 0 1 10rem;
+  text-align: right;
+}
+
+.recipe {
+  min-width: 0;
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+}
+
+.recipe-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.recipe-line .field {
+  flex: 1 1 8rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.recipe-line .field:first-child {
+  flex-grow: 2;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.actions a:not(.button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+}
+
+/* ---- 基本情報 ---- */
+
+.tabs {
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs [role="tablist"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.tabs [role="tab"] {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
+  border-bottom: 0;
+  text-decoration: none;
+  /* 切り替えた後に、上のメニューまで見えるようにする。 */
+  scroll-margin-top: 20rem;
+}
+
+.tabs [aria-selected="true"] {
+  background: var(--surface);
+  border-color: var(--border);
+  font-weight: bold;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.4em;
+}
+
+.list-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.list-heading h1 {
+  margin: 0;
+}
+
+.paging {
+  margin-top: var(--space-3);
+}
+
+.paging p {
+  margin-bottom: var(--space-2);
+}
+
+.paging-links {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* ---- 表 ---- */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+caption {
+  padding: var(--space-2) 0;
+  font-weight: bold;
+  text-align: left;
+}
+
+th,
+td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+thead th {
+  background: var(--surface);
+}
+
+td a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  margin: calc(-1 * var(--space-2)) 0;
+}
+
+td.number,
+th.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sub {
+  display: block;
+  color: var(--text-sub);
+}
+
+.free-text {
+  white-space: pre-line;
+}
+
+.differs td {
+  font-weight: bold;
+}
+
+.freshness,
+.periods {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.periods,
+.links {
+  margin-bottom: var(--space-3);
+}
+
+/* 在庫予定の表だけは、表の中を横に動かす。 */
+.table-frame {
+  position: relative;
+  margin-bottom: var(--space-3);
+  overflow-x: auto;
+}
+
+.forecast {
+  overflow-wrap: normal;
+}
+
+.forecast th,
+.forecast td {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.forecast .group {
+  text-align: center;
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+}
+
+.forecast tbody tr:hover {
+  background: var(--surface);
+}
+
+.wasted {
+  color: var(--warning);
+}
+
+.shortage {
+  color: var(--danger);
+}
+
+/* ---- 狭い幅。一覧の表を、1 件ずつのまとまりに並べ直す ---- */
+
+@media (max-width: 47.99rem) {
+  .cards,
+  .cards tbody,
+  .cards tr,
+  .cards th,
+  .cards td {
+    display: block;
+  }
+
+  .cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .cards tbody tr {
+    margin-bottom: var(--space-3);
+    border: 1px solid var(--border);
+  }
+
+  .cards th,
+  .cards td {
+    border: 0;
+    text-align: left;
+  }
+
+  .cards tbody [data-label]::before {
+    content: attr(data-label) / "";
+    display: block;
+    color: var(--text-sub);
+    font-weight: normal;
+  }
+}

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page(${heading}, ~{::main})}">
+<body>
+<main id="main" tabindex="-1" class="narrow">
+  <h1 th:text="${heading}"></h1>
+  <div class="notice notice-error" role="alert" data-testid="conflict">
+    <p><span aria-hidden="true">x</span> <span th:text="${message}"></span></p>
+    <p>入れた内容は、まだ保存していません。</p>
+  </div>
+  <table>
+    <caption>今の値と、自分の値</caption>
+    <thead>
+      <tr>
+        <th scope="col">項目</th>
+        <th scope="col">今の値</th>
+        <th scope="col">自分の値</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr th:each="one : ${differences}" th:data-testid="'conflict-' + ${one.field()}" th:classappend="${one.current() != one.own()} ? 'differs'">
+        <th scope="row" th:text="${one.label()}"></th>
+        <td class="free-text" th:text="${one.current()}"></td>
+        <td class="free-text" th:text="${one.own()}"></td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="actions"><a class="button primary" th:href="@{${editPath}}" data-testid="start-over">今の値から直し直す</a></p>
+</main>
+</body>
+</html>

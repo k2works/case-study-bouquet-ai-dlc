@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- 直すところのまとめ。各欄へのリンクになる。 -->
+<div th:fragment="errorSummary(errors)" th:remove="tag">
+  <div th:unless="${errors.all().isEmpty()}" class="error-summary" role="alert" tabindex="-1" data-testid="error-summary">
+    <h2 th:text="${errors.title()}"></h2>
+    <ul>
+      <li th:each="error : ${errors.all()}">
+        <a th:href="'#' + ${error.field()}" th:text="${errors.inSummary(error)}"></a>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<!-- 1 つの欄の、直し方。欄のすぐ後に置く。 -->
+<div th:fragment="fieldError(errors, field)" th:remove="tag" th:with="message=${errors.of(field)}">
+  <p th:if="${message}" class="field-error" th:id="${field} + '-error'" th:text="${message}"></p>
+</div>
+
+<!-- 必ず入れる、1 行の文字の欄。missing は、空のときの文。 -->
+<div th:fragment="textField(name, label, value, hint, max, missing)" class="field" th:with="error=${errors.of(name)}">
+  <label th:for="${name}" th:text="${label} + ' (必須)'"></label>
+  <p th:if="${hint}" class="hint" th:id="${name} + '-hint'" th:text="${hint}"></p>
+  <input type="text" required th:id="${name}" th:name="${name}" th:value="${value}" th:data-testid="${name}"
+         data-check="text" th:data-max="${max}" th:data-missing="${missing}"
+         th:attr="aria-invalid=${error != null ? 'true' : null}, aria-describedby=${(hint != null ? name + '-hint ' : '') + (error != null ? name + '-error' : '')}">
+  <p th:if="${error}" class="field-error" th:id="${name} + '-error'" th:text="${error}"></p>
+</div>
+
+<!-- 単品コードと商品コードの欄。登録のときだけ使う。 -->
+<div th:fragment="codeField(name, label, value)" class="field" th:with="error=${errors.of(name)}">
+  <label th:for="${name}" th:text="${label} + ' (必須)'"></label>
+  <p class="hint" th:id="${name} + '-hint'">半角の英字、数字、ハイフンで、20文字まで。後から変えられません</p>
+  <input type="text" required autocapitalize="characters" spellcheck="false" autocomplete="off"
+         th:id="${name}" th:name="${name}" th:value="${value}" th:data-testid="${name}" data-check="code"
+         th:attr="aria-invalid=${error != null ? 'true' : null}, aria-describedby=${name + '-hint' + (error != null ? ' ' + name + '-error' : '')}">
+  <p th:if="${error}" class="field-error" th:id="${name} + '-error'" th:text="${error}"></p>
+</div>
+
+<!-- 必ず入れる、整数の欄。全角の数字も受け付けるため、種類は文字とする。 -->
+<div th:fragment="numberField(name, label, value, unit, min, max, hint)" class="field" th:with="error=${errors.of(name)}">
+  <label th:for="${name}" th:text="${label} + ' (必須)'"></label>
+  <p class="hint" th:id="${name} + '-hint'" th:text="${hint}"></p>
+  <div class="with-unit">
+    <input type="text" required inputmode="numeric" class="number" autocomplete="off"
+           th:id="${name}" th:name="${name}" th:value="${value}" th:data-testid="${name}"
+           data-check="range" th:data-min="${min}" th:data-max="${max}"
+           th:attr="aria-invalid=${error != null ? 'true' : null}, aria-describedby=${name + '-hint' + (error != null ? ' ' + name + '-error' : '')}">
+    <span th:text="${unit}"></span>
+    <p th:if="${error}" class="field-error" th:id="${name} + '-error'" th:text="${error}"></p>
+  </div>
+</div>
+
+<!-- 基本情報の切り替え。矢印で移り、Enter で開く。 -->
+<nav th:fragment="tabs(tabs, current)" class="tabs" aria-label="基本情報の種類">
+  <div role="tablist" aria-label="基本情報の種類">
+    <a th:each="tab : ${tabs}" role="tab" th:id="'tab-' + ${tab.key()}" th:data-testid="'tab-' + ${tab.key()}"
+       th:href="@{/basic-info/{key}(key=${tab.key()})} + '#tab-' + ${tab.key()}" th:text="${tab.label()}"
+       th:attr="aria-selected=${tab.key() == current ? 'true' : 'false'}, aria-controls=${tab.key() == current ? 'list-panel' : null}"></a>
+  </div>
+</nav>
+
+<!-- 保存の結果。 -->
+<p th:fragment="notice(text)" th:if="${text}" class="notice notice-success" role="status" data-testid="notice"><span aria-hidden="true">✓</span> <span th:text="${text}"></span></p>
+
+<!-- 長い一覧のページ分け。1 ページに収まるときは出さない（BR1.8）。 -->
+<nav th:fragment="paging(path, page)" th:if="${page.isDivided()}" class="paging" aria-label="ページの移動" data-testid="paging">
+  <p data-testid="count" th:text="${page.total()} + '件中 ' + ${page.offset() + 1} + '〜' + ${page.offset() + page.items().size()} + '件'"></p>
+  <div class="paging-links">
+    <a th:if="${page.hasPrevious()}" class="button" th:href="@{${path}(page=${page.number() - 1})} + '#list'" data-testid="previous">前へ</a>
+    <span th:unless="${page.hasPrevious()}" class="button" role="link" aria-disabled="true" data-testid="previous">前へ</span>
+    <a th:if="${page.hasNext()}" class="button" th:href="@{${path}(page=${page.number() + 1})} + '#list'" data-testid="next">次へ</a>
+    <span th:unless="${page.hasNext()}" class="button" role="link" aria-disabled="true" data-testid="next">次へ</span>
+  </div>
+</nav>
+
+</body>
+</html>

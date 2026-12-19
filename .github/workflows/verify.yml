@@ -1,0 +1,109 @@
+# push の後の自動の確認。手元の ./gradlew verify と同じものに、安全の確認を足す。
+# 記録は誰でも見られるため、秘密の値と個人の情報を出さない。
+name: verify
+
+on:
+  push:
+    branches: [pure-aidlc]
+
+# 新しい push があっても前の確認を止めない。どの push で壊れたかを分かるようにするため、
+# 待つ列を 1 つに限る concurrency も使わない。
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # setup-java が覚える場所の中に置き、Gradle の部品と一緒に覚えさせる。
+      PLAYWRIGHT_BROWSERS_PATH: /home/runner/.gradle/caches/bouquet-browsers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+          cache-dependency-path: |
+            gradle/wrapper/gradle-wrapper.properties
+            build.gradle.kts
+            *.lockfile
+      - name: テスト用のブラウザを入れる
+        run: ./gradlew --console=plain installBrowsers
+      - name: 整形、検査、全部のテスト、行の割合
+        run: ./gradlew --console=plain verify
+      - name: 失敗したときの報告と画面の写真を残す
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: build/reports/
+          retention-days: 7
+
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+          # ブラウザを含む verify の覚えと混ざらないよう、別のファイルの組で分ける。
+          cache-dependency-path: "*.lockfile"
+      - name: 空の保存場所から起動し、待ち受け、上げ方、戻し方を確かめる
+        run: docker/test/bouquet-test.sh
+
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+      OSV_SCANNER_VERSION: 2.8.0
+      OSV_SCANNER_SHA256: 8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: 道具を取り込み、確認用の番号と照らす
+        run: |
+          mkdir "$RUNNER_TEMP/tools"
+          cd "$RUNNER_TEMP/tools"
+          curl -fsSL --retry 3 -o gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL --retry 3 -o osv-scanner \
+            "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check --strict
+          echo "${OSV_SCANNER_SHA256}  osv-scanner" | sha256sum --check --strict
+          tar -xzf gitleaks.tar.gz gitleaks
+          chmod +x osv-scanner
+      - name: 秘密の値を、全部の履歴から探す
+        # 見つけた値そのものは、記録に出さない。
+        run: '"$RUNNER_TEMP/tools/gitleaks" git --no-banner --redact --verbose .'
+      - name: 外部の部品の、重大か高い問題を探す
+        if: success() || failure()
+        run: |
+          code=0
+          "$RUNNER_TEMP/tools/osv-scanner" scan source --format json \
+            --lockfile gradle.lockfile --lockfile buildscript-gradle.lockfile \
+            > "$RUNNER_TEMP/osv.json" || code=$?
+          # 0 は問題なし、1 は問題あり。ほかは、調べられなかったことを示す。
+          if [ "$code" -gt 1 ]; then
+            echo "部品を調べられませんでした（番号 ${code}）。"
+            exit 1
+          fi
+          jq '[.results[]?.packages[]? | .package as $p | .groups[]?
+            | {name: $p.name, version: $p.version, ids: (.ids | join(",")), score: (.max_severity // "")}]' \
+            "$RUNNER_TEMP/osv.json" > "$RUNNER_TEMP/found.json"
+          echo "見つかった問題（点数は CVSS。空は点数なし）:"
+          jq -r '.[] | [.name, .version, .ids, .score] | @tsv' "$RUNNER_TEMP/found.json"
+          # 7.0 以上（高い、重大）で失敗にする。点数のない問題は、低いと決めつけずに失敗にする。
+          jq -e 'all(.score != "" and (.score | tonumber) < 7)' "$RUNNER_TEMP/found.json"

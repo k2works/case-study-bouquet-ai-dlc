@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: bouquet
+  main:
+    banner-mode: "off"
+  mvc:
+    static-path-pattern: /assets/**
+  web:
+    resources:
+      static-locations: classpath:/assets/
+      # 中身から作った名前を付け、ブラウザに 1 年覚えさせる（NFR1.5）。
+      chain:
+        strategy:
+          content:
+            enabled: true
+            paths: /**
+      cache:
+        cachecontrol:
+          max-age: 365d
+  thymeleaf:
+    servlet:
+      # 途中で失敗したときに、書きかけの画面を送らない。
+      produce-partial-output-while-processing: false
+
+server:
+  # ほかの機器からつながらないことを初めの値とする（NFR6.1）。
+  address: 127.0.0.1
+  port: 8080
+  # 止める合図の後、途中の要求を 20 秒まで待つ（NFR9.1）。
+  shutdown: graceful
+  compression:
+    enabled: true
+    mime-types: text/html,text/css,text/javascript
+  tomcat:
+    max-http-form-post-size: 1MB
+
+bouquet:
+  # 確かめのときだけ、今日の日付を指定する。空なら本当の日付を使う（BR5.9）。
+  business-date: ${BUSINESS_DATE:}
+  # 動作の記録のファイルを置く場所（NFR10.4）。
+  log-directory: logs
+  web:
+    # 公開するときは、暗号化された通信だけに Cookie を付ける。
+    secure-cookies: ${SECURE_COOKIES:false}
+  database:
+    url: ${DB_URL:}
+    user: app
+    app-password: ${DB_APP_PASSWORD:}
+    owner-password: ${DB_OWNER_PASSWORD:}
+    startup-wait: 60s
+    check-schema: true

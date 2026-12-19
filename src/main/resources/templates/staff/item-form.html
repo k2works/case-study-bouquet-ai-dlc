@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page(${heading}, ~{::main})}">
+<body>
+<main id="main" tabindex="-1" class="narrow">
+  <h1 th:text="${heading}"></h1>
+  <p th:if="${suppliers.isEmpty()}">単品を登録する前に、仕入先を追加してください。 <a th:href="@{/basic-info/suppliers}" data-testid="go-first">仕入先へ</a></p>
+  <div th:replace="~{staff/parts :: errorSummary(${errors})}"></div>
+  <form th:unless="${suppliers.isEmpty()}" method="post" novalidate data-busy>
+    <input type="hidden" name="_csrf" th:value="${_csrf.token}">
+    <div th:if="${version == null}" th:remove="tag">
+      <div th:replace="~{staff/parts :: codeField('itemCode', '単品コード', ${form.itemCode()})}"></div>
+    </div>
+    <div th:if="${version != null}" th:remove="tag">
+      <input type="hidden" name="version" th:value="${version}">
+      <p>単品コード <strong th:text="${form.itemCode()}"></strong></p>
+    </div>
+    <div th:replace="~{staff/parts :: textField('name', '名称', ${form.name()}, '50文字まで', 50, '名称を入れてください。')}"></div>
+    <div class="field" th:with="error=${errors.of('supplierId')}">
+      <label for="supplierId">仕入先 (必須)</label>
+      <select id="supplierId" name="supplierId" required data-testid="supplierId" data-check="select" data-missing="仕入先を選んでください。"
+              th:attr="aria-invalid=${error != null ? 'true' : null}, aria-describedby=${error != null ? 'supplierId-error' : null}">
+        <option value="">選んでください</option>
+        <option th:each="supplier : ${suppliers}" th:value="${supplier.supplierId()}" th:text="${supplier.name()}" th:selected="${supplier.supplierId() == form.supplierId()}"></option>
+      </select>
+      <p th:if="${error}" class="field-error" id="supplierId-error" th:text="${error}"></p>
+    </div>
+    <div th:replace="~{staff/parts :: numberField('shelfLifeDays', '品質維持可能日数', ${form.shelfLifeDays()}, '日', 0, 365, ${version == null ? '0以上 365以下' : '0以上 365以下。変えても、入荷済みの分の期限は変わりません'})}"></div>
+    <div th:replace="~{staff/parts :: numberField('leadTimeDays', '発注リードタイム', ${form.leadTimeDays()}, '日', 0, 365, '0以上 365以下')}"></div>
+    <div th:replace="~{staff/parts :: numberField('purchaseUnit', '購入単位数', ${form.purchaseUnit()}, '本', 1, 10000, '1以上 10,000以下')}"></div>
+    <div class="actions">
+      <button type="submit" class="primary" data-testid="save">保存する</button>
+      <a th:href="@{/basic-info/items}">一覧へ戻る</a>
+    </div>
+  </form>
+</main>
+</body>
+</html>

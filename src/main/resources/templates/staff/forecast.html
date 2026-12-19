@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page(${item.itemCode() + ' ' + item.name() + ' の在庫予定'}, ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <div class="list-heading">
+    <h1 th:text="${item.itemCode()} + ' ' + ${item.name()}"></h1>
+    <div class="freshness">
+      <span th:text="${asOf}" data-testid="as-of"></span>
+      <a class="button" th:href="@{/items/{code}/forecast(code=${item.itemCode()},days=${days})} + ${keepColumns}" data-testid="refresh">最新にする</a>
+    </div>
+  </div>
+  <p><span data-testid="facts" th:text="'品質維持 ' + ${item.shelfLifeDays()} + '日 / 発注リードタイム ' + ${item.leadTimeDays()} + '日 / 購入単位 ' + ${item.purchaseUnit()} + '本'"></span> <strong th:unless="${item.isActive()}">停止中</strong></p>
+  <ul th:unless="${actions.isEmpty()}" class="links">
+    <li th:each="action : ${actions}"><a th:href="@{${action.href()}}" th:text="${action.label()}"></a></li>
+  </ul>
+  <p th:if="${forecast.containsCheckData()}" class="notice" data-testid="check-data">確認用のデータを含みます。</p>
+  <p th:if="${forecast.expiredUnrecorded() > 0}" class="notice notice-warning" data-testid="expired-unrecorded" th:text="'期限を過ぎた ' + ${forecast.expiredUnrecorded()} + '本が、廃棄として記録されていません。'"></p>
+  <p th:if="${isEmpty}" class="notice" data-testid="empty">在庫と予定がまだありません。</p>
+
+  <nav class="periods" aria-label="期間">
+    <ul>
+      <li th:each="one : ${periods}">
+        <a th:href="@{/items/{code}/forecast(code=${item.itemCode()},days=${one})} + ${keepColumns}" th:text="${one} + '日'" th:data-testid="'days-' + ${one}" th:attr="aria-current=${one == days ? 'true' : null}"></a>
+      </li>
+    </ul>
+    <a th:if="${table.isCollapsed()}" th:href="@{/items/{code}/forecast(code=${item.itemCode()},days=${days},columns='all')}" data-testid="show-all">すべて示す</a>
+    <a th:if="${table.canCollapse() and !table.isCollapsed()}" th:href="@{/items/{code}/forecast(code=${item.itemCode()},days=${days})}" data-testid="collapse">まとめて示す</a>
+  </nav>
+
+  <div class="table-frame" role="region" aria-label="日別の在庫予定" tabindex="0" th:with="count=${table.remainingHeadings().size()}">
+    <table class="forecast">
+      <caption class="visually-hidden">日別の在庫予定</caption>
+      <thead>
+        <tr>
+          <th scope="col" th:attr="rowspan=${count > 0 ? 2 : null}">日付</th>
+          <th scope="col" th:attr="rowspan=${count > 0 ? 2 : null}">入荷</th>
+          <th scope="col" th:attr="rowspan=${count > 0 ? 2 : null}">使用</th>
+          <th th:if="${count > 0}" scope="colgroup" class="group" th:attr="colspan=${count}">残り</th>
+          <th scope="col" th:attr="rowspan=${count > 0 ? 2 : null}">廃棄</th>
+          <th scope="col" th:attr="rowspan=${count > 0 ? 2 : null}">不足</th>
+        </tr>
+        <tr th:if="${count > 0}">
+          <th th:each="heading : ${table.remainingHeadings()}" scope="col" th:text="${heading}"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="row : ${table.rows()}" th:data-testid="'day-' + ${row.date()}">
+          <th scope="row"><time th:datetime="${row.date()}" th:text="${row.shortDate()}"></time></th>
+          <td th:text="${row.arrivals()}"></td>
+          <td th:text="${row.uses()}"></td>
+          <td th:each="quantity : ${row.remaining()}" th:text="${quantity}"></td>
+          <td><strong th:if="${row.wasted() > 0}" class="wasted" th:text="'廃 ' + ${row.wasted()}"></strong><span th:unless="${row.wasted() > 0}" th:text="0"></span></td>
+          <td><strong th:if="${row.shortage() > 0}" class="shortage" th:text="'! 不足 ' + ${row.shortage()} + '本'"></strong><span th:unless="${row.shortage() > 0}" th:text="0"></span><a th:each="action : ${rowActions.get(row.date().toString())}" th:href="@{${action.href()}}" th:text="${action.label()}"></a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p><a th:href="@{/basic-info/items}">単品の一覧へ</a></p>
+</main>
+</body>
+</html>

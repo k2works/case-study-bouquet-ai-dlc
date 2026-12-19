@@ -1,0 +1,4 @@
+# 入れ物を作るのに要るものだけを渡す。.env、logs、backups、文書は渡さない。
+*
+!build/libs/bouquet.jar
+!build/classes/java/healthCheck

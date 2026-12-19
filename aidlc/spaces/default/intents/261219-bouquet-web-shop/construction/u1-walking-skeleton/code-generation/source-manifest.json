@@ -1,0 +1,598 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-walking-skeleton",
+  "version": 1,
+  "writes": [
+    {
+      "path": ".dockerignore"
+    },
+    {
+      "path": ".env.example"
+    },
+    {
+      "path": ".github/workflows/verify.yml"
+    },
+    {
+      "path": ".gitignore"
+    },
+    {
+      "path": "Dockerfile"
+    },
+    {
+      "path": "bouquet"
+    },
+    {
+      "path": "build.gradle.kts"
+    },
+    {
+      "path": "buildscript-gradle.lockfile"
+    },
+    {
+      "path": "compose.yaml"
+    },
+    {
+      "path": "docker/db/01-create-app-user.sh"
+    },
+    {
+      "path": "docker/test/bouquet-test.sh"
+    },
+    {
+      "path": "docs/operations.md"
+    },
+    {
+      "path": "gradle.lockfile"
+    },
+    {
+      "path": "gradle/wrapper/gradle-wrapper.jar"
+    },
+    {
+      "path": "gradle/wrapper/gradle-wrapper.properties"
+    },
+    {
+      "path": "gradlew"
+    },
+    {
+      "path": "gradlew.bat"
+    },
+    {
+      "path": "settings.gradle.kts"
+    },
+    {
+      "path": "src/e2eTest/java/bouquet/BrowserTest.java"
+    },
+    {
+      "path": "src/e2eTest/java/bouquet/staffweb/BasicInfoScreenTest.java"
+    },
+    {
+      "path": "src/e2eTest/java/bouquet/staffweb/ForecastScreenTest.java"
+    },
+    {
+      "path": "src/e2eTest/java/bouquet/staffweb/ScreenTest.java"
+    },
+    {
+      "path": "src/e2eTest/java/bouquet/staffweb/SharedScreenTest.java"
+    },
+    {
+      "path": "src/e2eTest/java/bouquet/staffweb/WalkthroughTest.java"
+    },
+    {
+      "path": "src/healthCheck/java/bouquet/healthcheck/HealthCheck.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/accounts/AccountsTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/catalog/CatalogStoreTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/catalog/CatalogTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/cli/CommandLineTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/operationlog/OperationLogTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/shared/database/DatabaseSchemaTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/shared/database/TransactionsTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/staffweb/EntryTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/staffweb/OperationalLogTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/staffweb/OutageTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/staffweb/TemporaryPasswordEntryTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/stockplanning/CheckDataTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/stockplanning/StockPlanningTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/stockplanning/StockStoreTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/testing/Fixtures.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/testing/LoggedOperation.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/testing/Staff.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/testing/TestApp.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/testing/TestClock.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/testing/TestDatabase.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/testing/Together.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/testing/WebClient.java"
+    },
+    {
+      "path": "src/main/java/bouquet/BouquetApplication.java"
+    },
+    {
+      "path": "src/main/java/bouquet/accounts/AccountStore.java"
+    },
+    {
+      "path": "src/main/java/bouquet/accounts/Accounts.java"
+    },
+    {
+      "path": "src/main/java/bouquet/accounts/DisplayName.java"
+    },
+    {
+      "path": "src/main/java/bouquet/accounts/LoginEvents.java"
+    },
+    {
+      "path": "src/main/java/bouquet/accounts/LoginGrant.java"
+    },
+    {
+      "path": "src/main/java/bouquet/accounts/Passwords.java"
+    },
+    {
+      "path": "src/main/java/bouquet/accounts/SessionExpiry.java"
+    },
+    {
+      "path": "src/main/java/bouquet/accounts/SessionTokens.java"
+    },
+    {
+      "path": "src/main/java/bouquet/accounts/StaffIdentity.java"
+    },
+    {
+      "path": "src/main/java/bouquet/accounts/StaffMember.java"
+    },
+    {
+      "path": "src/main/java/bouquet/accounts/StaffSession.java"
+    },
+    {
+      "path": "src/main/java/bouquet/accounts/TemporaryPassword.java"
+    },
+    {
+      "path": "src/main/java/bouquet/catalog/Catalog.java"
+    },
+    {
+      "path": "src/main/java/bouquet/catalog/CatalogKind.java"
+    },
+    {
+      "path": "src/main/java/bouquet/catalog/CatalogRules.java"
+    },
+    {
+      "path": "src/main/java/bouquet/catalog/CatalogStore.java"
+    },
+    {
+      "path": "src/main/java/bouquet/catalog/Change.java"
+    },
+    {
+      "path": "src/main/java/bouquet/catalog/DuplicateCode.java"
+    },
+    {
+      "path": "src/main/java/bouquet/catalog/EntryText.java"
+    },
+    {
+      "path": "src/main/java/bouquet/catalog/Item.java"
+    },
+    {
+      "path": "src/main/java/bouquet/catalog/ItemInput.java"
+    },
+    {
+      "path": "src/main/java/bouquet/catalog/ItemRecord.java"
+    },
+    {
+      "path": "src/main/java/bouquet/catalog/LockedItem.java"
+    },
+    {
+      "path": "src/main/java/bouquet/catalog/Product.java"
+    },
+    {
+      "path": "src/main/java/bouquet/catalog/ProductInput.java"
+    },
+    {
+      "path": "src/main/java/bouquet/catalog/ProductRecord.java"
+    },
+    {
+      "path": "src/main/java/bouquet/catalog/RecipeLine.java"
+    },
+    {
+      "path": "src/main/java/bouquet/catalog/SupplierInput.java"
+    },
+    {
+      "path": "src/main/java/bouquet/catalog/SupplierRecord.java"
+    },
+    {
+      "path": "src/main/java/bouquet/catalog/SupplierSummary.java"
+    },
+    {
+      "path": "src/main/java/bouquet/catalog/Versioned.java"
+    },
+    {
+      "path": "src/main/java/bouquet/cli/CommandActions.java"
+    },
+    {
+      "path": "src/main/java/bouquet/cli/CommandLine.java"
+    },
+    {
+      "path": "src/main/java/bouquet/operationlog/NewEntry.java"
+    },
+    {
+      "path": "src/main/java/bouquet/operationlog/OperationLog.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/Actor.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/BusinessCalendar.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/Conflict.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/FieldError.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/FieldErrors.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/InputNormalizer.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/JapaneseText.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/Page.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/Refusal.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/Result.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/Secret.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/SharedConfiguration.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/StartupException.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/TimeOrderedIds.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/database/BusyException.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/database/ConcurrencyLimit.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/database/ConnectionPools.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/database/DatabaseConfiguration.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/database/DatabaseMigration.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/database/DatabaseProperties.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/database/DatabaseSettings.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/database/DatabaseStartup.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/database/HealthProbe.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/database/ObservedDataSource.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/database/SqlTime.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/database/Transactions.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/logging/ErrorSummary.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/logging/ErrorSummaryConverter.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/logging/LogRetention.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/logging/OperationNumber.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/logging/OperationalLogFormat.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/ApplicationLog.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/BasicInfoPages.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/EntryFilter.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/Failure.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/FailureController.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/FailureException.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/ForecastController.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/ForecastTable.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/FormErrors.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/Frame.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/FrameAdvice.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/HealthController.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/ItemController.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/ItemForm.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/LoginController.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/Pages.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/PasswordController.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/ProductController.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/ProductForm.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/RequestFacts.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/RequestLog.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/ReturnPath.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/Routes.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/Screen.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/SessionController.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/StaffCookies.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/StaffGateFilter.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/StaffIdentifier.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/StaffWebConfiguration.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/StaffWebRegistry.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/SupplierController.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/SupplierForm.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/SystemFailure.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/CheckData.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/CheckDataCounts.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/DailyUse.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/ItemCounts.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/ItemForecast.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/ItemQuantity.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/NewLot.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/PlannedArrival.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/StockChange.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/StockLot.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/StockPlanning.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/StockStore.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/calculation/Arrival.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/calculation/DayForecast.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/calculation/ForecastCalculator.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/calculation/Lot.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/calculation/Use.java"
+    },
+    {
+      "path": "src/main/resources/application.yaml"
+    },
+    {
+      "path": "src/main/resources/assets/form.js"
+    },
+    {
+      "path": "src/main/resources/assets/icon.svg"
+    },
+    {
+      "path": "src/main/resources/assets/recipe.js"
+    },
+    {
+      "path": "src/main/resources/assets/screen.js"
+    },
+    {
+      "path": "src/main/resources/assets/session.js"
+    },
+    {
+      "path": "src/main/resources/assets/staff.css"
+    },
+    {
+      "path": "src/main/resources/db/migration/V1__create_tables.sql"
+    },
+    {
+      "path": "src/main/resources/db/migration/afterMigrate.sql"
+    },
+    {
+      "path": "src/main/resources/logback-spring.xml"
+    },
+    {
+      "path": "src/main/resources/templates/staff/conflict.html"
+    },
+    {
+      "path": "src/main/resources/templates/staff/failure.html"
+    },
+    {
+      "path": "src/main/resources/templates/staff/forecast.html"
+    },
+    {
+      "path": "src/main/resources/templates/staff/frame.html"
+    },
+    {
+      "path": "src/main/resources/templates/staff/item-form.html"
+    },
+    {
+      "path": "src/main/resources/templates/staff/items.html"
+    },
+    {
+      "path": "src/main/resources/templates/staff/login.html"
+    },
+    {
+      "path": "src/main/resources/templates/staff/parts.html"
+    },
+    {
+      "path": "src/main/resources/templates/staff/password.html"
+    },
+    {
+      "path": "src/main/resources/templates/staff/product-form.html"
+    },
+    {
+      "path": "src/main/resources/templates/staff/products.html"
+    },
+    {
+      "path": "src/main/resources/templates/staff/supplier-form.html"
+    },
+    {
+      "path": "src/main/resources/templates/staff/suppliers.html"
+    },
+    {
+      "path": "src/perfTest/java/bouquet/accounts/PasswordTimePerformance.java"
+    },
+    {
+      "path": "src/perfTest/java/bouquet/performance/Measurements.java"
+    },
+    {
+      "path": "src/perfTest/java/bouquet/performance/ScaleData.java"
+    },
+    {
+      "path": "src/perfTest/java/bouquet/performance/ScalePerformance.java"
+    },
+    {
+      "path": "src/test/java/bouquet/ArchitectureTest.java"
+    },
+    {
+      "path": "src/test/java/bouquet/shared/BusinessCalendarTest.java"
+    },
+    {
+      "path": "src/test/java/bouquet/shared/InputNormalizerTest.java"
+    },
+    {
+      "path": "src/test/java/bouquet/shared/SharedTypesTest.java"
+    },
+    {
+      "path": "src/test/java/bouquet/shared/database/ConcurrencyLimitTest.java"
+    },
+    {
+      "path": "src/test/java/bouquet/stockplanning/calculation/ForecastCalculatorTest.java"
+    }
+  ]
+}

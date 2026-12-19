@@ -1,0 +1,270 @@
+import net.ltgt.gradle.errorprone.errorprone
+import org.springframework.boot.gradle.plugin.SpringBootPlugin
+
+buildscript {
+    // 組み立ての部品の番号も、一覧（buildscript-gradle.lockfile）に残す。
+    configurations.classpath {
+        resolutionStrategy.activateDependencyLocking()
+    }
+}
+
+plugins {
+    java
+    jacoco
+    id("org.springframework.boot") version "4.2.1"
+    id("com.diffplug.spotless") version "8.12.0"
+    id("net.ltgt.errorprone") version "5.2.0"
+}
+
+group = "bouquet"
+
+// 版の名前は ./bouquet が渡す。手元の組み立てでは「開発中」とする。
+version = providers.gradleProperty("appVersion").getOrElse("dev")
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+jacoco {
+    toolVersion = "0.8.16"
+}
+
+dependencyLocking {
+    lockAllConfigurations()
+}
+
+// 入れ物の中で動かす、小さな確かめの処理。ほかの部品を使わない。
+val healthCheck: SourceSet = sourceSets.create("healthCheck")
+
+// ---- テストの種類 ----
+
+val integrationTest: SourceSet = sourceSets.create("integrationTest") {
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().output
+}
+
+// 端から端のテストと測定は、つないだテストの道具（保存場所と仕組みの起動）を使う。
+val e2eTest: SourceSet = sourceSets.create("e2eTest") {
+    compileClasspath += sourceSets.main.get().output + integrationTest.output
+    runtimeClasspath += sourceSets.main.get().output + integrationTest.output
+}
+
+val perfTest: SourceSet = sourceSets.create("perfTest") {
+    compileClasspath += sourceSets.main.get().output + integrationTest.output
+    runtimeClasspath += sourceSets.main.get().output + integrationTest.output
+}
+
+configurations {
+    named(integrationTest.implementationConfigurationName) {
+        extendsFrom(configurations.testImplementation.get())
+    }
+    named(integrationTest.runtimeOnlyConfigurationName) {
+        extendsFrom(configurations.testRuntimeOnly.get())
+    }
+    listOf(e2eTest, perfTest).forEach { sourceSet ->
+        named(sourceSet.implementationConfigurationName) {
+            extendsFrom(configurations[integrationTest.implementationConfigurationName])
+        }
+        named(sourceSet.runtimeOnlyConfigurationName) {
+            extendsFrom(configurations[integrationTest.runtimeOnlyConfigurationName])
+        }
+    }
+}
+
+dependencies {
+    val bootBom = platform(SpringBootPlugin.BOM_COORDINATES)
+
+    implementation(bootBom)
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    implementation("org.springframework.boot:spring-boot-starter-security")
+    implementation("org.springframework.boot:spring-boot-starter-thymeleaf")
+    implementation("org.springframework.boot:spring-boot-starter-jdbc")
+    implementation("org.flywaydb:flyway-core")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+    runtimeOnly("org.flywaydb:flyway-database-postgresql")
+    // 失敗の記録に、保存場所が返した決まりの名前だけを残すため、型を使う。
+    implementation("org.postgresql:postgresql")
+
+    testImplementation(bootBom)
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation("org.assertj:assertj-core")
+    testImplementation("com.tngtech.archunit:archunit:1.5.1")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+
+    "integrationTestImplementation"("org.testcontainers:testcontainers-postgresql")
+
+    "e2eTestImplementation"("com.microsoft.playwright:playwright:1.66.1")
+    "e2eTestImplementation"("com.deque.html.axe-core:playwright:4.14.1")
+    "perfTestImplementation"("com.microsoft.playwright:playwright:1.66.1")
+
+    errorprone("com.google.errorprone:error_prone_core:2.54.0")
+}
+
+// ---- 組み立てと検査 ----
+
+tasks.withType<JavaCompile>().configureEach {
+    options.encoding = "UTF-8"
+    options.compilerArgs.addAll(listOf("-Xlint:all,-processing,-classfile,-serial", "-Werror", "-parameters"))
+    options.errorprone {
+        allErrorsAsWarnings = false
+    }
+}
+
+spotless {
+    java {
+        googleJavaFormat("2.0.0")
+    }
+}
+
+// ---- テストを動かす ----
+
+val unit = providers.gradleProperty("unit")
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform {
+        if (unit.isPresent) {
+            includeTags(unit.get())
+        }
+    }
+    // 印に合うテストが 1 件もなければ失敗にする。
+    failOnNoDiscoveredTests = true
+    var executed = 0L
+    addTestListener(object : TestListener {
+        override fun beforeSuite(suite: TestDescriptor) = Unit
+        override fun beforeTest(testDescriptor: TestDescriptor) = Unit
+        override fun afterTest(testDescriptor: TestDescriptor, result: TestResult) = Unit
+        override fun afterSuite(suite: TestDescriptor, result: TestResult) {
+            if (suite.parent == null) {
+                executed = result.testCount
+                logger.lifecycle("$path: ${result.testCount} 件（成功 ${result.successfulTestCount}、失敗 ${result.failedTestCount}、飛ばした ${result.skippedTestCount}）")
+                if (executed == 0L) {
+                    throw GradleException("$path: 動かすテストが 1 件もありません。")
+                }
+            }
+        }
+    })
+    maxHeapSize = "1g"
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showStackTraces = false
+    }
+}
+
+fun registerTestTask(sourceSet: SourceSet, about: String, after: TaskProvider<*>) =
+    tasks.register<Test>(sourceSet.name) {
+        description = about
+        group = "verification"
+        testClassesDirs = sourceSet.output.classesDirs
+        classpath = sourceSet.runtimeClasspath
+        shouldRunAfter(after)
+    }
+
+val integrationTestTask = registerTestTask(integrationTest, "本物の PostgreSQL とつないだテスト", tasks.test)
+val e2eTestTask = registerTestTask(e2eTest, "ブラウザを動かすテスト", integrationTestTask)
+val perfTestTask = registerTestTask(perfTest, "速さの測定。verify には入れない", e2eTestTask)
+
+tasks.register<JavaExec>("installBrowsers") {
+    description = "テスト用のブラウザと、それが使う OS の部品を入れる。GitHub の自動の確認だけで使う"
+    group = "verification"
+    classpath = e2eTest.runtimeClasspath
+    mainClass = "com.microsoft.playwright.CLI"
+    args("install", "--with-deps", "chromium", "webkit")
+}
+
+perfTestTask {
+    // 行の割合を測る仕掛けは、同時に動く処理の間で同じ場所に書き込み、本番にない遅さを生む。
+    configure<JacocoTaskExtension> {
+        isEnabled = false
+    }
+    maxHeapSize = "2g"
+    outputs.upToDateWhen { false }
+}
+
+// ---- 行の割合 ----
+
+val testTasks = listOf(tasks.test, integrationTestTask, e2eTestTask)
+
+tasks.jacocoTestReport {
+    dependsOn(testTasks)
+    executionData.setFrom(
+        testTasks.map { task -> task.map { it.extensions.getByType<JacocoTaskExtension>().destinationFile!! } },
+    )
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+val calculationCoverage = tasks.register<JacocoCoverageVerification>("calculationCoverage") {
+    description = "在庫予定の計算の行の 95% 以上を、小さなテストで通す"
+    group = "verification"
+    dependsOn(tasks.test)
+    executionData(tasks.test.get())
+    sourceDirectories.from(sourceSets.main.get().java.sourceDirectories)
+    classDirectories.from(
+        sourceSets.main.get().output.classesDirs.asFileTree.matching {
+            include("bouquet/stockplanning/calculation/**")
+        },
+    )
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE"
+                minimum = "0.95".toBigDecimal()
+            }
+        }
+    }
+}
+
+val totalCoverage = tasks.register<JacocoCoverageVerification>("totalCoverage") {
+    description = "全体の行の 80% 以上を、全部のテストで通す"
+    group = "verification"
+    dependsOn(tasks.jacocoTestReport)
+    executionData.setFrom(tasks.jacocoTestReport.get().executionData)
+    sourceDirectories.from(sourceSets.main.get().java.sourceDirectories)
+    classDirectories.from(sourceSets.main.get().output.classesDirs)
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE"
+                minimum = "0.80".toBigDecimal()
+            }
+        }
+    }
+}
+
+tasks.check {
+    dependsOn(integrationTestTask, calculationCoverage)
+}
+
+tasks.register("verify") {
+    description = "整形、検査、頼り方、全部のテスト、行の割合を、まとめて確かめる"
+    group = "verification"
+    dependsOn(tasks.check, e2eTestTask, totalCoverage)
+}
+
+// ---- 起動できる形 ----
+
+springBoot {
+    mainClass = "bouquet.BouquetApplication"
+    buildInfo {
+        excludes = setOf("time")
+    }
+}
+
+tasks.bootJar {
+    archiveFileName = "bouquet.jar"
+}
+
+tasks.jar {
+    enabled = false
+}
+
+tasks.register("containerFiles") {
+    description = "入れ物に入れるファイルを作る。./bouquet が使う"
+    group = "build"
+    dependsOn(tasks.bootJar, tasks.named(healthCheck.classesTaskName))
+}

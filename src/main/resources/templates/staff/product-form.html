@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page(${heading}, ~{::main})}">
+<body>
+<main id="main" tabindex="-1" class="narrow">
+  <h1 th:text="${heading}"></h1>
+  <p th:if="${items.isEmpty()}">商品を登録する前に、単品を追加してください。 <a th:href="@{/basic-info/items}" data-testid="go-first">単品へ</a></p>
+  <div th:replace="~{staff/parts :: errorSummary(${errors})}"></div>
+  <form th:unless="${items.isEmpty()}" method="post" novalidate data-busy>
+    <!-- Enter を押したときに選ばれる、初めの送信ボタン。行を足すボタンより先に置く。 -->
+    <button type="submit" class="default-submit" tabindex="-1" aria-hidden="true">保存する</button>
+    <input type="hidden" name="_csrf" th:value="${_csrf.token}">
+    <div th:if="${version == null}" th:remove="tag">
+      <div th:replace="~{staff/parts :: codeField('productCode', '商品コード', ${form.productCode()})}"></div>
+    </div>
+    <div th:if="${version != null}" th:remove="tag">
+      <input type="hidden" name="version" th:value="${version}">
+      <p>商品コード <strong th:text="${productCode}"></strong></p>
+    </div>
+    <div th:replace="~{staff/parts :: textField('name', '名称', ${form.name()}, '50文字まで', 50, '名称を入れてください。')}"></div>
+    <div class="field" th:with="error=${errors.of('description')}">
+      <label for="description">説明</label>
+      <p class="hint" id="description-hint">500文字まで</p>
+      <textarea id="description" name="description" rows="3" data-testid="description" data-check="text" data-max="500" th:text="${form.description()}"
+                th:attr="aria-invalid=${error != null ? 'true' : null}, aria-describedby=${'description-hint' + (error != null ? ' description-error' : '')}"></textarea>
+      <p th:if="${error}" class="field-error" id="description-error" th:text="${error}"></p>
+    </div>
+    <div th:replace="~{staff/parts :: numberField('priceIncludingTax', '税込価格', ${form.priceIncludingTax()}, '円', 0, 1000000, '0以上 1,000,000以下の整数')}"></div>
+    <fieldset id="recipe" class="recipe" tabindex="-1" aria-describedby="recipe-hint" th:with="error=${errors.of('recipe')}">
+      <legend>構成 (必須)</legend>
+      <p class="hint" id="recipe-hint" th:text="${version == null ? '単品を 1種類以上。本数は 1以上 999以下' : '単品を 1種類以上。本数は 1以上 999以下。変えても、受付済みの受注の構成と価格は変わりません'}"></p>
+      <p th:if="${error}" class="field-error" id="recipe-error" th:text="${error}"></p>
+      <div id="recipe-lines">
+        <div th:each="line, at : ${form.lines()}" th:remove="tag">
+          <div th:replace="~{::recipeLine(${at.index}, ${line.itemCode()}, ${line.quantity()})}"></div>
+        </div>
+      </div>
+      <button type="submit" name="action" value="add-line" data-testid="add-line">単品を足す</button>
+    </fieldset>
+    <div class="actions">
+      <button type="submit" class="primary" data-testid="save">保存する</button>
+      <a th:href="@{/basic-info/products}">一覧へ戻る</a>
+    </div>
+    <!-- recipe.js が、行を足すときに写す形。 -->
+    <template id="recipe-line" th:with="index='new',itemCode='',quantity=''">
+      <div th:fragment="recipeLine(index, itemCode, quantity)" class="recipe-line" role="group" th:aria-label="${index + 1} + '行目'"
+           th:with="item=${'recipe[' + index + '].itemCode'}, count=${'recipe[' + index + '].quantity'}">
+        <div class="field">
+          <label th:for="${item}">単品</label>
+          <select name="recipeItem" required th:id="${item}" data-testid="recipe-item" data-check="select" data-missing="登録されている単品を選んでください。"
+                  th:with="error=${errors.of(item)}" th:attr="aria-invalid=${error != null ? 'true' : null}, aria-describedby=${error != null ? item + '-error' : null}">
+            <option value="">選んでください</option>
+            <option th:each="one : ${items}" th:value="${one.itemCode()}" th:text="${one.itemCode()} + ' ' + ${one.name()}" th:selected="${one.itemCode() == itemCode}"></option>
+          </select>
+          <p th:if="${errors.of(item)}" class="field-error" th:id="${item} + '-error'" th:text="${errors.of(item)}"></p>
+        </div>
+        <div class="field">
+          <label th:for="${count}">本数</label>
+          <div class="with-unit">
+            <input type="text" name="recipeQuantity" required inputmode="numeric" autocomplete="off" class="number" th:id="${count}" th:value="${quantity}"
+                   data-testid="recipe-quantity" data-check="range" data-min="1" data-max="999"
+                   th:with="error=${errors.of(count)}" th:attr="aria-invalid=${error != null ? 'true' : null}, aria-describedby=${error != null ? count + '-error' : null}">
+            <span>本</span>
+            <p th:if="${errors.of(count)}" class="field-error" th:id="${count} + '-error'" th:text="${errors.of(count)}"></p>
+          </div>
+        </div>
+        <button type="submit" name="action" th:value="'remove-line-' + ${index}" th:aria-label="'外す ' + ${index + 1} + '行目'" data-testid="remove-line">外す</button>
+      </div>
+    </template>
+    <script defer th:src="@{/assets/recipe.js}" src="/assets/recipe.js"></script>
+  </form>
+</main>
+</body>
+</html>

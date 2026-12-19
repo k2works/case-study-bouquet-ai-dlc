@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('仕入先の一覧', ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <h1>基本情報</h1>
+  <p th:replace="~{staff/parts :: notice(${notice})}"></p>
+  <nav th:replace="~{staff/parts :: tabs(${tabs}, 'suppliers')}"></nav>
+  <div role="tabpanel" id="list-panel" aria-labelledby="tab-suppliers">
+    <div class="list-heading">
+      <h2 id="list" tabindex="-1">仕入先の一覧</h2>
+      <a class="button" th:href="@{/basic-info/suppliers/new}" data-testid="add">仕入先を追加する</a>
+    </div>
+    <p th:if="${rows.isEmpty()}" data-testid="empty">仕入先がまだ登録されていません。単品を登録する前に、仕入先を追加してください。</p>
+    <table th:unless="${rows.isEmpty()}" class="cards" role="table" aria-labelledby="list">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">名称</th>
+          <th scope="col" role="columnheader">連絡先</th>
+          <th scope="col" role="columnheader">単品の種類</th>
+          <th scope="col" role="columnheader">操作</th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        <tr th:each="row : ${rows}" role="row" th:with="supplier=${row.supplier()}" th:data-testid="'row-' + ${supplier.supplierId()}">
+          <th scope="row" role="rowheader" data-label="名称" th:text="${supplier.name()}"></th>
+          <td role="cell" data-label="連絡先" th:text="${supplier.contact()}"></td>
+          <td role="cell" data-label="単品の種類" th:text="'単品 ' + ${row.itemCount()} + '種'"></td>
+          <td role="cell" data-label="操作"><a th:href="@{/basic-info/suppliers/{id}/edit(id=${supplier.supplierId()})}" th:aria-label="'直す ' + ${supplier.name()}" th:data-testid="'edit-' + ${supplier.supplierId()}">直す</a></td>
+        </tr>
+      </tbody>
+    </table>
+    <nav th:replace="~{staff/parts :: paging('/basic-info/suppliers', ${page})}"></nav>
+  </div>
+</main>
+</body>
+</html>

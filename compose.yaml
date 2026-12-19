@@ -1,0 +1,107 @@
+# 仕組みと保存場所の入れ物。./bouquet から使う。値は ./bouquet が .env から読んで渡す。
+name: ${BOUQUET_PROJECT:-bouquet-pure}
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+# 仕組みの入れ物に共通の守り。logs と一時の場所のほかには書けない。
+x-app: &app
+  image: ${BOUQUET_PROJECT:-bouquet-pure}-app:${APP_VERSION:?./bouquet から動かしてください}
+  user: ${APP_UID:?}:${APP_GID:?}
+  read_only: true
+  tmpfs:
+    - /tmp
+  volumes:
+    - ./logs:/app/logs
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  mem_limit: 1g
+  logging: *logging
+
+services:
+  db:
+    image: postgres:18.7
+    # 記録には、失敗と、1 秒を超えた待ち合いだけを残す。文と値は残さない。
+    command:
+      - postgres
+      - -c
+      - max_connections=50
+      - -c
+      - timezone=UTC
+      - -c
+      - log_timezone=UTC
+      - -c
+      - log_lock_waits=on
+      - -c
+      - deadlock_timeout=1s
+      - -c
+      - log_min_error_statement=panic
+      - -c
+      - log_error_verbosity=terse
+    environment:
+      POSTGRES_DB: bouquet
+      POSTGRES_USER: bouquet_owner
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./docker/db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # 最初の準備の間は 127.0.0.1 で待たないため、準備が終わってから成功する。
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, bouquet_owner, -d, bouquet]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 1s
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    shm_size: 128m
+    stop_grace_period: 30s
+    logging: *logging
+
+  # 表の持ち主として動く役目。表を変える命令と、確認用のデータの命令だけが使う。
+  migrate:
+    <<: *app
+    command: [migrate]
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/bouquet
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    <<: *app
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/bouquet
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+      BUSINESS_DATE: ${BUSINESS_DATE:-}
+      # 入れ物の中では全部の口で待つ。ほかの機器からの守りは、下の公開を 127.0.0.1 に限ることで行う。
+      SERVER_ADDRESS: 0.0.0.0
+    ports:
+      - 127.0.0.1:${APP_PORT:?}:8080
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, java, -XX:+UseSerialGC, -XX:TieredStopAtLevel=1, -Xmx16m, -cp, /app/healthcheck, bouquet.healthcheck.HealthCheck]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 1s
+    # 途中の要求を 20 秒まで待つため、それより長くする。
+    stop_grace_period: 30s
+
+volumes:
+  db-data:
+    name: ${BOUQUET_PROJECT:-bouquet-pure}-db-data

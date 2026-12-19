@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, main)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' - フレール・メモワール 業務'">フレール・メモワール 業務</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/assets/icon.svg}" href="/assets/icon.svg">
+  <link rel="stylesheet" th:href="@{/assets/staff.css}" href="/assets/staff.css">
+  <script defer th:src="@{/assets/screen.js}" src="/assets/screen.js"></script>
+  <script defer th:src="@{/assets/form.js}" src="/assets/form.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">本文へ移る</a>
+  <header>
+    <p class="date-notice" th:if="${frame.dateNotice}" th:text="${frame.dateNotice}" data-testid="date-notice"></p>
+    <div class="site-header" th:with="staffName=${frame.staffName}">
+      <p class="shop-name">フレール・メモワール 業務</p>
+      <div class="login-state" th:if="${staffName}">
+        <span th:text="'ログイン中: ' + ${staffName}" data-testid="staff-name"></span>
+        <form method="post" th:action="@{/logout}">
+          <button type="submit" data-testid="log-out">ログアウト</button>
+        </form>
+        <!-- 切れる 5 分前に、session.js が出す（BR3.8）。 -->
+        <div hidden class="session-warning" role="alert" id="session-warning" data-testid="session-warning" th:data-lifetime="${frame.sessionSeconds}">
+          <p>まもなくログインが切れます</p>
+          <button type="button" class="primary" data-testid="extend">続ける</button>
+        </div>
+        <script defer th:src="@{/assets/session.js}" src="/assets/session.js"></script>
+      </div>
+    </div>
+    <nav class="menu" aria-label="メニュー" th:if="${!frame.menu.isEmpty()}">
+      <ul>
+        <li th:each="item : ${frame.menu}">
+          <a th:href="@{${item.href()}}" th:text="${item.label()}" th:attr="aria-current=${item.isCurrent() ? 'page' : null}"></a>
+        </li>
+      </ul>
+    </nav>
+  </header>
+  <p hidden class="loading" role="status" id="loading" data-testid="loading">読み込んでいます</p>
+  <main id="main" tabindex="-1" th:replace="${main}"></main>
+</body>
+</html>

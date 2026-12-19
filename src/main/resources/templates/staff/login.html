@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('業務用ログイン', ~{::main})}">
+<body>
+<main id="main" tabindex="-1" class="narrow">
+  <h1>業務用ログイン</h1>
+  <p th:if="${message}" class="notice notice-error" role="alert" th:text="${message}" data-testid="message"></p>
+  <div th:replace="~{staff/parts :: errorSummary(${errors})}"></div>
+  <form method="post" th:action="@{/login}" novalidate>
+    <input type="hidden" name="next" th:if="${next}" th:value="${next}">
+    <div class="field">
+      <label for="staffId">担当者ID (必須)</label>
+      <input id="staffId" name="staffId" type="text" th:value="${staffId}" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus data-testid="staff-id"
+             th:attr="aria-invalid=${errors.of('staffId') != null ? 'true' : null}, aria-describedby=${errors.of('staffId') != null ? 'staffId-error' : null}">
+      <div th:replace="~{staff/parts :: fieldError(${errors}, 'staffId')}"></div>
+    </div>
+    <div class="field">
+      <label for="password">パスワード (必須)</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required data-testid="password"
+             th:attr="aria-invalid=${errors.of('password') != null ? 'true' : null}, aria-describedby=${errors.of('password') != null ? 'password-error' : null}">
+      <div th:replace="~{staff/parts :: fieldError(${errors}, 'password')}"></div>
+    </div>
+    <div class="actions">
+      <button type="submit" class="primary" data-testid="log-in">ログインする</button>
+    </div>
+  </form>
+  <p>パスワードを忘れたら、管理者に連絡してください。</p>
+</main>
+</body>
+</html>
