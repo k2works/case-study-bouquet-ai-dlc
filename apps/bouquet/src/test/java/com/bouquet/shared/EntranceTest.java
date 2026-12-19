@@ -73,9 +73,9 @@ class EntranceTest extends DatabaseTest {
     Result<String> refused = Result.refused(RefusalReason.INVALID_INPUT);
 
     Result<String> result =
-        entrance.run(
+        entrance.runInSteps(
             "test.translate",
-            () -> {
+            steps -> {
               throw new IllegalStateException("重なり");
             },
             failure -> Optional.of(refused));

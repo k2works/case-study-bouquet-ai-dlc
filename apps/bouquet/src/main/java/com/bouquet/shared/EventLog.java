@@ -7,7 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * ログに残す 3 種類の行を書きます。残す項目はここにあるものだけです（observability-design.md）。
+ * ログに残す 4 種類（呼び出し、断り、故障、注意）の行を書きます。残す項目はここにあるものだけです（observability-design.md）。
  *
  * <p>入力された値、アドレスの値、例外の文章は残しません。日時と問い合わせ番号は、ログの設定が付けます。
  */
@@ -45,6 +45,25 @@ public final class EventLog {
     LOG.error(
         "kind=fault operation={} type={} at={} sqlState={}",
         operation,
+        failure.getClass().getSimpleName(),
+        placeOf(failure),
+        sqlStateOf(failure));
+  }
+
+  /** 続けた失敗でログインを止めたことを、得意先かスタッフかだけで残します（NFR10.6）。 */
+  public static void loginLocked(OperatorKind kind) {
+    LOG.warn("kind=notice type=LOGIN_LOCKED account={}", kind);
+  }
+
+  /** 停止されたスタッフを断ったことを、誰かが分からない形で残します（NFR10.7）。 */
+  public static void staffInactive() {
+    LOG.info("kind=notice type=STAFF_INACTIVE");
+  }
+
+  /** 古い記録の掃除に失敗したことを、種類と起きた場所だけで残します（NFR10.8）。 */
+  public static void cleanupFailed(Throwable failure) {
+    LOG.warn(
+        "kind=notice type=CLEANUP_FAILED failure={} at={} sqlState={}",
         failure.getClass().getSimpleName(),
         placeOf(failure),
         sqlStateOf(failure));

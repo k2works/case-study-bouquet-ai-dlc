@@ -1,5 +1,7 @@
 package com.bouquet.testing;
 
+import com.zaxxer.hikari.HikariDataSource;
+import java.sql.SQLException;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,5 +55,17 @@ public abstract class DatabaseTest {
   /** 表の行の数です。 */
   protected int countOf(String table) {
     return jdbc.queryForObject("select count(*) from " + table, Integer.class);
+  }
+
+  /** アプリが今使っている、データベースの接続の数です。 */
+  protected int connectionsInUse() {
+    try {
+      return jdbc.getDataSource()
+          .unwrap(HikariDataSource.class)
+          .getHikariPoolMXBean()
+          .getActiveConnections();
+    } catch (SQLException e) {
+      throw new IllegalStateException(e);
+    }
   }
 }

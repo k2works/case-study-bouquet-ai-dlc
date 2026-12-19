@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.bouquet.accounts.screen.AccountsScreen;
 import com.bouquet.accounts.screen.Credentials;
 import com.bouquet.accounts.screen.CustomerRegistration;
+import com.bouquet.accounts.screen.SessionScreen;
 import com.bouquet.catalog.screen.BouquetRegistration;
 import com.bouquet.catalog.screen.CatalogScreen;
 import com.bouquet.catalog.screen.ItemRegistration;
@@ -68,6 +69,7 @@ class PermissionTableTest extends DatabaseTest {
   private static final Set<RefusalReason> PERMISSION_REASONS =
       EnumSet.of(
           RefusalReason.NOT_LOGGED_IN,
+          RefusalReason.SESSION_EXPIRED,
           RefusalReason.STAFF_ONLY,
           RefusalReason.CUSTOMER_ONLY,
           RefusalReason.ROLE_MISSING);
@@ -80,6 +82,7 @@ class PermissionTableTest extends DatabaseTest {
   private record Address(Set<Person> allowed, String example, String... values) {}
 
   @Autowired private AccountsScreen accounts;
+  @Autowired private SessionScreen sessions;
   @Autowired private CatalogScreen catalog;
   @Autowired private OrderingScreen ordering;
   @Autowired private TestAccounts testAccounts;
@@ -121,7 +124,16 @@ class PermissionTableTest extends DatabaseTest {
                 ANYONE, false, token -> accounts.loginStaff(token, new Credentials("", "")))),
         Map.entry(
             "AccountsScreen.currentOperator",
-            new Operation(LOGGED_IN, false, accounts::currentOperator)));
+            new Operation(LOGGED_IN, false, accounts::currentOperator)),
+        // ほかの操作も続けて確かめるので、今のログインは消さない
+        Map.entry(
+            "AccountsScreen.logout",
+            new Operation(ANYONE, false, _ -> accounts.logout(SessionToken.NONE))),
+        Map.entry(
+            "SessionScreen.readExpiry", new Operation(LOGGED_IN, false, sessions::readExpiry)),
+        Map.entry("SessionScreen.extend", new Operation(LOGGED_IN, false, sessions::extend)),
+        Map.entry(
+            "SessionScreen.screenOpened", new Operation(LOGGED_IN, false, sessions::screenOpened)));
   }
 
   private Map<String, Operation> catalogOperations() {
@@ -220,7 +232,11 @@ class PermissionTableTest extends DatabaseTest {
   @Test
   void 画面用の入口の操作と_許可の表に過不足がない() {
     Set<String> actual =
-        Stream.of(AccountsScreen.class, CatalogScreen.class, OrderingScreen.class)
+        Stream.of(
+                AccountsScreen.class,
+                SessionScreen.class,
+                CatalogScreen.class,
+                OrderingScreen.class)
             .flatMap(type -> Arrays.stream(type.getDeclaredMethods()))
             .filter(method -> !method.isSynthetic())
             .map(PermissionTableTest::nameOf)

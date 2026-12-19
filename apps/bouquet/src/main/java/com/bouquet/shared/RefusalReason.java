@@ -4,6 +4,8 @@ package com.bouquet.shared;
 public enum RefusalReason {
   /** ログインしていない。 */
   NOT_LOGGED_IN,
+  /** 最後の操作から 2 時間たち、ログインが切れた。 */
+  SESSION_EXPIRED,
   /** 得意先のログインで、スタッフ向けの機能を使おうとした。 */
   STAFF_ONLY,
   /** スタッフのログインで、得意先向けの機能を使おうとした。 */
@@ -15,5 +17,7 @@ public enum RefusalReason {
   /** 入力の誤りがある。 */
   INVALID_INPUT,
   /** ログインで、メールアドレスとパスワードの組が合わない。どちらの誤りかは区別しない（BR2.4）。 */
-  CREDENTIALS_MISMATCH
+  CREDENTIALS_MISMATCH,
+  /** 続けて失敗したため、ログインを止めている（BR9.1）。 */
+  LOGIN_STOPPED
 }

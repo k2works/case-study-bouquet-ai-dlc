@@ -13,6 +13,11 @@ import java.time.OffsetDateTime;
  */
 record LoginState(Operator operator, boolean active, OffsetDateTime lastActivityAt) {
 
+  /** 使った日時に進めた状態です。 */
+  LoginState usedAt(OffsetDateTime now) {
+    return new LoginState(operator, active, now);
+  }
+
   /** 最後の操作から、ちょうど 2 時間たったときから切れます。 */
   boolean isExpired(OffsetDateTime now) {
     return Duration.between(lastActivityAt, now).compareTo(LoginRules.SESSION_LIFETIME) >= 0;

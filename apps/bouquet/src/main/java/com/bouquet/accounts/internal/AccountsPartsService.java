@@ -17,24 +17,23 @@ import org.springframework.stereotype.Service;
 @Service
 class AccountsPartsService implements OperatorCheck, CustomerContacts {
 
-  private final LoginSessionStore sessions;
+  private final SessionGuard guard;
   private final CustomerRepository customers;
 
-  AccountsPartsService(LoginSessionStore sessions, CustomerRepository customers) {
-    this.sessions = sessions;
+  AccountsPartsService(SessionGuard guard, CustomerRepository customers) {
+    this.guard = guard;
     this.customers = customers;
   }
 
   @Override
   public Result<Operator> check(SessionToken token, Requirement requirement) {
-    Optional<Operator> operator =
-        token.isPresent() ? sessions.findOperator(SessionTokens.idOf(token)) : Optional.empty();
-    if (operator.isEmpty()) {
-      return Result.refused(RefusalReason.NOT_LOGGED_IN);
-    }
-    return refusalOf(operator.get(), requirement)
-        .<Result<Operator>>map(Result::refused)
-        .orElseGet(() -> Result.ok(operator.get()));
+    return guard
+        .use(token)
+        .map(LoginState::operator)
+        .then(operator ->
+            refusalOf(operator, requirement)
+                .<Result<Operator>>map(Result::refused)
+                .orElseGet(() -> Result.ok(operator)));
   }
 
   @Override

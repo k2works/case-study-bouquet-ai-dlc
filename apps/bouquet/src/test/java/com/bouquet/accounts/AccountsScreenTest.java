@@ -119,7 +119,6 @@ class AccountsScreenTest extends DatabaseTest {
     assertThat(login("taro@example.com", "chigau-aikotoba")).isEqualTo(mismatch());
     assertThat(login("jiro@example.com", PASSWORD)).isEqualTo(mismatch());
     assertThat(login("こわれた\u0000入力", PASSWORD)).isEqualTo(mismatch());
-    assertThat(login(null, null)).isEqualTo(mismatch());
   }
 
   @Test

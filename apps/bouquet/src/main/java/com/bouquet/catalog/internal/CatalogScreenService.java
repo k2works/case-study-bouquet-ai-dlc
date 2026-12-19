@@ -56,24 +56,21 @@ class CatalogScreenService implements CatalogScreen {
     return entrance.run(
         "catalog.items",
         () ->
-            operatorCheck
-                .check(token, Requirement.staff(Role.PURCHASER, Role.ORDER_CLERK, Role.FLORIST))
-                .map(operator ->
-                    items.findAllByOrderByItemId().stream()
-                        .map(CatalogScreenService::viewOf)
-                        .toList()));
+            operatorCheck.check(
+                token, Requirement.staff(Role.PURCHASER, Role.ORDER_CLERK, Role.FLORIST)),
+        operator ->
+            Result.ok(
+                items.findAllByOrderByItemId().stream()
+                    .map(CatalogScreenService::viewOf)
+                    .toList()));
   }
 
   @Override
   public Result<ItemView> registerItem(SessionToken token, ItemRegistration registration) {
     return entrance.run(
         "catalog.registerItem",
-        () ->
-            operatorCheck
-                .check(token, Requirement.staff(Role.PURCHASER))
-                .then(operator -> checkedItem(registration))
-                .map(items::save)
-                .map(CatalogScreenService::viewOf));
+        () -> operatorCheck.check(token, Requirement.staff(Role.PURCHASER)),
+        operator -> checkedItem(registration).map(items::save).map(CatalogScreenService::viewOf));
   }
 
   @Override
@@ -81,10 +78,8 @@ class CatalogScreenService implements CatalogScreen {
       SessionToken token, BouquetRegistration registration) {
     return entrance.run(
         "catalog.registerBouquet",
-        () ->
-            operatorCheck
-                .check(token, Requirement.staff(Role.FLORIST))
-                .then(operator -> checkAndSave(registration)));
+        () -> operatorCheck.check(token, Requirement.staff(Role.FLORIST)),
+        operator -> checkAndSave(registration));
   }
 
   private static Result<Item> checkedItem(ItemRegistration registration) {

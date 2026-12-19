@@ -66,12 +66,15 @@ class OrderingScreenService implements OrderingScreen {
   @Override
   public Result<OrderDraft> checkInput(SessionToken token, OrderEntry entry) {
     return entrance.run(
-        "ordering.checkInput", () -> customer(token).then(customer -> checkedDraft(entry)));
+        "ordering.checkInput", () -> customer(token), customer -> checkedDraft(entry));
   }
 
   @Override
   public Result<SubmissionKey> issueSubmissionKey(SessionToken token) {
-    return entrance.run("ordering.issueSubmissionKey", () -> customer(token).map(this::issueKeyTo));
+    return entrance.run(
+        "ordering.issueSubmissionKey",
+        () -> customer(token),
+        customer -> Result.ok(issueKeyTo(customer)));
   }
 
   @Override
@@ -79,37 +82,32 @@ class OrderingScreenService implements OrderingScreen {
       SessionToken token, String submissionKey, OrderEntry entry) {
     return entrance.run(
         "ordering.placeWebOrder",
-        () ->
-            customer(token)
-                .then(customer ->
-                    checkedDraft(entry)
-                        .then(draft ->
-                            issuedTo(customer, submissionKey)
-                                .then(key -> place(customer, key, draft)))));
+        () -> customer(token),
+        customer ->
+            checkedDraft(entry)
+                .then(draft ->
+                    issuedTo(customer, submissionKey).then(key -> place(customer, key, draft))));
   }
 
   @Override
   public Result<OwnOrder> ownOrder(SessionToken token, OrderNumber orderNumber) {
     return entrance.run(
         "ordering.ownOrder",
-        () ->
-            customer(token)
-                .then(customer ->
-                    orders
-                        .findById(orderNumber.value())
-                        .filter(order -> isOwn(order, customer))
-                        .map(order -> Result.ok(viewOf(order)))
-                        .orElseGet(() -> Result.refused(RefusalReason.NOT_FOUND))));
+        () -> customer(token),
+        customer ->
+            orders
+                .findById(orderNumber.value())
+                .filter(order -> isOwn(order, customer))
+                .map(order -> Result.ok(viewOf(order)))
+                .orElseGet(() -> Result.refused(RefusalReason.NOT_FOUND)));
   }
 
   @Override
   public Result<List<OrderListRow>> orders(SessionToken token) {
     return entrance.run(
         "ordering.orders",
-        () ->
-            operatorCheck
-                .check(token, Requirement.staff(Role.ORDER_CLERK))
-                .map(clerk -> orders.findListRows()));
+        () -> operatorCheck.check(token, Requirement.staff(Role.ORDER_CLERK)),
+        clerk -> Result.ok(orders.findListRows()));
   }
 
   private Result<Operator> customer(SessionToken token) {
