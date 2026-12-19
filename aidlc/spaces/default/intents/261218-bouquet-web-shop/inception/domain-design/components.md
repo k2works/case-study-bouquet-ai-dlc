@@ -108,7 +108,7 @@ components:
       在庫を一度も入力していないことと、0 本と入力したことを区別する。
       本数は 0 以上の整数とし、在庫の入荷日は今日まで、入荷予定の日は今日からとする。過ぎた予定は残す。
       入荷予定を保存しても、「入荷した」を押しても、在庫を入力した日時は変えない。
-      「入荷した」では、入荷日が在庫の入力日と同じか前なら、もう数えたかの答えを求める。
+      「入荷した」では、本数が 1 以上で、入荷日が在庫の入力日と同じか前なら、もう数えたかの答えを求める。
       在庫への追加と予定の削除は、両方が成功するか、どちらも変わらないかにする。
       在庫を入力していない花材では「入荷した」を受け付けない。
       在庫と入荷予定は別々に、先に変更があったかを確かめる。
@@ -143,7 +143,7 @@ components:
             relationship: 1 つの花材に、現在の在庫は 1 つまで。なければ「在庫が未入力」
       - name: ArrivalPlan
         identifier: materialId
-        attributes: [materialId, plannedArrivals, version]
+        attributes: [materialId, plannedArrivals, changedAt, version]
         references:
           - entity: Material
             owned_by: ProductCatalog
@@ -364,7 +364,7 @@ flowchart TD
 | Bouquet（花束） | ProductCatalog | bouquetId | 名前、価格、構成、写真、写真の説明、商品一覧に出すか、登録した順、最後に変えた日時、version | 構成が、同じ部品の Material を指す |
 | Order（受注） | Ordering | orderNumber | 送り直しを見分ける値、WEB か電話か、受注日時、届け日、出荷日、届け先、メッセージ、注文者、花束の番号、注文時の花束名と価格と花材の本数、状態、取り消した日時 | Bouquet、Material |
 | Stock（現在の在庫） | Inventory | materialId | 入荷日と本数の組、在庫を入力した日時、最後に変えた日時、version | Material |
-| ArrivalPlan（入荷予定） | Inventory | materialId | 行の番号と入荷する日と本数の組、version | Material |
+| ArrivalPlan（入荷予定） | Inventory | materialId | 行の番号と入荷する日と本数の組、最後に変えた日時、version | Material |
 | StaffAccount（スタッフ） | StaffAccess | loginName | 表示する名前、元に戻せない形のパスワード、使えるか | なし |
 | LoginFailure（ログインの失敗） | StaffAccess | loginName | 続けて誤った回数、最後に誤った日時 | なし。登録のないログイン名でも記録するため、StaffAccount とは結び付けない |
 | StaffSession（ログイン中の状態） | StaffAccess | sessionId | ログイン名、最後に操作した日時 | 同じ部品の StaffAccount |

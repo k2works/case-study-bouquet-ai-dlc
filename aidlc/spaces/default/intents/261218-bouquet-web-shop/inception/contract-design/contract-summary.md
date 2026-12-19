@@ -372,7 +372,8 @@ types:
   ArrivalPlan:
     since: U2
     materialId: Id
-    arrivals: list of PlannedArrival。日を過ぎたものも含む
+    arrivals: list of PlannedArrival。日を過ぎたものも、同じ日のものも含む
+    changedAt: optional。DateTime。最後に変えた日時。まだ保存がなければ、ない
     version: Version。まだ保存がなければ 0
 operations:
   getStock:
@@ -414,7 +415,7 @@ operations:
       invalidInput: list of FieldError
       conflict: Conflict
       materialNotFound: なし
-    errorKinds: [required, notNonNegativeInteger, pastDate]
+    errorKinds: [required, notNonNegativeInteger, pastDate, arrivalGone]
   receiveArrival:
     since: U2
     input:
@@ -451,11 +452,14 @@ operations:
 rules:
   - replaceStock は前の内容と入れ替える。足し合わせない。countedAt は now になる
   - replaceArrivalPlan と receiveArrival は、countedAt を変えない
-  - replaceArrivalPlan は、日を過ぎた行が保存済みのまま変わっていなければ受け付ける。新しい行と、日を直した行には、今日より前の日を認めない
-  - receiveArrival は、arrivedOn が countedAt の日と同じか前で、alreadyCounted がなければ countedAnswerRequired を返す
-  - alreadyCounted が「はい」なら予定だけを消す。「いいえ」か、arrivedOn が countedAt の日より後なら、在庫に足して予定を消す
+  - replaceArrivalPlan は、日を過ぎた行が保存済みのまま変わっていなければ受け付ける。新しい行と、日か本数を直した行には、今日より前の日を認めない
+  - replaceArrivalPlan は、同じ日の行を別々の予定として受け付ける。送られた番号の行が今なければ、その行を arrivalGone の誤りとし、何も保存しない
+  - replaceArrivalPlan は、保存済みの行と比べる誤り（日を過ぎた行の直しと arrivalGone）を、版の番号が合うときだけ返す。合わなければ conflict を返す
+  - receiveArrival は、quantity が 1 以上、arrivedOn が countedAt の日と同じか前で、alreadyCounted がなければ countedAnswerRequired を返す
+  - 答えが要るとき、alreadyCounted が「はい」なら予定だけを消し、「いいえ」なら在庫に足して予定を消す。答えが要らないときは、付いていても使わず、在庫に足して予定を消す
   - receiveArrival の conflict には、stock と plan の少なくとも 1 つが入る。両方が違えば、両方が入る
-  - arrivalGone は、conflict より先に確かめる
+  - receiveArrival は、invalidInput、materialNotFound、stockNotEntered、arrivalGone、conflict、countedAnswerRequired の順に確かめる。足した本数の上限だけは、在庫に足すと決まった最後に確かめる
+  - receiveArrival で足す入荷日の Lot があれば、その本数に足す。なければ新しい Lot を作る。quantity が 0 なら、予定だけを消し、Stock は変えない。足した本数が扱える整数の上限を超えるときは、何も変えずに quantity の notNonNegativeInteger を返す
   - 在庫に足したときは Stock の version が、予定を消したときは ArrivalPlan の version が増える
   - getRemaining の arrivalQuantity は、日を過ぎた予定も数える
   - clearMaterial は、0 本の在庫の記録と、0 本の入荷予定の行を両方とも消す。どちらかに 1 本以上あれば、何も消さずに stillRemaining を返す
@@ -594,8 +598,7 @@ rules:
 
 | Contract | Question | Blocks |
 | :--- | :--- | :--- |
-| CT1 | 花材、花束、入荷予定の「最後に変えた日時」。在庫は U1 から持つと決めた。残りは、変更を作る単位で足す | U2、U3 |
-| CT7 | 入荷予定に、同じ日の行や空の行があるときの扱い。名前の上限（50 文字）と、在庫の同じ入荷日の行（誤り）は U1 で決めた | U2 |
+| CT1 | 花材と花束の「最後に変えた日時」。在庫は U1、入荷予定は U2 から持つと決めた。残りは、変更を作る単位で足す | U3 |
 | CT3、CT4、CT7 | いくつかの保存をひとまとまりにする方法。Functional Design と NFR Design で決める | U1、U2、U3 |
 | CT8 | `lots` の stock の本数を「今日の出庫を引く前に残っている本数」とした読み方でよいか。画面の見本には、どの時点の本数かが書かれていない | U6 |
 | CT9 | 利用を停止したスタッフがログイン中のとき、`checkSession` が何を返すか。要件に書かれていない | U7 |
