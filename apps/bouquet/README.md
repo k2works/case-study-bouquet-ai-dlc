@@ -3,7 +3,9 @@
 フラワーショップ「フレール・メモワール」の WEB ショップです。得意先が花束を注文し、スタッフが受注を確かめます。
 
 - 動かし方、確かめ方、データベースの操作は、[アプリケーション開発環境セットアップ手順書](../../docs/operation/bouquet/アプリケーション開発環境セットアップ手順書.md) を見てください。
-- 今できるのは、最初に通す版（U1）の範囲です。単品と花束の登録、会員登録、ログイン、注文、受注一覧までです。
+- 今できるのは、最初に通す版（U1）と、アカウントと役割（U2）の範囲です。
+  - U1：単品と花束の登録、会員登録、ログイン、注文、受注一覧
+  - U2：5 回の失敗での 15 分の停止、2 時間の期限と延長、ログアウト、欄ごとの誤り、開こうとした画面への戻り、役割ごとのメニュー
 
 ## まとまり
 
@@ -33,7 +35,7 @@ Java のパッケージの元は `com.bouquet` です。ほかのまとまりは
 | AC2.1.2 写真の代わりの表示 | `templates/storefront/products.html` | `ScreenTest` |
 | AC2.2.1 会員登録をする | `accounts`、`CustomerLoginController` | `MainFlowTest`、`AccountsScreenTest` |
 | AC2.2.6 パスワードを元の文字で残さない | `PasswordHasher` | `AccountsScreenTest`、`PasswordHasherTest` |
-| AC2.3.1 ログインして注文へ戻る | `CustomerLoginController`、`BouquetChoice` | `AccessTest`、`ScreenTest` |
+| AC2.3.1 ログインして注文へ戻る | `CustomerLoginController`、`ReturnAddresses` | `AccessTest`、`ScreenTest` |
 | AC2.4.6 支払いの説明 | `templates/storefront/parts.html` | `MainFlowTest`、`ScreenTest` |
 | AC2.5.1 注文を確定する | `ordering`、`OrderController` | `MainFlowTest`、`OrderingRulesTest` |
 | AC3.1.1 受注一覧 | `OrdersController` | `MainFlowTest`、`OrderingStoreTest` |
@@ -55,7 +57,7 @@ Java のパッケージの元は `com.bouquet` です。ほかのまとまりは
 | BR3.1、BR3.2 単品と花束の登録 | `catalog` | `CatalogRulesTest`、`CatalogSchemaTest` |
 | BR3.3 商品一覧 | `catalog`、`ProductsController` | `CatalogStoreTest`、`MainFlowTest` |
 | BR3.4、BR3.5 日数の計算 | `Item`、`catalog` | `ItemTest`、`CatalogRulesTest` |
-| BR4.1 ログインの後に注文へ戻る | `BouquetChoice` | `ScreenTest`、`AccessTest` |
+| BR4.1 ログインの後に注文へ戻る（U2 の BR10.6 で広げた） | `ReturnAddresses` | `ScreenTest`、`AccessTest` |
 | BR4.2 支払いの説明 | `templates/storefront/parts.html` | `MainFlowTest` |
 | BR4.3、BR4.4 確定用の番号 | `ordering` | `OrderingRulesTest` |
 | BR4.5〜BR4.7 受注の作成、写し、注文番号 | `ordering` | `OrderingRulesTest`、`OrderingStoreTest`、`OrderNumberTest` |
@@ -82,7 +84,7 @@ Java のパッケージの元は `com.bouquet` です。ほかのまとまりは
 | NFR3.2 Chromium | Playwright | 画面からのテスト全部 |
 | NFR4.1〜NFR4.4 パスワードとログインの番号 | `PasswordHasher`、`SessionTokens` | `PasswordHasherTest`、`SessionTokensTest`、`AccountsScreenTest` |
 | NFR4.5 Cookie | `CookieSettings`、`LoginCookies` | `WebSecurityTest`、`StartupSettingsTest` |
-| NFR4.6 初期データのパスワード | `StaffSeeder`、`createLocalSettings` の操作 | `StaffSeederTest` |
+| NFR4.6 初期データのパスワード | `StaffSeeder`、`createLocalSettings` の操作 | `StaffSeederTest`、`LocalSettingsTest` |
 | NFR5.1、NFR5.2 許可の表 | 各部品の入口、`AllowedAddresses` | `PermissionTableTest` |
 | NFR5.3 ない注文と同じ見え方 | `OrderController` | `ScreenTest`、`AccessTest` |
 | NFR5.4 部品用の入口 | `parts` のパッケージ | `ModuleBoundaryTest` |
@@ -108,3 +110,88 @@ Java のパッケージの元は `com.bouquet` です。ほかのまとまりは
 | NFR11.3 まとまりの境目 | パッケージの分け方 | `ModuleBoundaryTest`、`SourceRulesTest` |
 | NFR11.4 1 つの操作で確かめる | `verifyAll`、`.github/workflows/bouquet-ci.yml` | 手元で実行。CI は最初の Pull Request で確認 |
 | NFR11.5 版の固定 | Gradle の固定ファイル、`package-lock.json` | `verifyAll` |
+
+## 条件と、コードとテストの対応（U2）
+
+### 受入条件
+
+| 受入条件 | コード | テスト |
+| :--- | :--- | :--- |
+| AC2.2.2 大文字違いの登録済みアドレスを断る | `RegistrationSteps` | `RegistrationErrorsTest`、`AccountsScreenTest` |
+| AC2.2.3 形の誤りと短いパスワードを、欄に示す | `RegistrationSteps`、`FieldErrors` | `RegistrationErrorsTest`、`RegistrationTest` |
+| AC2.2.4 利用目的を出す | `templates/storefront/register.html` | `RegistrationErrorsTest` |
+| AC2.2.5 空の欄を、欄に示す | `RegistrationSteps`、`FieldErrors` | `RegistrationErrorsTest`、`RegistrationTest` |
+| AC2.3.2 どちらの誤りも同じ文章 | `LoginSteps`、`Alert` | `LoginProtectionTest`、`ScreenTest` |
+| AC2.3.3 5 回の失敗で 15 分止まる | `LoginSteps`、`LoginFailureStore` | `LoginScreenTest`、`LoginProtectionTest` |
+| AC2.3.4 ログアウトの後はログインの画面 | `SessionScreenService`、`CustomerLoginController` | `LoginScreenTest`、`SessionEndpointTest` |
+| AC2.3.5 2 時間たつとログインの画面 | `SessionGuard` | `LoginReturnTest`、`SessionExpiryTest` |
+| AC2.3.6 成功すると数え直す | `LoginOpener`、`LoginFailures` | `LoginProtectionTest` |
+| AC2.3.7 5 分前に知らせ、延ばせる | `SessionWatch`、`static/app.js` | `SessionNoticeTest` |
+| AC5.1.2 停止されたスタッフを断る | `LoginAccounts`、`LoginSteps` | `LoginProtectionTest` |
+| AC5.1.3 スタッフのログアウトと期限 | `SessionGuard`、`StaffLoginController` | `LoginScreenTest`、`LoginReturnTest` |
+| AC5.1.4 スタッフも 5 回で 15 分止まる | `LoginSteps`、`LoginFailureStore` | `LoginProtectionTest` |
+| AC5.1.5 スタッフも同じ文章 | `StaffLoginController`、`Alert` | `LoginProtectionTest`、`ScreenTest` |
+| AC5.1.6 延ばしても、入れかけの内容が残る | `static/app.js` | `SessionNoticeTest` |
+| AC5.2.1 役割で使えない画面 | `StaffPages`、`templates/staff/unavailable.html` | `RoleMenuTest`、`RoleScreenTest` |
+| AC5.2.4 得意先はスタッフの画面を開けない | `StaffPages` | `RoleMenuTest`、`PermissionTableTest`、`AccessTest` |
+
+### 業務の決まり
+
+| 決まり | コード | テスト |
+| :--- | :--- | :--- |
+| BR8.1 欄ごとの理由と直し方 | `RegistrationSteps`、`AccountField`、`FieldErrors` | `FieldErrorsTest`、`RegistrationTest`、`RegistrationErrorsTest` |
+| BR8.2 登録済みならログインを案内 | `RegistrationSteps`、`templates/storefront/register.html` | `RegistrationErrorsTest`、`ScreenTest` |
+| BR8.3 利用目的 | `templates/storefront/register.html` | `RegistrationErrorsTest` |
+| BR9.1、BR9.3 5 回で 15 分の停止と、数え直し | `LoginRules`、`LoginFailureStore` | `LoginProtectionTest`、`LoginFailureStoreTest` |
+| BR9.2、BR9.4、BR9.5 登録の有無やスタッフの停止を知らせない | `LoginSteps`、`LoginAccounts` | `LoginProtectionTest` |
+| BR9.6 断った後も記録を残す | `Entrance` の段に分けた入口 | `RefusalRecordsTest`、`EntranceFormsTest` |
+| BR10.1、BR10.2 2 時間の期限と、操作のたびの更新 | `SessionGuard`、`LoginSessionStore` | `SessionExpiryTest`、`ScreenExpiryTest` |
+| BR10.3〜BR10.5 知らせ、延長、移動 | `SessionController`、`SessionWatch`、`static/app.js` | `SessionNoticeTest`、`SessionEndpointTest` |
+| BR10.6 開こうとした画面へ戻る | `ReturnAddresses` | `ReturnAddressesTest`、`LoginReturnTest` |
+| BR10.7 古い記録を消す | `OldRecordCleaner` | `LoginProtectionTest`、`LoginFailureStoreTest`、`LoginStateStoreTest` |
+| BR11.1 どの画面からもログアウト | `templates/storefront/frame.html`、`templates/staff/frame.html` | `LoginScreenTest`、`SessionEndpointTest` |
+| BR11.2 ボタンで送ったときだけ受け付ける | `SessionController`、`WebSecurityConfiguration` | `SessionEndpointTest` |
+| BR12.1、BR12.3 役割ごとのメニューと最初の画面 | `StaffMenu` | `RoleScreenTest`、`RoleMenuTest` |
+| BR12.2、BR12.4 使えない画面と、種類の違う人 | `StaffPages` | `RoleScreenTest`、`PermissionTableTest`、`RoleMenuTest` |
+| BR12.5 停止されたスタッフ | `SessionGuard` | `SessionExpiryTest`、`RoleScreenTest` |
+
+### 非機能の条件
+
+| 条件 | 満たし方 | 確かめ方 |
+| :--- | :--- | :--- |
+| NFR1.6、NFR1.7 95% が 1 秒以内 | 増やす命令を少なくする | `SpeedTest`（`measureSpeed`） |
+| NFR1.8 期限の書き込みは 1 回まで | `LoginSessionStore` | `ScreenExpiryTest`、`SessionExpiryTest` |
+| NFR1.9 プログラムを 2 つ動かしても 5 回 | 回数と停止を表に置く | `OutageTest` |
+| NFR1.10 制約と索引 | `V4__login_protection.sql` | `LoginProtectionSchemaTest` |
+| NFR1.11 並んでもほかの人を待たせない | `HashingSlots`、接続を持たない計算 | `LoginProtectionTest`、`HashingSlotsTest` |
+| NFR2.4 WCAG 2.1 AA | `templates/web/parts.html` | `AccountScreensAccessibilityTest`（axe） |
+| NFR2.5、NFR2.6 知らせと移動 | `static/app.js` | `SessionNoticeTest` |
+| NFR2.7 誤りと欄の結び付き | `templates/web/parts.html` | `RegistrationErrorsTest` |
+| NFR3.3 横スクロールなし | `static/app.css` | `AccountScreensAccessibilityTest` |
+| NFR4.7、NFR4.8 停止と、同時の 10 件 | `LoginFailureStore` | `LoginProtectionTest`、`LoginFailureStoreTest` |
+| NFR4.9 登録の有無で変わらない | `LoginSteps` | `LoginProtectionTest` |
+| NFR4.10 アドレスを HMAC にして保存 | `EmailKeys` | `EmailKeysTest`、`LoginProtectionTest` |
+| NFR4.11 鍵の作り方と、ないときの停止 | `createLocalSettings` の操作、`EmailKeys` | `LocalSettingsTest`、`EmailKeysTest` |
+| NFR4.12 ちょうど 2 時間 | `SessionGuard` | `SessionExpiryTest` |
+| NFR4.13 ログアウトした番号は使えない | `SessionScreenService` | `SessionExpiryTest`、`AccountsScreenTest` |
+| NFR4.14 長すぎる値は計算しない | `LoginSteps` | `LoginProtectionTest` |
+| NFR5.9 許可の表 | 各部品の入口、`SessionGuard` | `PermissionTableTest` |
+| NFR5.10 役割と停止は次の操作から | `SessionGuard` | `SessionExpiryTest`、`RoleScreenTest` |
+| NFR5.11 戻り先は表にあるものだけ | `ReturnAddresses` | `ReturnAddressesTest` |
+| NFR5.12 送信と印だけで受け付ける | `WebSecurityConfiguration` | `SessionEndpointTest` |
+| NFR5.13 S-13 に元の内容を出さない | `StaffPages` | `RoleScreenTest` |
+| NFR6.6 ログとアドレスに出さない | `EventLog`、`Entrance` | `PrivacyTest` |
+| NFR6.7 戻っても前の内容を出さない | `static/app.js` | `LoginScreenTest`、`SessionNoticeTest` |
+| NFR6.8 利用目的をボタンより前に | `templates/storefront/register.html` | `RegistrationErrorsTest` |
+| NFR6.9 24 時間たった記録を消す | `OldRecordCleaner` | `LoginProtectionTest`、`LoginStateStoreTest` |
+| NFR7.2 失敗の記録を 1 件だけ消せる | `LoginFailureStore` | `LoginFailureStoreTest`、`LoginProtectionTest` |
+| NFR8.7 断ったときに残るもの | `Entrance`、`SessionGuard` | `RefusalRecordsTest` |
+| NFR8.8、NFR8.9、NFR8.11 失敗の記録と掃除の故障、同時の成功と失敗 | `LoginSteps`、`OldRecordCleaner` | `LoginProtectionTest` |
+| NFR8.10 会員登録の途中の失敗 | `RegistrationSteps` | `RegistrationTest` |
+| NFR8.12 入れ直しても続く | 表に置く | `OutageTest` |
+| NFR8.13 延ばせないとき | `static/app.js`、`SessionController` | `SessionNoticeTest`、`OutageTest` |
+| NFR8.14 U1 のデータがそのまま使える | `V4__login_protection.sql` | `UpgradeTest` |
+| NFR9.3 サーバーの時計だけ | `SessionExpiry`、`SessionWatch` | `SessionExpiryTest`、`SessionNoticeTest` |
+| NFR10.6〜NFR10.8 停止、断り、掃除の失敗のログ | `EventLog` | `EventLogTest`、`LoginProtectionTest` |
+| NFR11.6 U1 の条件を守る | `build.gradle.kts` | `verifyAll` |
+| NFR11.7 値を 1 か所に書く | `LoginRules` | コードの確認、`ScreenExpiryTest` |
