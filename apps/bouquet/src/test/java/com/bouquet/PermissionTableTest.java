@@ -313,7 +313,13 @@ class PermissionTableTest extends DatabaseTest {
                   : browser.post(address.example(), address.values());
           if (address.allowed().contains(person)) {
             assertThat(page.status()).as(name).isIn(200, 302, 404, 422);
-            assertThat(page.location()).as(name).doesNotContain("login?return", "notice=expired");
+            // ログインの画面へ移るのは、ログアウトだけ
+            assertThat(page.location())
+                .as(name)
+                .doesNotContain(
+                    name.endsWith("/logout")
+                        ? new String[] {"login?return", "notice=expired"}
+                        : new String[] {"login"});
           } else {
             assertRefused(person, name, address.example(), page);
           }
