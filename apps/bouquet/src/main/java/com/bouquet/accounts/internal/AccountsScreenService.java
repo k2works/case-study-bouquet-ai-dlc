@@ -35,7 +35,6 @@ class AccountsScreenService implements AccountsScreen {
   private final StaffMemberRepository staffMembers;
   private final LoginSessionStore sessions;
   private final PasswordHasher passwordHasher;
-  private final SessionTokens sessionTokens;
   private final JapanClock clock;
 
   AccountsScreenService(
@@ -44,14 +43,12 @@ class AccountsScreenService implements AccountsScreen {
       StaffMemberRepository staffMembers,
       LoginSessionStore sessions,
       PasswordHasher passwordHasher,
-      SessionTokens sessionTokens,
       JapanClock clock) {
     this.entrance = entrance;
     this.customers = customers;
     this.staffMembers = staffMembers;
     this.sessions = sessions;
     this.passwordHasher = passwordHasher;
-    this.sessionTokens = sessionTokens;
     this.clock = clock;
   }
 
@@ -147,7 +144,7 @@ class AccountsScreenService implements AccountsScreen {
     if (previous.isPresent()) {
       sessions.remove(SessionTokens.idOf(previous));
     }
-    SessionToken token = sessionTokens.issue();
+    SessionToken token = SessionTokens.issue();
     sessions.add(
         new LoginSession(SessionTokens.idOf(token), operator.kind(), operator.id(), clock.now()));
     return new LoginTicket(token, viewOf(operator));

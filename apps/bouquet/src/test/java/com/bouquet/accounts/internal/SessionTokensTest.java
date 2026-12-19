@@ -12,14 +12,13 @@ import org.junit.jupiter.api.Test;
 @Tag("u1")
 class SessionTokensTest {
 
-  private final SessionTokens tokens = new SessionTokens();
-
   @Test
   void 番号は_256_ビットで_毎回違う() {
-    SessionToken token = tokens.issue();
+    SessionToken token = SessionTokens.issue();
 
     assertThat(Base64.getUrlDecoder().decode(token.value())).hasSize(32);
-    assertThat(IntStream.range(0, 100).mapToObj(i -> tokens.issue()).distinct()).hasSize(100);
+    assertThat(IntStream.range(0, 100).mapToObj(i -> SessionTokens.issue()).distinct())
+        .hasSize(100);
   }
 
   @Test
