@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -59,7 +60,9 @@ class WebSecurityConfiguration {
     return repository;
   }
 
+  // 初期データを入れる操作は画面を出さずに起動するので、そのときは作りません
   @Bean
+  @ConditionalOnWebApplication
   SecurityFilterChain securityFilterChain(
       HttpSecurity http, List<AllowedAddresses> lists, CsrfTokenRepository csrfTokens) {
     RequestMatcher allowed = matcherOf(lists);
