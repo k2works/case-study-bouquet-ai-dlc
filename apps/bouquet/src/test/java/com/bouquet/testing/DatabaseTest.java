@@ -1,13 +1,17 @@
 package com.bouquet.testing;
 
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-/** 本物の PostgreSQL につないで、アプリ全体を動かすテストの土台です。 */
+/** 本物の PostgreSQL につないで、アプリ全体を動かすテストの土台です。テストのたびに、表を空にします。 */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 public abstract class DatabaseTest {
@@ -19,8 +23,23 @@ public abstract class DatabaseTest {
     POSTGRES.start();
   }
 
+  @Autowired protected JdbcTemplate jdbc;
+
   @DynamicPropertySource
   static void databaseSettings(DynamicPropertyRegistry registry) {
     TestPostgres.settingsFor(POSTGRES).forEach((name, value) -> registry.add(name, () -> value));
+  }
+
+  @BeforeEach
+  void 表を空にする() {
+    List<String> tables =
+        jdbc.queryForList(
+            """
+            select format('%I.%I', table_schema, table_name) from information_schema.tables
+            where table_schema in ('accounts', 'catalog', 'ordering')
+            """,
+            String.class);
+    jdbc.execute("truncate " + String.join(", ", tables) + " restart identity cascade");
+    jdbc.execute("alter sequence ordering.order_number_seq restart");
   }
 }
