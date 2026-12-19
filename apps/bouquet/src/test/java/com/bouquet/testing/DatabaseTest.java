@@ -12,10 +12,10 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-/** 本物の PostgreSQL につないで、アプリ全体を動かすテストの土台です。テストのたびに、表を空にします。 */
+/** 本物の PostgreSQL につないで、アプリ全体を動かすテストの土台です。テストのたびに、表を空にし、時計を戻します。 */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
-@Import(QueryCounter.class)
+@Import({QueryCounter.class, TestClock.class, TestAccounts.class})
 public abstract class DatabaseTest {
 
   /** テストの実行の間、1 つの入れ物を使い回します。終わると Testcontainers が消します。 */
@@ -27,6 +27,7 @@ public abstract class DatabaseTest {
 
   @Autowired protected JdbcTemplate jdbc;
   @Autowired protected QueryCounter queryCounter;
+  @Autowired protected TestClock testClock;
 
   @DynamicPropertySource
   static void databaseSettings(DynamicPropertyRegistry registry) {
@@ -34,7 +35,7 @@ public abstract class DatabaseTest {
   }
 
   @BeforeEach
-  void 表を空にする() {
+  void 表を空にして時計を戻す() {
     List<String> tables =
         jdbc.queryForList(
             """
@@ -44,5 +45,11 @@ public abstract class DatabaseTest {
             String.class);
     jdbc.execute("truncate " + String.join(", ", tables) + " restart identity cascade");
     jdbc.execute("alter sequence ordering.order_number_seq restart");
+    testClock.set(TestClock.DEFAULT_NOW);
+  }
+
+  /** 表の行の数です。 */
+  protected int countOf(String table) {
+    return jdbc.queryForObject("select count(*) from " + table, Integer.class);
   }
 }
