@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -14,6 +15,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 /** 本物の PostgreSQL につないで、アプリ全体を動かすテストの土台です。テストのたびに、表を空にします。 */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
+@Import(QueryCounter.class)
 public abstract class DatabaseTest {
 
   /** テストの実行の間、1 つの入れ物を使い回します。終わると Testcontainers が消します。 */
@@ -24,6 +26,7 @@ public abstract class DatabaseTest {
   }
 
   @Autowired protected JdbcTemplate jdbc;
+  @Autowired protected QueryCounter queryCounter;
 
   @DynamicPropertySource
   static void databaseSettings(DynamicPropertyRegistry registry) {
