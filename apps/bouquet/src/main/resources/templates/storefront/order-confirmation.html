@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html
+  lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{storefront/frame :: page('注文の確認', 'narrow', ~{:: #content})}"
+>
+  <!-- S-02b 注文の確認 -->
+  <body>
+    <th:block id="content">
+      <h1>注文の確認</h1>
+      <p>まだ注文は終わっていません。内容を確かめてください。</p>
+      <dl class="sum">
+        <dt>花束</dt>
+        <dd th:text="${shownBouquet}" data-testid="bouquet"></dd>
+        <dt>届け日</dt>
+        <dd
+          ><b th:text="${deliveryDate}" data-testid="delivery-date"></b
+        ></dd>
+        <dt>届け先</dt>
+        <dd
+          th:replace="~{storefront/parts :: recipient(${form.get('recipientName')}, ${form.get('recipientAddress')}, ${form.get('recipientPhone')})}"
+        ></dd>
+        <dt>メッセージ</dt>
+        <dd
+          class="message"
+          th:text="${#strings.isEmpty(form.get('message')) ? 'なし' : form.get('message')}"
+          data-testid="message"
+        ></dd>
+      </dl>
+      <div th:replace="~{storefront/parts :: payment}"></div>
+      <form method="post" th:action="@{/orders}" data-busy="注文しています…">
+        <input type="hidden" name="submissionKey" th:value="${submissionKey}" />
+        <input type="hidden" name="bouquetId" th:value="${choice.bouquetId}" />
+        <input type="hidden" name="shownBouquet" th:value="${shownBouquet}" />
+        <input type="hidden" name="deliveryDate" th:value="${form.get('deliveryDate')}" />
+        <input type="hidden" name="recipientName" th:value="${form.get('recipientName')}" />
+        <input type="hidden" name="recipientAddress" th:value="${form.get('recipientAddress')}" />
+        <input type="hidden" name="recipientPhone" th:value="${form.get('recipientPhone')}" />
+        <input type="hidden" name="message" th:value="${form.get('message')}" />
+        <div class="actions">
+          <button type="submit" class="primary" data-testid="place-order">この内容で注文する</button>
+        </div>
+      </form>
+    </th:block>
+  </body>
+</html>

@@ -1,4 +1,9 @@
 # 開発者のパソコンで動かすときの設定です。値は .env.local から、Gradle の操作が渡します。
+bouquet:
+  cookies:
+    # 開発者のパソコンの中だけなので、https でなくても使えるようにします
+    secure: false
+
 spring:
   datasource:
     url: jdbc:postgresql://127.0.0.1:55432/bouquet

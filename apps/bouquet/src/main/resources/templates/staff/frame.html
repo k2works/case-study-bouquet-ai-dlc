@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, main)">
+  <!--/* スタッフ向けの画面の枠です。title は題名、main は本文です */-->
+  <head th:replace="~{web/parts :: head(${title})}"></head>
+  <body class="staff">
+    <a class="skip" href="#main" data-testid="skip">本文へ移動</a>
+    <header class="site">
+      <span class="brand">フレール・メモワール 店舗用</span>
+      <span th:if="${operatorName != null}" data-testid="operator-name" th:text="${operatorName + ' さん'}"></span>
+    </header>
+    <nav aria-label="メニュー">
+      <a
+        th:each="row : ${menu}"
+        th:href="@{${row.address}}"
+        th:aria-current="${row.address == currentAddress ? 'page' : null}"
+        th:data-testid="${'menu-' + row.screen}"
+        th:text="${row.title}"
+      ></a>
+    </nav>
+    <main id="main" tabindex="-1">
+      <th:block th:replace="~{web/parts :: alert}"></th:block>
+      <th:block th:replace="${main}"></th:block>
+    </main>
+  </body>
+</html>

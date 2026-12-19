@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+  <body>
+    <!-- 支払いの説明（BR4.2） -->
+    <div th:fragment="payment" class="note" data-testid="payment">
+      <p
+        ><b>お支払いについて</b><br />事前に登録したクレジットカードでのお支払いです。カードの登録とご請求は、このサイトの外で当店が行います。ここでカード番号を入力することはありません。</p
+      >
+    </div>
+
+    <!-- 届け先の表示 -->
+    <dd th:fragment="recipient(name, address, phone)">
+      <span th:text="${name}"></span><br /><span th:text="${address}"></span><br /><span
+        th:text="${phone}"
+      ></span>
+    </dd>
+  </body>
+</html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+  <!--/* 失敗の画面と、見つからない画面です。データベースを読まずに出せるものだけを置きます */-->
+  <head th:replace="~{web/parts :: head(${heading})}"></head>
+  <body class="customer">
+    <header class="site"><span class="brand">フレール・メモワール</span></header>
+    <main id="main" class="narrow">
+      <h1 th:text="${heading}"></h1>
+      <p th:text="${text}"></p>
+      <p th:if="${requestId != null}">問い合わせ番号：<b th:text="${requestId}"></b></p>
+      <div class="actions">
+        <a
+          th:if="${!#strings.isEmpty(link.address)}"
+          class="btn primary"
+          th:href="@{${link.address}}"
+          th:text="${link.text}"
+          data-testid="next"
+        ></a>
+        <!--/* 空の行き先は、今の画面を開き直すことを表します */-->
+        <a
+          th:if="${#strings.isEmpty(link.address)}"
+          class="btn primary"
+          href=""
+          th:text="${link.text}"
+          data-testid="reload"
+        ></a>
+      </div>
+    </main>
+  </body>
+</html>

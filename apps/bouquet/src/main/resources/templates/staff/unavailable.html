@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html
+  lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{staff/frame :: page('この画面は使えません', ~{:: #content})}"
+>
+  <!-- 役割が足りない人に、その場で出します。専用の画面（S-13）は U2 が足します -->
+  <body>
+    <th:block id="content">
+      <h1>この画面は使えません。</h1>
+      <p>あなたの役割では、この画面を開けません。必要なときは、店の担当者に相談してください。</p>
+    </th:block>
+  </body>
+</html>

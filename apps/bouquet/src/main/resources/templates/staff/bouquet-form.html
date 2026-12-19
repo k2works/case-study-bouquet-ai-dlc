@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html
+  lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{staff/frame :: page('花束を登録する', ~{:: #content})}"
+>
+  <!-- S-05b 花束の登録 -->
+  <body>
+    <th:block id="content">
+      <h1>花束を登録する</h1>
+      <div
+        th:unless="${#strings.isEmpty(registeredName)}"
+        class="note"
+        role="status"
+        data-testid="registered"
+      >
+        <p th:text="${registeredName + 'を登録しました。'}"></p>
+      </div>
+      <p th:if="${itemChoices.choices.isEmpty()}">先に単品を登録してください。</p>
+      <form
+        th:unless="${itemChoices.choices.isEmpty()}"
+        class="form"
+        method="post"
+        th:action="@{/staff/bouquets}"
+        novalidate
+        data-busy="保存しています…"
+      >
+        <!--/* Enter を押したときに、「外す」ではなく保存が動くように、見えない保存のボタンを最初に置きます */-->
+        <button type="submit" hidden>保存する</button>
+        <input type="hidden" name="choices" th:value="${itemChoices.hiddenText()}" />
+        <th:block th:replace="~{web/parts :: field('name', '花束の名前', 'text', null, 'off')}"></th:block>
+        <th:block
+          th:replace="~{web/parts :: field('price', '価格（税込み、円）', 'number', '1 以上の整数', 'off')}"
+        ></th:block>
+        <h2>使う単品</h2>
+        <table class="cells">
+          <caption>単品と数量</caption>
+          <thead>
+            <tr>
+              <th scope="col">単品</th>
+              <th scope="col">数量（本）</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody data-rows>
+            <tr th:each="line, row : ${rows.lines}" data-testid="row">
+              <th:block
+                th:replace="~{:: cells(${line}, ${row.index}, ${row.index == rows.focus})}"
+              ></th:block>
+            </tr>
+          </tbody>
+        </table>
+        <button
+          type="submit"
+          name="change"
+          value="add"
+          th:formaction="@{/staff/bouquets/rows}"
+          data-add-row
+          data-testid="add-row"
+          >単品を足す</button
+        >
+        <div class="actions">
+          <button type="submit" class="primary" data-testid="save">保存する</button>
+        </div>
+        <!--/* JavaScript で足す行のひな形です */-->
+        <template data-row-template>
+          <tr data-testid="row">
+            <th:block th:replace="~{:: cells(null, 0, false)}"></th:block>
+          </tr>
+        </template>
+      </form>
+    </th:block>
+
+    <!--/* 1 行の中身。index は 0 からの番号です */-->
+    <th:block th:fragment="cells(line, index, focused)">
+      <td>
+        <select
+          name="itemId"
+          th:aria-label="${(index + 1) + ' 行目の単品'}"
+          th:autofocus="${focused}"
+          data-label="行目の単品"
+          data-testid="item"
+        >
+          <option value="">選んでください</option>
+          <option
+            th:each="choice : ${itemChoices.choices}"
+            th:value="${choice.itemId}"
+            th:selected="${line != null and choice.itemId == line.itemId}"
+            th:text="${choice.name}"
+          ></option>
+        </select>
+      </td>
+      <td>
+        <input
+          type="text"
+          name="quantity"
+          inputmode="numeric"
+          autocomplete="off"
+          th:value="${line != null ? line.quantity : ''}"
+          th:aria-label="${(index + 1) + ' 行目の数量'}"
+          data-label="行目の数量"
+          data-testid="quantity"
+        />
+      </td>
+      <td>
+        <button
+          type="submit"
+          name="change"
+          th:value="${index}"
+          th:formaction="@{/staff/bouquets/rows}"
+          th:aria-label="${(index + 1) + ' 行目を外す'}"
+          data-label="行目を外す"
+          data-remove-row
+          data-testid="remove-row"
+          >外す</button
+        >
+      </td>
+    </th:block>
+  </body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html
+  lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{storefront/frame :: page('注文の入力', 'narrow', ~{:: #content})}"
+>
+  <!-- S-02a 注文の入力。届け先は本人の情報ではないので、自動入力の種類は付けません -->
+  <body>
+    <th:block id="content">
+      <h1>注文の入力</h1>
+      <dl class="sum">
+        <dt>花束</dt>
+        <dd th:text="${shownBouquet}" data-testid="bouquet"></dd>
+      </dl>
+      <form
+        method="post"
+        th:action="@{/orders/confirm(bouquetId=${choice.bouquetId})}"
+        novalidate
+        data-busy="確かめています…"
+      >
+        <input type="hidden" name="shownBouquet" th:value="${shownBouquet}" />
+        <th:block th:replace="~{web/parts :: field('deliveryDate', '届け日', 'date', null, null)}"></th:block>
+        <h2>届け先</h2>
+        <th:block th:replace="~{web/parts :: field('recipientName', 'お名前', 'text', null, 'off')}"></th:block>
+        <th:block th:replace="~{web/parts :: field('recipientAddress', '住所', 'text', null, 'off')}"></th:block>
+        <th:block th:replace="~{web/parts :: field('recipientPhone', '電話番号', 'tel', null, 'off')}"></th:block>
+        <div class="field">
+          <label for="message">お届けメッセージ<span class="opt">任意</span></label>
+          <textarea
+            id="message"
+            name="message"
+            rows="3"
+            th:text="${form.get('message')}"
+            data-testid="message"
+          ></textarea>
+        </div>
+        <div th:replace="~{storefront/parts :: payment}"></div>
+        <div class="actions">
+          <a class="btn" th:href="@{/}" data-testid="choose-again">花束を選び直す</a>
+          <button type="submit" class="primary" data-testid="to-confirm">確認へ進む</button>
+        </div>
+      </form>
+    </th:block>
+  </body>
+</html>

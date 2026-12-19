@@ -1,4 +1,8 @@
 # テスト用の設定です。データベースの場所とパスワードは、テストが実行のたびに用意して渡します。
+bouquet:
+  cookies:
+    secure: false
+
 server:
   port: 0
 

@@ -1,0 +1,3 @@
+org.springframework.boot.diagnostics.FailureAnalyzer=\
+com.bouquet.web.MissingSettingFailureAnalyzer,\
+com.bouquet.web.SetupFailureAnalyzer

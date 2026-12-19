@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html
+  lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{storefront/frame :: page('花束を選ぶ', 'wide', ~{:: #content})}"
+>
+  <!-- S-01 商品一覧 -->
+  <body>
+    <th:block id="content">
+      <h1>花束を選ぶ</h1>
+      <ul class="grid">
+        <li th:each="bouquet : ${bouquets}" data-testid="bouquet">
+          <div class="photo" role="img" aria-label="写真は準備中です">写真は準備中です</div>
+          <h2 th:text="${bouquet.name}"></h2>
+          <p class="price" th:text="${@displayText.price(bouquet.price)}"></p>
+          <a
+            class="btn primary"
+            th:href="@{/orders/new(bouquetId=${bouquet.bouquetId})}"
+            th:aria-label="${bouquet.name + 'を注文する'}"
+            data-testid="order"
+            >この花束を注文する</a
+          >
+        </li>
+      </ul>
+    </th:block>
+  </body>
+</html>

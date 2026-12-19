@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html
+  lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{storefront/frame :: page('ログイン', 'narrow', ~{:: #content})}"
+>
+  <!-- S-08 得意先のログイン -->
+  <body>
+    <th:block id="content">
+      <h1>ログイン</h1>
+      <p
+        th:if="${bouquetName != null}"
+        th:text="${'「' + bouquetName + '」の注文に進むには、ログインしてください。'}"
+      ></p>
+      <form method="post" th:action="@{/login}" novalidate data-busy="ログインしています…">
+        <input type="hidden" name="bouquetId" th:value="${choice.bouquetId}" />
+        <th:block th:replace="~{web/parts :: field('email', 'メールアドレス', 'email', null, 'username')}"></th:block>
+        <th:block
+          th:replace="~{web/parts :: field('password', 'パスワード', 'password', null, 'current-password')}"
+        ></th:block>
+        <div class="actions">
+          <button type="submit" class="primary" data-testid="login">ログインする</button>
+        </div>
+      </form>
+      <p>
+        はじめての方は
+        <a
+          th:href="${choice.present} ? @{/register(bouquetId=${choice.bouquetId})} : @{/register}"
+          data-testid="register-link"
+          >会員登録をする</a
+        >
+      </p>
+      <p class="hint"
+        >パスワードを忘れた方は、店（<th:block th:text="${@shopContact.phone}"></th:block
+        >）にお電話ください。本人であることを確かめてから、設定し直します。</p
+      >
+    </th:block>
+  </body>
+</html>
