@@ -25,7 +25,8 @@ components:
     summary: 単品と花束を登録し、花材の日数の決まりを答える
     behaviour: >
       単品名は前後の空白を除いて重複を許さない。品質維持日数と購入単位は 1 以上、リードタイムは 0 以上の整数。
-      花束は単品 1 種類以上、同じ単品は 1 行、数量と価格は 1 以上の整数。販売中と販売停止を切り替える。
+      花束は単品 1 種類以上、同じ単品は 1 行、数量と価格は 1 以上の整数。花束の名前も、単品名と同じ比べ方で重複を許さない。販売中と販売停止を切り替える。
+      単品と花束は更新の回数を持ち、画面を開いた後にほかの人が保存していれば、上書きせずに断る。
       単品の削除はできない。単品から「使える最後の日」（入荷日 + 品質維持日数）と
       「発注した場合の入荷日」（発注日 + リードタイム）を求める。
       登録と修正は、単品は仕入スタッフ、花束はフローリストだけに許す。販売中の花束は誰でも読める。
@@ -55,10 +56,10 @@ components:
     entities:
       - name: Item
         identifier: itemId
-        attributes: [name, shelfLifeDays, purchaseUnit, leadTimeDays, supplierName]
+        attributes: [name, shelfLifeDays, purchaseUnit, leadTimeDays, supplierName, revision]
       - name: Bouquet
         identifier: bouquetId
-        attributes: [name, price, saleStatus, composition]
+        attributes: [name, price, saleStatus, composition, revision]
 
   - name: Ordering
     summary: 注文を受け付け、受注の確認と取り消しを行う
@@ -412,8 +413,8 @@ graph TD
 
 | Entity | 日本語 | Owning Component | Identifier | Attributes | References |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Item | 単品 | Catalog | itemId | 名前、品質維持日数、購入単位、リードタイム、仕入先名 | なし |
-| Bouquet | 花束 | Catalog | bouquetId | 名前、価格、販売状態、構成（単品と数量） | なし（構成の単品は同じ部品の中） |
+| Item | 単品 | Catalog | itemId | 名前、品質維持日数、購入単位、リードタイム、仕入先名、更新の回数 | なし |
+| Bouquet | 花束 | Catalog | bouquetId | 名前、価格、販売状態、構成（単品と数量）、更新の回数 | なし（構成の単品は同じ部品の中） |
 | Order | 受注 | Ordering | orderNumber | 受付方法、状態、受付日時、二重の確定を防ぐ番号、注文した人、花束の写し、届け日、出荷日、届け先、メッセージ、取り消しの記録 | Customer、Bouquet、Item、StaffMember、OrderSubmission |
 | OrderSubmission | 確定用の番号の発行の記録 | Ordering | submissionKey | 発行した相手の種類と ID、発行した日時 | Customer、StaffMember |
 | ItemStock | 単品の在庫 | Inventory | itemId | 数えた日、入荷日ごとの数量、更新の記録、版の番号 | Item、StaffMember |

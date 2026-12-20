@@ -50,10 +50,11 @@ commonReasons:
   ROLE_MISSING: スタッフだが、使える役割を持っていない
   NOT_FOUND: 対象がない。ほかの人のものであるときも、同じ理由を返す
   INVALID_INPUT: 入力の誤りがある。見つかった誤りを errors にすべて入れる
+  ALREADY_UPDATED: 画面を開いた後に、ほかの人が先に更新した。何も保存しない（U3 の単品と花束、U5 の在庫）
 fieldReasons:
   EMPTY: 必須の項目が空
   FORMAT: 形が違う（メールアドレス、整数でない値など）
-  OUT_OF_RANGE: 値が範囲の外
+  OUT_OF_RANGE: 値が範囲の外。上限を超えたときは、detail に上限を入れる
   TOO_SHORT: 短すぎる
   TOO_LONG: 長すぎる。detail に今の長さを入れる
   DUPLICATE: ほかと重なっている（同じ名前、登録済みのメールアドレス、同じ単品の行）
