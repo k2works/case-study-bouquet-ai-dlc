@@ -89,9 +89,15 @@
 
 
 
+
+
+
+
+
+
 - **Active Unit**: u3-catalog
 
-- **Unit Stage**: nfr-design
+- **Unit Stage**: code-generation
 
 - **Unit State**: in-progress
 
@@ -155,7 +161,7 @@
 - **Current Stage**: functional-design
 - **Next Stage**: nfr-requirements
 - **Status**: Running
-- **Last Updated**: 2026-12-20T00:02:40Z
+- **Last Updated**: 2026-12-20T03:15:27Z
 
 - **Construction Autonomy Mode**: gated
 
