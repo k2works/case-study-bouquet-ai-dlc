@@ -7,7 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * ログに残す 4 種類（呼び出し、断り、故障、注意）の行を書きます。残す項目はここにあるものだけです（observability-design.md）。
+ * ログに残す 5 種類（呼び出し、断り、変更、故障、注意）の行を書きます。残す項目はここにあるものだけです（observability-design.md）。
  *
  * <p>入力された値、アドレスの値、例外の文章は残しません。日時と問い合わせ番号は、ログの設定が付けます。
  */
@@ -38,6 +38,30 @@ public final class EventLog {
             .map(error -> error.field() + ":" + error.reason())
             .collect(Collectors.joining(",", "[", "]"));
     LOG.info("kind=refusal operation={} reason={} fields={}", operation, refused.reason(), fields);
+  }
+
+  /**
+   * 商品を変えたことを残します（NFR10.9）。
+   *
+   * @param target 変えたものの種類と番号。名前や値は入れない
+   * @param staffId 変えたスタッフの番号。氏名は入れない
+   */
+  public static void change(String operation, String target, long staffId) {
+    LOG.info("kind=change operation={} target={} staff={}", operation, target, staffId);
+  }
+
+  /**
+   * 花束を変えたことを、変えた後の販売状態も付けて残します（NFR10.9）。
+   *
+   * @param saleStatus 変えた後の販売状態の名前
+   */
+  public static void change(String operation, String target, long staffId, Enum<?> saleStatus) {
+    LOG.info(
+        "kind=change operation={} target={} staff={} saleStatus={}",
+        operation,
+        target,
+        staffId,
+        saleStatus.name());
   }
 
   /** 想定外の故障を、種類と起きた場所だけで残します。 */

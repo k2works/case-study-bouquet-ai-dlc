@@ -46,11 +46,25 @@ public class Entrance {
    */
   public <G, T> Result<T> run(
       String operation, Supplier<Result<G>> gate, Function<G, Result<T>> inner) {
+    return run(operation, gate, inner, Entrance::alwaysFault);
+  }
+
+  /**
+   * 操作者が決まっている操作を動かし、業務の処理で出た、見分けられる例外を断りに変えます（NFR8.17）。
+   *
+   * @param toRefusal 決まりの重なりのような例外を断りに変える。故障なら空を返す。操作者の確認の例外は渡さない
+   */
+  public <G, T> Result<T> run(
+      String operation,
+      Supplier<Result<G>> gate,
+      Function<G, Result<T>> inner,
+      Function<RuntimeException, Optional<Result<T>>> toRefusal) {
     return reporting(
         operation,
         () ->
-            transaction.execute(
-                status -> gate.get().then(operator -> keepingGate(status, inner, operator))),
+            transaction.execute(status ->
+                gate.get()
+                    .then(operator -> keepingGate(status, () -> inner.apply(operator), toRefusal))),
         Entrance::alwaysFault);
   }
 
@@ -73,15 +87,23 @@ public class Entrance {
     return reporting(operation, () -> steps.apply(separately), toRefusal);
   }
 
-  /** どの例外も故障として扱うときに、{@link #runInSteps} に渡します。 */
+  /** どの例外も故障として扱うときに、断りに変える処理として渡します。 */
   public static <T> Optional<Result<T>> alwaysFault(RuntimeException failure) {
     return Optional.empty();
   }
 
-  private static <G, T> Result<T> keepingGate(
-      TransactionStatus status, Function<G, Result<T>> inner, G operator) {
+  /** 業務の処理が断るか、例外が断りに変わったら、操作者の確認の直後まで取り消します。 */
+  private static <T> Result<T> keepingGate(
+      TransactionStatus status,
+      Supplier<Result<T>> inner,
+      Function<RuntimeException, Optional<Result<T>>> toRefusal) {
     Object afterGate = status.createSavepoint();
-    Result<T> result = inner.apply(operator);
+    Result<T> result;
+    try {
+      result = inner.get();
+    } catch (RuntimeException failure) {
+      result = toRefusal.apply(failure).orElseThrow(() -> failure);
+    }
     if (!(result instanceof Result.Ok<T>)) {
       status.rollbackToSavepoint(afterGate);
     }

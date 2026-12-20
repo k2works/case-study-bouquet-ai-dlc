@@ -71,6 +71,55 @@ class EntranceFormsTest extends DatabaseTest {
   }
 
   @Test
+  @Tag("u3")
+  void 業務の例外を断りに変えたら_確認の分だけが残り_断りを_1_回だけ記録する(CapturedOutput output) {
+    Result<String> result =
+        entrance.run(
+            "test.translate",
+            () -> saved("確認"),
+            operator -> saved("業務").then(value -> saved("業務")),
+            failure ->
+                ViolatedConstraint.nameIn(failure)
+                    .filter("item_name_key"::equals)
+                    .map(_ -> Result.refused(RefusalReason.INVALID_INPUT)));
+
+    assertThat(result).isEqualTo(Result.refused(RefusalReason.INVALID_INPUT));
+    assertThat(names()).containsExactly("確認");
+    assertThat(linesOf(output, "kind=refusal")).hasSize(1);
+    assertThat(output).doesNotContain("kind=fault");
+  }
+
+  @Test
+  @Tag("u3")
+  void 断りに変えられない業務の例外は_故障にして_確認の分も残さない(CapturedOutput output) {
+    Result<String> result =
+        entrance.run(
+            "test.translate",
+            () -> saved("確認"),
+            operator -> saved("確認"),
+            failure -> Optional.empty());
+
+    assertThat(result).isEqualTo(Result.failed());
+    assertThat(names()).isEmpty();
+    assertThat(linesOf(output, "kind=fault")).hasSize(1);
+  }
+
+  @Test
+  @Tag("u3")
+  void 確認の例外は_断りに変えない() {
+    Result<String> result =
+        entrance.run(
+            "test.translate",
+            () -> {
+              throw new IllegalStateException("確認の故障");
+            },
+            operator -> saved("業務"),
+            failure -> Optional.of(Result.refused(RefusalReason.INVALID_INPUT)));
+
+    assertThat(result).isEqualTo(Result.failed());
+  }
+
+  @Test
   void 操作者の確認と業務で_使う接続は_1_本だけである() {
     Result<Integer> result =
         entrance.run(

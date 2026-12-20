@@ -66,7 +66,8 @@ class BouquetsController {
     BouquetRows rows = BouquetRows.in(form);
     Result<BouquetSnapshot> result =
         catalog.registerBouquet(
-            token, new BouquetRegistration(form.get("name"), form.get("price"), rows.lines()));
+            token,
+            new BouquetRegistration(form.get("name"), form.get("price"), "ON_SALE", rows.lines()));
     return result instanceof Result.Ok<BouquetSnapshot>(BouquetSnapshot bouquet)
         ? new ModelAndView("redirect:" + NEW_BOUQUET + "?registered=" + bouquet.bouquetId())
         : pages.again(

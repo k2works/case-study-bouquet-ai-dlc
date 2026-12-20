@@ -31,6 +31,12 @@ record Item(
     return new Item(null, name, shelfLifeDays, purchaseUnit, leadTimeDays, supplierName, 0);
   }
 
+  /** この内容で、保存済みの単品を置き換える形にします。 */
+  Item replacing(long savedId, int currentRevision) {
+    return new Item(
+        savedId, name, shelfLifeDays, purchaseUnit, leadTimeDays, supplierName, currentRevision);
+  }
+
   /** 使える最後の日は、入荷日に品質維持日数を足した日です（BR3.4）。 */
   LocalDate usableUntil(LocalDate arrivedOn) {
     return arrivedOn.plusDays(shelfLifeDays);

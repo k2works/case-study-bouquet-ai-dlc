@@ -80,13 +80,22 @@ class InputCheckTest {
     "+1, FORMAT",
     "0, OUT_OF_RANGE",
     "-1, OUT_OF_RANGE",
-    "10000, OUT_OF_RANGE",
-    "99999999999999999999, OUT_OF_RANGE"
+    "-99999999999999999999, OUT_OF_RANGE"
   })
   void 整数でない値と_範囲の外の値を断る(String value, FieldReason expected) {
     check.integer("quantity", value, 1, 9999);
 
     assertThat(check.errors()).containsExactly(new FieldError("quantity", expected));
+  }
+
+  @ParameterizedTest
+  @Tag("u3")
+  @ValueSource(strings = {"10000", "99999999999999999999"})
+  void 上限を超えた整数は_上限の値を付けて断る(String value) {
+    check.integer("quantity", value, 1, 9999);
+
+    assertThat(check.errors())
+        .containsExactly(new FieldError("quantity", null, FieldReason.OUT_OF_RANGE, "9999"));
   }
 
   @Test

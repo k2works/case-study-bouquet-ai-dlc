@@ -29,4 +29,9 @@ record Bouquet(
       String name, int price, SaleStatus saleStatus, List<BouquetComponent> composition) {
     return new Bouquet(null, name, price, saleStatus, composition, 0);
   }
+
+  /** この内容で、保存済みの花束を置き換える形にします。 */
+  Bouquet replacing(long savedId, int currentRevision) {
+    return new Bouquet(savedId, name, price, saleStatus, composition, currentRevision);
+  }
 }

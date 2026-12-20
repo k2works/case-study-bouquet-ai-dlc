@@ -6,6 +6,8 @@ import com.bouquet.accounts.parts.Operator;
 import com.bouquet.accounts.parts.OperatorCheck;
 import com.bouquet.accounts.parts.Requirement;
 import com.bouquet.catalog.BouquetSnapshot;
+import com.bouquet.catalog.SaleStatus;
+import com.bouquet.catalog.parts.BouquetForOrder;
 import com.bouquet.catalog.parts.CatalogParts;
 import com.bouquet.ordering.screen.OrderDraft;
 import com.bouquet.ordering.screen.OrderEntry;
@@ -149,6 +151,7 @@ class OrderingScreenService implements OrderingScreen {
     OffsetDateTime now = clock.now();
     return catalog
         .bouquetForOrder(draft.bouquetId(), now.toLocalDate())
+        .then(OrderingScreenService::refusedIfStopped)
         .then(found ->
             customerContacts
                 .contactOf(customer)
@@ -156,6 +159,13 @@ class OrderingScreenService implements OrderingScreen {
                     orderOf(customer, contact, found.bouquet(), submissionKey, draft, now)))
         .map(orders::save)
         .map(saved -> new PlacedOrder(new OrderNumber(saved.orderNumber()), true));
+  }
+
+  /** 受注に写すために読んだ内容そのもので、販売停止かどうかを見ます。理由のほかは返しません（BR15.2、NFR5.19）。 */
+  private static Result<BouquetForOrder> refusedIfStopped(BouquetForOrder found) {
+    return found.bouquet().saleStatus() == SaleStatus.STOPPED
+        ? Result.refused(RefusalReason.BOUQUET_STOPPED)
+        : Result.ok(found);
   }
 
   /** 花束と注文した人の情報を写して、受注を作ります（BR4.5、BR4.6）。 */

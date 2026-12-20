@@ -36,6 +36,16 @@ class EventLogTest {
   }
 
   @Test
+  @Tag("u3")
+  void 変更は_操作と対象とスタッフの番号を_情報として残す(CapturedOutput output) {
+    EventLog.change("test.change", "ITEM:12", 3);
+
+    assertThat(output.getAll().strip())
+        .contains("INFO")
+        .endsWith("kind=change operation=test.change target=ITEM:12 staff=3");
+  }
+
+  @Test
   void 掃除の失敗は_故障の種類と場所を残し_文章は残さない(CapturedOutput output) {
     EventLog.cleanupFailed(new IllegalStateException("ひみつの文章", new SQLException("ひみつの値", "57014")));
 

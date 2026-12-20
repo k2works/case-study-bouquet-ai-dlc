@@ -62,6 +62,7 @@ class FaultTest extends DatabaseTest {
         new BouquetRegistration(
             "記念日のバラ",
             "5000",
+            "ON_SALE",
             List.of(
                 new BouquetRegistration.Line(String.valueOf(shop.item("赤バラ")), "10"),
                 new BouquetRegistration.Line(String.valueOf(shop.item("カスミソウ")), "3")));

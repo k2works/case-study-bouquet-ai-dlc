@@ -50,11 +50,13 @@ class CatalogRulesTest extends DatabaseTest {
   @Autowired private CatalogReader reader;
   @Autowired private CatalogParts parts;
 
+  @Autowired private ProductLock lock;
+
   private CatalogScreen catalog;
 
   @BeforeEach
   void 操作者の確認を替える() {
-    catalog = new CatalogScreenService(entrance, ALWAYS_PASS, check, items, bouquets, reader);
+    catalog = new CatalogScreenService(entrance, ALWAYS_PASS, check, lock, items, bouquets, reader);
   }
 
   @Test
@@ -76,13 +78,16 @@ class CatalogRulesTest extends DatabaseTest {
 
   @ParameterizedTest
   @CsvSource({
-    "shelfLifeDays, 0, 10, 2", "shelfLifeDays, 366, 10, 2",
-    "purchaseUnit, 5, 0, 2", "purchaseUnit, 5, 10000, 2",
-    "leadTimeDays, 5, 10, -1", "leadTimeDays, 5, 10, 366"
+    "shelfLifeDays, 0, 10, 2,", "shelfLifeDays, 366, 10, 2, 365",
+    "purchaseUnit, 5, 0, 2,", "purchaseUnit, 5, 10000, 2, 9999",
+    "leadTimeDays, 5, 10, -1,", "leadTimeDays, 5, 10, 366, 365"
   })
-  void 単品の数が範囲の外なら断り_何も保存しない(String field, String shelfLife, String purchaseUnit, String leadTime) {
+  void 単品の数が範囲の外なら断り_何も保存しない(
+      String field, String shelfLife, String purchaseUnit, String leadTime, String exceededMax) {
     assertThat(catalog.registerItem(TOKEN, item("赤バラ", shelfLife, purchaseUnit, leadTime, "A 生花")))
-        .isEqualTo(Result.invalid(List.of(new FieldError(field, FieldReason.OUT_OF_RANGE))));
+        .isEqualTo(
+            Result.invalid(
+                List.of(new FieldError(field, null, FieldReason.OUT_OF_RANGE, exceededMax))));
     assertThat(countOf("catalog.item")).isZero();
   }
 
@@ -172,9 +177,10 @@ class CatalogRulesTest extends DatabaseTest {
 
     assertThat(
             catalog.registerBouquet(
-                TOKEN, new BouquetRegistration("多い", "1", lines.subList(0, 50))))
+                TOKEN, new BouquetRegistration("多い", "1", "ON_SALE", lines.subList(0, 50))))
         .isInstanceOf(Result.Ok.class);
-    assertThat(catalog.registerBouquet(TOKEN, new BouquetRegistration("多すぎる", "1", lines)))
+    assertThat(
+            catalog.registerBouquet(TOKEN, new BouquetRegistration("多すぎる", "1", "ON_SALE", lines)))
         .isEqualTo(
             Result.invalid(
                 List.of(new FieldError("composition", null, FieldReason.TOO_LONG, "51"))));
@@ -248,7 +254,7 @@ class CatalogRulesTest extends DatabaseTest {
 
   private static BouquetRegistration bouquet(
       String name, String price, BouquetRegistration.Line... composition) {
-    return new BouquetRegistration(name, price, List.of(composition));
+    return new BouquetRegistration(name, price, "ON_SALE", List.of(composition));
   }
 
   private static BouquetRegistration.Line line(long itemId, String quantity) {

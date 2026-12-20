@@ -74,7 +74,7 @@ class RefusalRecordsTest extends DatabaseTest {
     testClock.set(TestClock.DEFAULT_NOW.plusMinutes(30));
     assertChanges(
         RefusalReason.INVALID_INPUT,
-        () -> catalog.registerBouquet(florist, new BouquetRegistration("", "", List.of())),
+        () -> catalog.registerBouquet(florist, new BouquetRegistration("", "", "", List.of())),
         SESSION);
   }
 
@@ -103,7 +103,10 @@ class RefusalRecordsTest extends DatabaseTest {
               catalog.registerBouquet(
                   florist,
                   new BouquetRegistration(
-                      "季節のブーケ", "3500", List.of(new BouquetRegistration.Line("1", "3")))))
+                      "季節のブーケ",
+                      "3500",
+                      "ON_SALE",
+                      List.of(new BouquetRegistration.Line("1", "3")))))
           .isEqualTo(Result.failed());
     }
 

@@ -68,7 +68,7 @@ public final class InputCheck {
     return stripped;
   }
 
-  /** 必須の整数。 */
+  /** 必須の整数。上限を超えた誤りには、上限の値が付きます。 */
   public int integer(String field, String value, int min, int max) {
     String stripped = strip(value);
     if (stripped.isEmpty()) {
@@ -80,12 +80,11 @@ public final class InputCheck {
       return min;
     }
     String digits = stripped.replaceFirst("^(-?)0+(?=[0-9])", "$1");
-    if (digits.length() > MAX_DIGITS) {
-      reject(field, FieldReason.OUT_OF_RANGE);
-      return min;
-    }
-    int number = Integer.parseInt(digits);
-    if (number < min || number > max) {
+    boolean tooManyDigits = digits.length() > MAX_DIGITS;
+    int number = tooManyDigits ? min : Integer.parseInt(digits);
+    if (number > max || (tooManyDigits && !digits.startsWith("-"))) {
+      reject(field, FieldReason.OUT_OF_RANGE, String.valueOf(max));
+    } else if (number < min || tooManyDigits) {
       reject(field, FieldReason.OUT_OF_RANGE);
     }
     return number;

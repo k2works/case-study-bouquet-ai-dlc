@@ -16,6 +16,10 @@ public enum RefusalReason {
   NOT_FOUND,
   /** 入力の誤りがある。 */
   INVALID_INPUT,
+  /** 画面を開いた後に、ほかの人が先に保存した（BR16.1）。 */
+  ALREADY_UPDATED,
+  /** 確定しようとした花束が、販売停止になっている（BR15.2）。 */
+  BOUQUET_STOPPED,
   /** ログインで、メールアドレスとパスワードの組が合わない。どちらの誤りかは区別しない（BR2.4）。 */
   CREDENTIALS_MISMATCH,
   /** 続けて失敗したため、ログインを止めている（BR9.1）。 */

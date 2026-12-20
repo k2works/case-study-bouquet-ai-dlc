@@ -156,13 +156,45 @@ class PermissionTableTest extends DatabaseTest {
                 token ->
                     catalog.registerItem(token, new ItemRegistration("赤バラ", "5", "1", "1", "A")))),
         Map.entry(
+            "CatalogScreen.itemToChange",
+            new Operation(
+                EnumSet.of(PURCHASER), true, token -> catalog.itemToChange(token, "999"))),
+        Map.entry(
+            "CatalogScreen.changeItem",
+            new Operation(
+                EnumSet.of(PURCHASER),
+                true,
+                token ->
+                    catalog.changeItem(
+                        token, "999", "1", new ItemRegistration("赤バラ", "5", "1", "1", "A")))),
+        Map.entry(
+            "CatalogScreen.bouquets", new Operation(EnumSet.of(FLORIST), true, catalog::bouquets)),
+        Map.entry(
+            "CatalogScreen.bouquetToChange",
+            new Operation(
+                EnumSet.of(FLORIST), true, token -> catalog.bouquetToChange(token, "999"))),
+        Map.entry(
             "CatalogScreen.registerBouquet",
             new Operation(
                 EnumSet.of(FLORIST),
                 true,
-                token ->
-                    catalog.registerBouquet(
-                        token, new BouquetRegistration("名前", "1", List.of())))));
+                token -> catalog.registerBouquet(token, emptyBouquet()))),
+        Map.entry(
+            "CatalogScreen.changeBouquet",
+            new Operation(
+                EnumSet.of(FLORIST),
+                true,
+                token -> catalog.changeBouquet(token, "999", "1", emptyBouquet()))),
+        Map.entry(
+            "CatalogScreen.changeSaleStatus",
+            new Operation(
+                EnumSet.of(FLORIST),
+                true,
+                token -> catalog.changeSaleStatus(token, "999", "STOPPED"))));
+  }
+
+  private static BouquetRegistration emptyBouquet() {
+    return new BouquetRegistration("名前", "1", "ON_SALE", List.of());
   }
 
   private Map<String, Operation> orderingOperations() {
