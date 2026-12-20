@@ -1,5 +1,6 @@
 package com.bouquet.staffconsole;
 
+import com.bouquet.catalog.BouquetSnapshot;
 import com.bouquet.catalog.screen.BouquetRegistration;
 import com.bouquet.shared.Limits;
 import com.bouquet.web.FormInput;
@@ -36,6 +37,22 @@ public record BouquetRows(List<BouquetRegistration.Line> lines, int focus) {
             .mapToObj(row -> new BouquetRegistration.Line(at(items, row), at(quantities, row)))
             .toList(),
         NO_FOCUS);
+  }
+
+  /** 保存されている花束の行です。 */
+  static BouquetRows of(BouquetSnapshot bouquet) {
+    return new BouquetRows(
+        bouquet.composition().stream()
+            .map(part ->
+                new BouquetRegistration.Line(
+                    String.valueOf(part.itemId()), String.valueOf(part.quantity())))
+            .toList(),
+        NO_FOCUS);
+  }
+
+  /** 誤りの後にキーボードの位置を移せるように、行がなければ空の 1 行を出します（NFR2.9）。 */
+  BouquetRows orOneEmpty() {
+    return lines.isEmpty() ? initial() : this;
   }
 
   /**

@@ -71,11 +71,13 @@ class AccessibilityTest extends BrowserTest {
     staff.navigate("/staff/items/new");
     screens.inspect("S-04b", staff);
     staff.getByTestId("save").click();
-    screens.inspectError("S-04b", staff, staff.getByTestId("alert"));
-    staff.navigate("/staff/bouquets/new?registered=" + bouquetId);
+    screens.inspectError("S-04b", staff, staff.getByTestId("name"));
+    staff.navigate("/staff/bouquets?registered=" + bouquetId);
+    screens.inspect("S-05", staff);
+    staff.navigate("/staff/bouquets/new");
     screens.inspect("S-05b", staff);
     staff.getByTestId("save").click();
-    screens.inspectError("S-05b", staff, staff.getByTestId("alert"));
+    screens.inspectError("S-05b", staff, staff.getByTestId("name"));
     screens.assertAll();
   }
 

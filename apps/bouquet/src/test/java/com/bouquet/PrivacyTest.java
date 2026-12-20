@@ -164,6 +164,16 @@ class PrivacyTest extends DatabaseTest {
     staff.post("/staff/items", "name", "\u0007" + broken, "shelfLifeDays", broken);
     staff.post("/staff/bouquets", "itemId", broken, "quantity", broken);
     staff.post("/staff/bouquets/rows", "change", broken);
+    for (String target : List.of(broken, "1")) {
+      staff.get("/staff/items/" + target + "/edit?" + broken + "=1");
+      staff.get("/staff/bouquets/" + target + "/edit");
+      staff.post("/staff/items/" + target, "name", broken, "revision", broken);
+      staff.post("/staff/items/" + target, "name", broken, "revision", "1");
+      staff.post("/staff/bouquets/" + target, "name", broken, "price", broken, "revision", "1");
+      staff.post("/staff/bouquets/" + target + "/rows", "change", broken);
+      staff.post("/staff/bouquets/" + target + "/sale-status", "saleStatus", broken);
+    }
+    staff.get("/staff/bouquets?" + broken + "=" + broken);
     // 途中で切れた % の並び
     Page malformed = browser.postRaw("/login", "email=" + broken + "%E3%8&_csrf=%zz" + broken);
 

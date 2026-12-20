@@ -18,7 +18,7 @@ class RoleMenuTest extends BrowserTest {
   @CsvSource({
     "ORDER_CLERK, 受注, /staff/orders",
     "PURCHASER, 単品, /staff/items",
-    "FLORIST, 花束, /staff/bouquets/new"
+    "FLORIST, 花束, /staff/bouquets"
   })
   void ログインすると_自分の役割で使える画面だけがメニューに並ぶ(Role role, String title, String first) {
     Credentials staff = testAccounts.staff("staff@example.com", role);
@@ -43,8 +43,29 @@ class RoleMenuTest extends BrowserTest {
     assertThat(page.getByTestId("back")).hasText("花束へ戻る");
     page.getByTestId("back").click();
 
-    assertPath(page, "/staff/bouquets/new");
-    assertThat(page.locator("h1")).hasText("花束を登録する");
+    assertPath(page, "/staff/bouquets");
+    assertThat(page.locator("h1")).hasText("花束");
+  }
+
+  /** AC5.2.3 の、単品と花束の 3 行です。 */
+  @ParameterizedTest
+  @CsvSource({
+    "FLORIST, /staff/items, /staff/bouquets",
+    "PURCHASER, /staff/bouquets, /staff/items",
+    "ORDER_CLERK, /staff/bouquets, /staff/orders"
+  })
+  @Tag("u3")
+  void 役割にない商品の画面は使えず_自分の画面は使える(Role role, String refused, String allowed) {
+    shop.bouquet("春の花束", 3000);
+    Page page = open(DESKTOP_WIDTH, testAccounts.loggedInStaff(role));
+
+    for (String path : new String[] {refused, refused + "/new", refused + "/1/edit"}) {
+      page.navigate(path);
+      assertThat(page.locator("h1")).hasText("この画面は使えません");
+      assertThat(main(page)).not().containsText("春の花束");
+    }
+    page.navigate(allowed);
+    assertThat(page.locator("h1")).not().hasText("この画面は使えません");
   }
 
   @Test

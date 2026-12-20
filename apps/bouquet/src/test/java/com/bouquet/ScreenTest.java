@@ -198,11 +198,7 @@ class ScreenTest extends DatabaseTest {
   }
 
   @ParameterizedTest
-  @CsvSource({
-    "ORDER_CLERK, /staff/orders",
-    "PURCHASER, /staff/items",
-    "FLORIST, /staff/bouquets/new"
-  })
+  @CsvSource({"ORDER_CLERK, /staff/orders", "PURCHASER, /staff/items", "FLORIST, /staff/bouquets"})
   void スタッフがログインすると_使える最初の画面を開く(Role role, String first) {
     Credentials staff = testAccounts.staff("staff@example.com", role);
 
@@ -273,11 +269,19 @@ class ScreenTest extends DatabaseTest {
         .contains("赤バラを登録しました。", "5 日", "10 本", "2 日", "A 生花");
     Page bouquet =
         browser.post(
-            "/staff/bouquets", "name", "記念日のバラ", "price", "5000", "itemId", "1", "quantity", "10");
-    assertThat(bouquet.location()).isEqualTo("/staff/bouquets/new?registered=1");
-    Page next = browser.get(bouquet.location());
-    assertThat(next.body()).contains("記念日のバラを登録しました。");
-    assertThat(next.field("name")).isEmpty();
+            "/staff/bouquets",
+            "name",
+            "記念日のバラ",
+            "price",
+            "5000",
+            "saleStatus",
+            "ON_SALE",
+            "itemId",
+            "1",
+            "quantity",
+            "10");
+    assertThat(bouquet.location()).isEqualTo("/staff/bouquets?registered=1");
+    assertThat(browser.get(bouquet.location()).body()).contains("記念日のバラを登録しました。");
     assertThat(new HttpBrowser(port).get("/").body())
         .contains("記念日のバラ", "5,000 円（税込み）", "写真は準備中です");
   }

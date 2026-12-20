@@ -28,11 +28,27 @@
     >
       <p th:text="${alert.text}"></p>
       <p th:if="${alert.requestId != null}">問い合わせ番号：<b th:text="${alert.requestId}"></b></p>
+      <p th:if="${latestAddress != null}">
+        <a th:href="@{${latestAddress}}" data-testid="latest">最新の内容を見る</a>　選ぶと、この画面に入力した内容は消えます。
+      </p>
     </div>
 
     <!--/* ログアウトや期限切れの後に伝える知らせ */-->
     <div th:fragment="notice" th:if="${notice != null}" class="note" role="status" data-testid="notice">
       <p th:text="${notice}"></p>
+    </div>
+
+    <!--/* 商品を保存した後の知らせ。画面を開いたときに、ここから読み上げます */-->
+    <div
+      th:fragment="productNotice"
+      th:if="${productNotice != null}"
+      class="note"
+      role="status"
+      tabindex="-1"
+      autofocus
+      th:data-testid="${productNotice.kind}"
+    >
+      <p th:text="${productNotice.text}"></p>
     </div>
 
     <!--/* 見出しの「ログアウト」。見た目はリンクですが、状態を変えるので送信にします */-->

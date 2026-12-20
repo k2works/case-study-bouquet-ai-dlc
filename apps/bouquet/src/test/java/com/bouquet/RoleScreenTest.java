@@ -33,10 +33,10 @@ class RoleScreenTest extends DatabaseTest {
   @CsvSource({
     "ORDER_CLERK, /staff/orders, S-03",
     "PURCHASER, /staff/items, S-04",
-    "FLORIST, /staff/bouquets/new, S-05b",
-    "FLORIST PURCHASER, /staff/items, S-04 S-05b",
-    "FLORIST ORDER_CLERK, /staff/orders, S-03 S-05b",
-    "FLORIST ORDER_CLERK PURCHASER, /staff/orders, S-03 S-04 S-05b"
+    "FLORIST, /staff/bouquets, S-05",
+    "FLORIST PURCHASER, /staff/items, S-04 S-05",
+    "FLORIST ORDER_CLERK, /staff/orders, S-03 S-05",
+    "FLORIST ORDER_CLERK PURCHASER, /staff/orders, S-03 S-04 S-05"
   })
   void 役割で使える画面だけをメニューに決まった順で出し_最初の画面を開く(String roles, String first, String menu) {
     Credentials staff = testAccounts.staff("staff@example.com", rolesIn(roles));
@@ -52,8 +52,8 @@ class RoleScreenTest extends DatabaseTest {
   @ParameterizedTest
   @CsvSource({
     "PURCHASER, /staff/orders, /staff/items, 単品へ戻る",
-    "FLORIST, /staff/items, /staff/bouquets/new, 花束へ戻る",
-    "FLORIST, /staff/items/new, /staff/bouquets/new, 花束へ戻る",
+    "FLORIST, /staff/items, /staff/bouquets, 花束へ戻る",
+    "FLORIST, /staff/items/new, /staff/bouquets, 花束へ戻る",
     "ORDER_CLERK, /staff/bouquets/new, /staff/orders, 受注へ戻る"
   })
   void 役割で使えない画面は_403_で_元の内容を出さずに_使える最初の画面へ案内する(
@@ -115,7 +115,7 @@ class RoleScreenTest extends DatabaseTest {
   @Test
   void 役割を変えるか停止すると_次の操作から変わる() {
     HttpBrowser browser = staff(Role.FLORIST);
-    assertThat(menuOf(browser.get("/staff/bouquets/new"))).containsExactly("S-05b");
+    assertThat(menuOf(browser.get("/staff/bouquets/new"))).containsExactly("S-05");
 
     jdbc.update("update accounts.staff_role set role = 'ORDER_CLERK'");
     assertThat(browser.get("/staff/bouquets/new").status()).isEqualTo(403);

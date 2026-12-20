@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html
+  lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{staff/frame :: page('花束', ~{:: #content})}"
+>
+  <!-- S-05 花束の一覧 -->
+  <body>
+    <th:block id="content">
+      <h1>花束</h1>
+      <!--/* 販売状態を変えられなかったときは、一覧を読み直さずに、開き直すリンクだけを出します */-->
+      <a th:if="${bouquets == null}" class="btn" th:href="@{/staff/bouquets}" data-testid="reopen"
+        >花束の一覧を開く</a
+      >
+      <th:block th:unless="${bouquets == null}">
+        <div th:replace="~{web/parts :: productNotice}"></div>
+        <p th:if="${bouquets.isEmpty()}">花束はまだありません。先に単品を登録し、その後に花束を登録してください。</p>
+        <a class="btn primary" th:href="@{/staff/bouquets/new}" data-testid="new-bouquet">花束を登録する</a>
+        <table th:unless="${bouquets.isEmpty()}" data-testid="bouquets">
+          <caption th:text="${bouquets.size() + ' 件。販売停止の花束も表示します'}"></caption>
+          <thead>
+            <tr>
+              <th scope="col">花束</th>
+              <th scope="col" class="num">価格（税込み）</th>
+              <th scope="col">使う単品</th>
+              <th scope="col">状態</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              th:each="bouquet : ${bouquets}"
+              th:with="onSale=${bouquet.saleStatus.name() == 'ON_SALE'}"
+              data-testid="bouquet"
+            >
+              <td th:text="${bouquet.name}"></td>
+              <td class="num" th:text="${@displayText.amount(bouquet.price)}"></td>
+              <td>
+                <th:block th:each="part, at : ${bouquet.composition}"
+                  ><th:block th:text="${part.itemName + ' ' + part.quantity + (at.last ? '' : '、')}"></th:block
+                ></th:block>
+              </td>
+              <td th:text="${onSale ? '販売中' : '販売停止'}" data-testid="sale-status"></td>
+              <td class="row-actions">
+                <a
+                  class="btn"
+                  th:href="@{/staff/bouquets/{bouquetId}/edit(bouquetId=${bouquet.bouquetId})}"
+                  th:aria-label="${bouquet.name + 'を直す'}"
+                  data-testid="edit"
+                  >直す</a
+                >
+                <form
+                  method="post"
+                  th:action="@{/staff/bouquets/{bouquetId}/sale-status(bouquetId=${bouquet.bouquetId})}"
+                >
+                  <input type="hidden" name="saleStatus" th:value="${onSale ? 'STOPPED' : 'ON_SALE'}" />
+                  <button
+                    type="submit"
+                    th:aria-label="${bouquet.name + (onSale ? 'の販売を止める' : 'を販売中に戻す')}"
+                    th:text="${onSale ? '販売を止める' : '販売中に戻す'}"
+                    data-testid="change-sale-status"
+                  ></button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </th:block>
+    </th:block>
+  </body>
+</html>

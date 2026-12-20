@@ -33,6 +33,7 @@ import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -228,30 +229,72 @@ class PermissionTableTest extends DatabaseTest {
   private Map<String, Address> addresses() {
     String id = String.valueOf(bouquetId);
     String[] entry = TestShop.orderEntry(bouquetId);
+    Map<String, Address> all =
+        new HashMap<>(
+            Map.ofEntries(
+                Map.entry("GET /", new Address(ANYONE, "/")),
+                Map.entry("GET /login", new Address(ANYONE, "/login")),
+                Map.entry(
+                    "POST /login", new Address(ANYONE, "/login", "email", "", "password", "")),
+                Map.entry("GET /register", new Address(ANYONE, "/register")),
+                Map.entry("POST /register", new Address(ANYONE, "/register", "email", "")),
+                Map.entry(
+                    "GET /orders/new",
+                    new Address(EnumSet.of(CUSTOMER), "/orders/new?bouquetId=" + id)),
+                Map.entry(
+                    "GET /orders/confirm",
+                    new Address(ANYONE, "/orders/confirm?bouquetId=" + id)), // S-02a へ移すだけ
+                Map.entry(
+                    "POST /orders/confirm",
+                    new Address(EnumSet.of(CUSTOMER), "/orders/confirm?bouquetId=" + id, entry)),
+                Map.entry("POST /orders", new Address(EnumSet.of(CUSTOMER), "/orders", entry)),
+                Map.entry(
+                    "GET /orders/{orderNumber}",
+                    new Address(EnumSet.of(CUSTOMER), "/orders/00999")),
+                Map.entry("GET /staff/login", new Address(ANYONE, "/staff/login")),
+                Map.entry(
+                    "POST /staff/login",
+                    new Address(ANYONE, "/staff/login", "email", "", "password", "")),
+                Map.entry(
+                    "GET /staff/orders", new Address(EnumSet.of(ORDER_CLERK), "/staff/orders")),
+                Map.entry("GET /session", new Address(LOGGED_IN, "/session")),
+                Map.entry("POST /session/extend", new Address(LOGGED_IN, "/session/extend")),
+                Map.entry("POST /logout", new Address(ANYONE, "/logout")),
+                Map.entry("POST /staff/logout", new Address(ANYONE, "/staff/logout"))));
+    all.putAll(productAddresses(id));
+    return all;
+  }
+
+  /** 商品の管理の画面のアドレスです。 */
+  private static Map<String, Address> productAddresses(String id) {
     return Map.ofEntries(
-        Map.entry("GET /", new Address(ANYONE, "/")),
-        Map.entry("GET /login", new Address(ANYONE, "/login")),
-        Map.entry("POST /login", new Address(ANYONE, "/login", "email", "", "password", "")),
-        Map.entry("GET /register", new Address(ANYONE, "/register")),
-        Map.entry("POST /register", new Address(ANYONE, "/register", "email", "")),
-        Map.entry(
-            "GET /orders/new", new Address(EnumSet.of(CUSTOMER), "/orders/new?bouquetId=" + id)),
-        Map.entry(
-            "GET /orders/confirm",
-            new Address(ANYONE, "/orders/confirm?bouquetId=" + id)), // S-02a へ移すだけ
-        Map.entry(
-            "POST /orders/confirm",
-            new Address(EnumSet.of(CUSTOMER), "/orders/confirm?bouquetId=" + id, entry)),
-        Map.entry("POST /orders", new Address(EnumSet.of(CUSTOMER), "/orders", entry)),
-        Map.entry("GET /orders/{orderNumber}", new Address(EnumSet.of(CUSTOMER), "/orders/00999")),
-        Map.entry("GET /staff/login", new Address(ANYONE, "/staff/login")),
-        Map.entry(
-            "POST /staff/login", new Address(ANYONE, "/staff/login", "email", "", "password", "")),
-        Map.entry("GET /staff/orders", new Address(EnumSet.of(ORDER_CLERK), "/staff/orders")),
         Map.entry("GET /staff/items", new Address(EnumSet.of(PURCHASER), "/staff/items")),
         Map.entry("GET /staff/items/new", new Address(EnumSet.of(PURCHASER), "/staff/items/new")),
         Map.entry(
             "POST /staff/items", new Address(EnumSet.of(PURCHASER), "/staff/items", "name", "")),
+        Map.entry(
+            "GET /staff/items/{itemId}/edit",
+            new Address(EnumSet.of(PURCHASER), "/staff/items/1/edit")),
+        Map.entry(
+            "POST /staff/items/{itemId}",
+            new Address(EnumSet.of(PURCHASER), "/staff/items/1", "name", "", "revision", "1")),
+        Map.entry("GET /staff/bouquets", new Address(EnumSet.of(FLORIST), "/staff/bouquets")),
+        Map.entry(
+            "GET /staff/bouquets/{bouquetId}/edit",
+            new Address(EnumSet.of(FLORIST), "/staff/bouquets/" + id + "/edit")),
+        Map.entry(
+            "POST /staff/bouquets/{bouquetId}",
+            new Address(EnumSet.of(FLORIST), "/staff/bouquets/" + id, "name", "", "revision", "1")),
+        Map.entry(
+            "POST /staff/bouquets/{bouquetId}/rows",
+            new Address(EnumSet.of(FLORIST), "/staff/bouquets/" + id + "/rows", "change", "add")),
+        Map.entry(
+            "POST /staff/bouquets/{bouquetId}/sale-status",
+            new Address(
+                EnumSet.of(FLORIST),
+                "/staff/bouquets/" + id + "/sale-status",
+                "saleStatus",
+                "ON_SALE")),
         Map.entry(
             "GET /staff/bouquets/new", new Address(EnumSet.of(FLORIST), "/staff/bouquets/new")),
         Map.entry(
@@ -259,11 +302,7 @@ class PermissionTableTest extends DatabaseTest {
             new Address(EnumSet.of(FLORIST), "/staff/bouquets", "name", "")),
         Map.entry(
             "POST /staff/bouquets/rows",
-            new Address(EnumSet.of(FLORIST), "/staff/bouquets/rows", "change", "add")),
-        Map.entry("GET /session", new Address(LOGGED_IN, "/session")),
-        Map.entry("POST /session/extend", new Address(LOGGED_IN, "/session/extend")),
-        Map.entry("POST /logout", new Address(ANYONE, "/logout")),
-        Map.entry("POST /staff/logout", new Address(ANYONE, "/staff/logout")));
+            new Address(EnumSet.of(FLORIST), "/staff/bouquets/rows", "change", "add")));
   }
 
   /** 業務の部品を通らない例外です（security-design.md）。 */

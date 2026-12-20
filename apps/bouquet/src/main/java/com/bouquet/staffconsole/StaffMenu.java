@@ -13,8 +13,12 @@ class StaffMenu {
 
   static final String ORDERS = "/staff/orders";
   static final String ITEMS = "/staff/items";
-  static final String NEW_BOUQUET = "/staff/bouquets/new";
   static final String NEW_ITEM = "/staff/items/new";
+  static final String BOUQUETS = "/staff/bouquets";
+  static final String NEW_BOUQUET = "/staff/bouquets/new";
+
+  private static final String EDIT_ITEM = "/staff/items/{itemId}/edit";
+  private static final String EDIT_BOUQUET = "/staff/bouquets/{bouquetId}/edit";
 
   /** スタッフのログインの後に開ける画面です（BR10.6）。役割が足りなければ、開いた先で S-13 になります。 */
   static final ReturnAddresses RETURNS =
@@ -24,9 +28,16 @@ class StaffMenu {
           new ReturnAddresses.Row("GET " + ITEMS, ITEMS),
           new ReturnAddresses.Row("GET " + NEW_ITEM, NEW_ITEM),
           new ReturnAddresses.Row("POST " + ITEMS, NEW_ITEM),
+          new ReturnAddresses.Row("GET " + EDIT_ITEM, EDIT_ITEM),
+          new ReturnAddresses.Row("POST /staff/items/{itemId}", EDIT_ITEM),
+          new ReturnAddresses.Row("GET " + BOUQUETS, BOUQUETS),
           new ReturnAddresses.Row("GET " + NEW_BOUQUET, NEW_BOUQUET),
-          new ReturnAddresses.Row("POST /staff/bouquets", NEW_BOUQUET),
-          new ReturnAddresses.Row("POST /staff/bouquets/rows", NEW_BOUQUET));
+          new ReturnAddresses.Row("POST " + BOUQUETS, NEW_BOUQUET),
+          new ReturnAddresses.Row("POST /staff/bouquets/rows", NEW_BOUQUET),
+          new ReturnAddresses.Row("GET " + EDIT_BOUQUET, EDIT_BOUQUET),
+          new ReturnAddresses.Row("POST /staff/bouquets/{bouquetId}", EDIT_BOUQUET),
+          new ReturnAddresses.Row("POST /staff/bouquets/{bouquetId}/rows", EDIT_BOUQUET),
+          new ReturnAddresses.Row("POST /staff/bouquets/{bouquetId}/sale-status", BOUQUETS));
 
   @Bean
   MenuItem ordersMenu() {
@@ -40,7 +51,7 @@ class StaffMenu {
 
   @Bean
   MenuItem bouquetsMenu() {
-    return new MenuItem("花束", "S-05b", NEW_BOUQUET, Set.of(Role.FLORIST), 50);
+    return new MenuItem("花束", "S-05", BOUQUETS, Set.of(Role.FLORIST), 50);
   }
 
   @Bean
@@ -53,8 +64,15 @@ class StaffMenu {
         "GET /staff/items",
         "POST /staff/items",
         "GET /staff/items/new",
-        "GET /staff/bouquets/new",
+        "GET /staff/items/{itemId}/edit",
+        "POST /staff/items/{itemId}",
+        "GET /staff/bouquets",
         "POST /staff/bouquets",
-        "POST /staff/bouquets/rows");
+        "GET /staff/bouquets/new",
+        "POST /staff/bouquets/rows",
+        "GET /staff/bouquets/{bouquetId}/edit",
+        "POST /staff/bouquets/{bouquetId}",
+        "POST /staff/bouquets/{bouquetId}/rows",
+        "POST /staff/bouquets/{bouquetId}/sale-status");
   }
 }

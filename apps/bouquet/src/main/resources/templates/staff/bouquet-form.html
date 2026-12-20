@@ -2,37 +2,48 @@
 <html
   lang="ja"
   xmlns:th="http://www.thymeleaf.org"
-  th:replace="~{staff/frame :: page('花束を登録する', ~{:: #content})}"
+  th:replace="~{staff/frame :: page(${bouquetId == null ? '花束を登録する' : '花束を直す'}, ~{:: #content})}"
 >
-  <!-- S-05b 花束の登録 -->
+  <!-- S-05b 花束の登録と修正 -->
   <body>
     <th:block id="content">
-      <h1>花束を登録する</h1>
-      <div
-        th:unless="${#strings.isEmpty(registeredName)}"
-        class="note"
-        role="status"
-        data-testid="registered"
-      >
-        <p th:text="${registeredName + 'を登録しました。'}"></p>
-      </div>
-      <p th:if="${itemChoices.choices.isEmpty()}">先に単品を登録してください。</p>
+      <h1 th:text="${bouquetId == null ? '花束を登録する' : '花束を直す'}"></h1>
+      <th:block th:if="${itemChoices.choices.isEmpty()}">
+        <p>先に単品を登録してください。</p>
+        <a class="btn" th:href="@{/staff/bouquets}" data-testid="cancel">やめる</a>
+      </th:block>
       <form
         th:unless="${itemChoices.choices.isEmpty()}"
+        th:with="rowsAddress=${bouquetId == null} ? @{/staff/bouquets/rows} : @{/staff/bouquets/{bouquetId}/rows(bouquetId=${bouquetId})}"
         class="form"
         method="post"
-        th:action="@{/staff/bouquets}"
+        th:action="${bouquetId == null} ? @{/staff/bouquets} : @{/staff/bouquets/{bouquetId}(bouquetId=${bouquetId})}"
         novalidate
         data-busy="保存しています…"
       >
         <!--/* JavaScript が動かないときに Enter を押しても、「外す」ではなく保存が動くように、入力欄の前にも置きます */-->
         <noscript><button type="submit" data-testid="save-first">保存する</button></noscript>
         <input type="hidden" name="choices" th:value="${itemChoices.hiddenText()}" />
+        <input
+          th:unless="${bouquetId == null}"
+          type="hidden"
+          name="revision"
+          th:value="${form.get('revision')}"
+        />
         <th:block th:replace="~{web/parts :: field('name', '花束の名前', 'text', null, 'off')}"></th:block>
         <th:block
-          th:replace="~{web/parts :: field('price', '価格（税込み、円）', 'number', '1 以上の整数', 'off')}"
+          th:replace="~{web/parts :: field('price', '価格（税込み、円）', 'number', '半角の数字で、1 以上の整数', 'off')}"
         ></th:block>
         <h2>使う単品</h2>
+        <!--/* 表全体の誤りと、同じ単品の知らせ。行の中の欄から、この id を指します */-->
+        <p
+          th:each="error : ${rowErrors.above()}"
+          class="err"
+          th:id="${error.id}"
+          th:text="${error.text}"
+          data-testid="composition-error"
+        ></p>
+        <p class="hint">数量は、半角の数字で、1 以上の整数</p>
         <table class="cells">
           <caption>単品と数量</caption>
           <thead>
@@ -45,7 +56,7 @@
           <tbody data-rows>
             <tr th:each="line, row : ${rows.lines}" data-testid="row">
               <th:block
-                th:replace="~{:: cells(${line}, ${row.index}, ${row.index == rows.focus})}"
+                th:replace="~{:: cells(${line}, ${row.index}, ${row.index == rows.focus}, ${rowErrors})}"
               ></th:block>
             </tr>
           </tbody>
@@ -54,30 +65,58 @@
           type="submit"
           name="change"
           value="add"
-          th:formaction="@{/staff/bouquets/rows}"
+          th:formaction="${rowsAddress}"
           data-add-row
           data-testid="add-row"
           >単品を足す</button
         >
+        <div class="field" th:with="error=${fieldErrors != null ? fieldErrors.get('saleStatus') : null}">
+          <label for="saleStatus">状態<span class="need">必須</span></label>
+          <select
+            id="saleStatus"
+            name="saleStatus"
+            th:aria-describedby="${error != null ? 'saleStatus-error' : null}"
+            th:aria-invalid="${error != null ? 'true' : null}"
+            th:autofocus="${error != null and fieldErrors.isFirst('saleStatus')}"
+            data-testid="saleStatus"
+          >
+            <option value="ON_SALE" th:selected="${form.get('saleStatus') != 'STOPPED'}">販売中</option>
+            <option value="STOPPED" th:selected="${form.get('saleStatus') == 'STOPPED'}">販売停止</option>
+          </select>
+          <p
+            th:if="${error != null}"
+            class="err"
+            id="saleStatus-error"
+            th:text="${error}"
+            data-testid="saleStatus-error"
+          ></p>
+        </div>
         <div class="actions">
+          <a class="btn" th:href="@{/staff/bouquets}" data-testid="cancel">やめる</a>
           <button type="submit" class="primary" data-testid="save">保存する</button>
         </div>
-        <!--/* JavaScript で足す行のひな形です */-->
+        <!--/* JavaScript で足す行のひな形です。誤りも id も付けません */-->
         <template data-row-template>
           <tr data-testid="row">
-            <th:block th:replace="~{:: cells(null, 0, false)}"></th:block>
+            <th:block th:replace="~{:: cells(null, 0, false, null)}"></th:block>
           </tr>
         </template>
       </form>
     </th:block>
 
-    <!--/* 1 行の中身。index は 0 からの番号です */-->
-    <th:block th:fragment="cells(line, index, focused)">
+    <!--/* 1 行の中身。index は 0 からの番号、errors は行の誤りで、ひな形では null です */-->
+    <th:block
+      th:fragment="cells(line, index, focused, errors)"
+      th:with="itemError=${errors != null ? errors.at(index, 'itemId') : null},
+        quantityError=${errors != null ? errors.at(index, 'quantity') : null}"
+    >
       <td>
         <select
           name="itemId"
           th:aria-label="${(index + 1) + ' 行目の単品'}"
-          th:autofocus="${focused}"
+          th:aria-describedby="${itemError != null ? itemError.id : null}"
+          th:aria-invalid="${itemError != null ? 'true' : null}"
+          th:autofocus="${focused or (errors != null and errors.isFirst(index, 'itemId'))}"
           data-label="行目の単品"
           data-testid="item"
         >
@@ -89,6 +128,13 @@
             th:text="${choice.name}"
           ></option>
         </select>
+        <p
+          th:if="${itemError != null and itemError.text != null}"
+          class="err"
+          th:id="${itemError.id}"
+          th:text="${itemError.text}"
+          data-testid="item-error"
+        ></p>
       </td>
       <td>
         <input
@@ -98,16 +144,26 @@
           autocomplete="off"
           th:value="${line != null ? line.quantity : ''}"
           th:aria-label="${(index + 1) + ' 行目の数量'}"
+          th:aria-describedby="${quantityError != null ? quantityError.id : null}"
+          th:aria-invalid="${quantityError != null ? 'true' : null}"
+          th:autofocus="${errors != null and errors.isFirst(index, 'quantity')}"
           data-label="行目の数量"
           data-testid="quantity"
         />
+        <p
+          th:if="${quantityError != null}"
+          class="err"
+          th:id="${quantityError.id}"
+          th:text="${quantityError.text}"
+          data-testid="quantity-error"
+        ></p>
       </td>
       <td>
         <button
           type="submit"
           name="change"
           th:value="${index}"
-          th:formaction="@{/staff/bouquets/rows}"
+          th:formaction="${rowsAddress}"
           th:aria-label="${(index + 1) + ' 行目を外す'}"
           data-label="行目を外す"
           data-remove-row

@@ -130,6 +130,8 @@ class FaultTest extends DatabaseTest {
               "記念日のバラ",
               "price",
               "5000",
+              "saleStatus",
+              "ON_SALE",
               "itemId",
               String.valueOf(itemId),
               "quantity",

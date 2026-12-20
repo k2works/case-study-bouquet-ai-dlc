@@ -71,7 +71,7 @@ class ScreenBehaviorTest extends BrowserTest {
 
     page.getByTestId("price").press("Enter");
 
-    assertThat(page.getByTestId("alert")).hasText("入力を確かめてください。");
+    assertThat(page.getByTestId("alert")).hasText("1 か所を直してください。");
     assertThat(page.getByTestId("row")).hasCount(1);
     assertThat(page.getByTestId("name")).hasValue("記念日のバラ");
     // JavaScript が動かないときだけ、入力欄の前にも保存のボタンが見える

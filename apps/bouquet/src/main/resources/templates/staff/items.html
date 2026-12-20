@@ -8,9 +8,7 @@
   <body>
     <th:block id="content">
       <h1>単品</h1>
-      <div th:if="${registeredName != null}" class="note" role="status" data-testid="registered">
-        <p th:text="${registeredName + 'を登録しました。'}"></p>
-      </div>
+      <div th:replace="~{web/parts :: productNotice}"></div>
       <p th:if="${items.isEmpty()}">単品はまだありません。最初の単品を登録してください。</p>
       <a class="btn primary" th:href="@{/staff/items/new}" data-testid="new-item">単品を登録する</a>
       <table th:unless="${items.isEmpty()}" data-testid="items">
@@ -22,6 +20,7 @@
             <th scope="col" class="num">購入単位</th>
             <th scope="col" class="num">リードタイム</th>
             <th scope="col">仕入先</th>
+            <th scope="col">操作</th>
           </tr>
         </thead>
         <tbody>
@@ -31,6 +30,15 @@
             <td class="num" th:text="${item.purchaseUnit + ' 本'}"></td>
             <td class="num" th:text="${item.leadTimeDays + ' 日'}"></td>
             <td th:text="${item.supplierName}"></td>
+            <td class="row-actions">
+              <a
+                class="btn"
+                th:href="@{/staff/items/{itemId}/edit(itemId=${item.itemId})}"
+                th:aria-label="${item.name + 'を直す'}"
+                data-testid="edit"
+                >直す</a
+              >
+            </td>
           </tr>
         </tbody>
       </table>

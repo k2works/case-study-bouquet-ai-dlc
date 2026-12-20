@@ -175,6 +175,7 @@ textarea {
   color: var(--bad);
   font-weight: 700;
   margin: 0.25rem 0;
+  overflow-wrap: anywhere;
 }
 [aria-invalid="true"] {
   border: 2px solid var(--bad);
@@ -186,6 +187,7 @@ textarea {
   background: var(--green-soft);
   padding: 0.75rem 1rem;
   margin: 1.25rem 0;
+  overflow-wrap: anywhere;
 }
 .note.bad {
   border-color: var(--bad);
@@ -368,6 +370,16 @@ thead th {
 .staff select {
   min-height: 34px;
   padding: 0.2rem 0.5rem;
+}
+/* 一覧の行の操作。ボタンの文字は折り返さず、狭いときはボタンごとに折り返します */
+.row-actions .btn,
+.row-actions button {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.row-actions form {
+  display: inline-block;
+  margin-left: 0.5rem;
 }
 .form {
   max-width: 640px;

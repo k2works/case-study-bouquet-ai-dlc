@@ -74,6 +74,9 @@ class LoginReturnTest extends DatabaseTest {
     "/staff/orders, /staff/orders",
     "/staff/items?registered=1, /staff/items",
     "/staff/items/new, /staff/items/new",
+    "/staff/items/12/edit, /staff/items/12/edit",
+    "/staff/bouquets?stopped=1, /staff/bouquets",
+    "/staff/bouquets/12/edit, /staff/bouquets/12/edit",
     "/staff/bouquets/new, /staff/bouquets/new"
   })
   void スタッフは_開こうとした画面へ戻る(String opened, String expected) {
@@ -92,7 +95,11 @@ class LoginReturnTest extends DatabaseTest {
   @ParameterizedTest
   @CsvSource({
     "/staff/items, /staff/items/new",
+    "/staff/items/12, /staff/items/12/edit",
     "/staff/bouquets, /staff/bouquets/new",
+    "/staff/bouquets/12, /staff/bouquets/12/edit",
+    "/staff/bouquets/12/rows, /staff/bouquets/12/edit",
+    "/staff/bouquets/12/sale-status, /staff/bouquets",
     "/staff/bouquets/rows, /staff/bouquets/new"
   })
   void スタッフの送信の途中で切れたら_入力の画面へ戻る(String sent, String expected) {

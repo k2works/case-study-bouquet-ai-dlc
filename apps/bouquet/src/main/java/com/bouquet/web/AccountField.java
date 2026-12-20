@@ -12,7 +12,10 @@ public enum AccountField {
   PASSWORD("password", "パスワード", Limits.PASSWORD_MAX_LENGTH);
 
   /** ログインと会員登録の画面で使う、文章の表です。 */
-  public static final FieldTexts TEXTS = error -> of(error.field()).messageOf(error.reason());
+  public static final FieldTexts TEXTS =
+      new FieldTexts(
+          Stream.of(values()).map(field -> field.field).toList(),
+          error -> of(error.field()).messageOf(error.reason()));
 
   private final String field;
   private final String label;

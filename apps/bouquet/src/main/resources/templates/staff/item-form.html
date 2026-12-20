@@ -2,22 +2,37 @@
 <html
   lang="ja"
   xmlns:th="http://www.thymeleaf.org"
-  th:replace="~{staff/frame :: page('単品を登録する', ~{:: #content})}"
+  th:replace="~{staff/frame :: page(${itemId == null ? '単品を登録する' : '単品を直す'}, ~{:: #content})}"
 >
-  <!-- S-04b 単品の登録 -->
+  <!-- S-04b 単品の登録と修正 -->
   <body>
     <th:block id="content">
-      <h1>単品を登録する</h1>
-      <form class="form" method="post" th:action="@{/staff/items}" novalidate data-busy="保存しています…">
+      <h1 th:text="${itemId == null ? '単品を登録する' : '単品を直す'}"></h1>
+      <p th:unless="${itemId == null}">
+        品質維持日数とリードタイムを変えると、今ある在庫と、これから受ける注文に反映します。受付済みの注文の日付は変わりません。
+      </p>
+      <form
+        class="form"
+        method="post"
+        th:action="${itemId == null} ? @{/staff/items} : @{/staff/items/{itemId}(itemId=${itemId})}"
+        novalidate
+        data-busy="保存しています…"
+      >
+        <input
+          th:unless="${itemId == null}"
+          type="hidden"
+          name="revision"
+          th:value="${form.get('revision')}"
+        />
         <th:block th:replace="~{web/parts :: field('name', '単品名', 'text', null, 'off')}"></th:block>
         <th:block
-          th:replace="~{web/parts :: field('shelfLifeDays', '品質維持日数（日）', 'number', '入荷日から何日使えるか。1 以上の整数', 'off')}"
+          th:replace="~{web/parts :: field('shelfLifeDays', '品質維持日数（日）', 'number', '入荷日から何日使えるか。半角の数字で、1 以上の整数', 'off')}"
         ></th:block>
         <th:block
-          th:replace="~{web/parts :: field('purchaseUnit', '購入単位（本）', 'number', '1 以上の整数', 'off')}"
+          th:replace="~{web/parts :: field('purchaseUnit', '購入単位（本）', 'number', '半角の数字で、1 以上の整数', 'off')}"
         ></th:block>
         <th:block
-          th:replace="~{web/parts :: field('leadTimeDays', 'リードタイム（日）', 'number', '発注してから届くまでの日数。0 以上の整数', 'off')}"
+          th:replace="~{web/parts :: field('leadTimeDays', 'リードタイム（日）', 'number', '発注してから届くまでの日数。半角の数字で、0 以上の整数', 'off')}"
         ></th:block>
         <th:block th:replace="~{web/parts :: field('supplierName', '仕入先', 'text', null, 'off')}"></th:block>
         <div class="actions">

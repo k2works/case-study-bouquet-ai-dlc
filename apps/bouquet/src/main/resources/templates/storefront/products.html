@@ -8,7 +8,8 @@
   <body>
     <th:block id="content">
       <h1>花束を選ぶ</h1>
-      <ul class="grid">
+      <p th:if="${bouquets.isEmpty()}" data-testid="no-bouquets">現在、注文できる花束がありません。</p>
+      <ul th:unless="${bouquets.isEmpty()}" class="grid">
         <li th:each="bouquet : ${bouquets}" data-testid="bouquet">
           <div class="photo" role="img" aria-label="写真は準備中です">写真は準備中です</div>
           <h2 th:text="${bouquet.name}"></h2>

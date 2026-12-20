@@ -101,13 +101,11 @@ class OrderController {
           redirect("/orders/" + placed.orderNumber().display());
       // 確認の画面に残り、同じ番号でもう一度確定できます
       case Result.Failed<PlacedOrder> _ ->
+          Alert.of(result).addTo(sameConfirmation(Visitor.UNKNOWN, form));
+      case Result.Refused<PlacedOrder> _ when result.refusedFor(RefusalReason.BOUQUET_STOPPED) ->
           Alert.of(result)
-              .addTo(
-                  confirmation(
-                      Visitor.UNKNOWN,
-                      form,
-                      form.get(SHOWN_BOUQUET),
-                      new SubmissionKey(form.get(SUBMISSION_KEY))));
+              .addTo(sameConfirmation(pages.visitorAfter(result, token), form))
+              .addObject("stopped", true);
       case Result.Refused<PlacedOrder> _ ->
           destinationOf(result).orElseGet(() -> inputAgain(result, token, form));
     };
@@ -134,6 +132,12 @@ class OrderController {
                 form,
                 BouquetChoice.in(form),
                 form.get(SHOWN_BOUQUET)));
+  }
+
+  /** 確定できなかったときの確認の画面です。送られた内容だけで作り直し、商品は読みません（NFR5.19）。 */
+  private ModelAndView sameConfirmation(Visitor visitor, FormInput form) {
+    return confirmation(
+        visitor, form, form.get(SHOWN_BOUQUET), new SubmissionKey(form.get(SUBMISSION_KEY)));
   }
 
   private ModelAndView confirmation(

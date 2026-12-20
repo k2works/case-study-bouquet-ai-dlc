@@ -28,6 +28,12 @@ public record Alert(String text, String requestId, HttpStatus status) {
     if (result.refusedFor(RefusalReason.LOGIN_STOPPED)) {
       return ofInput("続けて失敗したため、ログインを止めています。15 分ほどたってから、もう一度お試しください。");
     }
+    if (result.refusedFor(RefusalReason.ALREADY_UPDATED)) {
+      return ofInput("ほかの人が先に更新しました。入力した内容は、この画面に残っています。");
+    }
+    if (result.refusedFor(RefusalReason.BOUQUET_STOPPED)) {
+      return ofInput("この花束は、販売を停止しました。");
+    }
     return new Alert(
         "保存できませんでした。もう一度お試しください。", Pages.currentRequestId(), HttpStatus.INTERNAL_SERVER_ERROR);
   }

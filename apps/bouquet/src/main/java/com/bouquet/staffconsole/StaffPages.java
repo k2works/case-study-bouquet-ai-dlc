@@ -6,7 +6,8 @@ import com.bouquet.shared.RefusalReason;
 import com.bouquet.shared.Result;
 import com.bouquet.shared.Role;
 import com.bouquet.shared.SessionToken;
-import com.bouquet.web.Alert;
+import com.bouquet.web.FieldErrors;
+import com.bouquet.web.FieldTexts;
 import com.bouquet.web.LoginNotice;
 import com.bouquet.web.OpenedScreen;
 import com.bouquet.web.Pages;
@@ -67,17 +68,26 @@ class StaffPages {
    *
    * <p>故障の後は、続けてデータベースを読みません。待つ時間が 10 秒を超えないようにするためです（NFR8.5）。
    *
+   * @param texts 画面の欄の並びと、誤りの文章
    * @param form 開いた画面を受け取って、入力の画面を作る。操作者が分からなければ null を渡す
    */
   ModelAndView again(
-      Result<?> result, SessionToken token, Function<OpenedScreen, ModelAndView> form) {
+      Result<?> result,
+      SessionToken token,
+      FieldTexts texts,
+      Function<OpenedScreen, ModelAndView> form) {
     OpenedScreen opened =
         !(result instanceof Result.Failed)
                 && openedByStaff(token) instanceof Result.Ok<OpenedScreen>(OpenedScreen found)
             ? found
             : null;
-    return destinationOf(result, opened)
-        .orElseGet(() -> Alert.of(result).addTo(form.apply(opened)));
+    ModelAndView page =
+        destinationOf(result, opened)
+            .orElseGet(() -> FieldErrors.show(result, texts, form.apply(opened)));
+    // 送信した画面の戻り先は、同じ商品の修正の画面なので、最新の内容を見るリンクにも使う（BR16.1）
+    return result.refusedFor(RefusalReason.ALREADY_UPDATED)
+        ? page.addObject("latestAddress", StaffMenu.RETURNS.ofCurrentScreen().address())
+        : page;
   }
 
   /** 画面の枠を作ります。 */
@@ -111,8 +121,11 @@ class StaffPages {
         || result.refusedFor(RefusalReason.STAFF_ONLY)) {
       return Optional.of(toLogin(null));
     }
-    return result.refusedFor(RefusalReason.ROLE_MISSING)
-        ? Optional.of(unavailable(opened))
+    if (result.refusedFor(RefusalReason.ROLE_MISSING)) {
+      return Optional.of(unavailable(opened));
+    }
+    return result.refusedFor(RefusalReason.NOT_FOUND)
+        ? Optional.of(Pages.notFound())
         : Optional.empty();
   }
 

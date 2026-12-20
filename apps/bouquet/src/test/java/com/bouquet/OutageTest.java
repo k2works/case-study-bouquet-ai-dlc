@@ -182,6 +182,17 @@ class OutageTest {
       assertWithinLimit(() -> browser.get("/"), 500, "表示できませんでした");
       assertWithinLimit(() -> browser.get("/staff/items"), 500, "表示できませんでした");
       assertWithinLimit(() -> browser.post("/staff/items", "name", "赤バラ"), 500, "保存できませんでした。");
+      // 商品の修正と切り替え（U3 の NFR8.23）。入力は残り、一覧は読み直さない
+      assertWithinLimit(
+          () -> browser.post("/staff/items/1", "name", "残る単品", "revision", "1"), 500, "残る単品");
+      String[] change = {
+        "name", "残る花束", "saleStatus", "ON_SALE", "revision", "1", "choices", "1 赤バラ"
+      };
+      assertWithinLimit(() -> browser.post("/staff/bouquets/1", change), 500, "残る花束");
+      assertWithinLimit(
+          () -> browser.post("/staff/bouquets/1/sale-status", "saleStatus", "STOPPED"),
+          500,
+          "花束の一覧を開く");
       assertWithinLimit(() -> browser.get("/health"), 503, "使えない");
     } finally {
       restore.run();

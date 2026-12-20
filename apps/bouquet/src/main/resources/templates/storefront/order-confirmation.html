@@ -28,7 +28,9 @@
         ></dd>
       </dl>
       <div th:replace="~{storefront/parts :: payment}"></div>
-      <form method="post" th:action="@{/orders}" data-busy="注文しています…">
+      <!--/* 販売を停止した花束は、もう一度確定できないので、選び直すことだけを示します */-->
+      <a th:if="${stopped}" class="btn primary" th:href="@{/}" data-testid="choose-again">花束を選び直す</a>
+      <form th:unless="${stopped}" method="post" th:action="@{/orders}" data-busy="注文しています…">
         <input type="hidden" name="submissionKey" th:value="${submissionKey}" />
         <input type="hidden" name="bouquetId" th:value="${choice.bouquetId}" />
         <input type="hidden" name="shownBouquet" th:value="${shownBouquet}" />

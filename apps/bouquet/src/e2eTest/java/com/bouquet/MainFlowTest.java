@@ -77,7 +77,7 @@ class MainFlowTest extends BrowserTest {
     registerItem(hands, "K カスミソウ", "7", "20", "3", "B 園芸");
     assertThat(page.getByTestId("registered")).hasText("K カスミソウを登録しました。");
     assertThat(page.getByTestId("item").first().locator("td"))
-        .hasText(new String[] {"R 赤バラ", "5 日", "10 本", "2 日", "A 生花"});
+        .hasText(new String[] {"R 赤バラ", "5 日", "10 本", "2 日", "A 生花", "直す"});
   }
 
   private static void registerItem(
@@ -92,7 +92,9 @@ class MainFlowTest extends BrowserTest {
   }
 
   private static void registerBouquet(Page page, Hands hands) {
-    hands.use("menu-S-05b");
+    hands.use("menu-S-05");
+    assertThat(main(page)).containsText("花束はまだありません。");
+    hands.use("new-bouquet");
     hands.enter("name", "記念日のバラ");
     hands.enter("price", "5000");
     hands.choose("item", "R 赤バラ");
@@ -105,7 +107,7 @@ class MainFlowTest extends BrowserTest {
     hands.enter("quantity", "3");
     hands.use("save");
     assertThat(page.getByTestId("registered")).hasText("記念日のバラを登録しました。");
-    assertThat(page.getByTestId("name")).hasValue("");
+    assertThat(page.getByTestId("bouquet")).containsText("R 赤バラ 10、K カスミソウ 3");
   }
 
   private static void registerCustomer(Page page, Hands hands) {

@@ -26,6 +26,11 @@ public class DisplayText {
 
   /** 税込みの金額。例：5,000 円（税込み）。 */
   public String price(int yen) {
-    return "%,d 円（税込み）".formatted(yen);
+    return amount(yen) + "（税込み）";
+  }
+
+  /** 見出しに税込みと書いた表の金額。例：5,000 円。 */
+  public String amount(int yen) {
+    return "%,d 円".formatted(yen);
   }
 }

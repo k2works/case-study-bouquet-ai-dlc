@@ -55,6 +55,9 @@ class ScreenExpiryTest extends DatabaseTest {
           "/staff/orders", "/staff/orders",
           "/staff/items", "/staff/items",
           "/staff/items/new", "/staff/items/new",
+          "/staff/items/{itemId}/edit", "/staff/items/1/edit",
+          "/staff/bouquets", "/staff/bouquets",
+          "/staff/bouquets/{bouquetId}/edit", "/staff/bouquets/1/edit",
           "/staff/bouquets/new", "/staff/bouquets/new");
 
   @Autowired private TestAccounts testAccounts;

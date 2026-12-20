@@ -61,8 +61,8 @@ class AccessTest extends BrowserTest {
     assertThat(main(florist)).containsText("この画面は使えません");
     florist.navigate("/staff/items");
     assertThat(main(florist)).containsText("この画面は使えません");
-    florist.getByTestId("menu-S-05b").click();
-    assertThat(main(florist)).containsText("先に単品を登録してください。");
+    florist.getByTestId("menu-S-05").click();
+    assertThat(main(florist)).containsText("花束はまだありません。");
 
     Page customer = open(DESKTOP_WIDTH, testAccounts.loggedInCustomer());
     customer.navigate("/staff/orders");

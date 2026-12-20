@@ -1,6 +1,7 @@
 package com.bouquet.staffconsole;
 
 import com.bouquet.catalog.screen.ItemView;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -15,9 +16,11 @@ public record ItemChoices(List<Choice> choices) {
     choices = List.copyOf(choices);
   }
 
+  /** 名前の文字の番号の順に並べます。データベースの設定によらず、いつも同じ並びになります。 */
   static ItemChoices of(List<ItemView> items) {
     return new ItemChoices(
         items.stream()
+            .sorted(Comparator.comparing(ItemView::name))
             .map(item -> new Choice(String.valueOf(item.itemId()), item.name()))
             .toList());
   }

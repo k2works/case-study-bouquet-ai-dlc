@@ -1,26 +1,34 @@
 package com.bouquet.staffconsole;
 
-import static com.bouquet.staffconsole.StaffMenu.NEW_BOUQUET;
+import static com.bouquet.staffconsole.StaffMenu.BOUQUETS;
 
 import com.bouquet.catalog.BouquetSnapshot;
-import com.bouquet.catalog.screen.BouquetRegistration;
+import com.bouquet.catalog.SaleStatus;
 import com.bouquet.catalog.screen.CatalogScreen;
-import com.bouquet.catalog.screen.ItemView;
+import com.bouquet.shared.InputCheck;
 import com.bouquet.shared.Result;
 import com.bouquet.shared.SessionToken;
+import com.bouquet.staffconsole.ProductNotice.Kind;
+import com.bouquet.web.Alert;
+import com.bouquet.web.FieldErrors;
 import com.bouquet.web.FormInput;
-import com.bouquet.web.OpenedScreen;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
-/** 花束の登録（S-05b）です。 */
+/** 花束の一覧と、販売状態の切り替え（S-05）です。 */
 @Controller
 class BouquetsController {
+
+  private static final String LIST = "bouquets";
 
   private final StaffPages pages;
   private final CatalogScreen catalog;
@@ -31,78 +39,57 @@ class BouquetsController {
   }
 
   /**
-   * 空の入力欄を出します。
+   * 一覧を出します。
    *
-   * @param registered 今登録した花束の番号。販売中の花束にあれば、登録したことを知らせる
+   * @param query 今保存した花束の知らせ。{@link ProductNotice} が読む
    */
-  @GetMapping(NEW_BOUQUET)
-  ModelAndView newBouquet(SessionToken token, @RequestParam(defaultValue = "") String registered) {
+  @GetMapping(BOUQUETS)
+  ModelAndView bouquets(SessionToken token, @RequestParam MultiValueMap<String, String> query) {
     return pages.open(
         token,
-        NEW_BOUQUET,
+        BOUQUETS,
         opened ->
             pages.showOr(
-                registeredName(registered),
+                catalog.bouquets(token),
                 opened,
-                name ->
-                    formWithItems(token, opened, FormInput.empty(), BouquetRows.initial())
-                        .addObject("registeredName", name)));
+                bouquets ->
+                    pages
+                        .page(LIST, BOUQUETS, opened)
+                        .addObject("bouquets", bouquets)
+                        .addObject("productNotice", noticeIn(query, bouquets))));
   }
 
-  /** JavaScript が動かないときに、行を足すか外します。何も保存しません。 */
-  @PostMapping("/staff/bouquets/rows")
-  ModelAndView changeRows(SessionToken token, @RequestParam MultiValueMap<String, String> values) {
-    FormInput form = FormInput.of(values);
-    return pages.open(
-        token,
-        NEW_BOUQUET,
-        opened ->
-            formWithItems(token, opened, form, BouquetRows.in(form).changed(form.get("change"))));
-  }
-
-  @PostMapping("/staff/bouquets")
-  ModelAndView register(SessionToken token, @RequestParam MultiValueMap<String, String> values) {
-    FormInput form = FormInput.of(values);
-    BouquetRows rows = BouquetRows.in(form);
-    Result<BouquetSnapshot> result =
-        catalog.registerBouquet(
-            token,
-            new BouquetRegistration(form.get("name"), form.get("price"), "ON_SALE", rows.lines()));
-    return result instanceof Result.Ok<BouquetSnapshot>(BouquetSnapshot bouquet)
-        ? new ModelAndView("redirect:" + NEW_BOUQUET + "?registered=" + bouquet.bouquetId())
-        : pages.again(
+  /** 販売状態を切り替えます。変えられなかったときは、一覧を読み直さずに、開き直すリンクだけを出します（NFR8.23）。 */
+  @PostMapping("/staff/bouquets/{bouquetId}/sale-status")
+  ModelAndView changeSaleStatus(
+      SessionToken token,
+      @PathVariable String bouquetId,
+      @RequestParam(defaultValue = "") String saleStatus) {
+    Result<SaleStatus> result = catalog.changeSaleStatus(token, bouquetId, saleStatus);
+    if (result instanceof Result.Ok<SaleStatus>(SaleStatus now)) {
+      Kind kind = now == SaleStatus.STOPPED ? Kind.STOPPED : Kind.RESUMED;
+      long id = new InputCheck().id("bouquetId", bouquetId);
+      return new ModelAndView("redirect:" + kind.listAddress(BOUQUETS, id));
+    }
+    ModelAndView page =
+        pages.again(
             result,
             token,
-            opened -> form(opened, form, rows, ItemChoices.parse(form.get("choices"))));
+            ProductField.BOUQUET_TEXTS,
+            opened -> pages.page(LIST, BOUQUETS, opened));
+    // この画面には入力欄がないので、欄の理由を、画面の上の知らせにする
+    return page.getModel().remove("fieldErrors") instanceof FieldErrors errors
+        ? new Alert(errors.get("saleStatus"), null, HttpStatus.UNPROCESSABLE_CONTENT).addTo(page)
+        : page;
   }
 
-  /** 登録した花束の名前です。番号がないか、見つからなければ空の文字です。 */
-  private Result<String> registeredName(String registered) {
-    if (registered.isEmpty()) {
-      return Result.ok("");
-    }
-    return catalog
-        .onSaleBouquets()
-        .map(bouquets ->
-            bouquets.stream()
-                .filter(bouquet -> registered.equals(String.valueOf(bouquet.bouquetId())))
-                .map(BouquetSnapshot::name)
-                .findFirst()
-                .orElse(""));
-  }
-
-  private ModelAndView formWithItems(
-      SessionToken token, OpenedScreen opened, FormInput form, BouquetRows rows) {
-    Result<List<ItemView>> items = catalog.items(token);
-    return pages.showOr(items, opened, found -> form(opened, form, rows, ItemChoices.of(found)));
-  }
-
-  private ModelAndView form(
-      OpenedScreen opened, FormInput form, BouquetRows rows, ItemChoices choices) {
-    return pages
-        .page("bouquet-form", NEW_BOUQUET, opened)
-        .addObject("form", form)
-        .addObject("rows", rows)
-        .addObject("itemChoices", choices);
+  private static ProductNotice noticeIn(
+      MultiValueMap<String, String> query, List<BouquetSnapshot> bouquets) {
+    Map<String, String> names =
+        bouquets.stream()
+            .collect(
+                Collectors.toMap(
+                    bouquet -> String.valueOf(bouquet.bouquetId()), BouquetSnapshot::name));
+    return ProductNotice.in(FormInput.of(query), names, Kind.values());
   }
 }
