@@ -58,14 +58,13 @@ class FaultTest extends DatabaseTest {
   @Test
   void 花束の構成の途中で失敗すると_花束も残らない() {
     SessionToken token = testAccounts.loggedInStaff(Role.FLORIST);
-    String itemId = String.valueOf(shop.item("赤バラ"));
     BouquetRegistration registration =
         new BouquetRegistration(
             "記念日のバラ",
             "5000",
             List.of(
-                new BouquetRegistration.Line(itemId, "10"),
-                new BouquetRegistration.Line(itemId, "3")));
+                new BouquetRegistration.Line(String.valueOf(shop.item("赤バラ")), "10"),
+                new BouquetRegistration.Line(String.valueOf(shop.item("カスミソウ")), "3")));
 
     try (var _ = new BrokenInsert(jdbc, "catalog.bouquet_component", "new.line_no = 1")) {
       assertThat(catalog.registerBouquet(token, registration)).isEqualTo(Result.failed());

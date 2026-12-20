@@ -24,9 +24,9 @@ import com.bouquet.shared.Role;
 import com.bouquet.shared.SessionToken;
 import com.bouquet.testing.DatabaseTest;
 import java.time.LocalDate;
-import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -165,15 +165,16 @@ class CatalogRulesTest extends DatabaseTest {
 
   @Test
   void 花束の単品の行は_50_行までである() {
-    BouquetRegistration.Line line = line(saveItem("赤バラ", 2), "1");
+    List<BouquetRegistration.Line> lines =
+        IntStream.rangeClosed(1, 51)
+            .mapToObj(number -> line(saveItem("単品 " + number, 2), "1"))
+            .toList();
 
     assertThat(
             catalog.registerBouquet(
-                TOKEN, new BouquetRegistration("多い", "1", Collections.nCopies(50, line))))
+                TOKEN, new BouquetRegistration("多い", "1", lines.subList(0, 50))))
         .isInstanceOf(Result.Ok.class);
-    assertThat(
-            catalog.registerBouquet(
-                TOKEN, new BouquetRegistration("多すぎる", "1", Collections.nCopies(51, line))))
+    assertThat(catalog.registerBouquet(TOKEN, new BouquetRegistration("多すぎる", "1", lines)))
         .isEqualTo(
             Result.invalid(
                 List.of(new FieldError("composition", null, FieldReason.TOO_LONG, "51"))));

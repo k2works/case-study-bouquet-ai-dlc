@@ -108,7 +108,11 @@ class UpgradeTest extends DatabaseTest {
   }
 
   private Flyway u2Version() {
-    return Flyway.configure().dataSource(database).locations("classpath:db/migration").load();
+    return Flyway.configure()
+        .dataSource(database)
+        .locations("classpath:db/migration")
+        .target("4")
+        .load();
   }
 
   /** U2 で足した項目を除いた、すべての行です。 */
