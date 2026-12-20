@@ -19,6 +19,7 @@ import com.bouquet.testing.TestAccounts;
 import com.bouquet.testing.TestClock;
 import com.bouquet.testing.TestPostgres;
 import com.bouquet.testing.TestShop;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -166,6 +167,29 @@ class SimultaneousChangeTest extends DatabaseTest {
       assertThat(afterWaiting(changed, () -> catalog.changeBouquet(staff, bouquetId, "2", change)))
           .isEqualTo(ALREADY_UPDATED);
     }
+  }
+
+  @Test
+  void ほかの保存が終わらなければ_2_秒ほどで故障になり_何も変わらない(CapturedOutput output) throws Exception {
+    String bouquetId = String.valueOf(shop.bouquet("春の花束", 3000));
+    long itemId = shop.item("赤バラ");
+
+    try (var held = new HeldChange(jdbc, "select 1 from catalog.bouquet for no key update");
+        var executor = Executors.newSingleThreadExecutor()) {
+      long startedAt = System.nanoTime();
+      var change =
+          executor.submit(() ->
+              catalog.changeBouquet(staff, bouquetId, "1", bouquet("夏の花束", "4000", itemId, "1")));
+      held.awaitWaiting(1);
+      assertThat(change.get()).isEqualTo(Result.failed());
+      assertThat(Duration.ofNanos(System.nanoTime() - startedAt))
+          .isBetween(Duration.ofSeconds(2), Duration.ofSeconds(5));
+      assertThat(catalog.changeSaleStatus(staff, bouquetId, "STOPPED")).isEqualTo(Result.failed());
+    }
+
+    assertThat(jdbc.queryForMap("select name, sale_status, revision from catalog.bouquet").values())
+        .containsExactly("春の花束", "ON_SALE", 1);
+    assertThat(output).contains("kind=fault").doesNotContain("kind=change");
   }
 
   @Test

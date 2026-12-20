@@ -8,7 +8,8 @@ import org.springframework.stereotype.Repository;
 /**
  * 変える商品の行を、保存のまとまりが終わるまで押さえます（NFR8.16、NFR8.18）。
  *
- * <p>押さえ方は for no key update です。単品を押さえている間も、その単品を使う花束は保存できます。
+ * <p>押さえ方は for no key update です。単品を押さえている間も、その単品を使う花束は保存できます。ただし、単品の名前を変える更新だけは、名前に一意の制約があるので、
+ * 終わるまで花束の保存を待たせます。
  */
 @Repository
 class ProductLock {
