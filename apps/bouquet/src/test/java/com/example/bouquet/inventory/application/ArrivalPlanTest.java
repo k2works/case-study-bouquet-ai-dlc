@@ -372,6 +372,11 @@ class ArrivalPlanTest {
     }
 
     @Override
+    public Optional<Stock> findForUpdate(String materialId) {
+      return find(materialId);
+    }
+
+    @Override
     public boolean replace(Stock next) {
       replaced = true;
       return true;

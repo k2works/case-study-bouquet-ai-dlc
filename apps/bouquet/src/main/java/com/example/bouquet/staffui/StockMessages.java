@@ -11,6 +11,8 @@ import java.util.Map;
 final class StockMessages {
 
   private static final String QUANTITY = "本数は 0 以上の整数で入力してください";
+  private static final String NO_ARRIVED_ON = "入荷日を選んでください";
+  private static final String FUTURE_ARRIVED_ON = "在庫の入荷日は、今日までの日を選んでください";
 
   private StockMessages() {}
 
@@ -48,12 +50,27 @@ final class StockMessages {
     return messages;
   }
 
+  /** 入荷の窓の誤り。 */
+  static Map<String, String> ofReceipt(List<FieldError> errors) {
+    Map<String, String> messages = new LinkedHashMap<>();
+    for (FieldError error : errors) {
+      if (error.field().equals("quantity")) {
+        messages.put("receivedQuantity", QUANTITY);
+      } else {
+        messages.put(
+            "receivedOn",
+            error.kind() == FieldError.Kind.FUTURE_DATE ? FUTURE_ARRIVED_ON : NO_ARRIVED_ON);
+      }
+    }
+    return messages;
+  }
+
   private static String stockMessage(FieldError error, List<LotInput> lots) {
     if (error.field().equals("quantity")) {
       return QUANTITY;
     }
     return switch (error.kind()) {
-      case FUTURE_DATE -> "在庫の入荷日は、今日までの日を選んでください";
+      case FUTURE_DATE -> FUTURE_ARRIVED_ON;
       case DUPLICATE_DATE -> {
         String date = lots.get(error.row().orElseThrow()).arrivedOn();
         long rows = lots.stream().filter(lot -> lot.arrivedOn().equals(date)).count();
@@ -62,7 +79,7 @@ final class StockMessages {
             + rows
             + " つあります。1 つにまとめてください";
       }
-      default -> "入荷日を選んでください";
+      default -> NO_ARRIVED_ON;
     };
   }
 

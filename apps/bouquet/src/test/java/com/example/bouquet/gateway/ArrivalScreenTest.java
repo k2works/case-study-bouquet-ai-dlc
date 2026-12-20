@@ -116,7 +116,8 @@ class ArrivalScreenTest extends EntryTestApp {
   @DisplayName("入荷予定を保存すると、在庫の入力と版の番号は残り、在庫と、入力した日時は変わらない（BR13.2、AC4.2.1）")
   void savesArrivalsKeepingStockInput() {
     enterStock("8", now.minusDays(1));
-    Form form = new Form().stock("1", today, "目印の本数").arrivals("0", "", today.plusDays(2), "7301");
+    Form form =
+        new Form().stock("1", today, "目印の本数").arrivals("0", "", today.plusDays(2), "730100037");
 
     HttpResponse<String> response = send(SAVE_ARRIVALS, form);
 
@@ -130,14 +131,14 @@ class ArrivalScreenTest extends EntryTestApp {
             "最後の入力：" + SHORT_TIME.format(now.minusDays(1)));
     assertThat(inventory.getArrivalPlan(materialId).arrivals())
         .extracting(Arrival::expectedOn, Arrival::quantity)
-        .containsExactly(tuple(today.plusDays(2), 7301));
+        .containsExactly(tuple(today.plusDays(2), 730100037));
     assertThat(inventory.getStock(materialId).orElseThrow().version()).isEqualTo(1);
     assertThat(logOf("replaceArrivalPlan"))
         .singleElement()
         .asString()
         .contains(" INFO ")
         .endsWith("op=replaceArrivalPlan kind=done material=" + materialId);
-    assertThat(log()).doesNotContain("7301");
+    assertThat(log()).doesNotContain("730100037");
   }
 
   @Test
@@ -492,8 +493,8 @@ class ArrivalScreenTest extends EntryTestApp {
         - 1;
   }
 
-  /** 画面が送る、2 つの枠の入力。 */
-  private static final class Form {
+  /** 画面が送る、2 つの枠の入力。「入荷した」の試験でも使う。 */
+  static final class Form {
 
     private String stockVersion = "0";
     private String arrivalVersion = "0";
@@ -502,7 +503,7 @@ class ArrivalScreenTest extends EntryTestApp {
     private final List<String> lots = new ArrayList<>();
     private final List<String> arrivals = new ArrayList<>();
 
-    private Form stock(String version, LocalDate arrivedOn, String quantity) {
+    Form stock(String version, LocalDate arrivedOn, String quantity) {
       stockVersion = version;
       Collections.addAll(lots, "arrivedOn", arrivedOn.toString(), "quantity", quantity);
       Collections.addAll(lots, "openedArrivedOn", "", "openedQuantity", "");
@@ -510,7 +511,7 @@ class ArrivalScreenTest extends EntryTestApp {
     }
 
     /** 番号のある行は、開いたときの値も同じとして送る。 */
-    private Form arrivals(String version, String arrivalId, LocalDate date, String quantity) {
+    Form arrivals(String version, String arrivalId, LocalDate date, String quantity) {
       arrivalVersion = version;
       String expectedOn = date == null ? "" : date.toString();
       Collections.addAll(arrivals, "arrivalId", arrivalId, "expectedOn", expectedOn);
@@ -526,7 +527,17 @@ class ArrivalScreenTest extends EntryTestApp {
       return this;
     }
 
-    private String[] fields(String materialId) {
+    /** 本数を直して、まだ保存していない行。 */
+    Form changedArrival(String arrivalId, LocalDate date, String openedQuantity, String quantity) {
+      Collections.addAll(arrivals, "arrivalId", arrivalId, "expectedOn", date.toString());
+      Collections.addAll(arrivals, "arrivalQuantity", quantity);
+      Collections.addAll(arrivals, "openedArrivalId", arrivalId);
+      Collections.addAll(arrivals, "openedExpectedOn", date.toString());
+      Collections.addAll(arrivals, "openedArrivalQuantity", openedQuantity);
+      return this;
+    }
+
+    String[] fields(String materialId) {
       List<String> fields = new ArrayList<>();
       Collections.addAll(fields, "materialId", materialId, "version", stockVersion);
       Collections.addAll(fields, "stockConflicted", String.valueOf(stockConflicted));

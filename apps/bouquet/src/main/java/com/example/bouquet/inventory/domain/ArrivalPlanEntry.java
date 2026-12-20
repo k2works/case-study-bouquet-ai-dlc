@@ -4,7 +4,6 @@ import com.example.bouquet.shared.FieldError;
 import com.example.bouquet.shared.InputText;
 import com.example.bouquet.shared.WholeNumber;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -43,11 +42,7 @@ public record ArrivalPlanEntry(List<Row> rows, LocalDate today) {
 
     /** 入荷する日。日付として読めなければ空。 */
     private Optional<LocalDate> date() {
-      try {
-        return Optional.of(LocalDate.parse(expectedOn));
-      } catch (DateTimeParseException notDate) {
-        return Optional.empty();
-      }
+      return InputText.date(expectedOn);
     }
 
     /** 保存済みの行と、日も本数も同じか。 */

@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
@@ -24,6 +25,7 @@ import java.util.concurrent.Future;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -54,8 +56,11 @@ class ConcurrentUsePerf {
   private final ConcurrentLinkedQueue<String> placedNumbers = new ConcurrentLinkedQueue<>();
   private final ConcurrentLinkedQueue<String> failures = new ConcurrentLinkedQueue<>();
 
+  /** 先の変更として断られた操作。1 人ずつ別の花材を使うので、起きないはずである。失敗にも数える。 */
+  private final ConcurrentLinkedQueue<String> conflicts = new ConcurrentLinkedQueue<>();
+
   @Test
-  @DisplayName("8 人が 1 分間同時に使っても、操作ごとに 95% 以上が 2 秒以内で、失敗はなく、受注番号は重ならない（NFR2.1）")
+  @DisplayName("8 人が 1 分間同時に使っても、操作ごとに 95% 以上が 2 秒以内で、失敗はなく、受注番号は重ならない（NFR2.1、NFR2.4）")
   void servesEightPeople() throws Exception {
     PerfSeed.insert(varDir);
     String password = StaffSeed.register(varDir, "hanako", "架空 花子");
@@ -76,14 +81,14 @@ class ConcurrentUsePerf {
     }
     List<String> saved = PerfSeed.orderNumbers(varDir);
     report.note("得意先 5 人とスタッフ 3 人が 1 分間。操作と操作の間は 1 秒");
-    report.note("失敗：" + failures.size() + " 件");
+    report.note("失敗：%d 件（うち先の変更の断り：%d 件）".formatted(failures.size(), conflicts.size()));
     report.note(
         "受け付けた受注：%d 件、終わったあとの受注：%d 件、重なった受注番号：%d 件"
             .formatted(
                 placedNumbers.size(),
                 saved.size(),
                 placedNumbers.size() - placedNumbers.stream().distinct().count()));
-    report.write("concurrent.md", "8 人の同時利用（NFR2.1）");
+    report.write("concurrent.md", "8 人の同時利用（NFR2.1、NFR2.4）");
 
     assertThat(failures).isEmpty();
     assertThat(placedNumbers).doesNotHaveDuplicates().isNotEmpty();
@@ -91,7 +96,7 @@ class ConcurrentUsePerf {
         .hasSize(PerfSeed.ORDERS + placedNumbers.size())
         .doesNotHaveDuplicates()
         .containsAll(placedNumbers);
-    assertThat(report.times()).hasSize(7);
+    assertThat(report.times()).hasSize(10);
     assertThat(report.slowerThan(REQUIRED_RATIO)).isEmpty();
   }
 
@@ -204,7 +209,7 @@ class ConcurrentUsePerf {
     return LocalDate.now(ZoneId.of("Asia/Tokyo"));
   }
 
-  /** スタッフ 1 人。ほかの人とは別の花材の在庫を保存する。 */
+  /** スタッフ 1 人。ほかの人とは別の花材の、在庫と入荷予定を保存し、届いた花材を移す。 */
   private final class StaffMember {
 
     private static final String STOCK = "/staff/stock";
@@ -227,6 +232,63 @@ class ConcurrentUsePerf {
       String stock = client.get(stockAddress).body();
       Map<String, String> entered = Map.of("arrivedOn", today().toString(), "quantity", "100");
       open("在庫の保存", 200, () -> client.sendBack(stock, STOCK, entered));
+      saveArrivals(open("S4 在庫と入荷予定", 200, () -> client.get(stockAddress)).body());
+      receiveArrival(client.get(stockAddress).body());
+    }
+
+    /** 今の予定に 1 行足して保存する。次の「入荷した」で減る分を補う。 */
+    private void saveArrivals(String page) {
+      List<String> fields = new ArrayList<>(versions(page));
+      List<String> ids = EntryClient.hiddenValues(page, "openedArrivalId");
+      List<String> dates = EntryClient.hiddenValues(page, "openedExpectedOn");
+      List<String> quantities = EntryClient.hiddenValues(page, "openedArrivalQuantity");
+      for (int row = 0; row < ids.size(); row++) {
+        addRow(fields, ids.get(row), dates.get(row), quantities.get(row));
+      }
+      addRow(fields, "", today().plusDays(6).toString(), "10");
+      send("入荷予定の保存", STOCK + "/arrivals", page, fields, "入荷予定を保存しました");
+    }
+
+    /** いちばん上の予定を、今日届いたものとして移す。在庫は今日入力したので、答えも送る。 */
+    private void receiveArrival(String page) {
+      List<String> fields = new ArrayList<>(versions(page));
+      Collections.addAll(
+          fields,
+          "receivedArrivalId",
+          EntryClient.hiddenValues(page, "openedArrivalId").getFirst(),
+          "receivedOn",
+          today().toString(),
+          "receivedQuantity",
+          "10",
+          "alreadyCounted",
+          "no");
+      send("入荷した", STOCK + "/arrivals/receive", page, fields, "10 本を在庫に移しました");
+    }
+
+    private void send(
+        String operation, String address, String page, List<String> fields, String notice) {
+      String csrf = EntryClient.csrfIn(page);
+      HttpResponse<String> response =
+          open(
+              operation,
+              200,
+              () -> client.postInOrder(address, csrf, fields.toArray(String[]::new)));
+      if (response.statusCode() == 409) {
+        conflicts.add(operation);
+      } else if (!response.body().contains(notice)) {
+        failures.add(operation + " の知らせがない");
+      }
+    }
+
+    private static void addRow(List<String> fields, String id, String date, String quantity) {
+      Collections.addAll(fields, "arrivalId", id, "expectedOn", date, "arrivalQuantity", quantity);
+    }
+
+    private static List<String> versions(String page) {
+      Map<String, String> hidden = EntryClient.hiddenFields(page);
+      return Stream.of("materialId", "version", "arrivalVersion")
+          .flatMap(name -> Stream.of(name, hidden.get(name)))
+          .toList();
     }
   }
 }

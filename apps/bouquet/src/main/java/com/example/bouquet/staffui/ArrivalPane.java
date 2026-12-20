@@ -2,8 +2,8 @@ package com.example.bouquet.staffui;
 
 import com.example.bouquet.inventory.application.ArrivalInput;
 import com.example.bouquet.inventory.application.ArrivalPlanView;
+import com.example.bouquet.shared.InputText;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -55,6 +55,27 @@ record ArrivalPane(
     return new ArrivalPane(version, rows, opened, true);
   }
 
+  /** 在庫に移した予定の行を外し、新しい版の番号にする。ほかの行の入力は残す（BR13.2）。 */
+  ArrivalPane without(String arrivalId, ArrivalPlanView saved) {
+    return new ArrivalPane(
+        String.valueOf(saved.version()),
+        rowsWithout(rows, arrivalId),
+        rowsWithout(opened, arrivalId),
+        conflicted);
+  }
+
+  private static List<ArrivalInput> rowsWithout(List<ArrivalInput> rows, String arrivalId) {
+    return rows.stream().filter(row -> !row.arrivalId().equals(arrivalId)).toList();
+  }
+
+  /** 今の内容に読み直す。先に変わっていて、保存前の入力があるときは、入力を残して先の変更を知らせる（W13）。 */
+  ArrivalPane reread(ArrivalPlanView current) {
+    if (version.equals(String.valueOf(current.version()))) {
+      return this;
+    }
+    return conflicted || !rows.equals(opened) ? afterConflict() : of(current);
+  }
+
   /** 先の変更を知らせている間は、版の番号を、並べて示す今の内容のものにそろえる。 */
   ArrivalPane alignedTo(ArrivalPlanView current) {
     return conflicted
@@ -77,7 +98,7 @@ record ArrivalPane(
 
   private Line line(ArrivalInput row, ArrivalPlanView current, LocalDate today) {
     ArrivalInput shown = openedRow(row).orElse(row);
-    Optional<LocalDate> date = readDate(shown.expectedOn());
+    Optional<LocalDate> date = InputText.date(shown.expectedOn());
     String dateText = date.map(DateTexts::date).orElse(shown.expectedOn());
     return new Line(
         row, kind(row, current, date.filter(today::isAfter)), dateText, shown.quantity());
@@ -104,14 +125,6 @@ record ArrivalPane(
         .filter(_ -> !row.arrivalId().isEmpty())
         .filter(before -> before.arrivalId().equals(row.arrivalId()))
         .findFirst();
-  }
-
-  private static Optional<LocalDate> readDate(String text) {
-    try {
-      return Optional.of(LocalDate.parse(text));
-    } catch (DateTimeParseException notDate) {
-      return Optional.empty();
-    }
   }
 
   /**

@@ -56,6 +56,16 @@ public class JdbcStockRepository implements StockRepository {
         .query(JdbcStockRepository::toStocks);
   }
 
+  @Override
+  public Optional<Stock> findForUpdate(String materialId) {
+    client
+        .sql("SELECT version FROM stock WHERE material_id = :materialId FOR UPDATE")
+        .param("materialId", materialId)
+        .query(Integer.class)
+        .optional();
+    return find(materialId);
+  }
+
   /** 入荷分ごとの行を、花材ごとの在庫にまとめる。 */
   private static List<Stock> toStocks(ResultSet rows) throws SQLException {
     Map<String, Stock> stocks = new LinkedHashMap<>();

@@ -4,7 +4,6 @@ import com.example.bouquet.shared.FieldError;
 import com.example.bouquet.shared.InputText;
 import com.example.bouquet.shared.WholeNumber;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -35,11 +34,7 @@ public record StockCount(List<Row> rows, LocalDate today) {
 
     /** 入荷日。日付として読めなければ空。 */
     private Optional<LocalDate> date() {
-      try {
-        return Optional.of(LocalDate.parse(arrivedOn));
-      } catch (DateTimeParseException notDate) {
-        return Optional.empty();
-      }
+      return InputText.date(arrivedOn);
     }
   }
 

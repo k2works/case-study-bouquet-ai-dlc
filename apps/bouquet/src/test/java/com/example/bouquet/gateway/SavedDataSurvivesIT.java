@@ -33,7 +33,7 @@ class SavedDataSurvivesIT {
   /** ふだんの検査では 5 回。bouquet:perf では 10 回にする（NFR3.3）。 */
   private static final int TIMES = Integer.getInteger("bouquet.test.times", 5);
 
-  /** 入荷予定は、ふだんの検査では 1 回。bouquet:perf では 10 回にする（NFR3.8）。 */
+  /** 入荷予定と「入荷した」は、ふだんの検査では 1 回。bouquet:perf では 10 回にする（NFR3.8）。 */
   private static final int ARRIVAL_TIMES = Integer.getInteger("bouquet.test.times", 1);
 
   @TempDir Path varDir;
@@ -83,6 +83,35 @@ class SavedDataSurvivesIT {
       assertThat(page)
           .contains("value=\"" + quantity + "\"", "value=\"" + today + "\"")
           .contains("name=\"arrivalVersion\" value=\"" + (version + 1) + "\"");
+    }
+  }
+
+  @Test
+  @Tag("u2")
+  @DisplayName("在庫に移したと答えた直後に強制で終わらせても、起動し直すと、足した本数が残り、予定は消えている（AC4.3.1、NFR3.8）")
+  void keepsReceiptAfterForcedStop() {
+    password = StaffSeed.register(varDir, "hanako", "架空 花子");
+    String materialId = whileRunning(this::registerMaterial);
+    String address = STOCK + "?materialId=" + materialId;
+    whileRunning(() -> save(materialId, "0", "100"));
+
+    for (int time = 0; time < ARRIVAL_TIMES; time++) {
+      String planVersion = String.valueOf(2 * time);
+      String stockVersion = String.valueOf(1 + time);
+      HttpResponse<String> received =
+          whileRunning(() -> {
+            saveArrival(materialId, planVersion, "7");
+            return receive(client.get(address).body(), materialId, stockVersion);
+          });
+      assertThat(received.statusCode()).isEqualTo(200);
+      assertThat(received.body()).contains("7 本を在庫に移しました");
+
+      String page = whileRunning(() -> client.get(address).body());
+      assertThat(page)
+          .contains("value=\"" + (100 + 7 * (time + 1)) + "\"")
+          .contains("name=\"version\" value=\"" + (2 + time) + "\"")
+          .contains("name=\"arrivalVersion\" value=\"" + (2 * time + 2) + "\"")
+          .doesNotContain("name=\"openedArrivalId\"");
     }
   }
 
@@ -165,6 +194,28 @@ class SavedDataSurvivesIT {
       "arrivalQuantity", quantity
     };
     return client.submit(STOCK, STOCK + "/arrivals", fields);
+  }
+
+  /** 画面にある 1 つの予定を、今日届いたものとして移す。在庫は今日入力したので、答えも送る。 */
+  private HttpResponse<String> receive(String page, String materialId, String stockVersion) {
+    Map<String, String> opened = EntryClient.hiddenFields(page);
+    String[] fields = {
+      "materialId",
+      materialId,
+      "version",
+      stockVersion,
+      "arrivalVersion",
+      opened.get("arrivalVersion"),
+      "receivedArrivalId",
+      opened.get("openedArrivalId"),
+      "receivedOn",
+      today,
+      "receivedQuantity",
+      "7",
+      "alreadyCounted",
+      "no"
+    };
+    return client.submit(STOCK, STOCK + "/arrivals/receive", fields);
   }
 
   private HttpResponse<String> save(String materialId, String version, String quantity) {

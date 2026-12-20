@@ -46,7 +46,12 @@ final class EntryClient {
 
   /** 画面を開いて操作の確かめの値を付け、名前と値を交互に並べたものを送る。同じ名前を何度でも使える。 */
   HttpResponse<String> submit(String screen, String address, String... namesAndValues) {
-    StringBuilder body = new StringBuilder(encode(Map.of("_csrf", csrf(screen))));
+    return postInOrder(address, csrf(screen), namesAndValues);
+  }
+
+  /** 操作の確かめの値を付け、名前と値を交互に並べたものを送る。画面は開き直さない。 */
+  HttpResponse<String> postInOrder(String address, String csrf, String... namesAndValues) {
+    StringBuilder body = new StringBuilder(encode(Map.of("_csrf", csrf)));
     for (int i = 0; i < namesAndValues.length; i += 2) {
       body.append('&').append(encode(Map.of(namesAndValues[i], namesAndValues[i + 1])));
     }
@@ -72,12 +77,26 @@ final class EntryClient {
 
   /** 画面を開き、操作の確かめの値を読む。 */
   String csrf(String address) {
-    String page = get(address).body();
+    return csrfIn(get(address).body());
+  }
+
+  /** 開いてある画面から、操作の確かめの値を読む。 */
+  static String csrfIn(String page) {
     Matcher field = CSRF_FIELD.matcher(page);
     if (!field.find()) {
-      throw new AssertionError("操作の確かめの値がない画面です: " + address);
+      throw new AssertionError("操作の確かめの値がない画面です: " + page);
     }
     return field.group(1);
+  }
+
+  /** 画面の見えない欄のうち、同じ名前の欄の値。画面の順に並べる。 */
+  static List<String> hiddenValues(String page, String name) {
+    return HIDDEN_FIELD
+        .matcher(page)
+        .results()
+        .filter(field -> field.group(1).equals(name))
+        .map(field -> HtmlUtils.htmlUnescape(field.group(2)))
+        .toList();
   }
 
   /** 画面の見えない欄の名前と値。操作の確かめの値は除く。 */

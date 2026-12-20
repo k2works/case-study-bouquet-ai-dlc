@@ -158,7 +158,7 @@ export default function (gulp) {
   gulp.task('bouquet:verify', () => maven(['verify']));
 
   /**
-   * 速さ、8 人の同時利用、ログインの時間の差、強制終了を測る（5 分ほど。ほかの重い作業を止めてから動かす）
+   * 速さ、8 人の同時利用、ログインの時間の差、強制終了を測る（9 分ほど。ほかの重い作業を止めてから動かす）
    * データは一時のフォルダーに作り、今のデータには触れない。結果は apps/bouquet/target/perf に残す
    */
   gulp.task('bouquet:perf', () => maven(['verify', '-Pperf']));

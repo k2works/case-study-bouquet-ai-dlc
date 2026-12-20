@@ -68,6 +68,15 @@ public final class OperationLog {
     logger.info("op={} kind=done material={}", operation, materialId);
   }
 
+  /** 届いた花材の予定を消した。在庫に足したかも書く。本数と日付は書かない（NFR11.8）。 */
+  public void received(String operation, String materialId, boolean added) {
+    logger.info(
+        "op={} kind=done material={} stock={}",
+        operation,
+        materialId,
+        added ? "added" : "unchanged");
+  }
+
   /** ほかの人が先に変えていたので、花材についての操作を断った（OD4）。 */
   public void conflict(String operation, String materialId) {
     logger.info("op={} kind=conflict material={}", operation, materialId);

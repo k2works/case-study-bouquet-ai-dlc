@@ -212,6 +212,11 @@ class InventoryTest {
     }
 
     @Override
+    public Optional<Stock> findForUpdate(String materialId) {
+      return find(materialId);
+    }
+
+    @Override
     public boolean replace(Stock next) {
       int current = find(next.materialId()).map(Stock::version).orElse(0);
       if (current != next.version() - 1) {

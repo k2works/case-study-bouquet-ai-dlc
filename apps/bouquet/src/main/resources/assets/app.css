@@ -185,6 +185,7 @@ a.button { display: inline-flex; align-items: center; text-decoration: none; }
 .button.danger { border-color: var(--error); color: var(--error); }
 .button.danger-fill { border-color: var(--error); color: #fff; background: var(--error); }
 [inert] .button,
+.button[aria-disabled="true"],
 .button:disabled {
   border-color: var(--field);
   color: var(--sub);

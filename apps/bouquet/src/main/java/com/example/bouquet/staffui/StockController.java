@@ -31,10 +31,10 @@ class StockController {
   private static final String REPLACE_ARRIVALS = "replaceArrivalPlan";
 
   /** 操作した枠を、画面に伝える名前と値。操作の場所を、その枠の知らせに置く。 */
-  private static final String OPERATED = "operated";
+  static final String OPERATED = "operated";
 
+  static final String ARRIVALS = "arrivals";
   private static final String STOCK = "stock";
-  private static final String ARRIVALS = "arrivals";
 
   private final ProductCatalog catalog;
   private final Inventory inventory;
@@ -204,7 +204,7 @@ class StockController {
   }
 
   /** 読めない番号は、どの版とも合わない値にして、上書きさせない（SD9）。 */
-  private static int versionOf(String sent) {
+  static int versionOf(String sent) {
     return WholeNumber.parse(sent).orElse(-1);
   }
 }

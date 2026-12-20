@@ -127,6 +127,45 @@ class OrderToProjectionScreenIT {
     }
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {"chrome", "msedge"})
+  @Tag("u2")
+  @DisplayName("入荷予定を入れて保存し、届いた本数を直して「入荷した」を押すと、予定が消え、今日からの見込みが増える（US4.2、US4.3、AC4.3.1）")
+  void connectsArrivalToProjection(String channel) {
+    String password = StaffSeed.register(varDir, "hanako", "架空 花子");
+    app = RunningApp.start(varDir, RunningApp.freePort());
+    try (Browsers browsers = Browsers.open(channel)) {
+      Page staff = logIn(browsers, password);
+      staff.getByTestId("menu-materials").click();
+      registerMaterial(staff);
+      staff.getByTestId("menu-projection").click();
+      staff.getByTestId("projection-enter-stock").click();
+      enterStock(staff);
+
+      staff.getByTestId("arrival-add").click();
+      staff.getByTestId("arrival-expected-on").fill(today().plusDays(2).toString());
+      staff.getByTestId("arrival-quantity").fill("20");
+      staff.getByTestId("arrivals-save").click();
+      assertThat(staff.getByTestId("notice-success")).hasText("入荷予定を保存しました");
+      staff.getByTestId("go-to-projection").click();
+      // 予定のままの分を見込みに足すのは、後の Unit（U6）
+      assertThat(figures(staff).subList(0, 4)).containsExactly("30", "30", "30", "30");
+
+      // 2 日早く、15 本だけ届いた。在庫は今日入力したので、もう数えたかを尋ねられる
+      staff.getByTestId("projection-stock").click();
+      staff.getByTestId("arrival-receive").click();
+      staff.getByTestId("receipt-quantity").fill("15");
+      staff.getByTestId("receipt-not-counted").check();
+      staff.getByTestId("receipt-submit").click();
+      assertThat(staff.getByTestId("notice-success")).hasText("15 本を在庫に移しました");
+      assertThat(staff.getByTestId("lot-quantity")).hasValue("45");
+      assertThat(staff.getByTestId("arrivals-none")).isVisible();
+      staff.getByTestId("go-to-projection").click();
+      assertThat(figures(staff).subList(0, 4)).containsExactly("45", "45", "45", "45");
+      assertThat(problems).isEmpty();
+    }
+  }
+
   private Page logIn(Browsers browsers, String password) {
     Page page = newPage(browsers, 1280);
     page.navigate(app.url("/staff/login"));

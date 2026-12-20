@@ -80,7 +80,7 @@
         <section class="panel stack" aria-labelledby="arrivals-heading" data-input-pane th:data-always-unsaved="${arrivals.conflicted ? 'true' : null}" data-testid="arrivals-pane"
                  th:with="operated=${operated == 'arrivals'}, wasSaved=${operated and saved == true}">
           <h2 id="arrivals-heading" tabindex="-1" th:data-focus-on-load="${operated and !wasSaved and errors == null and problem == null and !arrivals.conflicted ? 'true' : null}">入荷予定</h2>
-          <p th:if="${wasSaved}" class="notice success" role="status" tabindex="-1" data-focus-on-load data-testid="notice-success">入荷予定を保存しました</p>
+          <p th:if="${wasSaved}" class="notice success" role="status" tabindex="-1" data-focus-on-load data-testid="notice-success" th:text="${receivedText ?: '入荷予定を保存しました'}">入荷予定を保存しました</p>
           <th:block th:replace="~{common/parts :: errorList(${operated ? errors : null})}"></th:block>
           <th:block th:replace="~{common/parts :: saveProblem(${operated ? problem : null}, ${inquiryNumber})}"></th:block>
           <th:block th:if="${arrivals.conflicted}">
@@ -115,6 +115,47 @@
           </div>
         </section>
       </div>
+
+      <!-- 入荷の窓。行の「入荷した」で stock.js が開く。返されたら data-opens-now を見て開き直すので、open は書かない（RD16） -->
+      <dialog class="dialog stack" aria-labelledby="receipt-heading" data-receipt data-testid="receipt" th:data-opens-now="${receipt.opens ? 'true' : null}" th:data-today="${today}" th:data-counted-on="${countedOn}"
+              th:with="operated=${operated == 'receipt'}">
+        <h2 id="receipt-heading" th:text="|${materialName} を在庫に移す|">バラ（赤） を在庫に移す</h2>
+        <div class="notice error" tabindex="-1" hidden data-answer-unknown data-testid="receipt-unknown">
+          <p>結果を確かめられませんでした。画面を開き直して、予定が残っているか確かめてください</p>
+          <p><a th:href="@{/staff/stock(materialId=${materialId})}" data-testid="receipt-reopen">画面を開き直す</a></p>
+        </div>
+        <p class="notice error" tabindex="-1" hidden data-answer-refused data-testid="receipt-refused"></p>
+        <p class="unseen" role="status" data-sending-status></p>
+        <div class="stack" data-input-pane>
+          <div data-receipt-message>
+            <th:block th:replace="~{common/parts :: errorList(${operated ? errors : null})}"></th:block>
+            <th:block th:replace="~{common/parts :: saveProblem(${operated ? problem : null}, ${inquiryNumber})}"></th:block>
+          </div>
+          <input type="hidden" name="receivedArrivalId" th:value="${receipt.arrivalId}" autocomplete="off">
+          <div class="field">
+            <label for="receivedOn">入荷日</label>
+            <input id="receivedOn" name="receivedOn" type="date" autocomplete="off" autofocus th:max="${today}" th:value="${receipt.arrivedOn}" data-testid="receipt-arrived-on"
+                   th:with="failed=${errors != null and errors.containsKey('receivedOn')}" th:aria-invalid="${failed ? 'true' : null}" th:aria-describedby="${failed ? 'error-receivedOn' : null}">
+            <th:block th:replace="~{common/parts :: fieldError('receivedOn')}"></th:block>
+          </div>
+          <div class="field">
+            <label for="receivedQuantity">本数</label>
+            <input id="receivedQuantity" name="receivedQuantity" type="text" inputmode="numeric" autocomplete="off" class="number" th:value="${receipt.quantity}" data-testid="receipt-quantity"
+                   th:with="failed=${errors != null and errors.containsKey('receivedQuantity')}" th:aria-invalid="${failed ? 'true' : null}" th:aria-describedby="${failed ? 'error-receivedQuantity' : null}">
+            <th:block th:replace="~{common/parts :: fieldError('receivedQuantity')}"></th:block>
+          </div>
+          <fieldset th:if="${countedOn != null}" th:hidden="${!receipt.asks}" th:disabled="${!receipt.asks}" data-counted-question data-testid="receipt-question">
+            <legend th:text="|${countedOnText} に在庫を入力したときに、この花材をもう数えましたか|">12/18 に在庫を入力したときに、この花材をもう数えましたか</legend>
+            <label class="choice"><input type="radio" name="alreadyCounted" value="no" autocomplete="off" aria-describedby="receipt-choice-missing" data-testid="receipt-not-counted" th:checked="${receipt.alreadyCounted == 'no'}">まだ数えていない</label>
+            <label class="choice"><input type="radio" name="alreadyCounted" value="yes" autocomplete="off" aria-describedby="receipt-choice-missing" data-testid="receipt-counted" th:checked="${receipt.alreadyCounted == 'yes'}">もう数えた</label>
+            <p id="receipt-choice-missing" class="field-error small" role="alert" data-choice-missing data-testid="receipt-choice-missing"></p>
+          </fieldset>
+          <div class="actions">
+            <button type="submit" class="button primary" th:formaction="@{/staff/stock/arrivals/receive}" data-enter-presses data-moves-receipt data-testid="receipt-submit" data-sending="移しています…">在庫に移す</button>
+            <button type="button" class="button" data-closes-dialog data-testid="receipt-cancel">やめる</button>
+          </div>
+        </div>
+      </dialog>
     </form>
 
     <dialog th:replace="~{common/parts :: confirmDialog('unsaved-dialog', '保存していない入力があります', '移ると、入力した内容は消えます', 'この画面に残る', ~{:: proceed})}">

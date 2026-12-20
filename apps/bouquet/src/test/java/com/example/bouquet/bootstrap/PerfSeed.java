@@ -1,5 +1,7 @@
 package com.example.bouquet.bootstrap;
 
+import com.example.bouquet.inventory.application.ArrivalInput;
+import com.example.bouquet.inventory.application.ArrivalPlanSaveResult;
 import com.example.bouquet.inventory.application.Inventory;
 import com.example.bouquet.inventory.application.LotInput;
 import com.example.bouquet.inventory.application.StockSaveResult;
@@ -34,6 +36,20 @@ public final class PerfSeed {
   /** 今日から 7 日間に出荷する受注の件数。 */
   public static final int ORDERS_IN_SEVEN_DAYS = 400;
 
+  /** ふつうの花材 1 種類の、入荷予定の行の数。 */
+  public static final int ARRIVALS_PER_MATERIAL = 5;
+
+  /** 行の多い花材の名前。在庫 20 行と、入荷予定 30 行を入れる（NFR2.5）。 */
+  public static final String CROWDED_MATERIAL = "架空の花材 2";
+
+  /** 行の多い花材の、在庫の行の数。 */
+  public static final int CROWDED_LOTS = 20;
+
+  /** 行の多い花材の、入荷予定の行の数。 */
+  public static final int CROWDED_ARRIVALS = 30;
+
+  private static final int LOTS_PER_MATERIAL = 3;
+  private static final int CROWDED_NUMBER = 1;
   private static final int PAST_ORDERS = 200;
   private static final int BOUQUETS = 20;
   private static final int STOCK_AGE_DAYS = 30;
@@ -52,7 +68,7 @@ public final class PerfSeed {
     today = now.toLocalDate();
   }
 
-  /** 花材 100 種類、受注 1,000 件を入れる。在庫の 3 分の 1 は、30 日前に入力したことにする。 */
+  /** 花材 100 種類、受注 1,000 件と、すべての花材の在庫と入荷予定を入れる。在庫の 3 分の 1 は、30 日前に入力したことにする。 */
   public static void insert(Path varDir) {
     try (AnnotationConfigApplicationContext context =
         StaffSeed.open(varDir, ResetConfiguration.class)) {
@@ -83,7 +99,12 @@ public final class PerfSeed {
       bouquetIds.add(addBouquet(number, materialIds));
     }
     for (int number = 0; number < MATERIALS; number++) {
-      addStock(materialIds.get(number), number % 3 == 0 ? now.minusDays(STOCK_AGE_DAYS) : now);
+      boolean crowded = number == CROWDED_NUMBER;
+      addStock(
+          materialIds.get(number),
+          number % 3 == 0 ? now.minusDays(STOCK_AGE_DAYS) : now,
+          crowded ? CROWDED_LOTS : LOTS_PER_MATERIAL);
+      addArrivals(materialIds.get(number), crowded ? CROWDED_ARRIVALS : ARRIVALS_PER_MATERIAL);
     }
     for (int number = 0; number < ORDERS; number++) {
       addOrder(bouquetIds.get(number % BOUQUETS), shippingDate(number));
@@ -101,9 +122,20 @@ public final class PerfSeed {
     return saved(result).bouquetId();
   }
 
-  private void addStock(String materialId, OffsetDateTime countedAt) {
+  /** 今日からの 7 日間に、順に振り分ける。 */
+  private void addArrivals(String materialId, int rows) {
+    List<ArrivalInput> arrivals = new ArrayList<>();
+    for (int row = 0; row < rows; row++) {
+      arrivals.add(new ArrivalInput("", today.plusDays(row % 7).toString(), "10"));
+    }
+    require(
+        inventory.replaceArrivalPlan(materialId, arrivals, 0, now)
+            instanceof ArrivalPlanSaveResult.Saved);
+  }
+
+  private void addStock(String materialId, OffsetDateTime countedAt, int rows) {
     List<LotInput> lots = new ArrayList<>();
-    for (int daysAgo = 0; daysAgo < 3; daysAgo++) {
+    for (int daysAgo = 0; daysAgo < rows; daysAgo++) {
       lots.add(new LotInput(countedAt.toLocalDate().minusDays(daysAgo).toString(), "50"));
     }
     require(

@@ -30,6 +30,9 @@ public final class StaffAddresses {
   /** S4 の「入荷予定」の枠を、今の内容に戻す。 */
   static final String ARRIVALS_RESET = ARRIVALS + "/reset";
 
+  /** S4 の「入荷した」。届いた花材を在庫に移す。 */
+  static final String RECEIVE = ARRIVALS + "/receive";
+
   /** S5 花材。 */
   static final String MATERIALS = PREFIX + "/materials";
 

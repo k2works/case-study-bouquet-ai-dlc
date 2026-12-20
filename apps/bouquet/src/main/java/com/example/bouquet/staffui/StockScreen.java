@@ -42,9 +42,15 @@ class StockScreen {
     Optional<StockView> currentStock = current.current();
     ArrivalPlanView currentPlan = inventory.getArrivalPlan(materialId);
     Optional<OffsetDateTime> countedAt = currentStock.map(StockView::countedAt);
+    List<MaterialView> materials = catalog.listMaterials();
     return new ModelAndView(TEMPLATE)
-        .addObject("materials", catalog.listMaterials())
+        .addObject("materials", materials)
         .addObject("materialId", materialId)
+        .addObject("materialName", nameOf(materialId, materials))
+        .addObject("receipt", ReceiptPane.CLOSED)
+        .addObject("countedOn", countedAt.map(OffsetDateTime::toLocalDate).orElse(null))
+        .addObject(
+            "countedOnText", countedAt.map(time -> DateTexts.date(time.toLocalDate())).orElse(null))
         .addObject("today", now.toLocalDate())
         .addObject("stock", stock.alignedTo(currentStock))
         .addObject("currentLots", currentLots(currentStock))
@@ -71,6 +77,14 @@ class StockScreen {
         new ModelAndView(TEMPLATE).addObject("materials", materials),
         HttpStatus.NOT_FOUND,
         "花材が見つかりません。選び直してください");
+  }
+
+  private static String nameOf(String materialId, List<MaterialView> materials) {
+    return materials.stream()
+        .filter(material -> material.materialId().equals(materialId))
+        .map(MaterialView::name)
+        .findFirst()
+        .orElse("");
   }
 
   private static List<String> currentLots(Optional<StockView> stock) {

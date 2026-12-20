@@ -47,6 +47,17 @@ public record FieldError(String field, OptionalInt row, Kind kind, OptionalInt l
     return new FieldError(field, OptionalInt.empty(), Kind.TOO_SHORT, OptionalInt.of(limit));
   }
 
+  /** 0 以上の整数でないときの誤り。 */
+  public static FieldError notNonNegativeInteger(String field) {
+    return new FieldError(
+        field, OptionalInt.empty(), Kind.NOT_NON_NEGATIVE_INTEGER, OptionalInt.empty());
+  }
+
+  /** 今日より後の日付のときの誤り。 */
+  public static FieldError futureDate(String field) {
+    return new FieldError(field, OptionalInt.empty(), Kind.FUTURE_DATE, OptionalInt.empty());
+  }
+
   /** 並びの中の、1 つの行の誤り。 */
   public static FieldError inRow(int row, String field, Kind kind) {
     return new FieldError(field, OptionalInt.of(row), kind, OptionalInt.empty());

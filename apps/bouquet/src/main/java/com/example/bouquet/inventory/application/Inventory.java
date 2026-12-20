@@ -4,6 +4,7 @@ import com.example.bouquet.inventory.domain.ArrivalPlan;
 import com.example.bouquet.inventory.domain.ArrivalPlanEntry;
 import com.example.bouquet.inventory.domain.ArrivalPlanRepository;
 import com.example.bouquet.inventory.domain.PlannedArrival;
+import com.example.bouquet.inventory.domain.Receipt;
 import com.example.bouquet.inventory.domain.Stock;
 import com.example.bouquet.inventory.domain.StockCount;
 import com.example.bouquet.inventory.domain.StockRepository;
@@ -115,6 +116,80 @@ public class Inventory {
     return new ArrivalPlanSaveResult.Saved(getArrivalPlan(materialId));
   }
 
+  /**
+   * 届いた花材を在庫に移し、予定を消す（BR11）。
+   *
+   * <p>行は、必ず在庫、入荷予定の順に押さえる。順番が混ざると、互いに待ち合って進めなくなるため（RD9）。
+   */
+  @Transactional
+  public ReceiveArrivalResult receiveArrival(ReceiptInput input, OffsetDateTime now) {
+    Receipt receipt = new Receipt(input.arrivedOn(), input.quantity(), input.alreadyCounted());
+    List<FieldError> errors = receipt.errors(now.toLocalDate());
+    if (!errors.isEmpty()) {
+      return new ReceiveArrivalResult.InvalidInput(errors);
+    }
+    if (!isRegistered(input.materialId())) {
+      return new ReceiveArrivalResult.MaterialNotFound();
+    }
+    Optional<Stock> stock = stocks.findForUpdate(input.materialId());
+    if (stock.isEmpty()) {
+      return new ReceiveArrivalResult.StockNotEntered();
+    }
+    Optional<ArrivalPlan> plan =
+        plans
+            .findForUpdate(input.materialId())
+            .filter(found -> found.find(input.arrivalId()).isPresent());
+    if (plan.isEmpty()) {
+      return new ReceiveArrivalResult.ArrivalGone();
+    }
+    return earlierChange(input, stock.get(), plan.get())
+        .orElseGet(() -> move(receipt, stock.get(), plan.get(), input.arrivalId(), now));
+  }
+
+  /** ほかの人が先に変えていれば、変わっていたほうの今の内容。 */
+  private static Optional<ReceiveArrivalResult> earlierChange(
+      ReceiptInput input, Stock stock, ArrivalPlan plan) {
+    Optional<StockSaveResult.Conflict> stockChange =
+        Optional.of(stock)
+            .filter(current -> current.version() != input.expectedStockVersion())
+            .map(Inventory::conflictOf);
+    Optional<ArrivalPlanSaveResult.Conflict> planChange =
+        Optional.of(plan)
+            .filter(current -> current.version() != input.expectedPlanVersion())
+            .map(current -> new ArrivalPlanSaveResult.Conflict(ArrivalPlanView.of(current)));
+    return stockChange.isEmpty() && planChange.isEmpty()
+        ? Optional.empty()
+        : Optional.of(new ReceiveArrivalResult.Conflict(stockChange, planChange));
+  }
+
+  private ReceiveArrivalResult move(
+      Receipt receipt, Stock stock, ArrivalPlan plan, String arrivalId, OffsetDateTime now) {
+    Receipt.Decision decision = receipt.decide(stock);
+    if (decision == Receipt.Decision.ASK) {
+      return new ReceiveArrivalResult.CountedAnswerRequired(stock.countedAt());
+    }
+    Stock nextStock = stock;
+    if (decision == Receipt.Decision.ADD) {
+      Optional<Stock> added = stock.receive(receipt.lot(), now);
+      if (added.isEmpty()) {
+        return new ReceiveArrivalResult.InvalidInput(
+            List.of(FieldError.notNonNegativeInteger("quantity")));
+      }
+      nextStock = added.get();
+      requireReplaced(stocks.replace(nextStock));
+    }
+    ArrivalPlan nextPlan = plan.without(arrivalId, now);
+    requireReplaced(plans.replace(nextPlan));
+    return new ReceiveArrivalResult.Received(StockView.of(nextStock), ArrivalPlanView.of(nextPlan));
+  }
+
+  /** 行を押さえているので、断られることはない。断られたら、片方だけが残らないように、ひとまとまりを取り消す。 */
+  private static void requireReplaced(boolean replaced) {
+    if (!replaced) {
+      throw new IllegalStateException("押さえた行が、ほかで変えられました");
+    }
+  }
+
   private boolean isRegistered(String materialId) {
     return catalog.listMaterials().stream()
         .anyMatch(material -> material.materialId().equals(materialId));
@@ -122,7 +197,14 @@ public class Inventory {
 
   /** 先の変更を知らせるときに示す、今の在庫と、最後に変えた日時。内容、版の番号、日時を 1 回で読む（RD12）。 */
   public StockSaveResult.Conflict describeConflict(String materialId) {
-    Optional<Stock> current = stocks.find(materialId);
-    return new StockSaveResult.Conflict(current.map(StockView::of), current.map(Stock::changedAt));
+    return stocks
+        .find(materialId)
+        .map(Inventory::conflictOf)
+        .orElseGet(() -> new StockSaveResult.Conflict(Optional.empty(), Optional.empty()));
+  }
+
+  private static StockSaveResult.Conflict conflictOf(Stock current) {
+    return new StockSaveResult.Conflict(
+        Optional.of(StockView.of(current)), Optional.of(current.changedAt()));
   }
 }

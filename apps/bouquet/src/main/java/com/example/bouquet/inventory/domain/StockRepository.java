@@ -12,6 +12,9 @@ public interface StockRepository {
   /** 入力してあるすべての在庫を読む。 */
   List<Stock> findAll();
 
+  /** 花材の在庫を押さえてから読む。ひとまとまりが終わるまで、ほかの人は変えられない（RD9）。 */
+  Optional<Stock> findForUpdate(String materialId);
+
   /**
    * 1 つ前の版と入れ替える。版の番号が 1 なら、初めての記録として足す（RD3）。
    *

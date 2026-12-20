@@ -24,8 +24,14 @@ class SaveProblems {
 
   /** 保存先などが故障した。 */
   ModelAndView fault(ModelAndView screen, String operation, RuntimeException fault) {
+    return fault(screen, operation, fault, "保存できませんでした。もう一度お試しください");
+  }
+
+  /** 保存先などが故障した。何ができなかったかを、渡した文で示す。 */
+  ModelAndView fault(
+      ModelAndView screen, String operation, RuntimeException fault, String message) {
     operationLog.fault(operation, fault);
-    return refused(screen, HttpStatus.INTERNAL_SERVER_ERROR, "保存できませんでした。もう一度お試しください")
+    return refused(screen, HttpStatus.INTERNAL_SERVER_ERROR, message)
         .addObject("inquiryNumber", operationLog.currentId());
   }
 

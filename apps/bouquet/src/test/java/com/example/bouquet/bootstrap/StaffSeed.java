@@ -3,6 +3,7 @@ package com.example.bouquet.bootstrap;
 import com.example.bouquet.TestPasswords;
 import com.example.bouquet.inventory.application.ArrivalInput;
 import com.example.bouquet.inventory.application.Inventory;
+import com.example.bouquet.inventory.application.LotInput;
 import com.example.bouquet.ordering.application.Ordering;
 import com.example.bouquet.productcatalog.application.CatalogSaveResult;
 import com.example.bouquet.productcatalog.application.MaterialView;
@@ -57,18 +58,39 @@ public final class StaffSeed {
   public static void registerMaterialWithAwaitingArrival(
       Path varDir, String name, String quantity) {
     try (AnnotationConfigApplicationContext context = open(varDir, ResetConfiguration.class)) {
-      OffsetDateTime now = context.getBean(JapanClock.class).now();
-      String materialId =
-          ((CatalogSaveResult.Saved<MaterialView>)
-                  context.getBean(ProductCatalog.class).registerMaterial(name, "5"))
-              .item()
-              .materialId();
-      ArrivalInput yesterday =
-          new ArrivalInput("", now.toLocalDate().minusDays(1).toString(), quantity);
-      context
-          .getBean(Inventory.class)
-          .replaceArrivalPlan(materialId, List.of(yesterday), 0, now.minusDays(3));
+      registerMaterialWithArrivals(context, name, Map.of(-1, quantity));
     }
+  }
+
+  /** 花材を 1 つ登録し、昨日 8 本と入力した在庫と、予定を入れる。予定は、今日からの日数と本数の組で渡す。 */
+  public static void registerMaterialWithStock(
+      Path varDir, String name, Map<Integer, String> arrivals) {
+    try (AnnotationConfigApplicationContext context = open(varDir, ResetConfiguration.class)) {
+      String materialId = registerMaterialWithArrivals(context, name, arrivals);
+      OffsetDateTime yesterday = context.getBean(JapanClock.class).now().minusDays(1);
+      LotInput lot = new LotInput(yesterday.toLocalDate().toString(), "8");
+      context.getBean(Inventory.class).replaceStock(materialId, List.of(lot), 0, yesterday);
+    }
+  }
+
+  private static String registerMaterialWithArrivals(
+      AnnotationConfigApplicationContext context, String name, Map<Integer, String> arrivals) {
+    OffsetDateTime now = context.getBean(JapanClock.class).now();
+    String materialId =
+        ((CatalogSaveResult.Saved<MaterialView>)
+                context.getBean(ProductCatalog.class).registerMaterial(name, "5"))
+            .item()
+            .materialId();
+    List<ArrivalInput> rows =
+        arrivals.entrySet().stream()
+            .map(arrival ->
+                new ArrivalInput(
+                    "",
+                    now.toLocalDate().plusDays(arrival.getKey()).toString(),
+                    arrival.getValue()))
+            .toList();
+    context.getBean(Inventory.class).replaceArrivalPlan(materialId, rows, 0, now.minusDays(3));
+    return materialId;
   }
 
   /** 架空のスタッフを登録し、乱数で作ったパスワードを返す。 */

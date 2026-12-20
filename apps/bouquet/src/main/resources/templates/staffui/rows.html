@@ -67,7 +67,10 @@
                th:with="failed=${errors != null and errors.containsKey('arrivalQuantity-' + index)}" th:aria-invalid="${failed ? 'true' : null}" th:aria-describedby="${failed ? 'error-arrivalQuantity-' + index : null}">
       </label>
     </th:block>
+    <!-- 窓は JavaScript で開くので、動かないときは見せない。押せるかどうかと理由も stock.js が決める -->
+    <button th:if="${line.kind.name() != 'GONE'}" type="button" class="button" hidden data-receives data-testid="arrival-receive">入荷した<span class="unseen">（<span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目）</span></button>
     <button type="button" class="button" data-removes-row data-testid="arrival-remove">行を除く<span class="unseen">（<span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目）</span></button>
+    <p th:if="${line.kind.name() != 'GONE'}" class="hint row-errors" hidden data-receive-reason></p>
     <div class="row-errors">
       <th:block th:replace="~{common/parts :: fieldError(${'arrival-' + index})}"></th:block>
       <th:block th:replace="~{common/parts :: fieldError(${'expectedOn-' + index})}"></th:block>
