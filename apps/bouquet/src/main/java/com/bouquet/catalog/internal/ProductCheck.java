@@ -35,7 +35,7 @@ class ProductCheck {
     int leadTimeDays = check.integer("leadTimeDays", input.leadTimeDays(), 0, Limits.DAYS);
     String supplierName = check.text("supplierName", input.supplierName(), Limits.NAME_LENGTH);
     return check.resultOf(
-        () -> new Item(null, name, shelfLifeDays, purchaseUnit, leadTimeDays, supplierName));
+        () -> Item.unsaved(name, shelfLifeDays, purchaseUnit, leadTimeDays, supplierName));
   }
 
   Result<CheckedBouquet> bouquet(BouquetRegistration input) {

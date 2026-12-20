@@ -31,6 +31,6 @@ class ItemTest {
   }
 
   private static Item item(int shelfLifeDays, int leadTimeDays) {
-    return new Item(1L, "赤バラ", shelfLifeDays, 10, leadTimeDays, "A 生花");
+    return Item.unsaved("赤バラ", shelfLifeDays, 10, leadTimeDays, "A 生花");
   }
 }

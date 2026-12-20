@@ -238,7 +238,7 @@ class CatalogRulesTest extends DatabaseTest {
   }
 
   private long saveItem(String name, int leadTimeDays) {
-    return items.save(new Item(null, name, 5, 10, leadTimeDays, "A 生花")).itemId();
+    return items.save(Item.unsaved(name, 5, 10, leadTimeDays, "A 生花")).itemId();
   }
 
   private static ItemRegistration item(

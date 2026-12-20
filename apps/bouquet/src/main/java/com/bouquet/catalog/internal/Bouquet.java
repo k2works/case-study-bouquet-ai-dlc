@@ -3,6 +3,7 @@ package com.bouquet.catalog.internal;
 import com.bouquet.catalog.SaleStatus;
 import java.util.List;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
 import org.springframework.data.relational.core.mapping.MappedCollection;
 import org.springframework.data.relational.core.mapping.Table;
 
@@ -11,6 +12,7 @@ import org.springframework.data.relational.core.mapping.Table;
  *
  * @param bouquetId 保存する前は null。登録した順に増える
  * @param price 税込みの円
+ * @param revision 更新の回数。数え方は {@link Item} と同じ
  */
 @Table(schema = "catalog", name = "bouquet")
 record Bouquet(
@@ -19,10 +21,12 @@ record Bouquet(
     int price,
     SaleStatus saleStatus,
     @MappedCollection(idColumn = "bouquet_id", keyColumn = "line_no")
-        List<BouquetComponent> composition) {
+        List<BouquetComponent> composition,
+    @Version int revision) {
 
-  /** 販売中の花束を作ります（BR3.2）。 */
-  static Bouquet onSale(String name, int price, List<BouquetComponent> composition) {
-    return new Bouquet(null, name, price, SaleStatus.ON_SALE, composition);
+  /** まだ保存していない花束を作ります。 */
+  static Bouquet unsaved(
+      String name, int price, SaleStatus saleStatus, List<BouquetComponent> composition) {
+    return new Bouquet(null, name, price, saleStatus, composition, 0);
   }
 }

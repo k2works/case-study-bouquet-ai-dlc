@@ -3,6 +3,7 @@ package com.bouquet.catalog.internal;
 import com.bouquet.accounts.parts.OperatorCheck;
 import com.bouquet.accounts.parts.Requirement;
 import com.bouquet.catalog.BouquetSnapshot;
+import com.bouquet.catalog.SaleStatus;
 import com.bouquet.catalog.screen.BouquetRegistration;
 import com.bouquet.catalog.screen.CatalogScreen;
 import com.bouquet.catalog.screen.ItemRegistration;
@@ -78,7 +79,8 @@ class CatalogScreenService implements CatalogScreen {
   }
 
   private BouquetSnapshot save(ProductCheck.CheckedBouquet checked) {
-    Bouquet bouquet = Bouquet.onSale(checked.name(), checked.price(), checked.composition());
+    Bouquet bouquet =
+        Bouquet.unsaved(checked.name(), checked.price(), SaleStatus.ON_SALE, checked.composition());
     return snapshotOf(bouquets.save(bouquet), checked.knownItems());
   }
 

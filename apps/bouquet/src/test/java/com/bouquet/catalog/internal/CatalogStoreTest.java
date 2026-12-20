@@ -106,10 +106,10 @@ class CatalogStoreTest extends DatabaseTest {
   }
 
   private Item saveItem(String name, int leadTimeDays) {
-    return items.save(new Item(null, name, 5, 10, leadTimeDays, "A 生花"));
+    return items.save(Item.unsaved(name, 5, 10, leadTimeDays, "A 生花"));
   }
 
   private Bouquet saveBouquet(String name, BouquetComponent... composition) {
-    return bouquets.save(Bouquet.onSale(name, 5000, List.of(composition)));
+    return bouquets.save(Bouquet.unsaved(name, 5000, SaleStatus.ON_SALE, List.of(composition)));
   }
 }
