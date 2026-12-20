@@ -44,6 +44,7 @@ class CatalogRulesTest extends DatabaseTest {
           Result.ok(new Operator(OperatorKind.STAFF, 1, "例 花子", Set.of(Role.values())));
 
   @Autowired private Entrance entrance;
+  @Autowired private ProductCheck check;
   @Autowired private ItemRepository items;
   @Autowired private BouquetRepository bouquets;
   @Autowired private CatalogReader reader;
@@ -53,7 +54,7 @@ class CatalogRulesTest extends DatabaseTest {
 
   @BeforeEach
   void 操作者の確認を替える() {
-    catalog = new CatalogScreenService(entrance, ALWAYS_PASS, items, bouquets, reader);
+    catalog = new CatalogScreenService(entrance, ALWAYS_PASS, check, items, bouquets, reader);
   }
 
   @Test

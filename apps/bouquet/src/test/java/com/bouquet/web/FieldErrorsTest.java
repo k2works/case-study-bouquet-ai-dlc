@@ -33,7 +33,9 @@ class FieldErrorsTest {
   })
   void 欄と理由から_文章を作る(String field, FieldReason reason, String text) {
     FieldErrors errors =
-        FieldErrors.of(Result.invalid(List.of(new FieldError(field, null, reason, "300"))));
+        FieldErrors.of(
+            Result.invalid(List.of(new FieldError(field, null, reason, "300"))),
+            AccountField.TEXTS);
 
     assertThat(errors.get(field)).isEqualTo(text);
     assertThat(errors.isDuplicate()).isEqualTo(reason == FieldReason.DUPLICATE);
@@ -46,7 +48,8 @@ class FieldErrorsTest {
             Result.invalid(
                 List.of(
                     new FieldError("email", FieldReason.EMPTY),
-                    new FieldError("password", FieldReason.EMPTY))));
+                    new FieldError("password", FieldReason.EMPTY))),
+            AccountField.TEXTS);
 
     assertThat(errors.isFirst("email")).isTrue();
     assertThat(errors.isFirst("password")).isFalse();
@@ -59,6 +62,7 @@ class FieldErrorsTest {
     ModelAndView page =
         FieldErrors.show(
             Result.invalid(List.of(new FieldError("name", FieldReason.EMPTY))),
+            AccountField.TEXTS,
             new ModelAndView("form"));
 
     assertThat(page.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
@@ -74,7 +78,7 @@ class FieldErrorsTest {
   void 欄の誤りでなければ_画面の上の知らせだけを出す() {
     for (Result<?> result :
         List.of(Result.refused(RefusalReason.CREDENTIALS_MISMATCH), Result.failed())) {
-      ModelAndView page = FieldErrors.show(result, new ModelAndView("form"));
+      ModelAndView page = FieldErrors.show(result, AccountField.TEXTS, new ModelAndView("form"));
 
       assertThat(page.getModel().get("alert")).isEqualTo(Alert.of(result));
       assertThat(page.getModel()).doesNotContainKey("fieldErrors");

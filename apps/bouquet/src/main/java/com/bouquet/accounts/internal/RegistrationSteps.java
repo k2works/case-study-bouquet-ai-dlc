@@ -9,11 +9,10 @@ import com.bouquet.shared.InputCheck;
 import com.bouquet.shared.Limits;
 import com.bouquet.shared.Result;
 import com.bouquet.shared.SessionToken;
+import com.bouquet.shared.ViolatedConstraint;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
-import org.postgresql.util.PSQLException;
-import org.postgresql.util.ServerErrorMessage;
 import org.springframework.stereotype.Component;
 
 /** 会員登録を、検査、パスワードの計算、保存の段に分けて行います（BR8.1、BR8.2、NFR8.10）。 */
@@ -62,9 +61,9 @@ class RegistrationSteps {
 
   /** 同時に届いた会員登録が、表の決まりに当たったときだけ、故障でなく登録済みとして断ります（BR2.2）。 */
   static Optional<Result<LoginTicket>> refusalOfSameEmail(RuntimeException failure) {
-    return EMAIL_CONSTRAINT.equals(violatedConstraintOf(failure))
-        ? Optional.of(Result.invalid(List.of(new FieldError(EMAIL, FieldReason.DUPLICATE))))
-        : Optional.empty();
+    return ViolatedConstraint.nameIn(failure)
+        .filter(EMAIL_CONSTRAINT::equals)
+        .map(_ -> Result.invalid(List.of(new FieldError(EMAIL, FieldReason.DUPLICATE))));
   }
 
   /** 4 つの欄をすべて調べ、欄ごとに、最初に当てはまった誤りだけを集めます。そろえた値を返します。 */
@@ -126,15 +125,5 @@ class RegistrationSteps {
         customers.save(
             new Customer(null, checked.name(), checked.email(), checked.phone(), passwordHash));
     return opener.open(current, LoginAccounts.operatorOf(customer), customer.email());
-  }
-
-  private static String violatedConstraintOf(Throwable failure) {
-    for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-      if (cause instanceof PSQLException postgres) {
-        ServerErrorMessage message = postgres.getServerErrorMessage();
-        return message == null ? null : message.getConstraint();
-      }
-    }
-    return null;
   }
 }

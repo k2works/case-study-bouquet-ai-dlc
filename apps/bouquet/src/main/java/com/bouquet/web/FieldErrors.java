@@ -6,23 +6,25 @@ import com.bouquet.shared.Result;
 import java.util.List;
 import org.springframework.web.servlet.ModelAndView;
 
-/** ログインと会員登録の画面に出す、欄ごとの誤りの理由です（BR8.1、BR8.2）。並びは、画面の欄の順です。 */
+/** 入力の画面に出す、欄ごとの誤りの理由です（BR8.1、BR8.2）。並びは、画面の欄の順です。 */
 public final class FieldErrors {
 
   private final List<FieldError> errors;
+  private final FieldTexts texts;
 
-  private FieldErrors(List<FieldError> errors) {
+  private FieldErrors(List<FieldError> errors, FieldTexts texts) {
     this.errors = errors;
+    this.texts = texts;
   }
 
-  static FieldErrors of(Result<?> result) {
+  static FieldErrors of(Result<?> result, FieldTexts texts) {
     return new FieldErrors(
-        result instanceof Result.Refused<?> refused ? refused.errors() : List.of());
+        result instanceof Result.Refused<?> refused ? refused.errors() : List.of(), texts);
   }
 
   /** 断りか故障を、画面の上の知らせにします。欄の誤りがあれば、欄ごとの理由も加えます。 */
-  public static ModelAndView show(Result<?> result, ModelAndView page) {
-    FieldErrors errors = of(result);
+  public static ModelAndView show(Result<?> result, FieldTexts texts, ModelAndView page) {
+    FieldErrors errors = of(result, texts);
     return errors.count() == 0
         ? Alert.of(result).addTo(page)
         : Alert.ofInput(errors.count() + " か所を直してください。")
@@ -35,7 +37,7 @@ public final class FieldErrors {
     return errors.stream()
         .filter(error -> error.field().equals(field))
         .findFirst()
-        .map(error -> AccountField.of(field).messageOf(error.reason()))
+        .map(texts::messageOf)
         .orElse(null);
   }
 

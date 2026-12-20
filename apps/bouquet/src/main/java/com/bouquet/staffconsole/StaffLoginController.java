@@ -5,6 +5,7 @@ import com.bouquet.accounts.screen.Credentials;
 import com.bouquet.accounts.screen.LoginTicket;
 import com.bouquet.shared.Result;
 import com.bouquet.shared.SessionToken;
+import com.bouquet.web.AccountField;
 import com.bouquet.web.FieldErrors;
 import com.bouquet.web.FormInput;
 import com.bouquet.web.LoginCookies;
@@ -59,7 +60,7 @@ class StaffLoginController {
           ? new ModelAndView("redirect:" + returnAddress.address())
           : pages.firstScreen(ticket);
     }
-    return FieldErrors.show(result, form(returnAddress, form));
+    return FieldErrors.show(result, AccountField.TEXTS, form(returnAddress, form));
   }
 
   /** このブラウザーのログインだけを消します（BR11.1）。 */
