@@ -1,5 +1,8 @@
 # Docs Update Log
 
+## 2026-12-20
+* **Update**: [アプリケーション開発環境セットアップ手順書](/operation/bouquet/アプリケーション開発環境セットアップ手順書.md) を更新（process:claude-code）
+
 ## 2026-12-19
 * **Update**: [アプリケーション開発環境セットアップ手順書](/operation/bouquet/アプリケーション開発環境セットアップ手順書.md) を更新（claude-code）
 * **Creation**: [アプリケーション開発環境セットアップ手順書](/operation/bouquet/アプリケーション開発環境セットアップ手順書.md) を作成（claude-code）
