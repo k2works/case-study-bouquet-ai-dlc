@@ -15,10 +15,10 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * 画面と保存の速さを測ります（NFR1.1、NFR1.2、NFR1.6、NFR1.7、performance-design.md）。
+ * 画面と保存の速さを測ります（NFR1.1、NFR1.2、NFR1.6、NFR1.7、NFR1.12、NFR1.13、performance-design.md）。
  *
- * <p>単品 50 件、花束 20 件、受注 100 件、ログインの状態 1,000 件、ログインの失敗の記録 10,000 件を入れ、30 回温めた後に 100
- * 回測ります。操作したときから表示し終わる（load）までの時間の、小さい順で 95 番目が 1 秒以内であることを確かめます。ふだんのテストと CI では動かしません。
+ * <p>単品 200 件、花束 100 件（1 つは 50 行、ほかは 5 行）、受注 100 件、ログインの状態 1,000 件、ログインの失敗の記録 10,000 件を入れ、30 回温めた後に
+ * 100 回測ります。操作したときから表示し終わる（load）までの時間の、小さい順で 95 番目が 1 秒以内であることを確かめます。ふだんのテストと CI では動かしません。
  */
 @Tag("u1")
 @Tag("speed")
@@ -27,19 +27,37 @@ class SpeedTest extends BrowserTest {
   private static final int WARM_UP = 30;
   private static final int MEASURED = 100;
   private static final double LIMIT_MS = 1000;
+  private static final int ITEMS = 200;
+  private static final int BOUQUETS = 100;
 
   private final SoftAssertions softly = new SoftAssertions();
   private final AtomicInteger serial = new AtomicInteger();
-  private long bouquetId;
+
+  /** 単品 50 行の花束です。注文の測定にも、この花束を使います。 */
+  private final long bouquetId = BOUQUETS;
 
   @BeforeEach
   void データを入れる() {
-    for (int i = 1; i <= 20; i++) {
-      bouquetId = shop.bouquet("花束 " + i, 3000 + i);
-    }
-    for (int i = 1; i <= 30; i++) {
-      shop.item("単品 " + i);
-    }
+    jdbc.update(
+        """
+        insert into catalog.item
+          (name, shelf_life_days, purchase_unit, lead_time_days, supplier_name)
+        select '単品 ' || n, 5, 10, 2, 'A 生花' from generate_series(1, ?) n
+        """,
+        ITEMS);
+    jdbc.update(
+        """
+        insert into catalog.bouquet (name, price, sale_status)
+        select '花束 ' || n, 3000 + n, 'ON_SALE' from generate_series(1, ?) n
+        """,
+        BOUQUETS);
+    jdbc.update(
+        """
+        insert into catalog.bouquet_component (bouquet_id, line_no, item_id, quantity)
+        select b, n, 1 + (b + n) %% %1$d, 10
+        from generate_series(1, %2$d) b, generate_series(0, 49) n where n < 5 or b = %2$d
+        """
+            .formatted(ITEMS, BOUQUETS));
     shop.orders(100);
     // 時計の 1 時間前の記録なので、期限にも掃除にもかからない
     jdbc.update(
@@ -117,9 +135,75 @@ class SpeedTest extends BrowserTest {
     measureScreen("S-04 単品の一覧", staff, "/staff/items");
     measureScreen("S-04b 単品の登録", staff, "/staff/items/new");
     measureScreen("S-05b 花束の登録", staff, "/staff/bouquets/new");
-    measureSave("花束を保存する", staff, "save", "registered", () -> toBouquet(staff));
-    measureSave("単品を保存する", staff, "save", "registered", () -> toItem(staff));
+    measureSave("花束を登録する（50 行）", staff, "save", "registered", () -> toBouquet(staff));
+    measureSave("単品を登録する", staff, "save", "registered", () -> toItem(staff));
     softly.assertAll();
+  }
+
+  @Test
+  @Tag("u3")
+  void 商品の管理の画面と操作() {
+    Page staff = open(DESKTOP_WIDTH, testAccounts.loggedInStaff(Role.PURCHASER, Role.FLORIST));
+    String item = "/staff/items/1/edit";
+    String bouquet = "/staff/bouquets/" + bouquetId + "/edit";
+    measureScreen("S-04b 単品の修正", staff, item);
+    measureScreen("S-05 花束の一覧", staff, "/staff/bouquets");
+    measureScreen("S-05b 花束の修正（50 行）", staff, bouquet);
+    measureSave("単品を直す", staff, "save", "saved", () -> toChange(staff, item, "purchaseUnit", "20"));
+    measureSave(
+        "花束を直す（50 行）", staff, "save", "saved", () -> toChange(staff, bouquet, "price", "4000"));
+    measureSave("販売を止める", staff, "change-sale-status", "stopped", () -> toSwitch(staff, "ON_SALE"));
+    measureSave("販売中に戻す", staff, "change-sale-status", "resumed", () -> toSwitch(staff, "STOPPED"));
+    measureSave(
+        "ほかの人が先に更新した断り：単品",
+        staff,
+        "save",
+        "latest",
+        () -> {
+          toChange(staff, item, "purchaseUnit", "30");
+          jdbc.update("update catalog.item set revision = revision + 1 where item_id = 1");
+        });
+    measureSave(
+        "ほかの人が先に更新した断り：花束（50 行）",
+        staff,
+        "save",
+        "latest",
+        () -> {
+          toChange(staff, bouquet, "price", "5000");
+          jdbc.update(
+              "update catalog.bouquet set revision = revision + 1 where bouquet_id = ?", bouquetId);
+        });
+
+    Page customer = open(PHONE_WIDTH, testAccounts.loggedInCustomer());
+    measureSave(
+        "販売停止のため確定を断る", customer, "place-order", "choose-again", () -> toStoppedOrder(customer));
+    softly.assertAll();
+  }
+
+  private static void toChange(Page page, String path, String box, String value) {
+    page.navigate(path);
+    page.getByTestId(box).fill(value);
+  }
+
+  /** 一覧の最後の花束（50 行）を、決まった状態にしてから一覧を開きます。 */
+  private void toSwitch(Page page, String saleStatus) {
+    setSaleStatus(saleStatus);
+    page.navigate("/staff/bouquets");
+  }
+
+  /** 確認の画面を開いた後に、販売を止めます。次の回のために、初めに販売中へ戻します。 */
+  private void toStoppedOrder(Page page) {
+    setSaleStatus("ON_SALE");
+    page.navigate("/orders/new?bouquetId=" + bouquetId);
+    fillOrder(page);
+    page.getByTestId("to-confirm").click();
+    assertThat(page.getByTestId("place-order")).isVisible();
+    setSaleStatus("STOPPED");
+  }
+
+  private void setSaleStatus(String saleStatus) {
+    jdbc.update(
+        "update catalog.bouquet set sale_status = ? where bouquet_id = ?", saleStatus, bouquetId);
   }
 
   @Test
@@ -222,15 +306,29 @@ class SpeedTest extends BrowserTest {
     page.getByTestId("password").fill("rei-no-aikotoba");
   }
 
+  /** 単品 50 行の花束を入れます。件数が増え続けないように、前の回に登録したものは消します。 */
   private void toBouquet(Page page) {
+    jdbc.update("delete from catalog.bouquet_component where bouquet_id > ?", BOUQUETS);
+    jdbc.update("delete from catalog.bouquet where bouquet_id > ?", BOUQUETS);
     page.navigate("/staff/bouquets/new");
     page.getByTestId("name").fill("新しい花束 " + serial.incrementAndGet());
     page.getByTestId("price").fill("5000");
-    new Hands.Mouse(page).choose("item", "単品 1");
-    page.getByTestId("quantity").fill("10");
+    page.evaluate(
+        """
+        () => {
+          const all = (id) => document.querySelectorAll(`[data-testid=${id}]`);
+          for (let row = 1; row < 50; row++) {
+            all("add-row")[0].click();
+          }
+          all("item").forEach((field, row) => (field.value = String(row + 1)));
+          all("quantity").forEach((field) => (field.value = "10"));
+        }
+        """);
+    assertThat(page.getByTestId("row")).hasCount(50);
   }
 
   private void toItem(Page page) {
+    jdbc.update("delete from catalog.item where item_id > ?", ITEMS);
     page.navigate("/staff/items/new");
     page.getByTestId("name").fill("新しい単品 " + serial.incrementAndGet());
     page.getByTestId("shelfLifeDays").fill("5");
@@ -255,7 +353,7 @@ class SpeedTest extends BrowserTest {
           loaded.set(false);
         },
         () -> {
-          page.getByTestId(button).click();
+          page.getByTestId(button).last().click();
           page.waitForCondition(loaded::get);
         },
         () -> assertThat(page.getByTestId(expected)).isVisible());
