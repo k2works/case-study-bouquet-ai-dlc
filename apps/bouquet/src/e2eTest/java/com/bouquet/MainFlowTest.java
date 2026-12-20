@@ -97,6 +97,10 @@ class MainFlowTest extends BrowserTest {
     hands.use("new-bouquet");
     hands.enter("name", "記念日のバラ");
     hands.enter("price", "5000");
+    if (page.getByTestId("show-items").isVisible()) {
+      // JavaScript が動かないときは、先に一覧を出す
+      hands.use("show-items");
+    }
     hands.choose("item", "R 赤バラ");
     hands.enter("quantity", "10");
     hands.use("add-row");

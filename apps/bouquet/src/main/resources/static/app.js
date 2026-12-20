@@ -61,6 +61,23 @@
       (next?.querySelector("select") ?? addButton).focus();
     }
 
+    /** 選んだ単品だけが入っている欄に、ひな形の一覧を写します。選んだ単品は変えません。 */
+    function fillItems(target) {
+      if (target.matches("select[data-short-list]")) {
+        const { value } = target;
+        const items = template.content.querySelector("select").cloneNode(true);
+        target.replaceChildren(...items.children);
+        target.value = value;
+        target.removeAttribute("data-short-list");
+      }
+    }
+
+    // 選ぶ項目が 1 万個になると表示が遅いので、欄を使うときに、その欄の分だけ入れます
+    form.querySelector("[data-show-items]")?.remove();
+    rows.addEventListener("focusin", (event) => fillItems(event.target));
+    rows.addEventListener("pointerdown", (event) => fillItems(event.target));
+    fillItems(document.activeElement);
+
     useInPage(addButton);
     rows.querySelectorAll("[data-remove-row]").forEach(useInPage);
     addButton.addEventListener("click", addRow);

@@ -10,6 +10,7 @@ import com.bouquet.testing.HttpBrowser.Page;
 import com.bouquet.testing.TestAccounts;
 import com.bouquet.testing.TestShop;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -222,6 +223,48 @@ class ProductScreenTest extends DatabaseTest {
     assertThat(added.field("name")).isEqualTo("夏の花束");
     assertThat(jdbc.queryForObject("select name from catalog.bouquet", String.class))
         .isEqualTo("春の花束");
+  }
+
+  @Test
+  void 行には選んだ単品だけを出し_一覧は足す行のひな形に_1_回だけ出す() {
+    List.of("C", "A", "B").forEach(shop::item);
+    shop.bouquet("春の花束", 3000);
+    HttpBrowser browser = staff(Role.FLORIST);
+
+    Page opened = browser.get("/staff/bouquets/1/edit");
+    Page refused = browser.post("/staff/bouquets/1", bouquet("夏の花束", "7", "5"));
+
+    assertThat(itemsInRows(opened)).containsExactly("選んでください", "春の花束の花材");
+    assertThat(itemsInTemplate(opened)).containsExactly("選んでください", "A", "B", "C", "春の花束の花材");
+    assertThat(opened.body()).contains("単品の一覧をすべて出す");
+    assertThat(refused.status()).isEqualTo(422);
+    assertThat(itemsInRows(refused)).hasSize(2);
+  }
+
+  @Test
+  void すべて出す操作の後は_入力も一覧も残り_誤りの後も一覧が出続ける() {
+    List.of("C", "A", "B").forEach(shop::item);
+    shop.bouquet("春の花束", 3000);
+    HttpBrowser browser = staff(Role.FLORIST);
+
+    Page shown =
+        browser.post(
+            "/staff/bouquets/1/rows",
+            Stream.concat(Stream.of(bouquet("夏の花束", "1", "5")), Stream.of("change", "show-items"))
+                .toArray(String[]::new));
+
+    assertThat(itemsInRows(shown)).containsExactly("選んでください", "A", "B", "C", "春の花束の花材");
+    assertThat(shown.body()).doesNotContain("単品の一覧をすべて出す");
+    assertThat(shown.field("name")).isEqualTo("夏の花束");
+    assertThat(shown.field("allItems")).isEqualTo("true");
+
+    Page refused =
+        browser.post(
+            "/staff/bouquets/1",
+            Stream.concat(Stream.of(bouquet("", "1", "5")), Stream.of("allItems", "true"))
+                .toArray(String[]::new));
+    assertThat(refused.status()).isEqualTo(422);
+    assertThat(refused.field("allItems")).isEqualTo("true");
   }
 
   @Test
@@ -459,5 +502,24 @@ class ProductScreenTest extends DatabaseTest {
     return Stream.of(fields)
         .flatMap(field -> Stream.of(field.split(" ", 2)))
         .toArray(String[]::new);
+  }
+
+  private static List<String> itemsInRows(Page page) {
+    return itemsIn(page.body().replaceAll("(?s)<template.*?</template>", ""));
+  }
+
+  private static List<String> itemsInTemplate(Page page) {
+    return itemsIn(page.body().replaceAll("(?s)^.*<template data-row-template", "<template"));
+  }
+
+  /** 単品を選ぶ欄の項目を、上から並べます。 */
+  private static List<String> itemsIn(String body) {
+    return Pattern.compile("(?s)<select\\s[^>]*name=\"itemId\".*?</select>")
+        .matcher(body)
+        .results()
+        .flatMap(select ->
+            Pattern.compile("<option[^>]*>([^<]*)</option>").matcher(select.group()).results())
+        .map(option -> option.group(1))
+        .toList();
   }
 }

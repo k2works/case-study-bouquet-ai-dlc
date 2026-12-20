@@ -40,9 +40,10 @@ interface Hands {
 
     @Override
     public void choose(String testId, String label) {
-      page.getByTestId(testId)
-          .last()
-          .selectOption(new com.microsoft.playwright.options.SelectOption().setLabel(label));
+      Locator target = page.getByTestId(testId).last();
+      // 人が欄を押したときと同じように、先に欄へ移る。selectOption だけでは、欄へ移らずに値が変わる
+      target.focus();
+      target.selectOption(new com.microsoft.playwright.options.SelectOption().setLabel(label));
     }
   }
 

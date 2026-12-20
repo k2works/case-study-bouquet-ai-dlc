@@ -320,6 +320,7 @@ class SpeedTest extends BrowserTest {
           for (let row = 1; row < 50; row++) {
             all("add-row")[0].click();
           }
+          all("item")[0].focus();
           all("item").forEach((field, row) => (field.value = String(row + 1)));
           all("quantity").forEach((field) => (field.value = "10"));
         }

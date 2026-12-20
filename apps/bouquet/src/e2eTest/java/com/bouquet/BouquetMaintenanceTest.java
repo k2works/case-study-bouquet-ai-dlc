@@ -8,6 +8,8 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.SelectOption;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * 花束の登録と修正、販売の停止と再開（S-05、S-05b）を、画面から通します。
@@ -105,6 +107,48 @@ class BouquetMaintenanceTest extends BrowserTest {
     assertThat(page.getByTestId("sale-status")).hasText("販売中");
   }
 
+  @ParameterizedTest(name = "マウスで使う：{0}")
+  @ValueSource(booleans = {true, false})
+  void 単品の欄を使うと_一覧がそろい_選んだ単品は変わらない(boolean mouse) {
+    shop.bouquet("春の花束", 3000);
+    shop.item("R 赤バラ");
+    Page page = florist();
+    page.navigate("/staff/bouquets/1/edit");
+    Locator item = page.getByTestId("item");
+    assertThat(item.locator("option")).hasCount(2);
+    assertThat(page.getByTestId("show-items")).hasCount(0);
+
+    if (mouse) {
+      item.dispatchEvent("pointerdown");
+    } else {
+      item.focus();
+    }
+
+    assertThat(item.locator("option")).hasText(new String[] {"選んでください", "R 赤バラ", "春の花束の花材"});
+    assertThat(item.locator("option:checked")).hasText("春の花束の花材");
+    item.selectOption(new SelectOption().setLabel("R 赤バラ"));
+    page.getByTestId("quantity").click();
+    item.focus();
+    assertThat(item.locator("option:checked")).hasText("R 赤バラ");
+    page.getByTestId("save").click();
+    assertThat(cells(page).nth(2)).containsText("R 赤バラ");
+  }
+
+  @Test
+  void 単品を選び直した後に_ブラウザーで戻ると_単品も数量も保存した内容になる() {
+    shop.bouquet("春の花束", 3000);
+    shop.item("R 赤バラ");
+    Page page = florist();
+    page.navigate("/staff/bouquets/1/edit");
+    fillRow(page, 0, "R 赤バラ", "4");
+    page.navigate("/staff/bouquets");
+
+    page.goBack();
+
+    assertThat(page.getByTestId("item").locator("option:checked")).hasText("春の花束の花材");
+    assertThat(page.getByTestId("quantity")).hasValue("10");
+  }
+
   @Test
   void JavaScript_を止めても_行を変えて修正できる() {
     shop.bouquet("春の花束", 3000);
@@ -113,6 +157,10 @@ class BouquetMaintenanceTest extends BrowserTest {
     page.navigate("/staff/bouquets");
     page.getByTestId("edit").click();
     page.getByTestId("name").fill("夏の花束");
+    assertThat(page.getByTestId("item").locator("option")).hasCount(2);
+    page.getByTestId("show-items").click();
+    assertThat(page.getByTestId("item").locator("option")).hasCount(3);
+    assertThat(page.getByTestId("name")).hasValue("夏の花束");
     page.getByTestId("add-row").click();
 
     assertThat(page.locator("h1")).hasText("花束を直す");
@@ -206,6 +254,7 @@ class BouquetMaintenanceTest extends BrowserTest {
   }
 
   private static void fillRow(Page page, int row, String item, String quantity) {
+    page.getByTestId("item").nth(row).focus();
     page.getByTestId("item").nth(row).selectOption(new SelectOption().setLabel(item));
     page.getByTestId("quantity").nth(row).fill(quantity);
   }

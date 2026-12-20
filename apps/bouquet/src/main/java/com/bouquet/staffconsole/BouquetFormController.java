@@ -31,6 +31,9 @@ class BouquetFormController {
 
   private static final String SALE_STATUS = "saleStatus";
 
+  /** 行ごとにすべての単品を出している画面の、隠れた欄の名前です。誤りの後も、同じ出し方を続けます。 */
+  private static final String ALL_ITEMS = "allItems";
+
   private final StaffPages pages;
   private final CatalogScreen catalog;
 
@@ -49,7 +52,8 @@ class BouquetFormController {
     return pages.open(
         token,
         BOUQUETS,
-        opened -> formWithItems(token, opened, new Entry(null, onSale, BouquetRows.initial())));
+        opened ->
+            formWithItems(token, opened, new Entry(null, onSale, BouquetRows.initial(), false)));
   }
 
   @GetMapping("/staff/bouquets/{bouquetId}/edit")
@@ -65,10 +69,11 @@ class BouquetFormController {
                     formWithItems(
                         token,
                         opened,
-                        new Entry(bouquetId, inputOf(found), BouquetRows.of(found.content())))));
+                        new Entry(
+                            bouquetId, inputOf(found), BouquetRows.of(found.content()), false))));
   }
 
-  /** JavaScript が動かないときに、登録の画面の行を足すか外します。何も保存しません。 */
+  /** JavaScript が動かないときに、登録の画面の行を足すか外すか、単品の一覧をすべて出します。何も保存しません。 */
   @PostMapping("/staff/bouquets/rows")
   ModelAndView changeNewRows(
       SessionToken token, @RequestParam MultiValueMap<String, String> values) {
@@ -78,7 +83,7 @@ class BouquetFormController {
         opened -> formWithItems(token, opened, Entry.withChangedRows(null, values)));
   }
 
-  /** JavaScript が動かないときに、修正の画面の行を足すか外します。更新の回数も引き継ぎ、何も保存しません。 */
+  /** JavaScript が動かないときに、修正の画面で同じことをします。更新の回数も引き継ぎ、何も保存しません。 */
   @PostMapping("/staff/bouquets/{bouquetId}/rows")
   ModelAndView changeRows(
       SessionToken token,
@@ -124,7 +129,11 @@ class BouquetFormController {
             result,
             token,
             ProductField.BOUQUET_TEXTS,
-            opened -> form(opened, entry, ItemChoices.parse(entry.form().get("choices"))));
+            opened ->
+                form(
+                    opened,
+                    entry,
+                    ItemChoices.parse(entry.form().get("choices"), entry.showsAllItems())));
     return page.getModel().get("fieldErrors") instanceof FieldErrors errors
         ? page.addObject("rowErrors", new RowErrors(errors))
         : page;
@@ -132,7 +141,9 @@ class BouquetFormController {
 
   private ModelAndView formWithItems(SessionToken token, OpenedScreen opened, Entry entry) {
     return pages.showOr(
-        catalog.items(token), opened, items -> form(opened, entry, ItemChoices.of(items)));
+        catalog.items(token),
+        opened,
+        items -> form(opened, entry, ItemChoices.of(items, entry.showsAllItems())));
   }
 
   private ModelAndView form(OpenedScreen opened, Entry entry, ItemChoices choices) {
@@ -164,17 +175,19 @@ class BouquetFormController {
    * 画面に入っている内容です。
    *
    * @param bouquetId 直す花束の番号。登録では null
+   * @param showsAllItems 行ごとにすべての単品を出すか
    */
-  private record Entry(String bouquetId, FormInput form, BouquetRows rows) {
+  private record Entry(String bouquetId, FormInput form, BouquetRows rows, boolean showsAllItems) {
 
     static Entry in(String bouquetId, MultiValueMap<String, String> values) {
       FormInput form = FormInput.of(values);
-      return new Entry(bouquetId, form, BouquetRows.in(form).orOneEmpty());
+      return new Entry(
+          bouquetId, form, BouquetRows.in(form).orOneEmpty(), "true".equals(form.get(ALL_ITEMS)));
     }
 
     static Entry withChangedRows(String bouquetId, MultiValueMap<String, String> values) {
       FormInput form = FormInput.of(values);
-      return new Entry(bouquetId, form, BouquetRows.in(form).changed(form.get("change")));
+      return new Entry(bouquetId, form, BouquetRows.in(form).changed(form.get("change")), true);
     }
 
     BouquetRegistration registration() {

@@ -12,8 +12,11 @@
         <p>先に単品を登録してください。</p>
         <a class="btn" th:href="@{/staff/bouquets}" data-testid="cancel">やめる</a>
       </th:block>
+      <!--/* autocomplete を付けるのは、ブラウザーで戻ったときに、選んだ単品だけが消えるのを防ぐためです。
+           戻ったときは、どの欄もサーバーが出した内容になります */-->
       <form
         th:unless="${itemChoices.choices.isEmpty()}"
+        autocomplete="off"
         th:with="rowsAddress=${bouquetId == null} ? @{/staff/bouquets/rows} : @{/staff/bouquets/{bouquetId}/rows(bouquetId=${bouquetId})}"
         class="form"
         method="post"
@@ -44,6 +47,19 @@
           data-testid="composition-error"
         ></p>
         <p class="hint">数量は、半角の数字で、1 以上の整数</p>
+        <!--/* JavaScript が動くと、行の欄を使うときに一覧を入れ、この案内を消します */-->
+        <div th:unless="${itemChoices.inEveryRow}" data-show-items>
+          <p class="hint">ほかの単品を選ぶには、先に一覧を出してください。入力した内容は残ります。</p>
+          <button
+            type="submit"
+            name="change"
+            value="show-items"
+            th:formaction="${rowsAddress}"
+            data-testid="show-items"
+            >単品の一覧をすべて出す</button
+          >
+        </div>
+        <input th:if="${itemChoices.inEveryRow}" type="hidden" name="allItems" value="true" />
         <table class="cells">
           <caption>単品と数量</caption>
           <thead>
@@ -95,7 +111,7 @@
           <a class="btn" th:href="@{/staff/bouquets}" data-testid="cancel">やめる</a>
           <button type="submit" class="primary" data-testid="save">保存する</button>
         </div>
-        <!--/* JavaScript で足す行のひな形です。誤りも id も付けません */-->
+        <!--/* JavaScript で足す行のひな形です。誤りも id も付けません。単品の一覧は、ほかの行の欄にも写します */-->
         <template data-row-template>
           <tr data-testid="row">
             <th:block th:replace="~{:: cells(null, 0, false, null)}"></th:block>
@@ -117,12 +133,13 @@
           th:aria-describedby="${itemError != null ? itemError.id : null}"
           th:aria-invalid="${itemError != null ? 'true' : null}"
           th:autofocus="${focused or (errors != null and errors.isFirst(index, 'itemId'))}"
+          th:data-short-list="${line != null and !itemChoices.inEveryRow ? 'true' : null}"
           data-label="行目の単品"
           data-testid="item"
         >
           <option value="">選んでください</option>
           <option
-            th:each="choice : ${itemChoices.choices}"
+            th:each="choice : ${line != null ? itemChoices.shownFor(line.itemId) : itemChoices.choices}"
             th:value="${choice.itemId}"
             th:selected="${line != null and choice.itemId == line.itemId}"
             th:text="${choice.name}"
