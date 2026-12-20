@@ -79,9 +79,7 @@ class ReceiptController {
             input.now())
         .addObject(StockController.OPERATED, StockController.ARRIVALS)
         .addObject("saved", true)
-        .addObject(
-            "receivedText",
-            added ? input.receipt().quantity().strip() + " 本を在庫に移しました" : "予定だけを消しました");
+        .addObject("receivedText", added ? input.receipt().count() + " 本を在庫に移しました" : "予定だけを消しました");
   }
 
   /** 窓を開き直す画面。2 つの枠の入力は、送られたまま返す。 */

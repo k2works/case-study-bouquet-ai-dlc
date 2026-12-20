@@ -186,6 +186,14 @@ class ReceiptScreenTest extends EntryTestApp {
   }
 
   @Test
+  @DisplayName("頭に 0 を付けて入れても、実際に足した本数を示す")
+  void tellsActualQuantity() {
+    assertThat(receive(form(), 0, " 0015 ", "").body()).contains(">15 本を在庫に移しました<");
+
+    assertThat(inventory.getStock(materialId).orElseThrow().lots()).contains(new Lot(today, 15));
+  }
+
+  @Test
   @DisplayName("要らないのに「もう数えた」を直接送っても、在庫に足す（SD9）")
   void ignoresUnneededAnswer() {
     assertThat(receive(form(), 0, "15", "yes").body()).contains("15 本を在庫に移しました");

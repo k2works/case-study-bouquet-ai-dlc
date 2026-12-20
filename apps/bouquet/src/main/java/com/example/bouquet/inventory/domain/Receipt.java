@@ -31,6 +31,7 @@ public record Receipt(String arrivedOn, String quantity, String alreadyCounted) 
   public Receipt {
     arrivedOn = InputText.strip(arrivedOn);
     quantity = InputText.strip(quantity);
+    alreadyCounted = InputText.strip(alreadyCounted);
   }
 
   /** 見つかった誤りをすべて返す（BR11.4）。 */

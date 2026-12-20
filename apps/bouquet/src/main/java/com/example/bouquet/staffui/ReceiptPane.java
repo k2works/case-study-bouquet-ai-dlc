@@ -1,5 +1,7 @@
 package com.example.bouquet.staffui;
 
+import com.example.bouquet.shared.InputText;
+import com.example.bouquet.shared.WholeNumber;
 import java.util.Objects;
 import org.springframework.util.MultiValueMap;
 
@@ -39,6 +41,11 @@ record ReceiptPane(
   /** もう数えたかを尋ねる窓にする。 */
   ReceiptPane asking() {
     return new ReceiptPane(arrivalId, arrivedOn, quantity, alreadyCounted, opens, true);
+  }
+
+  /** 受け付けた本数。頭の 0 や空白を除いた、実際に足した数。 */
+  int count() {
+    return WholeNumber.parse(InputText.strip(quantity)).orElseThrow();
   }
 
   private static String valueOf(MultiValueMap<String, String> sent, String name) {
