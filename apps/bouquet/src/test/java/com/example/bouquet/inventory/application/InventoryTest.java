@@ -30,7 +30,7 @@ class InventoryTest {
   private static final LocalDate TODAY = LocalDate.parse("2026-12-19");
 
   private final MemoryStocks stocks = new MemoryStocks();
-  private final Inventory inventory = new Inventory(stocks, new OnlyRose());
+  private final Inventory inventory = new Inventory(stocks, null, new OnlyRose());
 
   @Test
   @DisplayName("入力した行を、入荷日の早い順に並べ、入力した日時と版の番号を付けて保存する（AC4.1.1、BR6.3）")

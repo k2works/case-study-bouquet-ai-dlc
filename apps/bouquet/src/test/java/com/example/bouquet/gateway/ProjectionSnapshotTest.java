@@ -66,7 +66,7 @@ class ProjectionSnapshotTest extends EntryTestApp {
   /** 在庫を読み終えて、出庫予定を読む前に、ほかの人の保存を入れる。ひとまとまりの決め方は、本物に書いてあるものを使う。 */
   private List<MaterialProjection> readingWith(Runnable savesOfOthers) {
     Inventory interrupted =
-        new Inventory(null, null) {
+        new Inventory(null, null, null) {
           @Override
           public List<StockView> listStocks() {
             List<StockView> stocks = inventory.listStocks();

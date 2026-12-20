@@ -174,7 +174,7 @@ class InventoryProjectionTest {
   private final class Stocks extends Inventory {
 
     private Stocks() {
-      super(null, null);
+      super(null, null, null);
     }
 
     @Override

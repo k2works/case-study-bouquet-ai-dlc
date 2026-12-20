@@ -14,7 +14,6 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,16 +26,10 @@ public class Inventory {
   private final ProductCatalog catalog;
 
   /** 在庫と入荷予定の保存先と、花材があるかを確かめる相手を受け取る。 */
-  @Autowired
   public Inventory(StockRepository stocks, ArrivalPlanRepository plans, ProductCatalog catalog) {
     this.stocks = stocks;
     this.plans = plans;
     this.catalog = catalog;
-  }
-
-  /** 在庫だけを扱うときの組み立て。入荷予定の操作は使えない。 */
-  public Inventory(StockRepository stocks, ProductCatalog catalog) {
-    this(stocks, null, catalog);
   }
 
   /** 花材の今の在庫を返す。一度も入力していなければ空（BR6.4）。 */
