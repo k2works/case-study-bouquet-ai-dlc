@@ -201,6 +201,8 @@ tasks.test {
     mustRunAfter(staticChecks)
     // LocalSettingsTest が、準備の操作をこのファイルから動かして確かめます
     inputs.files("build.gradle.kts", ".env.example").withPathSensitivity(PathSensitivity.RELATIVE)
+    // MigrationFailureTest が、案内の見出しが手順書にあることを確かめます
+    inputs.files(fileTree("../../docs/operation/bouquet")).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 e2eTestTask { mustRunAfter(staticChecks) }
 
@@ -323,6 +325,37 @@ tasks.register<Exec>("dbReset") {
             throw GradleException("中身をすべて消す操作です。戻せません。消してよいときだけ、-PdeleteData=yes を付けてください。")
         }
     }
+}
+
+// ---- 表の変更が止まったときに、合わない商品を探して直す操作。使い方は手順書の「表の変更が止まったとき」にあります ----
+
+/** 操作の名前と、-P で渡された値を、プログラムの引数で渡します。足りない値は、プログラムが断ります。 */
+fun JavaExec.repairCatalog(vararg properties: String) {
+    group = "bouquet"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "com.bouquet.catalog.internal.CatalogRepairCommand"
+    args(name)
+    args(properties.map { providers.gradleProperty(it).getOrElse("") })
+    // 渡すのはデータベースのパスワードだけです
+    doFirst {
+        val password = "BOUQUET_DB_PASSWORD"
+        environment(password, localSettings()[password].orEmpty())
+    }
+}
+
+tasks.register<JavaExec>("findCatalogProblems") {
+    description = "表の変更の決まりに合わない商品を、すべて出します。データは変えません。"
+    repairCatalog()
+}
+
+tasks.register<JavaExec>("renameProduct") {
+    description = "合わない商品 1 つの名前を変えます。-Pproduct=item か bouquet、-Pid、-PnewName が要ります。"
+    repairCatalog("product", "id", "newName")
+}
+
+tasks.register<JavaExec>("removeDuplicateLine") {
+    description = "花束の中で重なっている単品の行を 1 つ外します。-Pbouquet、-Pline、-Pitem が要ります。"
+    repairCatalog("bouquet", "line", "item")
 }
 
 // ---- アプリ ----

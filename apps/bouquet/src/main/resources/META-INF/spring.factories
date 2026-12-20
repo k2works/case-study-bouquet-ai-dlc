@@ -1,3 +1,4 @@
 org.springframework.boot.diagnostics.FailureAnalyzer=\
+com.bouquet.web.MigrationFailureAnalyzer,\
 com.bouquet.web.MissingSettingFailureAnalyzer,\
 com.bouquet.web.SetupFailureAnalyzer
