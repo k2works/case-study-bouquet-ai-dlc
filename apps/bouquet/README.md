@@ -3,9 +3,10 @@
 フラワーショップ「フレール・メモワール」の WEB ショップです。得意先が花束を注文し、スタッフが受注を確かめます。
 
 - 動かし方、確かめ方、データベースの操作は、[アプリケーション開発環境セットアップ手順書](../../docs/operation/bouquet/アプリケーション開発環境セットアップ手順書.md) を見てください。
-- 今できるのは、最初に通す版（U1）と、アカウントと役割（U2）の範囲です。
+- 今できるのは、最初に通す版（U1）、アカウントと役割（U2）、商品の管理（U3）の範囲です。
   - U1：単品と花束の登録、会員登録、ログイン、注文、受注一覧
   - U2：5 回の失敗での 15 分の停止、2 時間の期限と延長、ログアウト、欄ごとの誤り、開こうとした画面への戻り、役割ごとのメニュー
+  - U3：単品と花束の修正、花束の一覧、販売の停止と再開、欄と行ごとの誤り、ほかの人が先に更新したときの知らせ、表の変更が止まったときに商品を直す操作
 
 ## まとまり
 
@@ -195,3 +196,77 @@ Java のパッケージの元は `com.bouquet` です。ほかのまとまりは
 | NFR10.6〜NFR10.8 停止、断り、掃除の失敗のログ | `EventLog` | `EventLogTest`、`LoginProtectionTest` |
 | NFR11.6 U1 の条件を守る | `build.gradle.kts` | `verifyAll` |
 | NFR11.7 値を 1 か所に書く | `LoginRules` | コードの確認、`ScreenExpiryTest` |
+
+## 条件と、コードとテストの対応（U3）
+
+### 受入条件
+
+| 受入条件 | コード | テスト |
+| :--- | :--- | :--- |
+| AC1.1.2 日数の誤りを、欄に示す | `ProductCheck`、`ProductField` | `ItemMaintenanceTest`、`ProductRulesTest`、`ProductScreenTest` |
+| AC1.1.3 前後の空白だけ違う名前を断る | `ProductCheck`、`V5__catalog_revision.sql` | `ItemMaintenanceTest`、`ProductRulesTest` |
+| AC1.1.4 リードタイム 0 を保存できる | `ProductCheck` | `ItemMaintenanceTest`、`ProductRulesTest` |
+| AC1.1.5 単品を削除する操作がない | `templates/staff/items.html` | `ItemMaintenanceTest` |
+| AC1.2.3 修正の誤りでは、元の値を保つ | `ProductChanges`、`ItemsController` | `ProductRulesTest`、`ProductScreenTest` |
+| AC1.3.2 単品を選ばない保存を断る | `ProductCheck`、`RowErrors` | `ProductRulesTest`、`ProductFieldsTest` |
+| AC1.3.3 同じ単品の 2 行を断る | `ProductCheck`、`RowErrors` | `BouquetMaintenanceTest`、`ProductRulesTest`、`ProductScreenTest` |
+| AC1.3.4 価格と数量の誤りを、欄に示す | `ProductCheck`、`RowErrors` | `ProductRulesTest`、`ProductScreenTest`、`BouquetMaintenanceTest` |
+| AC1.4.1、AC1.4.3 販売の停止と再開 | `ProductChanges`、`BouquetsController` | `BouquetMaintenanceTest`、`ProductRulesTest`、`StoppedBouquetOrderTest` |
+| AC1.4.2、AC1.4.5 直しても受注は変わらない | `ordering` の写し | `StoppedBouquetOrderTest` |
+| AC1.4.4 販売停止も含む花束の一覧 | `BouquetsController`、`templates/staff/bouquets.html` | `ProductScreenTest`、`ProductRevisionTest` |
+| AC2.1.1 販売停止の花束を商品一覧に出さない | `BouquetRepository` | `ProductRulesTest`、`BouquetMaintenanceTest` |
+| AC2.1.3 販売中の花束がないとき | `templates/storefront/products.html` | `ProductScreenTest`、`ProductAccessibilityTest` |
+| AC5.2.3 役割ごとに使える機能（U3 の分） | `catalog` の入口、`StaffMenu` | `RoleMenuTest`、`PermissionTableTest`、`ProductScreenTest` |
+
+### 業務の決まり
+
+| 決まり | コード | テスト |
+| :--- | :--- | :--- |
+| BR13.1 単品の欄ごとの理由と直し方 | `ProductCheck`、`ProductField` | `ProductRulesTest`、`ProductFieldsTest`、`ProductScreenTest` |
+| BR13.2 同じ名前の単品を作らない | `ProductCheck`、`ViolatedConstraint`、`V5__catalog_revision.sql` | `ProductRulesTest`、`SimultaneousChangeTest` |
+| BR13.3 単品の 5 つの項目を直す | `ProductChanges`、`ItemsController` | `ProductRulesTest`、`ItemMaintenanceTest` |
+| BR13.4 日数の変更は次の計算から使う | `Item`、`ordering` の写し | `StoppedBouquetOrderTest`、`ItemTest` |
+| BR13.5 削除する操作を置かない | `AllowedAddresses`、`templates/staff/` | `ItemMaintenanceTest`、`PermissionTableTest` |
+| BR14.1〜BR14.3 花束の欄と行の検査 | `ProductCheck`、`RowErrors` | `ProductRulesTest`、`ProductFieldsTest`、`BouquetMaintenanceTest` |
+| BR14.4 同じ名前の花束を作らない | `ProductCheck`、`V5__catalog_revision.sql` | `ProductRulesTest`、`SimultaneousChangeTest` |
+| BR14.5 花束を直しても、受注は変わらない | `ProductChanges`、`ordering` の写し | `ProductRulesTest`、`StoppedBouquetOrderTest` |
+| BR14.6 スタッフの一覧に販売停止も出す | `BouquetRepository`、`BouquetRows` | `ProductScreenTest`、`ProductRevisionTest` |
+| BR15.1 押したとおりの販売状態にする | `ProductChanges` | `ProductRulesTest`、`SimultaneousChangeTest` |
+| BR15.2 販売停止の花束は注文できない | `OrderingScreenService`、`OrderController` | `StoppedBouquetOrderTest`、`BouquetMaintenanceTest` |
+| BR15.3 販売中の花束がないとき | `templates/storefront/products.html` | `ProductScreenTest` |
+| BR16.1 ほかの人の保存を上書きしない | `ProductLock`、`ProductChanges` | `SimultaneousChangeTest`、`ItemMaintenanceTest`、`BouquetMaintenanceTest` |
+| BR16.2 単品は仕入スタッフ、花束はフローリスト | `catalog` の入口 | `PermissionTableTest`、`ProductScreenTest` |
+| BR16.3 メニューから花束の一覧を開く | `StaffMenu` | `RoleMenuTest`、`RoleScreenTest` |
+
+### 非機能の条件
+
+| 条件 | 満たし方 | 確かめ方 |
+| :--- | :--- | :--- |
+| NFR1.12、NFR1.13 95% が 1 秒以内 | 1 画面の問い合わせを少なくする | `SpeedTest`（`measureSpeed`） |
+| NFR1.14 件数が増えても問い合わせの回数は同じ | 一覧用の型で 1 回で読む | `ProductRevisionTest` |
+| NFR1.15 名前と単品の重なりを表で断る | `V5__catalog_revision.sql` | `CatalogSchemaTest` |
+| NFR1.16 メモリーだけに置かない | 更新の回数を表に置く | `SimultaneousChangeTest` |
+| NFR2.8 WCAG 2.1 AA | `templates/web/parts.html` | `ProductAccessibilityTest`（axe） |
+| NFR2.9 誤りと欄の結び付き | `RowErrors`、`FieldErrors` | `ItemMaintenanceTest`、`BouquetMaintenanceTest`、`ProductFieldsTest` |
+| NFR2.10 ボタンの名前と、保存の知らせ | `templates/staff/`、`ProductNotice` | `ProductScreenTest` |
+| NFR2.11 キーボードだけの操作 | リンク、ボタン、入力欄だけで作る | `BouquetMaintenanceTest` |
+| NFR3.4 横スクロールなし | `static/app.css` | `ProductAccessibilityTest` |
+| NFR5.14、NFR5.15 許可の表と、同じ応答 | `catalog` の入口、`StaffMenu` | `PermissionTableTest`、`ProductScreenTest` |
+| NFR5.16、NFR5.17 登録でも修正でも値を確かめる | `ProductCheck`、`ProductChanges` | `ProductRulesTest`、`ProductScreenTest` |
+| NFR5.18 送信と印だけで受け付ける | `WebSecurityConfiguration` | `ProductScreenTest` |
+| NFR5.19 得意先に店の中の情報を出さない | `OrderController` | `ProductScreenTest` |
+| NFR5.20 文字を命令として動かさない | `th:text` | `ProductScreenTest` |
+| NFR6.10 変更の記録に氏名とアドレスを書かない | `EventLog` | `ProductChangeLogTest` |
+| NFR8.15 途中の失敗では何も変わらない | `Entrance` の 1 つの保存 | `ProductRevisionTest` |
+| NFR8.16〜NFR8.18 同時の修正、登録、切り替え | `ProductLock`、`V5__catalog_revision.sql` | `SimultaneousChangeTest` |
+| NFR8.19、NFR8.20 停止の後の確定と、受注の内容 | `OrderingScreenService` | `StoppedBouquetOrderTest` |
+| NFR8.21 U2 のデータがそのまま使える | `V5__catalog_revision.sql` | `CatalogUpgradeTest`、`UpgradeTest` |
+| NFR8.22 合わない商品があれば止まり、直せる | `CatalogRepair`、`CatalogTables` | `CatalogUpgradeTest`、`CatalogRepairTest` |
+| NFR8.23 データベースの停止でも入力が残る | つなぐ時間の上限、`BouquetFormController` | `OutageTest`、`ProductScreenTest` |
+| NFR8.24 写す内容の時点をそろえる | 花束を 1 回の問い合わせで読む | `StoppedBouquetOrderTest` |
+| NFR9.4 円の整数のまま | `integer` の列と `int` | `ProductScreenTest` |
+| NFR10.9、NFR10.10 変更の記録 | `EventLog`、`ProductChanges` | `ProductChangeLogTest` |
+| NFR10.11 断りを理由の名前で見分ける | `RefusalReason`、`Entrance` | `SimultaneousChangeTest`、`RefusalRecordsTest` |
+| NFR10.12 止まった決まりの名前を出す | `MigrationFailureAnalyzer` | `MigrationFailureTest` |
+| NFR11.8 U1 の条件を守る | `build.gradle.kts` | `verifyAll` |
+| NFR11.9 登録と修正で同じ検査を使う | `ProductCheck` | `ProductRulesTest`、コードの確認 |
