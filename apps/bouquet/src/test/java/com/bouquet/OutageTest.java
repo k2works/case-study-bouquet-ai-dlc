@@ -3,6 +3,7 @@ package com.bouquet;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.bouquet.accounts.screen.Credentials;
+import com.bouquet.shared.JapanClock;
 import com.bouquet.shared.Role;
 import com.bouquet.shared.SessionToken;
 import com.bouquet.testing.HttpBrowser;
@@ -80,7 +81,7 @@ class OutageTest {
     HttpBrowser browser = new HttpBrowser(shop.port()).withSession(token);
     // この試験の画面は実際の時計で動くので、届け日は今日からの日数で決める
     String[] entry = TestShop.orderEntry(bouquetId);
-    entry[3] = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Tokyo")).plusDays(30).toString();
+    entry[3] = new JapanClock().now().toLocalDate().plusDays(30).toString();
     Page confirmation = browser.post("/orders/confirm?bouquetId=" + bouquetId, entry);
     String csrfCookie = browser.cookie("XSRF-TOKEN").orElseThrow();
     List<String> order = new ArrayList<>(List.of(entry));

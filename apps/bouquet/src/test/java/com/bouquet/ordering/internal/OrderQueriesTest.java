@@ -70,7 +70,8 @@ class OrderQueriesTest extends DatabaseTest {
   void 絞り込みは_指定した条件のすべてに合う受注だけを返し_全件数も同じ条件で数える() {
     jdbc.update(
         """
-        update ordering.customer_order set status = 'CANCELLED', cancelled_at = now(),
+        update ordering.customer_order set status = 'CANCELLED',
+          cancelled_at = timestamptz '2026-12-21 10:00:00+09',
           cancelled_by_staff_id = 9, cancelled_by_name = '例 スタッフ' where order_number % 2 = 0
         """);
     LocalDate shippingDate = LocalDate.of(2026, 12, 26);
@@ -172,7 +173,8 @@ class OrderQueriesTest extends DatabaseTest {
         """);
     jdbc.update(
         """
-        update ordering.customer_order set status = 'CANCELLED', cancelled_at = now(),
+        update ordering.customer_order set status = 'CANCELLED',
+          cancelled_at = timestamptz '2026-12-21 10:00:00+09',
           cancelled_by_staff_id = 9, cancelled_by_name = '例 スタッフ'
         where order_number = (select min(order_number) from ordering.customer_order
                               where shipping_date = '2026-12-25')
