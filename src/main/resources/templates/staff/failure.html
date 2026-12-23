@@ -6,9 +6,11 @@
   <p th:if="${canReload}"><a class="button" th:href="@{${location}}" data-testid="reload">もう一度読み込む</a></p>
   <form th:if="${canResend}" method="post" th:action="@{${location}}" data-testid="resend-form">
     <p>入れた内容は残っています。</p>
+    <p th:if="${lostPhoto}">選んだ写真は残っていません。送った後に、写真をもう一度選んでください。</p>
     <input th:each="input : ${inputs}" type="hidden" th:name="${input.name()}" th:value="${input.value()}">
     <button type="submit" class="primary" data-testid="resend">もう一度送る</button>
   </form>
+  <p th:if="${list}"><a th:href="@{${list.href()}}" th:text="${list.label()}" data-testid="to-list"></a></p>
   <p th:if="${home}"><a th:href="@{${home}}">基本情報へ</a></p>
   <p class="hint">問い合わせ番号: <span th:text="${requestNumber}" data-testid="request-number"></span></p>
 </main>

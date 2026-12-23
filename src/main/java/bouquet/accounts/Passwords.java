@@ -1,7 +1,10 @@
 package bouquet.accounts;
 
 import bouquet.shared.Secret;
+import bouquet.shared.database.ConcurrencyLimit;
 import java.security.SecureRandom;
+import java.time.Duration;
+import java.util.function.Supplier;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -27,9 +30,15 @@ class Passwords {
   private final Argon2PasswordEncoder encoder =
       new Argon2PasswordEncoder(SALT_BYTES, HASH_BYTES, PARALLELISM, MEMORY_KIB, ITERATIONS);
   private final SecureRandom random = new SecureRandom();
+  private final ConcurrencyLimit limit = new ConcurrencyLimit(4, Duration.ofSeconds(5));
 
   /** 登録のない ID のときに確かめる、だれのものでもない値。かかる時間をそろえるため。 */
   private final String nobodyProof = encoder.encode(createTemporary().reveal());
+
+  /** パスワードの計算を、同時に 4 つまでに抑えて動かす。計算が CPU とつなぎを使い切らないようにする。 */
+  <T> T runWithinLimit(Supplier<T> work) {
+    return limit.run(work);
+  }
 
   String prove(Secret password) {
     return encoder.encode(password.reveal());

@@ -1,4 +1,4 @@
-package bouquet.catalog;
+package bouquet.shared;
 
 /**
  * 変更を保存した結果。

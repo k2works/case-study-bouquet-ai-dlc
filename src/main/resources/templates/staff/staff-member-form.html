@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page(${heading}, ~{::main})}">
+<body>
+<main id="main" tabindex="-1" class="narrow">
+  <h1 th:text="${heading}"></h1>
+  <div th:replace="~{staff/parts :: errorSummary(${errors})}"></div>
+  <form method="post" novalidate data-busy>
+    <input type="hidden" name="_csrf" th:value="${_csrf.token}">
+    <div th:if="${version == null}" class="field" th:with="error=${errors.of('staffId')}">
+      <label for="staffId">担当者ID (必須)</label>
+      <p class="hint" id="staffId-hint">半角の英字、数字、ハイフンで、20文字まで。後から変えられません</p>
+      <input type="text" required autocapitalize="none" spellcheck="false" autocomplete="off"
+             id="staffId" name="staffId" th:value="${form.staffId()}" data-testid="staffId" data-check="code"
+             th:attr="aria-invalid=${error != null ? 'true' : null}, aria-describedby=${'staffId-hint' + (error != null ? ' staffId-error' : '')}">
+      <p th:if="${error}" class="field-error" id="staffId-error" th:text="${error}"></p>
+    </div>
+    <div th:if="${version != null}" th:remove="tag">
+      <input type="hidden" name="version" th:value="${version}">
+      <p>担当者ID <strong th:text="${form.staffId()}"></strong></p>
+    </div>
+    <div th:replace="~{staff/parts :: textField('name', '氏名', ${form.name()}, '50文字まで', 50, '氏名を入れてください。')}"></div>
+    <div class="field" th:with="error=${errors.of('isAdmin')}">
+      <label class="choice">
+        <input type="checkbox" id="isAdmin" name="isAdmin" value="true" th:checked="${form.isAdmin()}" data-testid="isAdmin"
+               th:attr="aria-invalid=${error != null ? 'true' : null}, aria-describedby=${error != null ? 'isAdmin-error' : null}">
+        管理者にする
+      </label>
+      <p th:if="${error}" class="field-error" id="isAdmin-error" th:text="${error}"></p>
+    </div>
+    <div class="actions">
+      <button type="submit" class="primary" data-testid="save" th:text="${version == null ? '追加して、仮のパスワードを出す' : '保存する'}"></button>
+      <a th:href="@{/staff-members}">一覧へ戻る</a>
+    </div>
+  </form>
+</main>
+</body>
+</html>

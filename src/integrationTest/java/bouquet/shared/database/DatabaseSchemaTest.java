@@ -58,7 +58,7 @@ class DatabaseSchemaTest {
       """;
 
   @Test
-  @DisplayName("空の PostgreSQL 18 に、計画した 12 の表ができる")
+  @DisplayName("空の PostgreSQL 18 に、計画した 14 の表ができる")
   void createsAllTables() {
     var tables =
         database
@@ -82,7 +82,9 @@ class DatabaseSchemaTest {
             "planned_use",
             "planned_arrival",
             "operation_entry",
-            "health_probe");
+            "health_probe",
+            "product_photo",
+            "shop_contact");
   }
 
   @Test
@@ -138,7 +140,7 @@ class DatabaseSchemaTest {
         "CREATE TABLE other (id integer)",
         "ALTER TABLE item ADD COLUMN memo text",
         "DROP TABLE item",
-        "DELETE FROM item",
+        "DELETE FROM staff_member",
       })
   @DisplayName("ふだんの使い手は、記録を変えも消しもできず、表の形も変えられない")
   void appUserCannot(String sql) {

@@ -1,12 +1,10 @@
 package bouquet.catalog;
 
-import bouquet.operationlog.NewEntry;
-import bouquet.operationlog.OperationLog;
 import bouquet.shared.Actor;
-import bouquet.shared.Conflict;
+import bouquet.shared.Change;
+import bouquet.shared.FieldError;
 import bouquet.shared.FieldErrors;
 import bouquet.shared.Page;
-import bouquet.shared.Refusal;
 import bouquet.shared.Result;
 import bouquet.shared.TimeOrderedIds;
 import bouquet.shared.database.Transactions;
@@ -14,8 +12,10 @@ import java.time.Clock;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.function.Supplier;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -30,19 +30,22 @@ public class Catalog {
   private static final Pattern SUPPLIER_ID = Pattern.compile("[0-9a-f-]{36}");
 
   private final CatalogStore store;
-  private final OperationLog operationLog;
+  private final ProductPhotos photos;
+  private final CatalogChanges changes;
   private final Transactions transactions;
   private final TimeOrderedIds ids;
   private final Clock clock;
 
   Catalog(
       CatalogStore store,
-      OperationLog operationLog,
+      ProductPhotos photos,
+      CatalogChanges changes,
       Transactions transactions,
       TimeOrderedIds ids,
       Clock clock) {
     this.store = store;
-    this.operationLog = operationLog;
+    this.photos = photos;
+    this.changes = changes;
     this.transactions = transactions;
     this.ids = ids;
     this.clock = clock;
@@ -73,7 +76,7 @@ public class Catalog {
           if (!store.insertSupplier(supplier)) {
             return sameSupplierOrRefuse(supplierId, input);
           }
-          record(
+          changes.record(
               actor, "supplier.registered", "supplier", supplierId, EntryText.registered(supplier));
           return Result.done(supplier);
         });
@@ -99,18 +102,17 @@ public class Catalog {
     return transactions.runInOneTransaction(
         actor,
         () ->
-            findForChange(() -> store.findSupplier(supplierId), readVersion)
+            CatalogChanges.checkVersion(
+                    store.lockSuppliers(List.of(supplierId)).stream().findFirst(), readVersion)
                 .then(before -> {
                   if (before.hasSameValues(input)) {
                     return Result.done(new Change<>(before, false));
                   }
-                  var changed =
-                      SupplierRecord.first(supplierId, input, actor.id(), clock.instant());
-                  if (!store.updateSupplier(changed, readVersion)) {
-                    return conflictWith(store.findSupplier(supplierId));
-                  }
+                  store.updateSupplier(
+                      SupplierRecord.first(supplierId, input, actor.id(), clock.instant()),
+                      readVersion);
                   var after = store.findSupplier(supplierId).orElseThrow();
-                  record(
+                  changes.record(
                       actor,
                       "supplier.changed",
                       "supplier",
@@ -124,22 +126,24 @@ public class Catalog {
     return store.findSupplier(supplierId);
   }
 
-  /** 名称の順の一覧。 */
-  public Page<SupplierSummary> listSuppliers(int pageNumber) {
+  /** 名称の順の一覧。停止中のものは、頼まれたときだけ含める（BR8.10）。 */
+  public Page<SupplierSummary> listSuppliers(int pageNumber, boolean includesStopped) {
     return Page.load(
-        pageNumber, store.countSuppliers(), offset -> store.listSuppliers(offset, Page.SIZE));
+        pageNumber,
+        store.countSuppliers(includesStopped),
+        offset -> store.listSuppliers(includesStopped, offset, Page.SIZE));
   }
 
   /** 選択肢に使う、全部の仕入先。 */
   public List<SupplierRecord> getSuppliers() {
-    return store.listSuppliers(0, Integer.MAX_VALUE).stream()
+    return store.listSuppliers(true, 0, Integer.MAX_VALUE).stream()
         .map(SupplierSummary::supplier)
         .toList();
   }
 
   /** その仕入先が出ている、一覧のページの番号。 */
-  public int pageOfSupplier(String supplierId) {
-    return pageAt(store.positionOfSupplier(supplierId));
+  public int pageOfSupplier(String supplierId, boolean includesStopped) {
+    return pageAt(store.positionOfSupplier(includesStopped, supplierId));
   }
 
   // ---- 単品 ----
@@ -148,11 +152,13 @@ public class Catalog {
     return transactions.runInOneTransaction(
         actor,
         () -> {
-          var supplier = store.findSupplier(input.supplierId());
+          // 確かめた後に、仕入先が停止か削除されないよう、先に押さえる（BR8.2）。
+          var supplier =
+              store.lockSuppliers(List.of(input.supplierId())).stream().findFirst().orElse(null);
           var errors = new FieldErrors();
           CatalogRules.checkCode(errors, "itemCode", itemCode);
-          CatalogRules.check(errors, input, supplier.isPresent());
-          if (!errors.isEmpty()) {
+          CatalogRules.check(errors, input, supplier, false);
+          if (supplier == null || !errors.isEmpty()) {
             return errors.toResult();
           }
           var item = ItemRecord.first(itemCode, input, actor.id(), clock.instant());
@@ -161,12 +167,12 @@ public class Catalog {
             return Result.refused(DUPLICATE_CODE, new DuplicateCode(itemCode, existing.name()));
           }
           store.markUsed(CatalogKind.SUPPLIER, item.supplierId());
-          record(
+          changes.record(
               actor,
               "item.registered",
               "item",
               itemCode,
-              EntryText.registered(item, supplier.orElseThrow().name()));
+              EntryText.registered(item, supplier.name()));
           return Result.done(item);
         });
   }
@@ -177,34 +183,56 @@ public class Catalog {
     return transactions.runInOneTransaction(
         actor,
         () -> {
-          var supplier = store.findSupplier(input.supplierId());
+          var suppliers = lockSuppliersOf(itemCode, input.supplierId());
+          var current = store.lockItem(itemCode);
           var errors = new FieldErrors();
-          CatalogRules.check(errors, input, supplier.isPresent());
+          var keepsSupplier =
+              current
+                  .filter(item -> !item.isActive())
+                  .filter(item -> item.supplierId().equals(input.supplierId()))
+                  .isPresent();
+          CatalogRules.check(errors, input, suppliers.get(input.supplierId()), keepsSupplier);
           if (!errors.isEmpty()) {
             return errors.toResult();
           }
           var changed = ItemRecord.first(itemCode, input, actor.id(), clock.instant());
-          return findForChange(() -> store.findItem(itemCode), readVersion)
+          return CatalogChanges.checkVersion(current, readVersion)
               .then(before -> {
+                var supplierBefore = suppliers.get(before.supplierId());
+                if (supplierBefore == null) {
+                  return CatalogChanges.conflictWith(current);
+                }
                 if (before.hasSameValues(changed)) {
                   return Result.done(new Change<>(before, false));
                 }
-                if (!store.updateItem(changed, readVersion)) {
-                  return conflictWith(store.findItem(itemCode));
-                }
+                store.updateItem(changed, readVersion);
                 store.markUsed(CatalogKind.SUPPLIER, changed.supplierId());
                 var after = store.findItem(itemCode).orElseThrow();
-                var supplierBefore = store.findSupplier(before.supplierId()).orElseThrow();
-                record(
+                changes.record(
                     actor,
                     "item.changed",
                     "item",
                     itemCode,
                     EntryText.changed(
-                        before, supplierBefore.name(), after, supplier.orElseThrow().name()));
+                        before,
+                        supplierBefore.name(),
+                        after,
+                        suppliers.get(after.supplierId()).name()));
                 return Result.done(new Change<>(after, true));
               });
         });
+  }
+
+  /**
+   * 単品を押さえる前に、今の仕入先と、新しい仕入先を押さえる（NFR7.5）。
+   *
+   * <p>今の仕入先を読んでから押さえるまでに、単品が作り直されることがある。使う側は、今の仕入先が含まれるかを確かめる。
+   */
+  private Map<String, SupplierRecord> lockSuppliersOf(String itemCode, String newSupplierId) {
+    var ids = new HashSet<>(Set.of(newSupplierId));
+    store.findItem(itemCode).ifPresent(item -> ids.add(item.supplierId()));
+    return store.lockSuppliers(ids).stream()
+        .collect(Collectors.toMap(SupplierRecord::supplierId, Function.identity()));
   }
 
   public Optional<ItemRecord> findItem(String itemCode) {
@@ -212,78 +240,169 @@ public class Catalog {
   }
 
   /** 単品コードの順の一覧。 */
-  public Page<Item> listItems(int pageNumber) {
-    return Page.load(pageNumber, store.countItems(), offset -> store.listItems(offset, Page.SIZE));
+  public Page<Item> listItems(int pageNumber, boolean includesStopped) {
+    return Page.load(
+        pageNumber,
+        store.countItems(includesStopped),
+        offset -> store.listItems(includesStopped, offset, Page.SIZE));
   }
 
-  public int pageOfItem(String itemCode) {
-    return pageAt(store.positionOfItem(itemCode));
+  public int pageOfItem(String itemCode, boolean includesStopped) {
+    return pageAt(store.positionOfItem(includesStopped, itemCode));
   }
 
   // ---- 商品 ----
 
+  /** 商品を登録する。写真を選んでいれば、先に置いてから、商品と一緒に付ける（BR9.3）。 */
   public Result<ProductRecord> registerProduct(
       Actor actor, String productCode, ProductInput input) {
-    return transactions.runInOneTransaction(
-        actor,
-        () -> {
-          var errors = new FieldErrors();
-          CatalogRules.checkCode(errors, "productCode", productCode);
-          checkWithLockedItems(errors, input);
-          if (!errors.isEmpty()) {
-            return errors.toResult();
-          }
-          var product = ProductRecord.first(productCode, input, actor.id(), clock.instant());
-          if (!store.insertProduct(product)) {
-            var existing = store.findProduct(productCode).orElseThrow();
-            return Result.refused(DUPLICATE_CODE, new DuplicateCode(productCode, existing.name()));
-          }
-          markRecipeUsed(product);
-          record(
-              actor, "product.registered", "product", productCode, EntryText.registered(product));
-          return Result.done(product);
-        });
+    return storePhotoFirst(
+            input, photoErrors -> checkNew(productCode, input, readRecipeItems(input), photoErrors))
+        .then(photo ->
+            transactions.runInOneTransaction(
+                actor,
+                () ->
+                    checkNew(productCode, input, lockRecipeItems(input), List.of())
+                        .then(checked -> register(actor, productCode, checked, photo))));
   }
 
+  private Result<ProductInput> checkNew(
+      String productCode,
+      ProductInput input,
+      List<LockedItem> items,
+      List<FieldError> photoErrors) {
+    var errors = new FieldErrors();
+    CatalogRules.checkCode(errors, "productCode", productCode);
+    var hasPhoto = input.photo().file() != null;
+    CatalogRules.check(errors, input, items, Set.of(), photoErrors, hasPhoto);
+    if (!errors.isEmpty()) {
+      return errors.toResult();
+    }
+    return store
+        .findProduct(productCode)
+        .<Result<ProductInput>>map(existing -> duplicate(productCode, existing))
+        .orElseGet(() -> Result.done(input));
+  }
+
+  private static <T> Result<T> duplicate(String productCode, ProductRecord existing) {
+    return Result.refused(DUPLICATE_CODE, new DuplicateCode(productCode, existing.name()));
+  }
+
+  private Result<ProductRecord> register(
+      Actor actor, String productCode, ProductInput input, Optional<ProductPhotos.Stored> photo) {
+    photo.ifPresent(photos::insertInformation);
+    var photoId = photo.map(ProductPhotos.Stored::photoId).orElse(null);
+    var product = ProductRecord.first(productCode, input, photoId, actor.id(), clock.instant());
+    if (!store.insertProduct(product)) {
+      return duplicate(productCode, store.findProduct(productCode).orElseThrow());
+    }
+    markRecipeUsed(product);
+    changes.record(
+        actor, "product.registered", "product", productCode, EntryText.registered(product));
+    return Result.done(product);
+  }
+
+  /** 商品を変える。新しい写真を選んでいなければ、今の写真のままとする。 */
   public Result<Change<ProductRecord>> changeProduct(
       Actor actor, String productCode, int readVersion, ProductInput input) {
-    return transactions.runInOneTransaction(
-        actor,
-        () -> {
-          var errors = new FieldErrors();
-          checkWithLockedItems(errors, input);
-          if (!errors.isEmpty()) {
-            return errors.toResult();
-          }
-          var changed = ProductRecord.first(productCode, input, actor.id(), clock.instant());
-          return findForChange(() -> store.findProduct(productCode), readVersion)
-              .then(before -> {
-                if (before.hasSameValues(changed)) {
-                  return Result.done(new Change<>(before, false));
-                }
-                if (!store.updateProduct(changed, readVersion)) {
-                  return conflictWith(store.findProduct(productCode));
-                }
-                markRecipeUsed(changed);
-                var after = store.findProduct(productCode).orElseThrow();
-                record(
-                    actor,
-                    "product.changed",
-                    "product",
-                    productCode,
-                    EntryText.changed(before, after));
-                return Result.done(new Change<>(after, true));
-              });
-        });
+    return storePhotoFirst(
+            input,
+            photoErrors ->
+                checkChange(
+                    readRecipeItems(input),
+                    store.findProduct(productCode),
+                    readVersion,
+                    input,
+                    photoErrors))
+        .then(photo ->
+            transactions.runInOneTransaction(
+                actor,
+                () -> {
+                  var items = lockRecipeItems(input);
+                  var current = store.lockProduct(productCode);
+                  return checkChange(items, current, readVersion, input, List.of())
+                      .then(before -> change(actor, before, input, photo));
+                }));
   }
 
-  /** 構成の単品をコードの順に押さえてから、確かめる。在庫の処理と同じ順番にするため。 */
-  private void checkWithLockedItems(FieldErrors errors, ProductInput input) {
-    var codes =
-        input.recipe().stream().map(ProductInput.Line::itemCode).collect(Collectors.toSet());
-    var existing =
-        store.lockItems(codes).stream().map(LockedItem::itemCode).collect(Collectors.toSet());
-    CatalogRules.check(errors, input, existing);
+  private static Result<ProductRecord> checkChange(
+      List<LockedItem> items,
+      Optional<ProductRecord> current,
+      int readVersion,
+      ProductInput input,
+      List<FieldError> photoErrors) {
+    var found = CatalogChanges.checkVersion(current, readVersion);
+    var photo = input.photo();
+    // ほかの人が写真を外していたら、説明の誤りとせず、先に変えられたこととして断る。
+    var hasPhoto =
+        photo.file() != null
+            || !found.isDone()
+            || (!photo.isRemoved() && found.value().photo() != null);
+    var errors = new FieldErrors();
+    var savedItems = current.map(ProductRecord::itemCodes).orElse(Set.of());
+    CatalogRules.check(errors, input, items, savedItems, photoErrors, hasPhoto);
+    return errors.isEmpty() ? found : errors.toResult();
+  }
+
+  private Result<Change<ProductRecord>> change(
+      Actor actor, ProductRecord before, ProductInput input, Optional<ProductPhotos.Stored> photo) {
+    var kept = input.photo().isRemoved() ? null : before.photo();
+    var photoId = photo.map(ProductPhotos.Stored::photoId).orElse(kept);
+    var changed =
+        ProductRecord.first(before.productCode(), input, photoId, actor.id(), clock.instant());
+    if (before.hasSameValues(changed)) {
+      return Result.done(new Change<>(before, false));
+    }
+    photo.ifPresent(photos::insertInformation);
+    store.updateProduct(changed, before.version());
+    if (before.photo() != null && !before.photo().equals(photoId)) {
+      photos.detach(before.photo());
+    }
+    markRecipeUsed(changed);
+    var after = store.findProduct(before.productCode()).orElseThrow();
+    changes.record(
+        actor,
+        "product.changed",
+        "product",
+        before.productCode(),
+        EntryText.changed(before, after));
+    return Result.done(new Change<>(after, true));
+  }
+
+  /**
+   * 選んだ写真を、商品を保存するまとまりの前に、縮めて置く（BR9.3）。選んでいなければ何もしない。
+   *
+   * <p>時間がかかるため、保存場所へのつなぎを持たずに行う。ほかの項目に誤りがあれば、写真の誤りとまとめて返し、置かない。
+   *
+   * @param check 写真の誤りを受け取り、ほかの項目と合わせて確かめる
+   */
+  private <T> Result<Optional<ProductPhotos.Stored>> storePhotoFirst(
+      ProductInput input, Function<List<FieldError>, Result<T>> check) {
+    var file = input.photo().file();
+    if (file == null) {
+      return Result.done(Optional.empty());
+    }
+    var photo = photos.check(file);
+    List<FieldError> photoErrors = photo.isDone() ? List.of() : photo.refusal().fieldErrors();
+    return transactions
+        .readAtOnePoint(() -> check.apply(photoErrors))
+        .then(checked -> photos.store(photo.value()))
+        .then(stored -> Result.done(Optional.of(stored)));
+  }
+
+  /** 構成の単品をコードの順に押さえる。確かめた後に、停止か削除されないようにするため（BR8.6）。 */
+  private List<LockedItem> lockRecipeItems(ProductInput input) {
+    return store.lockItems(recipeCodesOf(input));
+  }
+
+  private List<LockedItem> readRecipeItems(ProductInput input) {
+    return store.readItems(recipeCodesOf(input)).stream()
+        .map(item -> new LockedItem(item.itemCode(), item.shelfLifeDays(), item.isActive()))
+        .toList();
+  }
+
+  private static Set<String> recipeCodesOf(ProductInput input) {
+    return input.recipe().stream().map(ProductInput.Line::itemCode).collect(Collectors.toSet());
   }
 
   private void markRecipeUsed(ProductRecord product) {
@@ -295,13 +414,15 @@ public class Catalog {
   }
 
   /** 商品コードの順の一覧。 */
-  public Page<ProductRecord> listProducts(int pageNumber) {
+  public Page<ProductRecord> listProducts(int pageNumber, boolean includesStopped) {
     return Page.load(
-        pageNumber, store.countProducts(), offset -> store.listProducts(offset, Page.SIZE));
+        pageNumber,
+        store.countProducts(includesStopped),
+        offset -> store.listProducts(includesStopped, offset, Page.SIZE));
   }
 
-  public int pageOfProduct(String productCode) {
-    return pageAt(store.positionOfProduct(productCode));
+  public int pageOfProduct(String productCode, boolean includesStopped) {
+    return pageAt(store.positionOfProduct(includesStopped, productCode));
   }
 
   // ---- ほかの部品が使うもの（K4） ----
@@ -313,18 +434,17 @@ public class Catalog {
 
   /** 商品をコードの順に返す。codes が null なら全部。ないコードは含めない。 */
   public List<Product> getProducts(@Nullable Collection<String> codes) {
-    return store.readProducts(codes).stream()
-        .map(product ->
-            new Product(
-                product.productCode(),
-                product.name(),
-                product.description(),
-                product.priceIncludingTax(),
-                product.recipe(),
-                product.photo(),
-                product.photoDescription(),
-                product.isActive()))
-        .toList();
+    return store.readProducts(codes).stream().map(ProductRecord::toProduct).toList();
+  }
+
+  /** 注文できる商品をコードの順に返す。商品も、構成のすべての単品も、停止していないものだけ（BR8.5）。 */
+  public List<Product> listOrderableProducts() {
+    return store.readOrderableProducts().stream().map(ProductRecord::toProduct).toList();
+  }
+
+  /** その単品を構成に使う、停止していない商品をコードの順に返す（BR8.4）。 */
+  public List<Product> getActiveProductsUsing(String itemCode) {
+    return store.readActiveProductsUsing(itemCode).stream().map(ProductRecord::toProduct).toList();
   }
 
   /** 初めて使ったときに印を付ける。使うことと同じまとまりの中で呼ぶ（ADR-006）。 */
@@ -339,28 +459,6 @@ public class Catalog {
    */
   public List<LockedItem> lockItems(Collection<String> codes) {
     return store.lockItems(new HashSet<>(codes));
-  }
-
-  // ---- 変更に共通する処理 ----
-
-  private <R extends Versioned> Result<R> findForChange(
-      Supplier<Optional<R>> find, int readVersion) {
-    var found = find.get();
-    if (found.isEmpty()) {
-      return Result.refused(Refusal.NOT_FOUND);
-    }
-    return found.get().version() == readVersion ? Result.done(found.get()) : conflictWith(found);
-  }
-
-  private static <T> Result<T> conflictWith(Optional<? extends Versioned> found) {
-    var current = found.orElseThrow();
-    return Result.refused(
-        Refusal.CHANGED_BY_OTHER, new Conflict(current.updatedBy(), current.updatedAt(), current));
-  }
-
-  private void record(
-      Actor actor, String operationKind, String targetKind, String targetId, String content) {
-    operationLog.appendEntry(actor, NewEntry.of(operationKind, targetKind, targetId, content));
   }
 
   private static int pageAt(int position) {

@@ -34,6 +34,23 @@
     select(field) {
       return field.value ? undefined : field.dataset.missing;
     },
+    phone(field) {
+      const value = halfWidth(field.value).replace(/[‐‑−]/g, '-');
+      const isValid = /^[0-9]+(-[0-9]+)*$/.test(value) && [10, 11].includes(value.replaceAll('-', '').length);
+      return isValid ? undefined : '電話番号は、数字 10桁か 11桁で入れてください。';
+    },
+    photo(field) {
+      const file = field.files[0];
+      if (!file) {
+        return undefined;
+      }
+      if (!field.accept.split(',').includes(file.type)) {
+        return 'JPEGか PNGの写真を選んでください。';
+      }
+      const megabytes = file.size / (1024 * 1024);
+      const limit = Number(field.dataset.maxMegabytes);
+      return megabytes > limit ? `写真は ${limit}MBまでです。選んだ写真は ${Math.ceil(megabytes)}MBです。` : undefined;
+    },
   };
 
   function showError(field, message) {
@@ -92,22 +109,45 @@
     }
   });
 
+  // 写真は、選んだときに知らせる。
+  document.addEventListener('change', (event) => {
+    if (event.target.dataset.check === 'photo') {
+      check(event.target);
+    }
+  });
+
+  // ---- 選ぶとすぐに送るフォーム ----
+
+  for (const form of document.querySelectorAll('[data-submit-on-change]')) {
+    form.addEventListener('change', () => form.requestSubmit());
+  }
+
   // ---- 保存中の表示と、2 回目を送らないこと ----
 
-  for (const form of document.querySelectorAll('form[method="post"]')) {
-    form.addEventListener('submit', (event) => {
-      if (form.dataset.sent) {
-        event.preventDefault();
-        return;
-      }
-      form.dataset.sent = 'true';
-      const button = form.querySelector('button.primary') ?? event.submitter;
-      button?.setAttribute('aria-busy', 'true');
-      if (form.dataset.busy !== undefined) {
-        button.textContent = '記録しています';
-      }
-    });
-  }
+  // 後から出る小窓のフォームにも効くように、画面全体で受ける。
+  document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (form.method !== 'post') {
+      return;
+    }
+    if (form.dataset.sent) {
+      event.preventDefault();
+      return;
+    }
+    // 送っても断られる写真は、ほかの入力を失わないように、送る前に止める。
+    const photo = form.querySelector('[data-check="photo"]');
+    if (photo && CHECKS.photo(photo)) {
+      event.preventDefault();
+      photo.focus();
+      return;
+    }
+    form.dataset.sent = 'true';
+    const button = form.querySelector('button.primary') ?? event.submitter;
+    button?.setAttribute('aria-busy', 'true');
+    if (form.dataset.busy !== undefined) {
+      button.textContent = '記録しています';
+    }
+  });
 
   // ---- パスワードを表示する ----
 

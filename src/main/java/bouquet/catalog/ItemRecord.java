@@ -16,7 +16,7 @@ public record ItemRecord(
     int version,
     String updatedBy,
     Instant updatedAt)
-    implements Versioned {
+    implements CatalogRecord {
 
   /** 初めて登録する単品。範囲を確かめた後の値を受け取る。 */
   static ItemRecord first(String itemCode, ItemInput input, String staffId, Instant now) {

@@ -1,6 +1,8 @@
 package bouquet.staffweb;
 
 import bouquet.accounts.Accounts;
+import bouquet.staffweb.StaffWebRegistry.BasicInfoTab;
+import bouquet.staffweb.StaffWebRegistry.MenuItem;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,8 +20,8 @@ import org.springframework.security.web.csrf.CsrfFilter;
 class StaffWebConfiguration {
 
   @Bean
-  FilterRegistrationBean<EntryFilter> entryFilter(RequestLog requestLog) {
-    var registration = new FilterRegistrationBean<>(new EntryFilter(requestLog));
+  FilterRegistrationBean<EntryFilter> entryFilter(RequestLog requestLog, StaffCookies cookies) {
+    var registration = new FilterRegistrationBean<>(new EntryFilter(requestLog, cookies));
     registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
     return registration;
   }
@@ -62,14 +64,46 @@ class StaffWebConfiguration {
         .build();
   }
 
-  /** U1 が持つ画面を、共通の枠に登録する（K11）。 */
+  /** U1 と U2 が持つ画面と、操作の種類の名前を、共通の枠に登録する（K11）。 */
   @Bean
   StaffWebRegistry staffWebRegistry() {
     var registry = new StaffWebRegistry();
-    registry.registerMenuItem(new StaffWebRegistry.MenuItem("基本情報", ReturnPath.HOME, 70, false));
-    registry.registerBasicInfoTab(new StaffWebRegistry.BasicInfoTab("商品", "products", 10));
-    registry.registerBasicInfoTab(new StaffWebRegistry.BasicInfoTab("単品", "items", 20));
-    registry.registerBasicInfoTab(new StaffWebRegistry.BasicInfoTab("仕入先", "suppliers", 30));
+    registry.registerMenuItem(new MenuItem("基本情報", ReturnPath.HOME, 70, false));
+    registry.registerMenuItem(new MenuItem("担当者", StaffGateFilter.STAFF_MEMBERS, 90, true));
+    registry.registerMenuItem(new MenuItem("操作の記録", OperationLogController.PATH, 100, false));
+    registry.registerBasicInfoTab(new BasicInfoTab("商品", "products", 10));
+    registry.registerBasicInfoTab(new BasicInfoTab("単品", "items", 20));
+    registry.registerBasicInfoTab(new BasicInfoTab("仕入先", "suppliers", 30));
+    registry.registerBasicInfoTab(new BasicInfoTab("店の連絡先", "shop-contact", 40));
+    registerOperationKinds(registry);
     return registry;
+  }
+
+  private static void registerOperationKinds(StaffWebRegistry registry) {
+    registry.registerOperationKind("supplier.registered", "仕入先を登録");
+    registry.registerOperationKind("supplier.changed", "仕入先を変更");
+    registry.registerOperationKind("supplier.stopped", "仕入先を停止");
+    registry.registerOperationKind("supplier.resumed", "仕入先の停止を解除");
+    registry.registerOperationKind("supplier.deleted", "仕入先を削除");
+    registry.registerOperationKind("item.registered", "単品を登録");
+    registry.registerOperationKind("item.changed", "単品を変更");
+    registry.registerOperationKind("item.stopped", "単品を停止");
+    registry.registerOperationKind("item.resumed", "単品の停止を解除");
+    registry.registerOperationKind("item.deleted", "単品を削除");
+    registry.registerOperationKind("product.registered", "商品を登録");
+    registry.registerOperationKind("product.changed", "商品を変更");
+    registry.registerOperationKind("product.stopped", "商品を停止");
+    registry.registerOperationKind("product.resumed", "商品の停止を解除");
+    registry.registerOperationKind("product.deleted", "商品を削除");
+    registry.registerOperationKind("shop-contact.saved", "店の連絡先を保存");
+    registry.registerOperationKind("admin.created", "最初の管理者を作成");
+    registry.registerOperationKind("staff.registered", "担当者を登録");
+    registry.registerOperationKind("staff.changed", "担当者を変更");
+    registry.registerOperationKind("staff.stopped", "担当者を停止");
+    registry.registerOperationKind("staff.resumed", "担当者の停止を解除");
+    registry.registerOperationKind("temporary-password.issued", "仮のパスワードを発行");
+    registry.registerOperationKind("password.decided", "パスワードを決定");
+    registry.registerOperationKind("check-data.added", "確認用のデータを追加");
+    registry.registerOperationKind("check-data.removed", "確認用のデータを削除");
   }
 }

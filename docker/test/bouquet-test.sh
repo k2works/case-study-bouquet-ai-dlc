@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# ./bouquet のテスト（NFR4.3、NFR6.1、NFR9.1、NFR9.3、NFR14.1 から NFR14.3）。
+# ./bouquet のテスト（NFR3.11、NFR4.3、NFR6.1、NFR9.1、NFR9.3、NFR9.4、NFR9.8、NFR14.1 から NFR14.5）。
 #
 # 今のコードを build/bouquet-test/ に写し、別の名前（bouquet-pure-trial）の入れ物と置き場所で動かす。
-# ふだん使う bouquet-pure の入れ物、置き場所、.env、logs、backups には触らない。
+# ふだん使う bouquet-pure の入れ物、置き場所、.env、logs、backups、photos には触らない。
+# 後半は、Unit ① の版を Git の履歴から取り出して作り、今の版に上げ、戻し、もう一度上げる。
 # 終わったら、自分が作った入れ物、置き場所、版だけを、名前を指定して消す。
 #
 # 使い方: docker/test/bouquet-test.sh
@@ -15,12 +16,17 @@ export BOUQUET_PROJECT=bouquet-pure-trial
 readonly APP="$BOUQUET_PROJECT-app-1"
 readonly DB="$BOUQUET_PROJECT-db-1"
 readonly IMAGE="$BOUQUET_PROJECT-app"
+# Unit ① を終えたときのコード。
+readonly UNIT1=507e37f
+# 試しの担当者のパスワード。この試しの中だけで使い、終わると消える。
+readonly PASSPHRASE="試しの 合言葉 2026 花"
 
 PASSED=0
 FAILED=0
 OUTPUT=""
 STATUS=0
 HOLDER=""
+WATCHER=""
 
 # ---- 道具 ----
 
@@ -86,6 +92,59 @@ is_ready() { [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://1
 
 sql() { docker exec "$DB" psql -U bouquet_owner -d bouquet -tAc "$1"; }
 
+# 覚えた Cookie を使って開く。ブラウザの代わり。
+visit() { curl -sS --max-time 60 --cookie "$COPY/cookies" --cookie-jar "$COPY/cookies" "$@"; }
+
+# 画面のフォームが持つ、見えない値。
+hidden() {
+  visit "http://127.0.0.1:$PORT$1" | sed -n "s/.*name=\"$2\"[^>]*value=\"\([^\"]*\)\".*/\1/p" | head -n 1
+}
+
+# フォームを送る。答えの番号と進む先を OUTPUT に、画面を answer に残す。
+send() {
+  local path="$1"
+  shift
+  run visit --output "$COPY/answer" --write-out '%{http_code} %{redirect_url}' "$@" "http://127.0.0.1:$PORT$path"
+}
+
+# 写真のあるフォームとして、商品 HT001 を保存する。
+save_product_with_photo() {
+  local edit=/basic-info/products/HT001/edit
+  send "$edit" --form-string "_csrf=$(hidden "$edit" _csrf)" --form-string "version=$(hidden "$edit" version)" \
+    --form-string "readPhoto=$(hidden "$edit" readPhoto)" --form-string "name=春のブーケ" \
+    --form-string "description=" --form-string "priceIncludingTax=3300" --form-string "recipeItem=BA001" \
+    --form-string "recipeQuantity=4" --form-string "photoDescription=赤い花束" --form "photo=@$1;type=$2"
+}
+
+# 商品の一覧に出ている、写真の番号。
+photo_in_list() {
+  visit "http://127.0.0.1:$PORT/basic-info/products?stopped=true" |
+    sed -n 's|.*/product-photos/\([0-9a-f]*\)/small.*|\1|p' | head -n 1
+}
+
+# 写真の、答えの番号と大きさ。
+photo_answer() {
+  visit --output /dev/null --write-out '%{http_code} %{content_type} %{size_download}' \
+    "http://127.0.0.1:$PORT/product-photos/$1"
+}
+
+# 待ち受けの確かめを続ける。成功は「.」、失敗は「x」を残す。
+watch_health() {
+  : >"$COPY/health"
+  while :; do
+    if is_ready; then printf . >>"$COPY/health"; else printf x >>"$COPY/health"; fi
+    sleep 0.2
+  done
+}
+
+stop_watching() {
+  if [ -n "$WATCHER" ]; then
+    kill "$WATCHER" 2>/dev/null
+    wait "$WATCHER" 2>/dev/null
+    WATCHER=""
+  fi
+}
+
 backups() { find "$COPY/backups" -name '*.dump' 2>/dev/null | wc -l | tr -d ' '; }
 
 images() { docker image ls "$IMAGE" --format '{{.Tag}}' | sort; }
@@ -119,6 +178,7 @@ time.sleep(600)' "$1" "$2" &
 # 自分が作ったものだけを消す。
 clean_up() {
   release_port
+  stop_watching
   local name
   for name in $(docker ps -aq --filter "label=com.docker.compose.project=$BOUQUET_PROJECT"); do
     docker rm -f "$name" >/dev/null
@@ -168,6 +228,10 @@ check "版の名前は Git の番号 12 文字" is_git_version
 BEFORE="$(cat "$COPY/.env")"
 bouquet setup
 check "もう一度の setup は、.env を変えない" same "$BEFORE" "$(cat "$COPY/.env")"
+check "写真の置き場所は、持ち主だけが読み書きできる" same "$(mode_of "$COPY/photos" 2>&1)" 700
+check "写真の置き場所を、自分の番号で作る" same "$(owner_of "$COPY/photos" 2>&1)" "$(id -u)"
+run git -C "$ROOT" check-ignore photos/0.jpg
+check "写真を Git に入れない" succeeded
 
 PORT="$(free_port)"
 use_port "$PORT"
@@ -209,7 +273,9 @@ run docker exec "$APP" touch /app/x
 check "仕組みの入れ物には書けない" refused
 APP_ENV="$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$APP")"
 check "画面の仕組みに、表の持ち主のパスワードを渡さない" test "${APP_ENV#*"$(env_value DB_OWNER_PASSWORD)"}" = "$APP_ENV"
-check "メモリは 1 GB まで" same "$(docker inspect --format '{{.HostConfig.Memory}}' "$APP" "$DB" | sort -u)" 1073741824
+check "画面の仕組みのメモリは 1.5 GB まで" same "$(docker inspect --format '{{.HostConfig.Memory}}' "$APP")" 1610612736
+check "保存場所のメモリは 1 GB まで" same "$(docker inspect --format '{{.HostConfig.Memory}}' "$DB")" 1073741824
+check "受け取り中の場所は 64 MB まで" same "$(docker exec "$APP" df -k /tmp | awk 'NR == 2 { print $2 }')" 65536
 check "動作の記録を logs/ に、自分の番号で書く" same "$(owner_of "$(find "$COPY/logs" -name '*.json' | head -n 1)")" "$(id -u)"
 run get /login
 check "ログインの画面が開く" says "業務用ログイン"
@@ -240,10 +306,8 @@ check "止める前の、確認用の入荷分がある" test "$LOTS" -gt 0
 # 仮のパスワードで入り、ログインの値を覚える。
 bouquet reset-admin-password sato
 TEMPORARY="$(printf '%s\n' "$OUTPUT" | sed -n 's/^仮のパスワード: //p')"
-visit() { curl -sS --max-time 10 --cookie "$COPY/cookies" --cookie-jar "$COPY/cookies" "$@"; }
-CSRF="$(visit "http://127.0.0.1:$PORT/login" | sed -n 's/.*name="_csrf"[^>]*value="\([^"]*\)".*/\1/p' | head -n 1)"
-run visit --output /dev/null --write-out '%{redirect_url}' --data-urlencode "_csrf=$CSRF" \
-  --data-urlencode "staffId=sato" --data-urlencode "password=$TEMPORARY" "http://127.0.0.1:$PORT/login"
+send /login --data-urlencode "_csrf=$(hidden /login _csrf)" \
+  --data-urlencode "staffId=sato" --data-urlencode "password=$TEMPORARY"
 check "仮のパスワードで入り、決め直しに進む" says "/password"
 
 # ---- 止める、確認用の日付（BR5.9、NFR9.1） ----
@@ -278,9 +342,24 @@ cat >"$COPY/src/main/resources/db/migration/V900__trial.sql" <<'SQL'
 -- 上げ戻しを確かめるための、試しの変更。build/ の下の写しにだけある。
 ALTER TABLE item ADD COLUMN trial text NOT NULL DEFAULT '';
 SQL
-BOUQUET_VERSION=third bouquet upgrade
+# 写しの一覧の終わりが遅れて届くことがある。途中で読むのをやめると、正しい写しを失敗と見てしまう。
+mkdir "$COPY/slow"
+cat >"$COPY/slow/docker" <<'SH'
+#!/usr/bin/env bash
+# 写しの一覧だけ、終わりの行を遅らせる docker。
+case "$*" in
+  *"pg_restore --list"*)
+    "$REAL_DOCKER" "$@" || exit
+    sleep 1
+    echo "; 一覧の終わり"
+    ;;
+  *) exec "$REAL_DOCKER" "$@" ;;
+esac
+SH
+chmod +x "$COPY/slow/docker"
+BOUQUET_VERSION=third run env "REAL_DOCKER=$(command -v docker)" "PATH=$COPY/slow:$PATH" "$COPY/bouquet" upgrade
 check "表の変更がある版に上げる" succeeded
-check "先に写しを取る" same "$(backups)" 1
+check "一覧の終わりが遅れて届いても、先に写しを取る" same "$(backups)" 1
 check "写しは持ち主だけが読める" same "$(mode_of "$(find "$COPY/backups" -name '*.dump')")" 600
 check "新しい列がある" same "$(sql "SELECT count(*) FROM information_schema.columns WHERE column_name = 'trial'")" 1
 
@@ -327,6 +406,117 @@ bouquet check-data add BA001
 check "ふだんの使い手の許しも戻る" succeeded
 run get /login
 check "戻した後もログインの画面が開く" says "業務用ログイン"
+
+bouquet stop
+
+# ---- Unit ① の版から上げる（NFR9.8、NFR14.4） ----
+
+echo "Unit ① の版"
+clean_up
+mkdir -p "$COPY"
+git -C "$ROOT" archive "$UNIT1" bouquet compose.yaml Dockerfile .dockerignore .env.example docker gradle gradlew \
+  build.gradle.kts settings.gradle.kts gradle.lockfile buildscript-gradle.lockfile src/main src/healthCheck |
+  tar -xf - -C "$COPY"
+BOUQUET_VERSION=unit1 bouquet setup
+check "Unit ① の版を用意する" succeeded
+use_port "$PORT"
+bouquet create-admin sato 佐藤
+TEMPORARY="$(printf '%s\n' "$OUTPUT" | sed -n 's/^仮のパスワード: //p')"
+bouquet start
+check "Unit ① の版で起動する" succeeded
+send /login --data-urlencode "_csrf=$(hidden /login _csrf)" \
+  --data-urlencode "staffId=sato" --data-urlencode "password=$TEMPORARY"
+send /password --data-urlencode "_csrf=$(hidden /password _csrf)" \
+  --data-urlencode "newPassword=$PASSPHRASE" --data-urlencode "newPasswordAgain=$PASSPHRASE"
+check "パスワードを決めて入る" says "303 "
+sql "INSERT INTO supplier (supplier_id, name, contact, updated_by, updated_at) VALUES ('S1', '花の市場', '03', 'sato', now());
+     INSERT INTO item (item_code, name, supplier_id, shelf_life_days, lead_time_days, purchase_unit, updated_by, updated_at)
+     VALUES ('BA001', 'バラ 赤', 'S1', 3, 2, 100, 'sato', now())" >/dev/null
+send /basic-info/products/new --data-urlencode "_csrf=$(hidden /basic-info/products/new _csrf)" \
+  --data-urlencode "productCode=HT001" --data-urlencode "name=春のブーケ" --data-urlencode "description=" \
+  --data-urlencode "priceIncludingTax=3300" --data-urlencode "recipeItem=BA001" --data-urlencode "recipeQuantity=4"
+check "Unit ① の版で商品を登録する" says "saved=registered"
+
+echo "今の版に上げる"
+rm -r "$COPY/src" "$COPY/docker"
+copy_sources
+BOUQUET_VERSION=unit2 bouquet upgrade
+check "Unit ① の版から上げる" succeeded
+check "表が変わるため、先に写しを取る" same "$(backups)" 1
+run visit "http://127.0.0.1:$PORT/basic-info/products"
+check "ログインが続き、登録した商品が一覧に出る" says "春のブーケ"
+bouquet stop
+
+# ---- 上限の大きさの写真（NFR3.11、NFR9.4） ----
+
+echo "上限の大きさの写真"
+bouquet start
+check "写真を送る前に起動し直す" succeeded
+STARTED="$(docker inspect --format '{{.State.StartedAt}}' "$APP")"
+watch_health &
+WATCHER=$!
+for kind in jpeg png; do
+  run java "$ROOT/docker/test/BigPhoto.java" "$kind" "$COPY/big.$kind"
+  check "5,000 万画素の $kind を作る" succeeded
+  BEGUN=$SECONDS
+  save_product_with_photo "$COPY/big.$kind" "image/$kind"
+  check "5,000 万画素の $kind を保存する" says "saved=changed"
+  echo "  $kind の保存にかかった時間: およそ $((SECONDS - BEGUN)) 秒"
+done
+stop_watching
+check "写真を保存する間も、待ち受けの確かめに成功し続ける" test -z "$(tr -d . <"$COPY/health")"
+check "待ち受けの確かめを、何回も行った" test "$(wc -c <"$COPY/health")" -ge 10
+check "仕組みは終わっていない" same "$(docker inspect --format '{{.State.StartedAt}}' "$APP")" "$STARTED"
+check "メモリ不足で止められた処理がない" same \
+  "$(docker exec "$APP" sed -n 's/^oom_kill //p' /sys/fs/cgroup/memory.events)" 0
+echo "  使ったメモリの最大: $(($(docker exec "$APP" cat /sys/fs/cgroup/memory.peak) / 1048576)) MB（許した量は 1,536 MB）"
+PHOTO="$(photo_in_list)"
+check "一覧に写真が出る" test -n "$PHOTO"
+SEEN="$(photo_answer "$PHOTO")"
+OUTPUT="$SEEN"
+check "写真が見える" says "200 image/"
+check "写真のファイルを、自分の番号で書く" same "$(owner_of "$(find "$COPY/photos" -name "$PHOTO.*")")" "$(id -u)"
+bouquet stop
+bouquet start
+check "入れ物を作り直しても、同じ写真が見える" same "$(photo_answer "$PHOTO")" "$SEEN"
+
+# ---- 戻して、もう一度上げる（NFR9.8、NFR14.4） ----
+
+echo "Unit ① の版に戻し、もう一度上げる"
+send /staff-members/new --data-urlencode "_csrf=$(hidden /staff-members/new _csrf)" \
+  --data-urlencode "staffId=tanaka" --data-urlencode "name=田中"
+TANAKA="$(sed -n 's/.*data-testid="temporary-password">\([^<]*\)<.*/\1/p' "$COPY/answer")"
+check "担当者を登録し、仮のパスワードを受け取る" test -n "$TANAKA"
+send /staff-members/tanaka/stop --data-urlencode "_csrf=$(hidden /staff-members/tanaka/stop _csrf)" \
+  --data-urlencode "version=$(hidden /staff-members/tanaka/stop version)"
+check "担当者を停止する" says "saved=stopped"
+send /basic-info/items/BA001/stop --data-urlencode "_csrf=$(hidden /basic-info/items/BA001/stop _csrf)" \
+  --data-urlencode "version=$(hidden /basic-info/items/BA001/stop version)"
+check "単品を停止する" says "saved=stopped"
+
+bouquet rollback unit1
+check "Unit ① の版に戻す" succeeded
+run visit "http://127.0.0.1:$PORT/basic-info/items"
+check "戻した版の一覧に、停止した単品も出る" says "バラ 赤"
+mv "$COPY/cookies" "$COPY/cookies-sato"
+send /login --data-urlencode "_csrf=$(hidden /login _csrf)" \
+  --data-urlencode "staffId=tanaka" --data-urlencode "password=$TANAKA"
+check "停止した担当者は、戻した版でも入れない" test "${OUTPUT#303}" = "$OUTPUT"
+mv "$COPY/cookies-sato" "$COPY/cookies"
+EDIT=/basic-info/products/HT001/edit
+send "$EDIT" --data-urlencode "_csrf=$(hidden "$EDIT" _csrf)" --data-urlencode "version=$(hidden "$EDIT" version)" \
+  --data-urlencode "name=夏のブーケ" --data-urlencode "description=" --data-urlencode "priceIncludingTax=3500" \
+  --data-urlencode "recipeItem=BA001" --data-urlencode "recipeQuantity=5"
+check "戻した版で、写真のある商品を直す" says "saved=changed"
+
+BOUQUET_VERSION=again bouquet upgrade
+check "もう一度上げる" succeeded
+check "表はもう変わっているため、写しを増やさない" same "$(backups)" 1
+run visit "http://127.0.0.1:$PORT/basic-info/products"
+check "戻した間に直した値が残る" says "夏のブーケ"
+check "写真が残っている" same "$(photo_in_list)" "$PHOTO"
+check "写真がもう一度見える" same "$(photo_answer "$PHOTO")" "$SEEN"
+check "単品は停止したままである" says "停止中の単品 BA001 を使うため、注文できません。"
 
 # ---- 終わり ----
 

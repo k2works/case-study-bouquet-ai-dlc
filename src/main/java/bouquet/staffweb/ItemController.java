@@ -9,6 +9,7 @@ import bouquet.shared.Conflict;
 import bouquet.shared.InputNormalizer;
 import bouquet.shared.Refusal;
 import bouquet.staffweb.BasicInfoPages.Difference;
+import bouquet.staffweb.BasicInfoPages.StatusPart;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.HashMap;
 import java.util.List;
@@ -42,79 +43,103 @@ class ItemController {
   @GetMapping(LIST)
   ModelAndView list(
       @RequestParam(defaultValue = "1") String page,
+      @RequestParam(required = false) @Nullable String stopped,
       @RequestParam(required = false) @Nullable String saved,
       @RequestParam(required = false) @Nullable String code) {
-    var items = catalog.listItems(BasicInfoPages.pageNumber(page));
-    var target =
-        Optional.ofNullable(code).flatMap(catalog::findItem).map(item -> "単品 " + item.itemCode());
-    return pages.list("staff/items", items, items.items(), BasicInfoPages.noticeOf(saved, target));
+    var place = ListPlace.of(LIST, stopped);
+    var items = catalog.listItems(BasicInfoPages.pageNumber(page), place.includesStopped());
+    var isFound = code != null && catalog.findItem(code).isPresent();
+    var notice = BasicInfoPages.noticeOf(saved, "単品", code, isFound);
+    return pages
+        .list("staff/items", place, items, items.items(), notice)
+        .addObject("hasStopped", items.total() == 0 && catalog.listItems(1, true).total() > 0);
   }
 
   // ---- 登録 ----
 
   @Screen
   @GetMapping(LIST + "/new")
-  ModelAndView openNew() {
-    return newForm(200, ItemForm.EMPTY, FormErrors.NONE);
+  ModelAndView openNew(@RequestParam(required = false) @Nullable String stopped) {
+    return newForm(200, ListPlace.of(LIST, stopped), ItemForm.EMPTY, FormErrors.NONE);
   }
 
   @PostMapping(LIST + "/new")
   ModelAndView register(
       @RequestAttribute(RequestFacts.IDENTITY) StaffIdentity identity,
+      @RequestParam(required = false) @Nullable String stopped,
       @ModelAttribute("form") ItemForm form,
       HttpServletRequest request) {
+    var place = ListPlace.of(LIST, stopped);
     var code = InputNormalizer.code(form.itemCode());
     var result = catalog.registerItem(identity.actor(), code, form.toInput());
     if (result.isDone()) {
-      return BasicInfoPages.afterRegister(LIST, catalog.pageOfItem(code), code);
+      return BasicInfoPages.afterRegister(
+          place, catalog.pageOfItem(code, place.includesStopped()), code);
     }
     var refusal = result.refusal();
     RequestFacts.refuse(request, refusal.reason());
     if (refusal.details() instanceof DuplicateCode used) {
       var message = "この単品コードは使われています: " + used.code() + " " + used.name();
-      return newForm(409, form, FormErrors.of("itemCode", message));
+      return newForm(409, place, form, FormErrors.of("itemCode", message));
     }
-    return newForm(422, form, new FormErrors(refusal.fieldErrors()));
+    return newForm(422, place, form, new FormErrors(refusal.fieldErrors()));
   }
 
   // ---- 変更 ----
 
   @Screen
   @GetMapping(EDIT)
-  ModelAndView openEdit(@PathVariable String itemCode) {
+  ModelAndView openEdit(
+      @PathVariable String itemCode, @RequestParam(required = false) @Nullable String stopped) {
     var item =
         catalog.findItem(itemCode).orElseThrow(() -> new FailureException(Failure.ITEM_NOT_FOUND));
-    return editForm(200, item.version(), ItemForm.of(item), FormErrors.NONE);
+    var place = ListPlace.of(LIST, stopped);
+    var status = statusPart(place, itemCode, item.version(), item.isActive(), item.isUsed());
+    return editForm(200, status, ItemForm.of(item), FormErrors.NONE);
   }
 
   @PostMapping(EDIT)
   ModelAndView change(
       @RequestAttribute(RequestFacts.IDENTITY) StaffIdentity identity,
       @PathVariable String itemCode,
+      @RequestParam(required = false) @Nullable String stopped,
       @RequestParam(defaultValue = "") String version,
       @ModelAttribute("form") ItemForm form,
       HttpServletRequest request) {
+    var place = ListPlace.of(LIST, stopped);
     var readVersion = BasicInfoPages.readVersion(version);
     var result = catalog.changeItem(identity.actor(), itemCode, readVersion, form.toInput());
     if (result.isDone()) {
       return BasicInfoPages.afterChange(
-          LIST, catalog.pageOfItem(itemCode), result.value().isChanged(), itemCode);
+          place,
+          catalog.pageOfItem(itemCode, place.includesStopped()),
+          result.value().isChanged(),
+          itemCode);
     }
     var refusal = result.refusal();
     if (refusal.reason().equals(Refusal.INVALID_INPUT)) {
       RequestFacts.refuse(request, refusal.reason());
-      return editForm(422, readVersion, form, new FormErrors(refusal.fieldErrors()));
+      var isUsed = catalog.findItem(itemCode).map(ItemRecord::isUsed).orElse(true);
+      var status =
+          statusPart(place, itemCode, readVersion, BasicInfoPages.wasActive(request), isUsed);
+      return editForm(422, status, form, new FormErrors(refusal.fieldErrors()));
     }
-    return conflict(
-        request, form, BasicInfoPages.conflictIn(request, refusal, Failure.ITEM_NOT_FOUND));
+    var conflict = BasicInfoPages.conflictIn(request, refusal, Failure.ITEM_NOT_FOUND);
+    return conflict(request, place, form, conflict);
   }
 
-  private ModelAndView conflict(HttpServletRequest request, ItemForm form, Conflict conflict) {
+  private static StatusPart statusPart(
+      ListPlace place, String itemCode, int version, boolean isActive, boolean isUsed) {
+    return new StatusPart(CatalogSection.ITEM.pathOf(itemCode), version, isActive, isUsed, place);
+  }
+
+  private ModelAndView conflict(
+      HttpServletRequest request, ListPlace place, ItemForm form, Conflict conflict) {
     var current = (ItemRecord) conflict.currentValue();
     var own = form.toInput();
     return pages.conflict(
         EDIT_HEADING,
-        request.getServletPath(),
+        request.getServletPath() + place.keep(),
         conflict,
         List.of(
             new Difference("name", "名称", current.name(), own.name()),
@@ -125,7 +150,8 @@ class ItemController {
                 supplierName(own.supplierId())),
             number("shelfLifeDays", "品質維持可能日数", current.shelfLifeDays(), own.shelfLifeDays()),
             number("leadTimeDays", "発注リードタイム", current.leadTimeDays(), own.leadTimeDays()),
-            number("purchaseUnit", "購入単位数", current.purchaseUnit(), own.purchaseUnit())));
+            number("purchaseUnit", "購入単位数", current.purchaseUnit(), own.purchaseUnit()),
+            BasicInfoPages.statusDifference(request, current)));
   }
 
   private static Difference number(String field, String label, int current, @Nullable Integer own) {
@@ -138,23 +164,37 @@ class ItemController {
 
   // ---- フォーム ----
 
-  private ModelAndView newForm(int status, ItemForm form, FormErrors errors) {
-    return form(status, "単品を追加する", null, form, errors);
+  private ModelAndView newForm(int status, ListPlace place, ItemForm form, FormErrors errors) {
+    return form(status, "単品を追加する", place, Optional.empty(), form, errors);
   }
 
-  private ModelAndView editForm(int status, int version, ItemForm form, FormErrors errors) {
-    return form(status, EDIT_HEADING, version, form, errors);
+  private ModelAndView editForm(int status, StatusPart part, ItemForm form, FormErrors errors) {
+    return form(status, EDIT_HEADING, part.place(), Optional.of(part), form, errors);
   }
 
-  /** version が null なら登録、値があれば変更のフォームにする。 */
+  /**
+   * 登録と変更に共通のフォーム。仕入先は、停止していないものと、今付いているものから選ぶ（BR8.3）。
+   *
+   * @param part 空なら登録、値があれば変更のフォームにする
+   */
   private ModelAndView form(
-      int status, String heading, @Nullable Integer version, ItemForm form, FormErrors errors) {
+      int status,
+      String heading,
+      ListPlace place,
+      Optional<StatusPart> part,
+      ItemForm form,
+      FormErrors errors) {
+    var suppliers =
+        catalog.getSuppliers().stream()
+            .filter(one -> one.isActive() || one.supplierId().equals(form.supplierId()))
+            .toList();
     var model = new HashMap<String, Object>();
     model.put("heading", heading);
-    model.put("version", version);
+    model.put("place", place);
+    model.put("status", part.orElse(null));
     model.put("form", form);
     model.put("errors", errors);
-    model.put("suppliers", catalog.getSuppliers());
+    model.put("suppliers", suppliers);
     return Pages.show("staff/item-form", status, model);
   }
 }

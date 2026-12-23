@@ -1,5 +1,6 @@
 package bouquet.staffweb;
 
+import bouquet.accounts.Accounts;
 import bouquet.shared.logging.OperationNumber;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -20,15 +21,16 @@ import org.springframework.web.util.DisconnectedClientHelper;
  */
 class EntryFilter extends OncePerRequestFilter {
   private static final Set<String> HOSTS = Set.of("localhost", "127.0.0.1");
-  private static final long MAX_BYTES = 1024 * 1024;
   private static final String CONTENT_SECURITY_POLICY =
       "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self';"
           + " object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
   private final RequestLog requestLog;
+  private final StaffCookies cookies;
 
-  EntryFilter(RequestLog requestLog) {
+  EntryFilter(RequestLog requestLog, StaffCookies cookies) {
     this.requestLog = requestLog;
+    this.cookies = cookies;
   }
 
   @Override
@@ -39,10 +41,14 @@ class EntryFilter extends OncePerRequestFilter {
     MDC.put(OperationNumber.KEY, RequestFacts.begin(request));
     try {
       addHeaders(request, response);
-      if (!HOSTS.contains(request.getServerName())) {
-        Failure.WRONG_HOST.send(request, response);
-      } else if (request.getContentLengthLong() > MAX_BYTES) {
-        Failure.TOO_LARGE.send(request, response);
+      var refused =
+          HOSTS.contains(request.getServerName()) ? Uploads.check(request) : Failure.WRONG_HOST;
+      if (refused != null) {
+        refused.send(request, response);
+      } else if (Uploads.hasFiles(request) && cookies.readSession(request).isEmpty()) {
+        // 合言葉を確かめるには本体を読む。ログインしていない人の大きな本体は、読む前に断る。
+        RequestFacts.refuse(request, Accounts.NOT_LOGGED_IN);
+        StaffGateFilter.requireLogin(request, response);
       } else {
         proceed(request, response, chain);
       }
@@ -74,7 +80,7 @@ class EntryFilter extends OncePerRequestFilter {
       }
       if (cause instanceof InvalidParameterException invalid) {
         var isTooLarge = invalid.getErrorCode() == HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE;
-        (isTooLarge ? Failure.TOO_LARGE : Failure.UNREADABLE).send(request, response);
+        (isTooLarge ? Uploads.tooLarge(request) : Failure.UNREADABLE).send(request, response);
         return;
       }
       if (DisconnectedClientHelper.isClientDisconnectedException(cause)) {

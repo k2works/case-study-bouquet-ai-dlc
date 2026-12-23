@@ -7,7 +7,6 @@ import bouquet.shared.FieldErrors;
 import bouquet.shared.Refusal;
 import bouquet.shared.Result;
 import bouquet.shared.Secret;
-import bouquet.shared.database.ConcurrencyLimit;
 import bouquet.shared.database.Transactions;
 import java.time.Clock;
 import java.time.Duration;
@@ -15,7 +14,6 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 
 /** 担当者とログイン（K2、K9 の changePassword、最初の管理者）。 */
@@ -38,15 +36,13 @@ public class Accounts {
   /** 操作がないまま使える時間。 */
   public static final Duration IDLE_LIMIT = StaffSession.IDLE_LIMIT;
 
-  private static final Pattern STAFF_ID = Pattern.compile("[a-z0-9-]{1,20}");
+  /** 仮のパスワードを使える時間（BR3.4）。 */
+  static final Duration TEMPORARY_TIME = Duration.ofHours(24);
+
   private static final int MAX_FAILURES = 5;
   private static final Duration LOCK_TIME = Duration.ofMinutes(15);
-  private static final Duration TEMPORARY_TIME = Duration.ofHours(24);
   private static final int MIN_PASSWORD = 12;
   private static final int MAX_PASSWORD = 64;
-
-  /** パスワードの確かめが、CPU とつなぎを使い切らないようにする。 */
-  private final ConcurrencyLimit passwordChecks = new ConcurrencyLimit(4, Duration.ofSeconds(5));
 
   private final AccountStore store;
   private final Passwords passwords;
@@ -74,16 +70,14 @@ public class Accounts {
 
   /** ログインする（F3）。失敗の回数は、断るときも残す（BR3.14）。 */
   public Result<LoginGrant> logIn(String staffId, Secret password) {
-    return passwordChecks.run(() ->
+    return passwords.runWithinLimit(() ->
         transactions.runKeepingChanges(
             Actor.system("log-in"), () -> checkLogin(staffId, password)));
   }
 
   private Result<LoginGrant> checkLogin(String staffId, Secret password) {
     var found =
-        STAFF_ID.matcher(staffId).matches()
-            ? store.lockStaff(staffId)
-            : Optional.<StaffMember>empty();
+        StaffRules.isStaffId(staffId) ? store.lockStaff(staffId) : Optional.<StaffMember>empty();
     if (found.isEmpty()) {
       passwords.matchNobody(password);
       events.failedByUnknown();
@@ -199,7 +193,7 @@ public class Accounts {
     if (length < MIN_PASSWORD || length > MAX_PASSWORD) {
       return Result.refused(INVALID_LENGTH);
     }
-    return passwordChecks.run(
+    return passwords.runWithinLimit(
         () -> transactions.runInOneTransaction(actor, () -> decidePassword(actor, newPassword)));
   }
 
@@ -214,7 +208,11 @@ public class Accounts {
       errors.add("newPassword", "仮のパスワードとは違うものにしてください。");
       return errors.toResult();
     }
-    store.replacePassword(actor.id(), passwords.prove(newPassword), null);
+    store.replacePassword(
+        actor.id(),
+        passwords.prove(newPassword),
+        null,
+        StaffMembers.Update.by(actor, clock.instant()));
     events.ended(actor.id(), LoginEvents.End.PASSWORD_DECIDED, store.deleteSessionsOf(actor.id()));
     record(actor, "password.decided", actor.id(), "パスワードを決めた");
     return Result.done(startSession(actor.id(), clock.instant()));
@@ -232,31 +230,33 @@ public class Accounts {
     return staffIds.isEmpty() ? List.of() : store.findNames(staffIds);
   }
 
+  /** 停止中の人も含む全員を、担当者 ID の順に返す（BR12.3）。 */
+  public List<StaffChoice> getStaffChoices() {
+    return store.findChoices();
+  }
+
   // ---- 管理者の命令 ----
 
   /** 最初の管理者を作る（F1、BR3.11）。 */
   public Result<TemporaryPassword> createFirstAdmin(Actor actor, String staffId, String name) {
     var errors = new FieldErrors();
-    if (!STAFF_ID.matcher(staffId).matches()) {
-      errors.add("staffId", "半角の英字、数字、ハイフンで、20文字までで入れてください。");
-    }
-    errors.requireText("name", name, 50, "氏名を入れてください。");
+    StaffRules.checkStaffId(errors, staffId);
+    StaffRules.checkName(errors, name);
     if (!errors.isEmpty()) {
       return errors.toResult();
     }
     return transactions.runInOneTransaction(
         actor,
         () -> {
-          store.lockFirstAdmin();
+          store.lockAdministration();
           if (store.existsAdmin()) {
             return Result.refused(ADMIN_EXISTS);
           }
           var issued = issueTemporary(staffId);
           var proof = passwords.prove(issued.password());
-          if (!store.insertAdmin(staffId, name, proof, issued.expiresAt())) {
-            var taken = new FieldErrors();
-            taken.add("staffId", "この担当者IDは使われています。");
-            return taken.toResult();
+          var update = StaffMembers.Update.by(actor, clock.instant());
+          if (!store.insertStaff(staffId, name, true, proof, issued.expiresAt(), update)) {
+            return StaffRules.staffIdTaken();
           }
           record(actor, "admin.created", staffId, "最初の管理者を作った");
           return Result.done(issued);
@@ -265,7 +265,7 @@ public class Accounts {
 
   /** 管理者の仮のパスワードを出し直す（F2、BR3.12）。 */
   public Result<TemporaryPassword> reissueAdminPassword(Actor actor, String staffId) {
-    if (!STAFF_ID.matcher(staffId).matches()) {
+    if (!StaffRules.isStaffId(staffId)) {
       return Result.refused(Refusal.NOT_FOUND);
     }
     return transactions.runInOneTransaction(
@@ -276,7 +276,11 @@ public class Accounts {
             return Result.refused(Refusal.NOT_FOUND);
           }
           var issued = issueTemporary(staffId);
-          store.replacePassword(staffId, passwords.prove(issued.password()), issued.expiresAt());
+          store.replacePassword(
+              staffId,
+              passwords.prove(issued.password()),
+              issued.expiresAt(),
+              StaffMembers.Update.by(actor, clock.instant()));
           events.ended(staffId, LoginEvents.End.REISSUED, store.deleteSessionsOf(staffId));
           record(actor, "temporary-password.issued", staffId, "仮のパスワードを出し直した");
           return Result.done(issued);

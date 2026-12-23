@@ -64,9 +64,9 @@ public final class TestApp implements AutoCloseable {
     arguments.add(
         (isOwner ? "--bouquet.database.owner-password=" : "--bouquet.database.app-password=")
             + settings.password());
-    if (properties.stream().noneMatch(property -> property.startsWith("bouquet.log-directory="))) {
-      arguments.add("--bouquet.log-directory=build/test-logs");
-    }
+    // この PC で使っている logs/ と photos/ には触らない。
+    addUnlessGiven(arguments, properties, "bouquet.log-directory", "build/test-logs");
+    addUnlessGiven(arguments, properties, "bouquet.photo-directory", "build/test-photos");
     properties.forEach(property -> arguments.add("--" + property));
     var context =
         new SpringApplicationBuilder(BouquetApplication.class)
@@ -78,6 +78,13 @@ public final class TestApp implements AutoCloseable {
             })
             .run(arguments.toArray(String[]::new));
     return new TestApp(context);
+  }
+
+  private static void addUnlessGiven(
+      List<String> arguments, List<String> properties, String name, String value) {
+    if (properties.stream().noneMatch(property -> property.startsWith(name + "="))) {
+      arguments.add("--" + name + "=" + value);
+    }
   }
 
   public <T> T get(Class<T> type) {

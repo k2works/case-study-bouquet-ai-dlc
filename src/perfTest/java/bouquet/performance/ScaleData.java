@@ -8,18 +8,29 @@ import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
- * 規模のデータ（NFR2.1）。受注 1 日 100 件の 1 年分にあたる。
+ * 規模のデータ（NFR2.1、NFR2.4）。受注 1 日 100 件の 1 年分に、写真と、およそ 1 割の停止中のものを足す。
  *
  * <p>いつ作っても同じ内容になるよう、乱数を使わず番号から決める。数が多いため、業務の部品を通さずにまとめて書く。
  */
 final class ScaleData {
-  /** 表の名前と、入れる件数。先に作った最初の管理者と、その記録を含む。 */
+  /** 表の名前（と条件）と、入れる件数。先に作った最初の管理者と、その記録を含む。 */
   static final Map<String, Integer> COUNTS = new LinkedHashMap<>();
+
+  /** 停止していない単品の数。番号は LOAD-000 から続く。 */
+  static final int ACTIVE_ITEMS = 90;
+
+  /** 停止していない商品の数。番号は LOAD-P000 から続く。 */
+  static final int ACTIVE_PRODUCTS = 45;
 
   static {
     COUNTS.put("supplier", 20);
+    COUNTS.put("supplier WHERE NOT is_active", 2);
     COUNTS.put("item", 100);
+    COUNTS.put("item WHERE NOT is_active", 10);
     COUNTS.put("product", 50);
+    COUNTS.put("product WHERE NOT is_active", 5);
+    COUNTS.put("product_photo", 150);
+    COUNTS.put("product_photo WHERE detached_at IS NOT NULL", 100);
     COUNTS.put("staff_member", 10);
     COUNTS.put("stock_lot", 36_500);
     COUNTS.put("planned_use", 109_500);
@@ -30,22 +41,32 @@ final class ScaleData {
   private static final List<String> STATEMENTS =
       List.of(
           """
-          INSERT INTO supplier (supplier_id, name, contact, updated_by, updated_at)
-          SELECT 'LOAD-' || n, 'LOAD-仕入先 ' || n, '03-0000-0000', 'sato', now()
+          INSERT INTO supplier (supplier_id, name, contact, is_active, updated_by, updated_at)
+          SELECT 'LOAD-' || n, 'LOAD-仕入先 ' || n, '03-0000-0000', n <= 18, 'sato', now()
           FROM generate_series(1, 20) n
           """,
+          // 停止中の仕入先には、使用中の単品を持たせない（BR8.3）。
           """
           INSERT INTO item
             (item_code, name, supplier_id, shelf_life_days, lead_time_days, purchase_unit,
-             updated_by, updated_at)
-          SELECT 'LOAD-' || lpad(n::text, 3, '0'), 'LOAD-単品 ' || n, 'LOAD-' || (n % 20 + 1),
-                 3 + n % 12, 1 + n % 5, 100, 'sato', now()
+             is_active, updated_by, updated_at)
+          SELECT 'LOAD-' || lpad(n::text, 3, '0'), 'LOAD-単品 ' || n,
+                 'LOAD-' || CASE WHEN n < 90 THEN n % 18 + 1 ELSE n % 2 + 19 END,
+                 3 + n % 12, 1 + n % 5, 100, n < 90, 'sato', now()
           FROM generate_series(0, 99) n
+          """,
+          // 初めの 50 枚が商品に付き、残りの 100 枚は外れている。
+          """
+          INSERT INTO product_photo (photo_id, format, stored_at, detached_at)
+          SELECT md5('LOAD-' || n), 'jpeg', now(), CASE WHEN n >= 50 THEN now() END
+          FROM generate_series(0, 149) n
           """,
           """
           INSERT INTO product
-            (product_code, name, description, price_including_tax, updated_by, updated_at)
-          SELECT 'LOAD-P' || lpad(n::text, 3, '0'), 'LOAD-商品 ' || n, '規模のデータ', 3300, 'sato', now()
+            (product_code, name, description, price_including_tax, photo, photo_description,
+             is_active, updated_by, updated_at)
+          SELECT 'LOAD-P' || lpad(n::text, 3, '0'), 'LOAD-商品 ' || n, '規模のデータ', 3300,
+                 md5('LOAD-' || n), '規模の花束 ' || n, n < 45, 'sato', now()
           FROM generate_series(0, 49) n
           """,
           """
@@ -93,12 +114,20 @@ final class ScaleData {
           SELECT 'LOAD-Y-' || item_code || '-' || day, item_code, :today::date + day, 100
           FROM item, generate_series(1, 30) day
           """,
+          // 今日の朝から、5 分おきに 1 年近くさかのぼる。10 人と 8 種類の操作に分ける。
           """
           INSERT INTO operation_entry
             (entry_id, occurred_at, actor_kind, staff_id, operation_kind, target_kind, target_id,
              content)
-          SELECT 'LOAD-' || lpad(n::text, 6, '0'), now() - n * interval '5 minutes', 'staff', 'sato',
-                 'item.changed', 'item', 'LOAD-001', '規模のデータ'
+          SELECT 'LOAD-' || lpad(n::text, 6, '0'),
+                 (:today::date + time '09:00') AT TIME ZONE 'Asia/Tokyo' - n * interval '5 minutes',
+                 'staff', CASE WHEN n % 10 = 0 THEN 'sato' ELSE 'load-' || n % 10 END,
+                 (ARRAY['item.changed', 'item.registered', 'item.stopped', 'item.resumed',
+                        'product.changed', 'product.stopped', 'staff.registered',
+                        'staff.stopped'])[n / 10 % 8 + 1],
+                 (ARRAY['item', 'item', 'item', 'item', 'product', 'product', 'staff', 'staff'])
+                   [n / 10 % 8 + 1],
+                 'LOAD-001', '規模のデータ'
           FROM generate_series((SELECT count(*) FROM operation_entry) + 1, 100000) n
           """);
 

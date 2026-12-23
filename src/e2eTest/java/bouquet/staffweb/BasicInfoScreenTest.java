@@ -55,7 +55,7 @@ class BasicInfoScreenTest extends ScreenTest {
     logIn();
 
     assertThat(at("row-HT001").locator("th, td"))
-        .hasText(new String[] {"HT001", "春のブーケ", "3,300円", "バラ 赤 4本", "直す"});
+        .hasText(new String[] {"HT001", "春のブーケ", "3,300円", "バラ 赤 4本", "使用中", "直す"});
     at("tab-items").click();
     assertThat(at("row-BA001").locator("th, td"))
         .hasText(
@@ -63,12 +63,13 @@ class BasicInfoScreenTest extends ScreenTest {
               Pattern.compile("^BA001$"),
               Pattern.compile("^バラ 赤$"),
               Pattern.compile("花の市場\\s*03-1111-1111"),
+              Pattern.compile("^\\s*使用中"),
               Pattern.compile("^\\s*直す"),
               Pattern.compile("在庫予定を見る")
             });
     at("tab-suppliers").click();
     assertThat(at("row-" + supplier).locator("th, td"))
-        .hasText(new String[] {"花の市場", "03-1111-1111", "単品 1種", "直す"});
+        .hasText(new String[] {"花の市場", "03-1111-1111", "単品 1種", "使用中", "直す"});
   }
 
   @Test
@@ -77,7 +78,7 @@ class BasicInfoScreenTest extends ScreenTest {
     logIn();
     at("tab-products").focus();
     page.keyboard().press("ArrowLeft");
-    assertThat(focusedTestId()).isEqualTo("tab-suppliers");
+    assertThat(focusedTestId()).isEqualTo("tab-shop-contact");
     page.keyboard().press("ArrowRight");
     page.keyboard().press("ArrowRight");
     assertThat(focusedTestId()).isEqualTo("tab-items");

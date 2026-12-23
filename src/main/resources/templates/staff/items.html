@@ -8,15 +8,19 @@
   <div role="tabpanel" id="list-panel" aria-labelledby="tab-items">
     <div class="list-heading">
       <h2 id="list" tabindex="-1">単品の一覧</h2>
-      <a class="button" th:href="@{/basic-info/items/new}" data-testid="add">単品を追加する</a>
+      <form th:replace="~{staff/parts :: includesStopped(${place})}"></form>
+      <a class="button" th:href="@{/basic-info/items/new} + ${place.keep()}" data-testid="add">単品を追加する</a>
     </div>
-    <p th:if="${rows.isEmpty()}" data-testid="empty">単品がまだ登録されていません。</p>
+    <div th:if="${rows.isEmpty()}" th:remove="tag">
+      <p th:replace="~{staff/parts :: emptyList(${hasStopped}, '単品', '単品がまだ登録されていません。')}"></p>
+    </div>
     <table th:unless="${rows.isEmpty()}" class="cards" role="table" aria-labelledby="list">
       <thead role="rowgroup">
         <tr role="row">
           <th scope="col" role="columnheader">単品コード</th>
           <th scope="col" role="columnheader">名称</th>
           <th scope="col" role="columnheader">仕入先</th>
+          <th scope="col" role="columnheader">状態</th>
           <th scope="col" role="columnheader">操作</th>
           <th scope="col" role="columnheader">在庫予定</th>
         </tr>
@@ -26,12 +30,13 @@
           <th scope="row" role="rowheader" data-label="単品コード" th:text="${item.itemCode()}"></th>
           <td role="cell" data-label="名称" th:text="${item.name()}"></td>
           <td role="cell" data-label="仕入先"><span th:text="${item.supplierName()}"></span> <span class="sub" th:text="${item.supplierContact()}"></span></td>
-          <td role="cell" data-label="操作"><a th:href="@{/basic-info/items/{code}/edit(code=${item.itemCode()})}" th:aria-label="'直す ' + ${item.itemCode()}" th:data-testid="'edit-' + ${item.itemCode()}">直す</a></td>
+          <td role="cell" data-label="状態"><span th:replace="~{staff/parts :: status(${item.isActive()})}"></span></td>
+          <td role="cell" data-label="操作"><a th:href="@{/basic-info/items/{code}/edit(code=${item.itemCode()})} + ${place.keep()}" th:aria-label="'直す ' + ${item.itemCode()}" th:data-testid="'edit-' + ${item.itemCode()}">直す</a></td>
           <td role="cell" data-label="在庫予定"><a th:href="@{/items/{code}/forecast(code=${item.itemCode()})}" th:aria-label="'在庫予定を見る ' + ${item.itemCode()}" th:data-testid="'forecast-' + ${item.itemCode()}">在庫予定を見る</a></td>
         </tr>
       </tbody>
     </table>
-    <nav th:replace="~{staff/parts :: paging('/basic-info/items', ${page})}"></nav>
+    <nav th:replace="~{staff/parts :: paging(${place.href()}, ${page})}"></nav>
   </div>
 </main>
 </body>

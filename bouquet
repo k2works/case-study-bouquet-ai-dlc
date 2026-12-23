@@ -99,6 +99,8 @@ load_settings() {
   export DB_OWNER_PASSWORD DB_APP_PASSWORD APP_PORT APP_UID APP_GID BUSINESS_DATE
   # 先に作らないと、Docker が管理者の持ち物として作り、書けなくなる。
   mkdir -p logs
+  # 商品の写真。作るときに、持ち主だけが読み書きできるようにする。
+  mkdir -p -m 700 photos
 }
 
 # .env は load_settings が読むため、Compose には読ませない。
@@ -244,7 +246,8 @@ back_up() {
     rm -f "$file.partial"
     return 1
   fi
-  if ! compose exec --no-TTY db pg_restore --list <"$file.partial" | grep -q 'TABLE DATA'; then
+  # grep -q は途中で読むのをやめ、書く側を失敗させることがあるため、最後まで読む。
+  if ! compose exec --no-TTY db pg_restore --list <"$file.partial" | grep 'TABLE DATA' >/dev/null; then
     rm -f "$file.partial"
     return 1
   fi

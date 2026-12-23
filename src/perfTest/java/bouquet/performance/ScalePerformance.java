@@ -53,7 +53,7 @@ class ScalePerformance {
   static void writeResults() throws IOException {
     app.close();
     database.container().stop();
-    MEASUREMENTS.write(Path.of("build/reports/performance/u1.md"), ScaleData.COUNTS);
+    MEASUREMENTS.write(Path.of("build/reports/performance/u1.md"), "U1 の速さの測定", ScaleData.COUNTS);
   }
 
   @Test
@@ -154,7 +154,8 @@ class ScalePerformance {
       this.person = person;
       staffId = person == 0 ? Staff.SATO : "load-" + person;
       code = "NEW-%d-%d".formatted(person, round);
-      itemCode = "LOAD-%03d".formatted((person * 10 + round) % 100);
+      // 停止中の単品は、新しい商品の構成には選べない（BR8.6）。
+      itemCode = "LOAD-%03d".formatted((person * 10 + round) % ScaleData.ACTIVE_ITEMS);
     }
 
     void logIn(String about) {

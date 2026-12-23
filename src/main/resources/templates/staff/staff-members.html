@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('担当者', ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <p th:replace="~{staff/parts :: notice(${notice})}"></p>
+  <div class="list-heading">
+    <h1 id="list" tabindex="-1">担当者</h1>
+    <a class="button" th:href="@{/staff-members/new}" data-testid="add">担当者を追加する</a>
+  </div>
+  <table class="cards" role="table" aria-labelledby="list">
+    <thead role="rowgroup">
+      <tr role="row">
+        <th scope="col" role="columnheader">担当者ID</th>
+        <th scope="col" role="columnheader">氏名</th>
+        <th scope="col" role="columnheader">管理者</th>
+        <th scope="col" role="columnheader">状態</th>
+        <th scope="col" role="columnheader">操作</th>
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      <tr th:each="staff : ${rows}" role="row" th:with="id=${staff.staffId()}" th:data-testid="'row-' + ${id}">
+        <th scope="row" role="rowheader" data-label="担当者ID" th:text="${id}"></th>
+        <td role="cell" data-label="氏名" th:text="${staff.name()}"></td>
+        <td role="cell" data-label="管理者" th:text="${staff.isAdmin() ? 'はい' : 'いいえ'}"></td>
+        <td role="cell" data-label="状態"><span th:replace="~{staff/parts :: status(${staff.isActive()})}"></span></td>
+        <td role="cell" data-label="操作">
+          <span class="row-actions">
+            <a class="button" th:href="@{/staff-members/{id}/edit(id=${id})}" th:aria-label="'直す ' + ${id}" th:data-testid="'edit-' + ${id}">直す</a>
+            <a th:if="${staff.isActive()}" class="button" data-dialog th:href="@{/staff-members/{id}/temporary-password(id=${id})}" th:aria-label="'仮のパスワード ' + ${id}" th:data-testid="'temporary-password-' + ${id}">仮のパスワード</a>
+            <a th:if="${staff.isActive()}" class="button" data-dialog th:href="@{/staff-members/{id}/stop(id=${id})}" th:aria-label="'停止する ' + ${id}" th:data-testid="'stop-' + ${id}">停止する</a>
+            <a th:unless="${staff.isActive()}" class="button" data-dialog th:href="@{/staff-members/{id}/resume(id=${id})}" th:aria-label="'停止を解除する ' + ${id}" th:data-testid="'resume-' + ${id}">停止を解除する</a>
+          </span>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <nav th:replace="~{staff/parts :: paging('/staff-members', ${page})}"></nav>
+</main>
+</body>
+</html>

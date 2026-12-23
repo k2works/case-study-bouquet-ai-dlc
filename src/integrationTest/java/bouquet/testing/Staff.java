@@ -1,7 +1,9 @@
 package bouquet.testing;
 
 import bouquet.accounts.Accounts;
+import bouquet.accounts.StaffMembers;
 import bouquet.shared.Actor;
+import bouquet.shared.Secret;
 
 /** 画面を動かすテストの担当者。 */
 public final class Staff {
@@ -24,8 +26,19 @@ public final class Staff {
 
   /** 最初の管理者を作り、PASSWORD に決めておく。 */
   public static void createSatoWithPassword(TestApp app) {
-    var accounts = app.get(Accounts.class);
     createSato(app);
-    accounts.changePassword(Actor.staff(SATO, true), new bouquet.shared.Secret(PASSWORD)).value();
+    decidePassword(app, SATO, true);
+  }
+
+  /** 佐藤が担当者を登録し、PASSWORD に決めておく。 */
+  public static void createWithPassword(TestApp app, String staffId, String name, boolean isAdmin) {
+    app.get(StaffMembers.class).register(Actor.staff(SATO, true), staffId, name, isAdmin).value();
+    decidePassword(app, staffId, isAdmin);
+  }
+
+  private static void decidePassword(TestApp app, String staffId, boolean isAdmin) {
+    app.get(Accounts.class)
+        .changePassword(Actor.staff(staffId, isAdmin), new Secret(PASSWORD))
+        .value();
   }
 }

@@ -49,8 +49,8 @@ final class Measurements {
   }
 
   /** 日時、PC、入れた件数、操作ごとの時間を 1 つのファイルに書く。 */
-  void write(Path file, Map<String, Integer> counts) throws IOException {
-    var text = new StringBuilder("# U1 の速さの測定\n\n");
+  void write(Path file, String title, Map<String, Integer> counts) throws IOException {
+    var text = new StringBuilder("# " + title + "\n\n");
     text.append("- 日時: ")
         .append(LocalDateTime.now(ZoneId.of("Asia/Tokyo")).truncatedTo(ChronoUnit.SECONDS))
         .append('\n');

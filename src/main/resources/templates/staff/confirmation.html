@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page(${confirmation.heading()}, ~{::main})}">
+<body>
+<main id="main" tabindex="-1" class="narrow">
+  <!-- dialog.js が、この中身を小窓に入れて示す。 -->
+  <div id="confirmation" data-testid="confirmation">
+    <h1 id="confirmation-heading" th:text="${confirmation.heading()}"></h1>
+    <div id="confirmation-facts">
+      <p th:if="${confirmation.refusal()}" class="notice notice-error" role="alert" data-testid="refusal"><span aria-hidden="true">x</span> <span th:text="${confirmation.refusal()}"></span></p>
+      <p th:each="fact : ${confirmation.facts()}" th:text="${fact}"></p>
+    </div>
+    <div class="actions">
+      <a class="button" data-cancel th:href="@{${confirmation.back()}}" th:text="${confirmation.execution() != null} ? 'やめる' : '戻る'" data-testid="cancel"></a>
+      <a th:if="${confirmation.reloadPath()}" class="button" th:href="@{${confirmation.reloadPath()}}" data-dialog data-testid="reload">もう一度読み込む</a>
+      <form th:if="${confirmation.execution()}" method="post" th:action="@{${confirmation.execution().path()}}">
+        <input type="hidden" name="version" th:value="${confirmation.execution().version()}">
+        <button type="submit" class="primary" th:text="${confirmation.execution().label()}" data-testid="confirm"></button>
+      </form>
+    </div>
+  </div>
+</main>
+</body>
+</html>

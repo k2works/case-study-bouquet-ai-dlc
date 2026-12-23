@@ -70,7 +70,7 @@ class CatalogTest {
 
     assertThat(changed.value().contact()).isEqualTo("aoyama@example.com");
     assertThat(changed.value().updatedBy()).isEqualTo("ito");
-    assertThat(catalog.listSuppliers(1).items())
+    assertThat(catalog.listSuppliers(1, false).items())
         .extracting(line -> line.supplier().name())
         .containsExactlyInAnyOrder("青山生花店", "花の市場");
     assertThat(operations())
@@ -102,7 +102,7 @@ class CatalogTest {
         Together.run(3, i -> catalog.registerSupplier(SATO, id, input).value().supplierId());
 
     assertThat(results).containsOnly(id);
-    assertThat(catalog.listSuppliers(1).total()).isEqualTo(2);
+    assertThat(catalog.listSuppliers(1, false).total()).isEqualTo(2);
     assertThat(operations()).hasSize(1);
     assertThat(
             catalog
@@ -121,7 +121,7 @@ class CatalogTest {
     var item = catalog.registerItem(SATO, "BA001", item("バラ 赤", 3, 2, 100)).value();
 
     assertThat(item.version()).isEqualTo(1);
-    assertThat(catalog.listItems(1).items())
+    assertThat(catalog.listItems(1, false).items())
         .containsExactly(new Item("BA001", "バラ 赤", "S1", "花の市場", "03-1111-1111", 3, 2, 100, true));
     var supplier = catalog.findSupplier("S1").orElseThrow();
     assertThat(supplier.isUsed()).isTrue();
@@ -277,17 +277,18 @@ class CatalogTest {
       Fixtures.item(database.asOwner(), "I%03d".formatted(i), 3);
     }
 
-    var first = catalog.listItems(1);
+    var first = catalog.listItems(1, false);
     assertThat(first.items()).hasSize(50);
     assertThat(first.total()).isEqualTo(51);
     assertThat(List.of(first.hasPrevious(), first.hasNext())).containsExactly(false, true);
-    assertThat(catalog.listItems(0)).isEqualTo(first);
-    var last = catalog.listItems(99);
+    assertThat(catalog.listItems(0, false)).isEqualTo(first);
+    var last = catalog.listItems(99, false);
     assertThat(last.items()).extracting(Item::itemCode).containsExactly("I051");
     assertThat(last.number()).isEqualTo(2);
-    assertThat(List.of(catalog.pageOfItem("I050"), catalog.pageOfItem("I051")))
+    assertThat(List.of(catalog.pageOfItem("I050", false), catalog.pageOfItem("I051", false)))
         .containsExactly(1, 2);
-    assertThat(catalog.listProducts(1)).isEqualTo(new Page<ProductRecord>(List.of(), 0, 0, 50));
+    assertThat(catalog.listProducts(1, false))
+        .isEqualTo(new Page<ProductRecord>(List.of(), 0, 0, 50));
   }
 
   @Test

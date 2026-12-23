@@ -1,5 +1,6 @@
 package bouquet.staffweb;
 
+import bouquet.accounts.Accounts;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.Duration;
@@ -35,8 +36,10 @@ class RequestLog {
       return;
     }
     var isSlow = time.compareTo(SLOW) > 0;
+    // 管理者だけの入口を使おうとした試みは、数えて気付けるように警告とする（NFR10.9）。
+    var isWarning = isSlow || Accounts.ADMIN_ONLY.equals(RequestFacts.refusalOf(request));
     describe(
-            LOG.atLevel(isSlow ? Level.WARN : Level.INFO),
+            LOG.atLevel(isWarning ? Level.WARN : Level.INFO),
             "request.completed",
             request,
             response,

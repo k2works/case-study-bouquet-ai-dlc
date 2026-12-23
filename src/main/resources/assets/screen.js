@@ -35,6 +35,27 @@
   });
   window.addEventListener('pageshow', stopLoading);
 
+  // ---- 写真が届かないときは、同じ大きさの枠に商品の名称を見せる ----
+
+  const hideMissing = (image) => {
+    image.hidden = true;
+  };
+  for (const image of document.querySelectorAll('.photo-frame img')) {
+    if (image.complete && image.naturalWidth === 0 && image.currentSrc) {
+      hideMissing(image);
+    } else {
+      image.addEventListener('error', () => hideMissing(image));
+    }
+  }
+
+  // ---- 離れるときに、秘密の値を消す。ブラウザが画面を覚えていても、戻って見られないようにする ----
+
+  window.addEventListener('pagehide', () => {
+    for (const secret of document.querySelectorAll('[data-forget]')) {
+      secret.replaceChildren();
+    }
+  });
+
   // ---- 基本情報の切り替え。矢印で移り、Enter で開く ----
 
   for (const list of document.querySelectorAll('[role="tablist"]')) {

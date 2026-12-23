@@ -7,7 +7,7 @@ x-logging: &logging
     max-size: 10m
     max-file: "3"
 
-# 仕組みの入れ物に共通の守り。logs と一時の場所のほかには書けない。
+# 仕組みの入れ物に共通の守り。logs と一時の場所のほかには書けない。app だけは photos にも書ける。
 x-app: &app
   image: ${BOUQUET_PROJECT:-bouquet-pure}-app:${APP_VERSION:?./bouquet から動かしてください}
   user: ${APP_UID:?}:${APP_GID:?}
@@ -79,6 +79,14 @@ services:
 
   app:
     <<: *app
+    volumes:
+      - ./logs:/app/logs
+      - ./photos:/app/photos
+    # 写真を広げるときに、Java の外のメモリも使うため、migrate より多くする。
+    mem_limit: 1536m
+    # 受け取っている途中の写真を置く。1 つ 6 MB までなので、10 人分が入る。
+    tmpfs:
+      - /tmp:size=64m
     environment:
       DB_URL: jdbc:postgresql://db:5432/bouquet
       DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}

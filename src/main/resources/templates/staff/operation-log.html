@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('操作の記録', ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <h1>操作の記録</h1>
+  <div th:replace="~{staff/parts :: errorSummary(${errors})}"></div>
+  <form method="get" th:action="@{/operation-log}" class="search" role="search" aria-label="操作の記録を探す" novalidate>
+    <div th:replace="~{::dateField('from', '始めの日', ${form.from()})}"></div>
+    <div th:replace="~{::dateField('to', '終わりの日', ${form.to()})}"></div>
+    <div th:replace="~{::choiceField('staff', '担当者', ${form.staff()}, ${staffChoices})}"></div>
+    <div th:replace="~{::choiceField('kind', '種類', ${form.kind()}, ${kindChoices})}"></div>
+    <button type="submit" class="primary" data-testid="search">探す</button>
+  </form>
+  <div th:if="${page}" th:remove="tag">
+    <div class="freshness">
+      <p data-testid="seen-at" th:text="${seenAt} + ' の内容です'"></p>
+      <p><a class="button" th:href="@{${form.path()}(page=${page.number()})}" data-testid="refresh">最新にする</a></p>
+    </div>
+    <h2 id="list" tabindex="-1">見つかった記録</h2>
+    <p th:if="${rows.isEmpty()}" data-testid="empty">当てはまる記録がありません。期間を広げるか、条件を減らしてください。</p>
+    <table th:unless="${rows.isEmpty()}" class="cards entries" role="table" aria-labelledby="list">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">日時</th>
+          <th scope="col" role="columnheader">担当者</th>
+          <th scope="col" role="columnheader">種類</th>
+          <th scope="col" role="columnheader">対象</th>
+          <th scope="col" role="columnheader">内容</th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        <tr th:each="entry : ${rows}" role="row" data-testid="entry">
+          <th scope="row" role="rowheader" data-label="日時" th:text="${entry.time()}"></th>
+          <td role="cell" data-label="担当者" th:text="${entry.staffName()}"></td>
+          <td role="cell" data-label="種類" th:text="${entry.kind()}"></td>
+          <td role="cell" data-label="対象" th:text="${entry.target()}"></td>
+          <td role="cell" data-label="内容"><span class="free-text" th:text="${entry.content()}"></span>
+            <span th:if="${entry.personalContent()}" class="sub free-text" th:text="${entry.personalContent()}"></span>
+            <span th:if="${entry.isAnonymized()}" class="sub">個人情報は消されています。</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <nav th:replace="~{staff/parts :: paging(${form.path()}, ${page})}"></nav>
+  </div>
+  <!-- 上の条件の欄の形。 -->
+  <th:block th:if="${false}">
+    <div th:fragment="dateField(name, label, value)" class="field" th:with="error=${errors.of(name)}">
+      <label th:for="${name}" th:text="${label}"></label>
+      <input type="date" required th:id="${name}" th:name="${name}" th:value="${value}" th:data-testid="${name}"
+             th:attr="aria-invalid=${error != null ? 'true' : null}, aria-describedby=${error != null ? name + '-error' : null}">
+      <p th:if="${error}" class="field-error" th:id="${name} + '-error'" th:text="${error}"></p>
+    </div>
+    <div th:fragment="choiceField(name, label, value, choices)" class="field">
+      <label th:for="${name}" th:text="${label}"></label>
+      <select th:id="${name}" th:name="${name}" th:data-testid="${name}">
+        <option value="">すべて</option>
+        <option th:each="one : ${choices}" th:value="${one.value()}" th:text="${one.label()}" th:selected="${one.value() == value}"></option>
+      </select>
+    </div>
+  </th:block>
+</main>
+</body>
+</html>

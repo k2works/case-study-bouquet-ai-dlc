@@ -17,6 +17,15 @@ spring:
       cache:
         cachecontrol:
           max-age: 365d
+  servlet:
+    multipart:
+      # 写真 5 MB と、ほかの欄の分（NFR3.10）。受け付ける入口は EntryFilter が決める。
+      max-request-size: 6MB
+      max-file-size: 6MB
+      # 写真のほかの欄は、ファイルに書かない。
+      file-size-threshold: 64KB
+      # 大きすぎて断った要求を、失敗の画面でもう一度読もうとしない。
+      resolve-lazily: true
   thymeleaf:
     servlet:
       # 途中で失敗したときに、書きかけの画面を送らない。
@@ -33,12 +42,18 @@ server:
     mime-types: text/html,text/css,text/javascript
   tomcat:
     max-http-form-post-size: 1MB
+    # 構成の行が多い商品も、ファイルを含む形で送れるようにする。ふつうのフォームの欄の数と同じにする。
+    max-part-count: 1000
+    # 断った要求の残りを捨てる量。これを超えると、断った文が届く前につなぎが切れる。
+    max-swallow-size: 32MB
 
 bouquet:
   # 確かめのときだけ、今日の日付を指定する。空なら本当の日付を使う（BR5.9）。
   business-date: ${BUSINESS_DATE:}
   # 動作の記録のファイルを置く場所（NFR10.4）。
   log-directory: logs
+  # 商品の写真のファイルを置く場所（ADR-004）。
+  photo-directory: photos
   web:
     # 公開するときは、暗号化された通信だけに Cookie を付ける。
     secure-cookies: ${SECURE_COOKIES:false}

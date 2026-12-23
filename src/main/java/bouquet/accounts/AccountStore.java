@@ -14,8 +14,8 @@ import org.springframework.stereotype.Repository;
 /** 担当者とログインの読み書き。 */
 @Repository
 class AccountStore {
-  /** 最初の管理者を作る命令どうしが、順番を待つための鍵。 */
-  private static final long FIRST_ADMIN_LOCK = 2_026_040_101L;
+  /** 使える管理者の数を変える操作と、最初の管理者を作る命令が、1 つずつ進むための鍵。 */
+  private static final long ADMINISTRATION_LOCK = 2_026_040_101L;
 
   private final JdbcClient jdbc;
 
@@ -25,9 +25,9 @@ class AccountStore {
 
   // ---- 担当者 ----
 
-  void lockFirstAdmin() {
-    jdbc.sql("/* accounts.lockFirstAdmin */ SELECT pg_advisory_xact_lock(:key)")
-        .param("key", FIRST_ADMIN_LOCK)
+  void lockAdministration() {
+    jdbc.sql("/* accounts.lockAdministration */ SELECT pg_advisory_xact_lock(:key)")
+        .param("key", ADMINISTRATION_LOCK)
         .query(row -> {});
   }
 
@@ -38,21 +38,118 @@ class AccountStore {
         .single();
   }
 
-  boolean insertAdmin(String staffId, String name, String passwordProof, Instant expiresAt) {
+  /** 仮のパスワードで登録する。同じ担当者 ID があれば、何もせず false を返す。 */
+  boolean insertStaff(
+      String staffId,
+      String name,
+      boolean isAdmin,
+      String passwordProof,
+      Instant expiresAt,
+      StaffMembers.Update update) {
     return jdbc.sql(
                 """
-                /* accounts.insertAdmin */
+                /* accounts.insertStaff */
                 INSERT INTO staff_member
-                  (staff_id, name, is_admin, password_proof, is_temporary, temporary_expires_at)
-                VALUES (:staffId, :name, true, :proof, true, :expiresAt)
+                  (staff_id, name, is_admin, password_proof, is_temporary, temporary_expires_at,
+                   updated_by, updated_at)
+                VALUES
+                  (:staffId, :name, :isAdmin, :proof, true, :expiresAt, :updatedBy, :updatedAt)
                 ON CONFLICT (staff_id) DO NOTHING
                 """)
             .param("staffId", staffId)
             .param("name", name)
+            .param("isAdmin", isAdmin)
             .param("proof", passwordProof)
             .param("expiresAt", SqlTime.toSql(expiresAt))
+            .param("updatedBy", update.staffId())
+            .param("updatedAt", SqlTime.toSql(update.time()))
             .update()
         == 1;
+  }
+
+  void updateStaff(String staffId, String name, boolean isAdmin, StaffMembers.Update update) {
+    jdbc.sql(
+            """
+            /* accounts.updateStaff */
+            UPDATE staff_member
+            SET name = :name, is_admin = :isAdmin,
+                version = version + 1, updated_by = :updatedBy, updated_at = :updatedAt
+            WHERE staff_id = :staffId
+            """)
+        .param("name", name)
+        .param("isAdmin", isAdmin)
+        .param("updatedBy", update.staffId())
+        .param("updatedAt", SqlTime.toSql(update.time()))
+        .param("staffId", staffId)
+        .update();
+  }
+
+  void setActive(String staffId, boolean isActive, StaffMembers.Update update) {
+    jdbc.sql(
+            """
+            /* accounts.setActive */
+            UPDATE staff_member
+            SET is_active = :isActive,
+                version = version + 1, updated_by = :updatedBy, updated_at = :updatedAt
+            WHERE staff_id = :staffId
+            """)
+        .param("isActive", isActive)
+        .param("updatedBy", update.staffId())
+        .param("updatedAt", SqlTime.toSql(update.time()))
+        .param("staffId", staffId)
+        .update();
+  }
+
+  /** 停止していない管理者の数。 */
+  int countActiveAdmins() {
+    return jdbc.sql(
+            "/* accounts.countActiveAdmins */ SELECT count(*) FROM staff_member"
+                + " WHERE is_admin AND is_active")
+        .query(Integer.class)
+        .single();
+  }
+
+  int countStaff() {
+    return jdbc.sql("/* accounts.countStaff */ SELECT count(*) FROM staff_member")
+        .query(Integer.class)
+        .single();
+  }
+
+  List<StaffRecord> listStaff(int offset, int limit) {
+    return jdbc.sql(
+            "/* accounts.listStaff */ SELECT * FROM staff_member"
+                + " ORDER BY staff_id LIMIT :limit OFFSET :offset")
+        .param("limit", limit)
+        .param("offset", offset)
+        .query((row, number) -> staffOf(row).toRecord())
+        .list();
+  }
+
+  /** 一覧で、その担当者より前にある件数。 */
+  int positionOfStaff(String staffId) {
+    return jdbc.sql(
+            "/* accounts.positionOfStaff */ SELECT count(*) FROM staff_member"
+                + " WHERE staff_id < :staffId")
+        .param("staffId", staffId)
+        .query(Integer.class)
+        .single();
+  }
+
+  Optional<StaffMember> findStaff(String staffId) {
+    return jdbc.sql("/* accounts.findStaff */ SELECT * FROM staff_member WHERE staff_id = :staffId")
+        .param("staffId", staffId)
+        .query((row, number) -> staffOf(row))
+        .optional();
+  }
+
+  /** いくつかの担当者の行を、担当者 ID の順に、まとまりが終わるまで押さえる。ない ID は含めない。 */
+  List<StaffMember> lockStaff(Collection<String> staffIds) {
+    return jdbc.sql(
+            "/* accounts.lockStaffMembers */ SELECT * FROM staff_member"
+                + " WHERE staff_id IN (:staffIds) ORDER BY staff_id FOR UPDATE")
+        .param("staffIds", staffIds)
+        .query((row, number) -> staffOf(row))
+        .list();
   }
 
   /** 担当者の行を、まとまりが終わるまで押さえる。同じ担当者のログインを、1 つずつ順に数えるため。 */
@@ -74,6 +171,16 @@ class AccountStore {
         .list();
   }
 
+  List<StaffChoice> findChoices() {
+    return jdbc.sql(
+            "/* accounts.findChoices */ SELECT staff_id, name, is_active FROM staff_member"
+                + " ORDER BY staff_id")
+        .query((row, number) ->
+            new StaffChoice(
+                row.getString("staff_id"), row.getString("name"), row.getBoolean("is_active")))
+        .list();
+  }
+
   void updateFailures(String staffId, int failedCount, @Nullable Instant lockedUntil) {
     jdbc.sql(
             """
@@ -92,16 +199,22 @@ class AccountStore {
    *
    * @param temporaryExpiresAt 仮のパスワードの期限。担当者が決めたものなら null
    */
-  void replacePassword(String staffId, String proof, @Nullable Instant temporaryExpiresAt) {
+  void replacePassword(
+      String staffId,
+      String proof,
+      @Nullable Instant temporaryExpiresAt,
+      StaffMembers.Update update) {
     jdbc.sql(
             """
             /* accounts.replacePassword */
             UPDATE staff_member
             SET password_proof = :proof, is_temporary = :isTemporary,
                 temporary_expires_at = :expiresAt, failed_count = 0, locked_until = NULL,
-                version = version + 1
+                version = version + 1, updated_by = :updatedBy, updated_at = :updatedAt
             WHERE staff_id = :staffId
             """)
+        .param("updatedBy", update.staffId())
+        .param("updatedAt", SqlTime.toSql(update.time()))
         .param("proof", proof)
         .param("isTemporary", temporaryExpiresAt != null)
         .param(
@@ -208,6 +321,9 @@ class AccountStore {
         SqlTime.optional(row, "temporary_expires_at"),
         row.getInt("failed_count"),
         SqlTime.optional(row, "locked_until"),
-        row.getBoolean("is_active"));
+        row.getBoolean("is_active"),
+        row.getInt("version"),
+        row.getString("updated_by"),
+        SqlTime.optional(row, "updated_at"));
   }
 }

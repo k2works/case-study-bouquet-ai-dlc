@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.webmvc.error.ErrorController;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,8 +31,21 @@ class FailureController implements ErrorController {
     model.put("canReload", failure == Failure.LOAD_FAILED);
     model.put("canResend", failure == Failure.SAVE_FAILED && !isSecret(location));
     model.put("inputs", failure == Failure.SAVE_FAILED ? inputsOf(request) : List.of());
+    model.put("lostPhoto", failure == Failure.SAVE_FAILED && Uploads.hasFiles(request));
+    model.put("list", listOf(failure));
     model.put("home", failure == Failure.SUSPENDED ? null : ReturnPath.HOME);
     return Pages.show("staff/failure", status == null ? 404 : status, model);
+  }
+
+  /** 見つからなかったものを、探し直せる一覧。なければ null。 */
+  private static StaffWebRegistry.@Nullable Link listOf(Failure failure) {
+    return switch (failure) {
+      case ITEM_NOT_FOUND -> new StaffWebRegistry.Link("単品の一覧へ", "/basic-info/items");
+      case PRODUCT_NOT_FOUND -> new StaffWebRegistry.Link("商品の一覧へ", "/basic-info/products");
+      case SUPPLIER_NOT_FOUND -> new StaffWebRegistry.Link("仕入先の一覧へ", "/basic-info/suppliers");
+      case STAFF_NOT_FOUND -> new StaffWebRegistry.Link("担当者の一覧へ", StaffGateFilter.STAFF_MEMBERS);
+      default -> null;
+    };
   }
 
   private static Failure failureOf(HttpServletRequest request, Integer status) {

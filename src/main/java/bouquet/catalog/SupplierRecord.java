@@ -12,7 +12,7 @@ public record SupplierRecord(
     int version,
     String updatedBy,
     Instant updatedAt)
-    implements Versioned {
+    implements CatalogRecord {
 
   /** 初めて登録する仕入先。 */
   static SupplierRecord first(String supplierId, SupplierInput input, String staffId, Instant now) {

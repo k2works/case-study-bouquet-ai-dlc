@@ -5,11 +5,25 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
-/** 操作の記録に残す内容の文（BR7.1）。連絡先は値を渡さず、変えたことだけを残す（BR7.3）。 */
+/** 操作の記録に残す内容の文（BR7.1）。連絡先と電話番号は値を渡さず、変えたことだけを残す（BR7.3）。 */
 final class EntryText {
   private EntryText() {}
+
+  static String stopped(CatalogKind kind, String name) {
+    return kind.label() + "を停止した（名称: " + name + "）";
+  }
+
+  static String resumed(CatalogKind kind, String name) {
+    return kind.label() + "の停止を解除した（名称: " + name + "）";
+  }
+
+  /** 削除した後も、何を消したか分かるように、名称を残す（BR12.5）。 */
+  static String deleted(CatalogKind kind, String name) {
+    return kind.label() + "を削除した（名称: " + name + "）";
+  }
 
   static String registered(SupplierRecord supplier) {
     return "仕入先を登録した（" + listed(valuesOf(supplier)) + "）";
@@ -37,11 +51,41 @@ final class EntryText {
   }
 
   static String registered(ProductRecord product) {
-    return "商品を登録した（" + listed(valuesOf(product)) + "）";
+    var content = new StringBuilder(listed(valuesOf(product)));
+    if (product.photo() != null) {
+      content.append("、写真を付けた、写真の説明: ").append(photoDescriptionOf(product));
+    }
+    return "商品を登録した（" + content + "）";
   }
 
   static String changed(ProductRecord before, ProductRecord after) {
-    return "商品を変えた（" + String.join("、", differences(valuesOf(before), valuesOf(after))) + "）";
+    var changes = differences(valuesOf(before), valuesOf(after));
+    if (!Objects.equals(before.photo(), after.photo())) {
+      changes.add(before.photo() == null ? "写真を付けた" : after.photo() == null ? "写真を外した" : "写真を変えた");
+    }
+    // 写真を外すと説明も空になる。外したことだけで分かるため、重ねて残さない。
+    if (after.photo() != null && !photoDescriptionOf(before).equals(photoDescriptionOf(after))) {
+      changes.add("写真の説明: " + photoDescriptionOf(before) + " → " + photoDescriptionOf(after));
+    }
+    return "商品を変えた（" + String.join("、", changes) + "）";
+  }
+
+  private static String photoDescriptionOf(ProductRecord product) {
+    return Objects.requireNonNullElse(product.photoDescription(), "なし");
+  }
+
+  static String registered(ShopContact contact) {
+    return "店の連絡先を登録した（受付時間: " + contact.receptionHours() + "）";
+  }
+
+  static String changed(ShopContact before, ShopContact after) {
+    var changes =
+        differences(
+            Map.of("受付時間", before.receptionHours()), Map.of("受付時間", after.receptionHours()));
+    if (!before.phoneNumber().equals(after.phoneNumber())) {
+      changes.add("電話番号を変えた");
+    }
+    return "店の連絡先を変えた（" + String.join("、", changes) + "）";
   }
 
   private static Map<String, String> valuesOf(SupplierRecord supplier) {

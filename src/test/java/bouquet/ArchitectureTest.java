@@ -1,5 +1,11 @@
 package bouquet;
 
+import static com.tngtech.archunit.base.DescribedPredicate.not;
+import static com.tngtech.archunit.core.domain.JavaAccess.Predicates.target;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.name;
+import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,9 +60,38 @@ class ArchitectureTest {
         .whereLayer("stockplanning")
         .mayOnlyBeAccessedByLayers("staffweb", "cli")
         .whereLayer("operationlog")
-        .mayOnlyBeAccessedByLayers("accounts", "catalog", "cli")
+        // 記録を足すのは業務の部品だけ。画面は、探して見るためだけに使う（S11）。
+        .mayOnlyBeAccessedByLayers("accounts", "catalog", "cli", "staffweb")
         .whereLayer("shared")
         .mayNotAccessAnyLayer()
+        .check(CLASSES);
+  }
+
+  @Test
+  @Tag("u2")
+  @DisplayName("画面は、操作の記録を足さず、探すことだけに使う（BR12.2）")
+  void onlyReadsOperationLogInScreens() {
+    noClasses()
+        .that()
+        .resideInAPackage("bouquet.staffweb..")
+        .should()
+        .callMethodWhere(
+            target(owner(assignableTo("bouquet.operationlog.OperationLog")))
+                .and(target(not(name("searchEntries")))))
+        .check(CLASSES);
+  }
+
+  @Test
+  @Tag("u2")
+  @DisplayName("担当者の管理は、管理者だけの入口からだけ使う（BR11.1）")
+  void managesStaffOnlyInAdminEntry() {
+    classes()
+        .that()
+        .haveFullyQualifiedName("bouquet.accounts.StaffMembers")
+        .should()
+        .onlyHaveDependentClassesThat(
+            resideInAPackage("bouquet.accounts..")
+                .or(assignableTo("bouquet.staffweb.StaffMemberController")))
         .check(CLASSES);
   }
 

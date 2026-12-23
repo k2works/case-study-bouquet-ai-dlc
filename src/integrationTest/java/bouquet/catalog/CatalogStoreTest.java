@@ -77,7 +77,7 @@ class CatalogStoreTest {
     store.insertItem(item("BA001", "バラ 赤"));
     store.insertItem(item("BA002", "バラ 白"));
 
-    var all = store.listSuppliers(0, 50);
+    var all = store.listSuppliers(true, 0, 50);
     assertThat(all.stream().filter(line -> line.supplier().name().equals("花の市場")))
         .extracting(line -> line.supplier().supplierId())
         .containsExactly("S1", "S3");
@@ -85,7 +85,7 @@ class CatalogStoreTest {
         .filteredOn(line -> line.supplier().supplierId().equals("S1"))
         .extracting(SupplierSummary::itemCount)
         .containsExactly(2);
-    assertThat(store.listSuppliers(1, 1)).containsExactly(all.get(1));
+    assertThat(store.listSuppliers(true, 1, 1)).containsExactly(all.get(1));
   }
 
   @Test

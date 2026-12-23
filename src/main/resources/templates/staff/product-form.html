@@ -5,15 +5,16 @@
   <h1 th:text="${heading}"></h1>
   <p th:if="${items.isEmpty()}">商品を登録する前に、単品を追加してください。 <a th:href="@{/basic-info/items}" data-testid="go-first">単品へ</a></p>
   <div th:replace="~{staff/parts :: errorSummary(${errors})}"></div>
-  <form th:unless="${items.isEmpty()}" method="post" novalidate data-busy>
+  <form th:unless="${items.isEmpty()}" method="post" enctype="multipart/form-data" novalidate data-busy>
     <!-- Enter を押したときに選ばれる、初めの送信ボタン。行を足すボタンより先に置く。 -->
     <button type="submit" class="default-submit" tabindex="-1" aria-hidden="true">保存する</button>
     <input type="hidden" name="_csrf" th:value="${_csrf.token}">
-    <div th:if="${version == null}" th:remove="tag">
+    <div th:if="${status == null}" th:remove="tag">
       <div th:replace="~{staff/parts :: codeField('productCode', '商品コード', ${form.productCode()})}"></div>
     </div>
-    <div th:if="${version != null}" th:remove="tag">
-      <input type="hidden" name="version" th:value="${version}">
+    <div th:if="${status != null}" th:remove="tag">
+      <input type="hidden" name="version" th:value="${status.version()}">
+      <input type="hidden" name="readActive" th:value="${status.isActive()}">
       <p>商品コード <strong th:text="${productCode}"></strong></p>
     </div>
     <div th:replace="~{staff/parts :: textField('name', '名称', ${form.name()}, '50文字まで', 50, '名称を入れてください。')}"></div>
@@ -27,7 +28,7 @@
     <div th:replace="~{staff/parts :: numberField('priceIncludingTax', '税込価格', ${form.priceIncludingTax()}, '円', 0, 1000000, '0以上 1,000,000以下の整数')}"></div>
     <fieldset id="recipe" class="recipe" tabindex="-1" aria-describedby="recipe-hint" th:with="error=${errors.of('recipe')}">
       <legend>構成 (必須)</legend>
-      <p class="hint" id="recipe-hint" th:text="${version == null ? '単品を 1種類以上。本数は 1以上 999以下' : '単品を 1種類以上。本数は 1以上 999以下。変えても、受付済みの受注の構成と価格は変わりません'}"></p>
+      <p class="hint" id="recipe-hint" th:text="${status == null ? '単品を 1種類以上。本数は 1以上 999以下' : '単品を 1種類以上。本数は 1以上 999以下。変えても、受付済みの受注の構成と価格は変わりません'}"></p>
       <p th:if="${error}" class="field-error" id="recipe-error" th:text="${error}"></p>
       <div id="recipe-lines">
         <div th:each="line, at : ${form.lines()}" th:remove="tag">
@@ -36,9 +37,37 @@
       </div>
       <button type="submit" name="action" value="add-line" data-testid="add-line">単品を足す</button>
     </fieldset>
+    <fieldset class="photo-field" th:with="error=${errors.of('photo')},readId=${form.photo().readId()}">
+      <legend>写真</legend>
+      <input type="hidden" name="readPhoto" th:value="${readId}">
+      <div th:unless="${readId.isEmpty()}" class="field">
+        <img class="photo" width="160" height="160" th:src="@{/product-photos/{id}/small(id=${readId})}" th:alt="${form.photo().description().isEmpty() ? form.name() : form.photo().description()}" data-testid="current-photo">
+        <label class="choice">
+          <input type="checkbox" name="removePhoto" value="true" th:checked="${form.photo().isRemoved()}" data-testid="removePhoto">
+          写真を外す
+        </label>
+      </div>
+      <div class="field">
+        <label for="photo" th:text="${readId.isEmpty() ? '写真を選ぶ' : '別の写真を選ぶ'}"></label>
+        <p class="hint" id="photo-hint">JPEGか PNG、5MBまで</p>
+        <input type="file" id="photo" name="photo" accept="image/jpeg,image/png" data-testid="photo" data-check="photo" data-max-megabytes="5"
+               th:attr="aria-invalid=${error != null ? 'true' : null}, aria-describedby=${'photo-hint' + (error != null ? ' photo-error' : '') + (hasLostPhoto ? ' photo-lost' : '')}">
+        <p th:if="${error}" class="field-error" id="photo-error" th:text="${error}"></p>
+        <p th:if="${hasLostPhoto}" class="field-note" id="photo-lost" data-testid="photo-lost">写真をもう一度選んでください。</p>
+        <!-- photo.js が、選んだ写真を小さく見せる。 -->
+        <p hidden id="photo-preview" data-testid="photo-preview"><canvas class="photo" width="320" height="320" role="img" aria-label="選んだ写真"></canvas></p>
+      </div>
+      <div class="field" th:with="error=${errors.of('photoDescription')}">
+        <label for="photoDescription">写真の説明</label>
+        <p class="hint" id="photoDescription-hint">100文字まで。空なら、商品の名称を使います</p>
+        <input type="text" id="photoDescription" name="photoDescription" th:value="${form.photo().description()}" data-testid="photoDescription" data-check="text" data-max="100"
+               th:attr="aria-invalid=${error != null ? 'true' : null}, aria-describedby=${'photoDescription-hint' + (error != null ? ' photoDescription-error' : '')}">
+        <p th:if="${error}" class="field-error" id="photoDescription-error" th:text="${error}"></p>
+      </div>
+    </fieldset>
     <div class="actions">
       <button type="submit" class="primary" data-testid="save">保存する</button>
-      <a th:href="@{/basic-info/products}">一覧へ戻る</a>
+      <a th:href="@{${place.href()}}">一覧へ戻る</a>
     </div>
     <!-- recipe.js が、行を足すときに写す形。 -->
     <template id="recipe-line" th:with="index='new',itemCode='',quantity=''">
@@ -49,7 +78,7 @@
           <select name="recipeItem" required th:id="${item}" data-testid="recipe-item" data-check="select" data-missing="登録されている単品を選んでください。"
                   th:with="error=${errors.of(item)}" th:attr="aria-invalid=${error != null ? 'true' : null}, aria-describedby=${error != null ? item + '-error' : null}">
             <option value="">選んでください</option>
-            <option th:each="one : ${items}" th:value="${one.itemCode()}" th:text="${one.itemCode()} + ' ' + ${one.name()}" th:selected="${one.itemCode() == itemCode}"></option>
+            <option th:each="one : ${items}" th:if="${one.isActive() or one.itemCode() == itemCode}" th:value="${one.itemCode()}" th:text="${one.itemCode()} + ' ' + ${one.name()} + ${one.isActive() ? '' : '（停止中）'}" th:selected="${one.itemCode() == itemCode}"></option>
           </select>
           <p th:if="${errors.of(item)}" class="field-error" th:id="${item} + '-error'" th:text="${errors.of(item)}"></p>
         </div>
@@ -67,7 +96,9 @@
       </div>
     </template>
     <script defer th:src="@{/assets/recipe.js}" src="/assets/recipe.js"></script>
+    <script defer th:src="@{/assets/photo.js}" src="/assets/photo.js"></script>
   </form>
+  <section th:replace="~{staff/parts :: statusActions(${status})}"></section>
 </main>
 </body>
 </html>

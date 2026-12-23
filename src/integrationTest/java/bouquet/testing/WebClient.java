@@ -1,5 +1,6 @@
 package bouquet.testing;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -20,6 +21,7 @@ import java.util.regex.Pattern;
  * <p>進む先（Location）には自動で進まず、答えをそのまま返す。
  */
 public final class WebClient {
+  private static final String BOUNDARY = "bouquet-test-boundary";
   private static final Pattern CSRF = Pattern.compile("name=\"_csrf\"[^>]*value=\"([^\"]+)\"");
 
   private final HttpClient http =
@@ -63,6 +65,55 @@ public final class WebClient {
             .POST(body));
   }
 
+  /** 写真を付けて送る。合言葉も、フォームの欄として送る。fields は名前と値を交互に並べる。 */
+  public HttpResponse<String> postWithPhotos(String path, List<byte[]> photos, String... fields) {
+    var all = new ArrayList<>(List.of(fields));
+    all.add("_csrf");
+    all.add(csrf);
+    return postMultipart(path, HttpRequest.BodyPublishers.ofByteArray(multipart(photos, all)));
+  }
+
+  /** ファイルを含む形の中身を、そのまま送る。 */
+  public HttpResponse<String> postMultipart(String path, HttpRequest.BodyPublisher body) {
+    return send(
+        HttpRequest.newBuilder(URI.create(origin + path))
+            .header("Content-Type", "multipart/form-data; boundary=" + BOUNDARY)
+            .POST(body));
+  }
+
+  /** ファイルを含む形の中身。写真の欄の名前は photo とする。 */
+  public static byte[] multipart(List<byte[]> photos, List<String> fields) {
+    var body = new ByteArrayOutputStream();
+    for (var i = 0; i < fields.size(); i += 2) {
+      body.writeBytes(
+          utf8(
+              "--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n"
+                  .formatted(BOUNDARY, fields.get(i), fields.get(i + 1))));
+    }
+    for (var photo : photos) {
+      body.writeBytes(
+          utf8(
+              "--%s\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"himitsu.jpg\"\r\n"
+                      .formatted(BOUNDARY)
+                  + "Content-Type: image/jpeg\r\n\r\n"));
+      body.writeBytes(photo);
+      body.writeBytes(utf8("\r\n"));
+    }
+    body.writeBytes(utf8("--" + BOUNDARY + "--\r\n"));
+    return body.toByteArray();
+  }
+
+  private static byte[] utf8(String text) {
+    return text.getBytes(StandardCharsets.UTF_8);
+  }
+
+  /** 写真など、文字でないものを読む。 */
+  public HttpResponse<byte[]> getBytes(String path) {
+    return exchange(
+        HttpRequest.newBuilder(URI.create(origin + path)).GET(),
+        HttpResponse.BodyHandlers.ofByteArray());
+  }
+
   public HttpResponse<String> send(String method, String path) {
     return send(
         HttpRequest.newBuilder(URI.create(origin + path))
@@ -90,6 +141,16 @@ public final class WebClient {
   }
 
   private HttpResponse<String> send(HttpRequest.Builder request) {
+    var response = exchange(request, HttpResponse.BodyHandlers.ofString());
+    var found = CSRF.matcher(response.body());
+    if (found.find()) {
+      csrf = found.group(1);
+    }
+    return response;
+  }
+
+  private <T> HttpResponse<T> exchange(
+      HttpRequest.Builder request, HttpResponse.BodyHandler<T> handler) {
     if (!cookies.isEmpty()) {
       request.header(
           "Cookie",
@@ -100,15 +161,8 @@ public final class WebClient {
                   .toList()));
     }
     try {
-      var response =
-          http.send(
-              request.timeout(Duration.ofSeconds(60)).build(),
-              HttpResponse.BodyHandlers.ofString());
+      var response = http.send(request.timeout(Duration.ofSeconds(60)).build(), handler);
       response.headers().allValues("Set-Cookie").forEach(this::remember);
-      var found = CSRF.matcher(response.body());
-      if (found.find()) {
-        csrf = found.group(1);
-      }
       return response;
     } catch (IOException e) {
       throw new IllegalStateException("仕組みにつながりませんでした。", e);

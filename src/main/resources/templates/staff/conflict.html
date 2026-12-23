@@ -24,6 +24,7 @@
       </tr>
     </tbody>
   </table>
+  <p th:if="${hasLostPhoto}" class="field-note">写真をもう一度選んでください。</p>
   <p class="actions"><a class="button primary" th:href="@{${editPath}}" data-testid="start-over">今の値から直し直す</a></p>
 </main>
 </body>

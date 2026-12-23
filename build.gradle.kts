@@ -40,20 +40,23 @@ val healthCheck: SourceSet = sourceSets.create("healthCheck")
 
 // ---- テストの種類 ----
 
+// 写真を作る道具は、小さなテストの側にあり、すべてのテストが使う。
+val testedOutput = sourceSets.main.get().output + sourceSets.test.get().output
+
 val integrationTest: SourceSet = sourceSets.create("integrationTest") {
-    compileClasspath += sourceSets.main.get().output
-    runtimeClasspath += sourceSets.main.get().output
+    compileClasspath += testedOutput
+    runtimeClasspath += testedOutput
 }
 
 // 端から端のテストと測定は、つないだテストの道具（保存場所と仕組みの起動）を使う。
 val e2eTest: SourceSet = sourceSets.create("e2eTest") {
-    compileClasspath += sourceSets.main.get().output + integrationTest.output
-    runtimeClasspath += sourceSets.main.get().output + integrationTest.output
+    compileClasspath += testedOutput + integrationTest.output
+    runtimeClasspath += testedOutput + integrationTest.output
 }
 
 val perfTest: SourceSet = sourceSets.create("perfTest") {
-    compileClasspath += sourceSets.main.get().output + integrationTest.output
-    runtimeClasspath += sourceSets.main.get().output + integrationTest.output
+    compileClasspath += testedOutput + integrationTest.output
+    runtimeClasspath += testedOutput + integrationTest.output
 }
 
 configurations {
@@ -165,6 +168,9 @@ fun registerTestTask(sourceSet: SourceSet, about: String, after: TaskProvider<*>
 val integrationTestTask = registerTestTask(integrationTest, "本物の PostgreSQL とつないだテスト", tasks.test)
 val e2eTestTask = registerTestTask(e2eTest, "ブラウザを動かすテスト", integrationTestTask)
 val perfTestTask = registerTestTask(perfTest, "速さの測定。verify には入れない", e2eTestTask)
+
+// クラスごとに 2 つの処理へ分け、待ち時間を縮める。保存場所の入れ物は、処理ごとに別のものを起動する。
+listOf(integrationTestTask, e2eTestTask).forEach { it { maxParallelForks = 2 } }
 
 tasks.register<JavaExec>("installBrowsers") {
     description = "テスト用のブラウザと、それが使う OS の部品を入れる。GitHub の自動の確認だけで使う"

@@ -62,6 +62,36 @@
   </div>
 </nav>
 
+<!-- 使用中か停止中か。色だけに頼らず、文字で示す。 -->
+<span th:fragment="status(isActive)" th:class="${isActive} ? 'status' : 'status status-stopped'" th:text="${isActive} ? '使用中' : '停止中'"></span>
+
+<!-- 停止中のものも一覧に並べるか。選んだことは、場所（URL）に残す。 -->
+<form th:fragment="includesStopped(place)" method="get" th:action="@{${place.path()}}" class="list-filter" data-submit-on-change>
+  <label class="choice">
+    <input type="checkbox" name="stopped" value="true" autocomplete="off" th:checked="${place.includesStopped()}" aria-describedby="includes-stopped-hint" data-testid="includes-stopped">
+    停止中も示す
+  </label>
+  <span class="visually-hidden" id="includes-stopped-hint">選ぶと、すぐに一覧を読み直します</span>
+  <noscript><button type="submit" data-testid="apply-includes-stopped">一覧に反映する</button></noscript>
+</form>
+
+<!-- 一覧に何もないとき。停止中のものだけがあるなら、見る方法を示す。 -->
+<p th:fragment="emptyList(hasStopped, label, message)" data-testid="empty" th:text="${hasStopped} ? '使用中の' + ${label} + 'はありません。停止中のものは、「停止中も示す」を選ぶと見られます。' : ${message}"></p>
+
+<!-- 「直す」の画面の、停止、解除、削除。保存していない入力は、どれでも使わない。 -->
+<section th:fragment="statusActions(status)" th:if="${status}" class="status-actions" aria-labelledby="status-heading" th:with="keep=${status.place().keepMore()}">
+  <h2 id="status-heading">状態: <span th:replace="~{staff/parts :: status(${status.isActive()})}"></span></h2>
+  <p th:if="${status.isUsed()}" th:text="${status.isActive()} ? '使われたことがあるため、削除できません。停止はできます。' : '使われたことがあるため、削除できません。'"></p>
+  <div class="actions">
+    <a th:if="${status.isActive()}" class="button" data-dialog th:href="@{${status.path() + '/stop?version=' + status.version() + keep}}" data-testid="stop">停止する</a>
+    <form th:unless="${status.isActive()}" method="post" th:action="@{${status.path() + '/resume' + status.place().keep()}}">
+      <input type="hidden" name="version" th:value="${status.version()}">
+      <button type="submit" data-testid="resume">停止を解除する</button>
+    </form>
+    <a th:unless="${status.isUsed()}" class="button" data-dialog th:href="@{${status.path() + '/delete?version=' + status.version() + keep}}" data-testid="delete">削除する</a>
+  </div>
+</section>
+
 <!-- 保存の結果。 -->
 <p th:fragment="notice(text)" th:if="${text}" class="notice notice-success" role="status" data-testid="notice"><span aria-hidden="true">✓</span> <span th:text="${text}"></span></p>
 

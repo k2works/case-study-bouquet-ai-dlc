@@ -24,6 +24,11 @@ public final class InputNormalizer {
     return halfWidth(text(input)).toLowerCase(Locale.ROOT);
   }
 
+  /** 電話番号。半角に直し、ハイフンの位置は入れたままとする（BR10.1）。 */
+  public static String phoneNumber(@Nullable String input) {
+    return halfWidth(text(input));
+  }
+
   /** 整数。整数として読めなければ null を返し、範囲の確かめで断れるようにする。 */
   public static @Nullable Integer integer(@Nullable String input) {
     var digits = halfWidth(text(input));

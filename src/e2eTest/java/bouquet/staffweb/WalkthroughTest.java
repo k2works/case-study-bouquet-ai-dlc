@@ -177,33 +177,6 @@ class WalkthroughTest extends ScreenTest {
     assertThat(page.locator("tbody tr")).hasCount(30);
   }
 
-  private void type(String text) {
-    page.keyboard().type(text);
-  }
-
-  private void press(String key) {
-    page.keyboard().press(key);
-  }
-
-  /** 選択肢を、初めの文字で選ぶ。macOS の矢印は、画面のないブラウザでは出ない小窓を開くため使わない。 */
-  private void choose(String firstLetter) {
-    press(firstLetter);
-    assertThat(page.locator("select:focus")).not().hasValue("");
-  }
-
-  /** Tab だけで、その部品まで進む。 */
-  private void moveTo(String testId) {
-    // macOS の Safari は、リンクへは Option と Tab で移る。
-    var key = engine == Engine.WEBKIT ? "Alt+Tab" : "Tab";
-    for (var i = 0; i < 80; i++) {
-      press(key);
-      if (focusedTestId().equals(testId)) {
-        return;
-      }
-    }
-    throw new AssertionError("Tab で進めません: " + testId + "（" + page.url() + "）");
-  }
-
   @Test
   @DisplayName("JavaScript が使えなくても、3 つの登録と変更ができる")
   void worksWithoutJavaScript() {

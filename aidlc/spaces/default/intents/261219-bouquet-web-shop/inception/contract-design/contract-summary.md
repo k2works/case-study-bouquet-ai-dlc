@@ -150,8 +150,12 @@ operations:
       - 担当者の操作と、個人情報の処理を記録する。得意先の注文は記録しない（FR16.2）
   - name: searchEntries
     added_by: U2
-    input: { from: date, to: date, staffId: "text?", operationKind: "text?", offset: integer, limit: integer }
+    input: { from: date, to: date, staffId: "text?", actorKind: "enum(staff | system)?", operationKind: "text?", offset: integer, limit: integer }
     output: Page                 # 新しい順。personalContent が消えた記録は isAnonymized を返す
+    rules:
+      - actorKind に system を渡すと、この PC の命令による記録だけを返す
+      - staffId と actorKind を両方渡したら、両方に当てはまるものを返す
+      - 氏名は返さない。画面の側が、K2 の getDisplayNames でまとめて付ける
   - name: anonymizeEntries
     added_by: U8
     input: { orderNumbers: [text], customerId: "text?" }
@@ -456,10 +460,12 @@ contract: K9
 operations:
   - name: issueTemporaryPassword
     owner: U2
-    input: { accountKind: enum(staff | customer), accountId: text, actor: Actor }
+    input: { accountKind: enum(staff | customer), accountId: text, version: "integer?", actor: Actor }
     output: { temporaryPassword: text, expiresAt: datetime }   # この 1 回だけ返す
-    refusals: [admin-only, not-found]
+    refusals: [admin-only, not-found, changed-by-other, account-stopped]
     rules:
+      - version は、画面を開いたときに読んだ版。今と違えば changed-by-other で断る。同じ送信が 2 回届いても、先に返した値を使えるまま残すためである
+      - 停止中の相手には出さず、account-stopped で断る
       - 前のパスワードを、すぐに使えなくする。24 時間で切れる
       - staff は管理者だけ、customer は社内の担当者のだれでも出せる
       - 操作の記録には、出したことだけを残す。返した値は、動作の記録にも残さない（NFR4）
@@ -542,6 +548,8 @@ operations:
     input: { label: text, key: text, order: integer }
   - name: registerScreenAction     # ほかの単位の画面に、ボタンかリンクを足す
     input: { screen: text, slot: text, label: text, target: "(context) -> link" }
+  - name: registerOperationKind   # 操作の記録の画面（S11）に示す、種類の名前
+    input: { kind: text, label: text }
 rules:
   - 枠は、登録された項目だけを出す。まだない画面へのリンクは出ない
   - メニューの順は mockups.md の「社内向け」に従う

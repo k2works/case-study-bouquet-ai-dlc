@@ -19,6 +19,7 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
 import com.microsoft.playwright.PlaywrightException;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.EnumMap;
@@ -152,6 +153,40 @@ abstract class ScreenTest {
   String focusedTestId() {
     return (String) page.evaluate("document.activeElement.dataset.testid ?? ''");
   }
+
+  // ---- キーボードだけの操作 ----
+
+  void type(String text) {
+    page.keyboard().type(text);
+  }
+
+  void press(String key) {
+    page.keyboard().press(key);
+  }
+
+  /** 次の部品へ移るキー。macOS の Safari は、リンクへは Option と Tab で移る。 */
+  String tabKey() {
+    return engine == Engine.WEBKIT ? "Alt+Tab" : "Tab";
+  }
+
+  /** 選択肢を、初めの文字で選ぶ。macOS の矢印は、画面のないブラウザでは出ない小窓を開くため使わない。 */
+  void choose(String firstLetter) {
+    press(firstLetter);
+    PlaywrightAssertions.assertThat(page.locator("select:focus")).not().hasValue("");
+  }
+
+  /** Tab だけで、その部品まで進む。 */
+  void moveTo(String testId) {
+    for (var i = 0; i < 80; i++) {
+      press(tabKey());
+      if (focusedTestId().equals(testId)) {
+        return;
+      }
+    }
+    throw new AssertionError("Tab で進めません: " + testId + "（" + page.url() + "）");
+  }
+
+  // ---- 見た目 ----
 
   /** 画面が横にはみ出していないか。 */
   void assertNoHorizontalOverflow() {

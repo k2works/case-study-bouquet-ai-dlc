@@ -28,6 +28,9 @@ class StaffGateFilter extends OncePerRequestFilter {
   static final String LIVE = "/health/live";
   static final String READY = "/health/ready";
 
+  /** 担当者の画面と操作。この下のすべての場所を、管理者だけが使える（NFR3.7）。 */
+  static final String STAFF_MEMBERS = "/staff-members";
+
   /** 残り時間（Duration）。REMAINING の要求にだけある。 */
   static final String REMAINING_TIME = "bouquet.remainingTime";
 
@@ -86,7 +89,17 @@ class StaffGateFilter extends OncePerRequestFilter {
       redirect(response, withReturnPath(request, PASSWORD));
       return;
     }
+    if (isForAdmin(request.getServletPath()) && !identity.actor().isAdmin()) {
+      // 業務の部品も、操作ごとに requireAdmin で確かめ直す（BR11.1）。
+      RequestFacts.refuse(request, Accounts.ADMIN_ONLY);
+      Failure.ADMIN_ONLY.send(request, response);
+      return;
+    }
     chain.doFilter(request, response);
+  }
+
+  private static boolean isForAdmin(String path) {
+    return path.equals(STAFF_MEMBERS) || path.startsWith(STAFF_MEMBERS + "/");
   }
 
   private Result<bouquet.accounts.StaffIdentity> identify(Secret token) {

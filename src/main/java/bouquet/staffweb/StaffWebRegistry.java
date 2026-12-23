@@ -11,6 +11,7 @@ public class StaffWebRegistry {
   private final List<MenuItem> menuItems = new CopyOnWriteArrayList<>();
   private final List<BasicInfoTab> basicInfoTabs = new CopyOnWriteArrayList<>();
   private final List<ScreenAction> screenActions = new CopyOnWriteArrayList<>();
+  private final List<OperationKind> operationKinds = new CopyOnWriteArrayList<>();
 
   /**
    * メニューの項目。
@@ -33,6 +34,9 @@ public class StaffWebRegistry {
   public record ScreenAction(
       String screen, String slot, String label, Function<Map<String, String>, String> target) {}
 
+  /** 操作の記録の種類と、画面に示す名前。 */
+  public record OperationKind(String kind, String label) {}
+
   /** 画面に示すリンク。 */
   public record Link(String label, String href) {}
 
@@ -46,6 +50,16 @@ public class StaffWebRegistry {
 
   public void registerScreenAction(ScreenAction action) {
     screenActions.add(action);
+  }
+
+  /** 操作の記録（S11）に示す、種類の名前を足す（BR12.4）。作る単位が、自分の種類を登録する。 */
+  public void registerOperationKind(String kind, String label) {
+    operationKinds.add(new OperationKind(kind, label));
+  }
+
+  /** 登録した順の、操作の種類。 */
+  List<OperationKind> operationKinds() {
+    return List.copyOf(operationKinds);
   }
 
   List<MenuItem> menuFor(boolean isAdmin) {
