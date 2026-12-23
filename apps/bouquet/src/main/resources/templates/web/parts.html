@@ -33,6 +33,16 @@
       </p>
     </div>
 
+    <!--/* 取り消しの確認に出す、受注の見分け方。注文番号、届け先、届け日です（FR6.2） */-->
+    <dl th:fragment="orderSummary(order)" class="sum" data-testid="order-summary">
+      <dt>注文番号</dt>
+      <dd th:text="${order.orderNumber.display()}"></dd>
+      <dt>届け先</dt>
+      <dd th:text="${order.recipient.name}"></dd>
+      <dt>届け日</dt>
+      <dd th:text="${@displayText.staffDate(order.deliveryDate)}"></dd>
+    </dl>
+
     <!--/* ログアウトや期限切れの後に伝える知らせ */-->
     <div th:fragment="notice" th:if="${notice != null}" class="note" role="status" data-testid="notice">
       <p th:text="${notice}"></p>

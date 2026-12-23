@@ -17,6 +17,7 @@ class StaffMenu {
   static final String BOUQUETS = "/staff/bouquets";
   static final String NEW_BOUQUET = "/staff/bouquets/new";
 
+  private static final String ORDER_DETAIL = ORDERS + "/{orderNumber}";
   private static final String EDIT_ITEM = "/staff/items/{itemId}/edit";
   private static final String EDIT_BOUQUET = "/staff/bouquets/{bouquetId}/edit";
 
@@ -25,6 +26,9 @@ class StaffMenu {
       ReturnAddresses.of(
           "/staff/login",
           new ReturnAddresses.Row("GET " + ORDERS, ORDERS),
+          new ReturnAddresses.Row("GET " + ORDER_DETAIL, ORDER_DETAIL),
+          new ReturnAddresses.Row("GET " + ORDER_DETAIL + "/cancel", ORDER_DETAIL),
+          new ReturnAddresses.Row("POST " + ORDER_DETAIL + "/cancel", ORDER_DETAIL),
           new ReturnAddresses.Row("GET " + ITEMS, ITEMS),
           new ReturnAddresses.Row("GET " + NEW_ITEM, NEW_ITEM),
           new ReturnAddresses.Row("POST " + ITEMS, NEW_ITEM),
@@ -61,6 +65,9 @@ class StaffMenu {
         "POST /staff/login",
         "POST /staff/logout",
         "GET /staff/orders",
+        "GET /staff/orders/{orderNumber}",
+        "GET /staff/orders/{orderNumber}/cancel",
+        "POST /staff/orders/{orderNumber}/cancel",
         "GET /staff/items",
         "POST /staff/items",
         "GET /staff/items/new",

@@ -12,27 +12,46 @@
         <dt>花束</dt>
         <dd th:text="${shownBouquet}" data-testid="bouquet"></dd>
       </dl>
+      <!--/* 選べる日が 1 日もない花束は、確認へ進めません（BR17.5） */-->
+      <div th:if="${window != null and window.empty}" class="note warn" data-testid="window-empty">
+        <p>この花束は、今は注文できません。</p>
+      </div>
+      <div th:if="${window != null and window.empty}" class="actions">
+        <a class="btn primary" th:href="@{/}" data-testid="choose-again">花束を選び直す</a>
+      </div>
       <form
+        th:unless="${window != null and window.empty}"
         method="post"
         th:action="@{/orders/confirm(bouquetId=${choice.bouquetId})}"
         novalidate
         data-busy="確かめています…"
       >
         <input type="hidden" name="shownBouquet" th:value="${shownBouquet}" />
-        <th:block th:replace="~{web/parts :: field('deliveryDate', '届け日', 'date', null, null)}"></th:block>
+        <p th:if="${window != null}" class="hint" id="deliveryDate-window" data-testid="window">
+          届け日は、<b th:text="${@displayText.customerDate(window.earliest)}"></b> から
+          <b th:text="${@displayText.customerDate(window.latest)}"></b> までで選べます。
+        </p>
+        <th:block
+          th:replace="~{web/parts :: field('deliveryDate', '届け日', 'date', null, null)}"
+        ></th:block>
         <h2>届け先</h2>
         <th:block th:replace="~{web/parts :: field('recipientName', 'お名前', 'text', null, 'off')}"></th:block>
         <th:block th:replace="~{web/parts :: field('recipientAddress', '住所', 'text', null, 'off')}"></th:block>
         <th:block th:replace="~{web/parts :: field('recipientPhone', '電話番号', 'tel', null, 'off')}"></th:block>
-        <div class="field">
+        <div class="field" th:with="error=${fieldErrors != null ? fieldErrors.get('message') : null}">
           <label for="message">お届けメッセージ<span class="opt">任意</span></label>
+          <p class="hint" id="message-hint">200 文字までです。</p>
           <textarea
             id="message"
             name="message"
             rows="3"
             th:text="${form.get('message')}"
+            th:aria-describedby="${error != null ? 'message-hint message-error' : 'message-hint'}"
+            th:aria-invalid="${error != null ? 'true' : null}"
+            th:autofocus="${error != null and fieldErrors.isFirst('message')}"
             data-testid="message"
           ></textarea>
+          <p th:if="${error != null}" class="err" id="message-error" th:text="${error}" data-testid="message-error"></p>
         </div>
         <div th:replace="~{storefront/parts :: payment}"></div>
         <div class="actions">

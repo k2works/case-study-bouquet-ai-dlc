@@ -11,11 +11,13 @@ import com.bouquet.ordering.screen.OrderNumber;
 import com.bouquet.ordering.screen.OrderingScreen;
 import com.bouquet.ordering.screen.PlacedOrder;
 import com.bouquet.ordering.screen.SubmissionKey;
+import com.bouquet.shared.DeliveryWindow;
 import com.bouquet.shared.RefusalReason;
 import com.bouquet.shared.Result;
 import com.bouquet.shared.SessionToken;
 import com.bouquet.web.Alert;
 import com.bouquet.web.DisplayText;
+import com.bouquet.web.FieldErrors;
 import com.bouquet.web.FormInput;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -61,8 +63,10 @@ class OrderController {
         visitor ->
             choice.isPresent()
                 ? showOr(
-                    pages.chosenBouquet(choice),
-                    bouquet -> form(INPUT, visitor, FormInput.empty(), choice, textOf(bouquet)))
+                    pages.chosenBouquet(choice).then(bouquet -> withWindow(token, choice, bouquet)),
+                    shown ->
+                        form(INPUT, visitor, FormInput.empty(), choice, textOf(shown.bouquet()))
+                            .addObject("window", shown.window()))
                 : redirect(choice.orderAddress()));
   }
 
@@ -124,14 +128,24 @@ class OrderController {
   }
 
   private ModelAndView inputAgain(Result<?> result, SessionToken token, FormInput form) {
-    return Alert.of(result)
-        .addTo(
-            form(
-                INPUT,
-                pages.visitorAfter(result, token),
-                form,
-                BouquetChoice.in(form),
-                form.get(SHOWN_BOUQUET)));
+    BouquetChoice choice = BouquetChoice.in(form);
+    ModelAndView page =
+        form(INPUT, pages.visitorAfter(result, token), form, choice, form.get(SHOWN_BOUQUET));
+    // 故障の後は、続けてデータベースを読みません
+    if (!(result instanceof Result.Failed)
+        && choice.isPresent()
+        && ordering.deliveryWindow(token, Long.parseLong(choice.bouquetId()))
+            instanceof Result.Ok<DeliveryWindow>(DeliveryWindow window)) {
+      page.addObject("window", window);
+    }
+    return FieldErrors.show(result, OrderField.TEXTS, page);
+  }
+
+  private Result<ShownBouquet> withWindow(
+      SessionToken token, BouquetChoice choice, BouquetSnapshot bouquet) {
+    return ordering
+        .deliveryWindow(token, Long.parseLong(choice.bouquetId()))
+        .map(window -> new ShownBouquet(bouquet, window));
   }
 
   /** 確定できなかったときの確認の画面です。送られた内容だけで作り直し、商品は読みません（NFR5.19）。 */
@@ -177,6 +191,9 @@ class OrderController {
         form.get("recipientPhone"),
         form.get("message"));
   }
+
+  /** 入力の画面に出す、花束と選べる届け日の範囲です。 */
+  private record ShownBouquet(BouquetSnapshot bouquet, DeliveryWindow window) {}
 
   /** 確認の画面に要る、花束の名前と価格、確定用の番号です。 */
   private record Confirmation(String shown, SubmissionKey key) {}

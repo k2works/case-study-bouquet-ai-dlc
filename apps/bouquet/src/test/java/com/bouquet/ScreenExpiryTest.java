@@ -53,6 +53,8 @@ class ScreenExpiryTest extends DatabaseTest {
   private static final Map<String, String> STAFF_SCREENS =
       Map.of(
           "/staff/orders", "/staff/orders",
+          "/staff/orders/{orderNumber}", "/staff/orders/00001",
+          "/staff/orders/{orderNumber}/cancel", "/staff/orders/1/cancel",
           "/staff/items", "/staff/items",
           "/staff/items/new", "/staff/items/new",
           "/staff/items/{itemId}/edit", "/staff/items/1/edit",

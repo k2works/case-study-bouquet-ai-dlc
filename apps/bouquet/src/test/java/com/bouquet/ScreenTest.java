@@ -21,7 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 @Tag("u1")
 class ScreenTest extends DatabaseTest {
 
-  private static final String ALERT = "入力を確かめてください。";
+  private static final String ALERT = "2 か所を直してください。";
 
   @Autowired private TestAccounts testAccounts;
   @Autowired private TestShop shop;

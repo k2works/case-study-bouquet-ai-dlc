@@ -78,10 +78,12 @@ class OutageTest {
     SessionToken token =
         shop.bean(TestAccounts.class).loggedInCustomer("例 太郎", "restart@example.com");
     HttpBrowser browser = new HttpBrowser(shop.port()).withSession(token);
-    Page confirmation =
-        browser.post("/orders/confirm?bouquetId=" + bouquetId, TestShop.orderEntry(bouquetId));
+    // この試験の画面は実際の時計で動くので、届け日は今日からの日数で決める
+    String[] entry = TestShop.orderEntry(bouquetId);
+    entry[3] = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Tokyo")).plusDays(30).toString();
+    Page confirmation = browser.post("/orders/confirm?bouquetId=" + bouquetId, entry);
     String csrfCookie = browser.cookie("XSRF-TOKEN").orElseThrow();
-    List<String> order = new ArrayList<>(List.of(TestShop.orderEntry(bouquetId)));
+    List<String> order = new ArrayList<>(List.of(entry));
     order.addAll(List.of("submissionKey", confirmation.field("submissionKey")));
     order.addAll(List.of(HttpBrowser.CSRF_FIELD, browser.csrf()));
 

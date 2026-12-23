@@ -277,6 +277,15 @@ class PermissionTableTest extends DatabaseTest {
                     new Address(ANYONE, "/staff/login", "email", "", "password", "")),
                 Map.entry(
                     "GET /staff/orders", new Address(EnumSet.of(ORDER_CLERK), "/staff/orders")),
+                Map.entry(
+                    "GET /staff/orders/{orderNumber}",
+                    new Address(EnumSet.of(ORDER_CLERK), "/staff/orders/00999")),
+                Map.entry(
+                    "GET /staff/orders/{orderNumber}/cancel",
+                    new Address(EnumSet.of(ORDER_CLERK), "/staff/orders/999/cancel")),
+                Map.entry(
+                    "POST /staff/orders/{orderNumber}/cancel",
+                    new Address(EnumSet.of(ORDER_CLERK), "/staff/orders/999/cancel")),
                 Map.entry("GET /session", new Address(LOGGED_IN, "/session")),
                 Map.entry("POST /session/extend", new Address(LOGGED_IN, "/session/extend")),
                 Map.entry("POST /logout", new Address(ANYONE, "/logout")),

@@ -4,36 +4,140 @@
   xmlns:th="http://www.thymeleaf.org"
   th:replace="~{staff/frame :: page('受注一覧', ~{:: #content})}"
 >
-  <!-- S-03 受注一覧 -->
+  <!-- S-03 受注一覧。条件とページはアドレスに残します。個人情報は入れません -->
   <body>
     <th:block id="content">
       <h1>受注一覧</h1>
-      <p th:if="${orders.isEmpty()}">受注はまだありません。</p>
-      <table th:unless="${orders.isEmpty()}" data-testid="orders">
-        <caption th:text="${orders.size() + ' 件。注文番号の順'}"></caption>
-        <thead>
-          <tr>
-            <th scope="col">注文番号</th>
-            <th scope="col">得意先</th>
-            <th scope="col">花束</th>
-            <th scope="col">届け先</th>
-            <th scope="col">出荷日</th>
-            <th scope="col">届け日</th>
-            <th scope="col">状態</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr th:each="order : ${orders}" data-testid="order">
-            <td th:text="${order.orderNumber.display()}"></td>
-            <td th:text="${order.ordererName}"></td>
-            <td th:text="${order.bouquetName}"></td>
-            <td th:text="${order.recipientName}"></td>
-            <td th:text="${@displayText.staffDate(order.shippingDate)}"></td>
-            <td th:text="${@displayText.staffDate(order.deliveryDate)}"></td>
-            <td th:text="${order.status.label()}"></td>
-          </tr>
-        </tbody>
-      </table>
+      <form method="get" th:action="@{/staff/orders}" class="filter" novalidate data-testid="filter">
+        <div
+          class="field"
+          th:with="error=${fieldErrors != null ? fieldErrors.get('deliveryDate') : null}"
+        >
+          <label for="deliveryDate">届け日<span class="opt">任意</span></label>
+          <input
+            type="date"
+            id="deliveryDate"
+            name="deliveryDate"
+            th:value="${form.get('deliveryDate')}"
+            th:aria-invalid="${error != null ? 'true' : null}"
+            th:aria-describedby="${error != null ? 'deliveryDate-error' : null}"
+            th:autofocus="${error != null and fieldErrors.isFirst('deliveryDate')}"
+            data-testid="deliveryDate"
+          />
+          <p th:if="${error != null}" class="err" id="deliveryDate-error" th:text="${error}"></p>
+        </div>
+        <div
+          class="field"
+          th:with="error=${fieldErrors != null ? fieldErrors.get('shippingDate') : null}"
+        >
+          <label for="shippingDate">出荷日<span class="opt">任意</span></label>
+          <input
+            type="date"
+            id="shippingDate"
+            name="shippingDate"
+            th:value="${form.get('shippingDate')}"
+            th:aria-invalid="${error != null ? 'true' : null}"
+            th:aria-describedby="${error != null ? 'shippingDate-error' : null}"
+            th:autofocus="${error != null and fieldErrors.isFirst('shippingDate')}"
+            data-testid="shippingDate"
+          />
+          <p th:if="${error != null}" class="err" id="shippingDate-error" th:text="${error}"></p>
+        </div>
+        <div class="field" th:with="error=${fieldErrors != null ? fieldErrors.get('status') : null}">
+          <label for="status">状態<span class="opt">任意</span></label>
+          <select
+            id="status"
+            name="status"
+            th:aria-invalid="${error != null ? 'true' : null}"
+            th:aria-describedby="${error != null ? 'status-error' : null}"
+            data-testid="status"
+          >
+            <option value="" th:selected="${form.get('status') == ''}">指定なし</option>
+            <option value="ACCEPTED" th:selected="${form.get('status') == 'ACCEPTED'}">受注済</option>
+            <option value="CANCELLED" th:selected="${form.get('status') == 'CANCELLED'}">取消</option>
+          </select>
+          <p th:if="${error != null}" class="err" id="status-error" th:text="${error}"></p>
+        </div>
+        <div class="actions">
+          <button type="submit" class="primary" data-testid="filter-submit">絞り込む</button>
+        </div>
+      </form>
+
+      <!--/* 条件に誤りがあるときは、一覧を出さず、直す欄だけを出します */-->
+      <th:block th:if="${orders != null}">
+        <p
+          class="count"
+          role="status"
+          aria-live="polite"
+          data-testid="count"
+          th:text="${orders.totalCount == 0 ? '' : orders.totalCount + ' 件中 ' + orders.firstNumber() + '〜' + orders.lastNumber() + ' 件'}"
+        ></p>
+        <p
+          th:if="${orders.totalCount == 0 and #strings.isEmpty(form.get('deliveryDate')) and #strings.isEmpty(form.get('shippingDate')) and #strings.isEmpty(form.get('status'))}"
+          data-testid="empty"
+          >受注はまだありません。</p
+        >
+        <p
+          th:if="${orders.totalCount == 0 and not (#strings.isEmpty(form.get('deliveryDate')) and #strings.isEmpty(form.get('shippingDate')) and #strings.isEmpty(form.get('status')))}"
+          data-testid="empty"
+          >条件に合う受注はありません。条件を変えて、もう一度絞り込んでください。</p
+        >
+        <table th:unless="${orders.totalCount == 0}" class="orders" data-testid="orders">
+          <caption>注文番号ではなく、出荷日の順に並べています</caption>
+          <thead>
+            <tr>
+              <th scope="col">注文番号</th>
+              <th scope="col">得意先</th>
+              <th scope="col">花束</th>
+              <th scope="col">届け先</th>
+              <th scope="col">出荷日</th>
+              <th scope="col">届け日</th>
+              <th scope="col">状態</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="order : ${orders.rows}" data-testid="order">
+              <td>
+                <a
+                  th:href="@{/staff/orders/{n}(n=${order.orderNumber.display()})}"
+                  th:text="${order.orderNumber.display()}"
+                  data-testid="open-order"
+                ></a>
+              </td>
+              <td>
+                <span th:text="${order.ordererName}"></span>
+                <span th:if="${order.channel == '電話'}" class="mark" data-testid="phone-mark">電話</span>
+              </td>
+              <td th:text="${order.bouquetName}"></td>
+              <td th:text="${order.recipientName}"></td>
+              <td th:text="${@displayText.staffDate(order.shippingDate)}"></td>
+              <td th:text="${@displayText.staffDate(order.deliveryDate)}"></td>
+              <td
+                th:text="${order.status.label()}"
+                th:classappend="${order.status.name() == 'CANCELLED' ? 'cancelled' : ''}"
+                data-testid="status-cell"
+              ></td>
+            </tr>
+          </tbody>
+        </table>
+        <nav th:if="${orders.pageCount > 1}" class="pager" aria-label="ページ">
+          <a
+            th:if="${previousAddress != null}"
+            th:href="@{${previousAddress}}"
+            th:aria-label="${'前のページ（' + (orders.page - 1) + ' / ' + orders.pageCount + '）'}"
+            data-testid="previous"
+            >前のページ</a
+          >
+          <span th:text="${orders.page + ' / ' + orders.pageCount + ' ページ'}"></span>
+          <a
+            th:if="${nextAddress != null}"
+            th:href="@{${nextAddress}}"
+            th:aria-label="${'次のページ（' + (orders.page + 1) + ' / ' + orders.pageCount + '）'}"
+            data-testid="next"
+            >次のページ</a
+          >
+        </nav>
+      </th:block>
     </th:block>
   </body>
 </html>

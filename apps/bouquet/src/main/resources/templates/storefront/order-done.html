@@ -2,13 +2,22 @@
 <html
   lang="ja"
   xmlns:th="http://www.thymeleaf.org"
-  th:replace="~{storefront/frame :: page('ご注文を受け付けました', 'narrow', ~{:: #content})}"
+  th:replace="~{storefront/frame :: page(${order.status.name() == 'CANCELLED' ? '注文の内容' : 'ご注文を受け付けました'}, 'narrow', ~{:: #content})}"
 >
   <!-- S-02c 注文の完了。注文したときに写した内容を出します（BR4.8） -->
   <body>
     <th:block id="content">
-      <h1>ご注文を受け付けました</h1>
-      <p>確認のメールはお送りしません。<b>注文番号をお控えください。</b></p>
+      <th:block th:if="${order.status.name() == 'CANCELLED'}">
+        <h1>注文の内容</h1>
+        <div class="note warn" role="status" data-testid="cancelled">
+          <p>この注文は取り消されました。</p>
+          <p>取り消した日：<span th:text="${@displayText.customerDate(order.cancelledOn)}" data-testid="cancelled-on"></span></p>
+        </div>
+      </th:block>
+      <th:block th:unless="${order.status.name() == 'CANCELLED'}">
+        <h1>ご注文を受け付けました</h1>
+        <p>確認のメールはお送りしません。<b>注文番号をお控えください。</b></p>
+      </th:block>
       <dl class="sum">
         <dt>注文番号</dt>
         <dd

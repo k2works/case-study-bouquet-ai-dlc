@@ -91,6 +91,27 @@
 
   document.querySelectorAll("[data-rows]").forEach(setUpRows);
 
+  // ---- 受注の取り消しの確認を、小窓で出します。動かないときは、確認の画面へのリンクのままです ----
+
+  function setUpCancelDialog(dialog) {
+    const opener = document.querySelector("[data-cancel-open]");
+    const title = dialog.querySelector("h2");
+    if (!opener || typeof dialog.showModal !== "function") {
+      return;
+    }
+    opener.addEventListener("click", (event) => {
+      event.preventDefault();
+      dialog.showModal();
+      // 誤って押さないよう、見出しにキーボードの位置を置きます
+      title.focus();
+    });
+    dialog.querySelector("[data-cancel-close]").addEventListener("click", () => dialog.close());
+    // Escape でも「取り消さずに戻る」でも閉じ、開いたボタンへ位置を戻します
+    dialog.addEventListener("close", () => opener.focus());
+  }
+
+  document.querySelectorAll("dialog#cancel-dialog").forEach(setUpCancelDialog);
+
   // ---- ログインの期限の 5 分前に知らせ、期限になるとログインの画面へ移ります ----
 
   /** 経過を見る間隔です。長い待ち時間を 1 回で設定すると、機器の休みの間に止まるので、短く見ます。 */

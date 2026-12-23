@@ -388,3 +388,81 @@ thead th {
 .cells td select {
   min-width: 8rem;
 }
+
+/* ---- 受注（S-03、S-11）。取り消しの赤は文字でも示します ---- */
+.danger {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+.danger:hover {
+  background: var(--bad-bg);
+}
+.primary.danger {
+  background: var(--bad);
+  color: #fff;
+}
+.primary.danger:hover {
+  background: #7a1616;
+}
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: flex-end;
+  margin: 1rem 0;
+}
+.filter .field {
+  margin: 0;
+}
+.count {
+  color: var(--sub);
+  margin: 0.5rem 0 0;
+  min-height: 1.5rem;
+}
+table.orders th,
+table.orders td {
+  overflow-wrap: anywhere;
+}
+.mark {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--green);
+  border-radius: 4px;
+  color: var(--green-dark);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+td.cancelled {
+  color: var(--bad);
+  font-weight: 700;
+}
+.pager {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin: 0.75rem 0;
+}
+ul.plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.refusal {
+  color: var(--warn-text);
+  background: var(--warn-bg);
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+}
+dialog {
+  max-width: 32rem;
+  border: 1px solid var(--field);
+  border-radius: 8px;
+  padding: 1.25rem 1.5rem;
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+dialog h2:focus-visible {
+  outline: 3px solid var(--focus);
+}

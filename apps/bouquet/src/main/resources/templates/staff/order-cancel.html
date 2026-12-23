@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html
+  lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{staff/frame :: page('受注の取り消し', ~{:: #content})}"
+>
+  <!-- 取り消しの確認の画面。JavaScript が動かないときに開きます。小窓と同じ内容です -->
+  <body>
+    <th:block id="content">
+      <h1>この受注を取り消しますか</h1>
+      <div th:replace="~{web/parts :: orderSummary(${order})}"></div>
+      <p>取り消すと、元に戻せません。</p>
+      <form
+        method="post"
+        th:action="@{/staff/orders/{n}/cancel(n=${order.orderNumber.value})}"
+        data-busy="取り消しています…"
+      >
+        <div class="actions">
+          <a
+            class="btn"
+            th:href="@{/staff/orders/{n}(n=${order.orderNumber.display()})}"
+            data-testid="keep"
+            >取り消さずに戻る</a
+          >
+          <button type="submit" class="primary danger" data-testid="confirm-cancel">受注を取り消す</button>
+        </div>
+      </form>
+    </th:block>
+  </body>
+</html>
