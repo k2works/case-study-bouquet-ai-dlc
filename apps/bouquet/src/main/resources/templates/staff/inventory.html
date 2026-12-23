@@ -65,6 +65,7 @@
             autocomplete="off"
             novalidate
             data-busy="保存しています…"
+            th:data-usable-until="@{/staff/inventory/{itemId}/usable-until(itemId=${stock != null ? stock.itemId : 0})}"
             data-stock-form
           >
             <noscript><button type="submit" data-testid="save-first">保存する</button></noscript>
@@ -105,7 +106,7 @@
                   <th scope="col">操作</th>
                 </tr>
               </thead>
-              <tbody data-rows="lot">
+              <tbody data-stock-rows="lot">
                 <tr th:each="lot, row : ${entry.lots}" data-testid="lot-row">
                   <th:block
                     th:replace="~{:: lotCells(${lot}, ${row.index}, ${entry.focus == 'lot-' + row.index})}"
@@ -118,7 +119,7 @@
               name="change"
               value="add-lot"
               th:formaction="${rowsAddress}"
-              data-add-row
+              data-stock-add="lot"
               data-testid="add-lot"
               >在庫の行を足す</button
             >
@@ -132,7 +133,7 @@
                   <th scope="col">操作</th>
                 </tr>
               </thead>
-              <tbody data-rows="arrival">
+              <tbody data-stock-rows="arrival">
                 <tr th:each="arrival, row : ${entry.arrivals}" data-testid="arrival-row">
                   <th:block
                     th:replace="~{:: arrivalCells(${arrival}, ${row.index}, ${entry.focus == 'arrival-' + row.index})}"
@@ -145,7 +146,7 @@
               name="change"
               value="add-arrival"
               th:formaction="${rowsAddress}"
-              data-add-row
+              data-stock-add="arrival"
               data-testid="add-arrival"
               >入荷予定の行を足す</button
             >
@@ -179,12 +180,12 @@
               <button type="submit" class="primary" data-testid="save">保存する</button>
             </div>
             <p th:if="${conflict}" class="hint">「最新の内容を見る」を選ぶと、入力欄は最新の内容に変わり、今の入力は参考として残ります。</p>
-            <template data-row-template="lot">
+            <template data-stock-template="lot">
               <tr data-testid="lot-row">
                 <th:block th:replace="~{:: lotCells(null, 0, false)}"></th:block>
               </tr>
             </template>
-            <template data-row-template="arrival">
+            <template data-stock-template="arrival">
               <tr data-testid="arrival-row">
                 <th:block th:replace="~{:: arrivalCells(null, 0, false)}"></th:block>
               </tr>
@@ -263,7 +264,7 @@
           th:formaction="${rowsAddress}"
           th:aria-label="${(index + 1) + ' 行目の在庫を外す'}"
           data-label="行目の在庫を外す"
-          data-remove-row
+          data-stock-remove
           data-testid="remove-lot"
           >外す</button
         >
@@ -336,6 +337,7 @@
             th:value="${arrival.id}"
             th:checked="${arrival.delete}"
             th:aria-label="${(index + 1) + ' 行目の入荷予定を削除する'}"
+            data-label="行目の入荷予定を削除する"
             data-testid="delete-arrival"
           />
           削除する
@@ -348,7 +350,7 @@
           th:formaction="${rowsAddress}"
           th:aria-label="${(index + 1) + ' 行目の入荷予定を外す'}"
           data-label="行目の入荷予定を外す"
-          data-remove-row
+          data-stock-remove
           data-testid="remove-arrival"
           >外す</button
         >

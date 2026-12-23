@@ -224,7 +224,7 @@ class InventoryAddressTest extends DatabaseTest {
     assertThat(added.status()).isEqualTo(200);
     assertThat(added.body()).contains("value=\"2026-12-18\"");
     // JavaScript で足す行のひな形（template の中）は数えない
-    String shown = added.body().substring(0, added.body().indexOf("<template data-row-template"));
+    String shown = added.body().substring(0, added.body().indexOf("<template data-stock-template"));
     assertThat(Pattern.compile("data-testid=\"lot-row\"").matcher(shown).results().count())
         .isEqualTo(2);
     assertThat(countOf("inventory.item_stock")).isZero();

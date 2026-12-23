@@ -328,4 +328,118 @@
   }
 
   document.querySelectorAll("[data-session]").forEach(watchSession);
+
+  // ---- 在庫と入荷予定（S-06）。行の足し外し、使える最後の日、保存していない変更の確かめ ----
+
+  const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+  function setUpStockRows(form) {
+    function numberRows(rows) {
+      [...rows.children].forEach((row, index) => {
+        for (const part of row.querySelectorAll("[data-label]")) {
+          part.setAttribute("aria-label", `${index + 1} ${part.dataset.label}`);
+        }
+      });
+    }
+
+    function addRow(kind) {
+      const rows = form.querySelector(`[data-stock-rows="${kind}"]`);
+      const template = form.querySelector(`[data-stock-template="${kind}"]`);
+      rows.append(template.content.cloneNode(true));
+      const row = rows.lastElementChild;
+      row.querySelector("[data-stock-remove]").type = "button";
+      numberRows(rows);
+      row.querySelector("input:not([type=hidden])").focus();
+    }
+
+    function removeRow(row) {
+      const rows = row.parentElement;
+      const next = row.previousElementSibling ?? row.nextElementSibling;
+      const add = form.querySelector(`[data-stock-add="${rows.dataset.stockRows}"]`);
+      row.remove();
+      numberRows(rows);
+      (next?.querySelector("input:not([type=hidden])") ?? add).focus();
+    }
+
+    // サーバーへ送らずに、この画面の中で動かします
+    form.querySelectorAll("[data-stock-add], [data-stock-remove]").forEach((button) => {
+      button.type = "button";
+    });
+    form.addEventListener("click", (event) => {
+      const add = event.target.closest("[data-stock-add]");
+      const remove = event.target.closest("[data-stock-remove]");
+      if (add) {
+        addRow(add.dataset.stockAdd);
+      } else if (remove) {
+        removeRow(remove.closest("tr"));
+      }
+    });
+  }
+
+  /** 入荷した日を入れたその場で、使える最後の日を出します。答えは、最後に入れた日の分だけを使います。 */
+  function setUpUsableUntil(form) {
+    const address = form.dataset.usableUntil;
+    const asked = new WeakMap();
+
+    async function show(input) {
+      const output = input.closest("tr").querySelector("[data-usable-until]");
+      const value = input.value;
+      asked.set(output, value);
+      let text = "";
+      if (ISO_DATE.test(value)) {
+        try {
+          const response = await window.fetch(`${address}?arrivedOn=${encodeURIComponent(value)}`, {
+            cache: "no-store",
+            credentials: "same-origin",
+          });
+          const type = response.headers.get("Content-Type") ?? "";
+          text = response.ok && type.startsWith("text/plain") ? await response.text() : "";
+        } catch {
+          text = "";
+        }
+      }
+      if (asked.get(output) === value) {
+        output.textContent = text;
+      }
+    }
+
+    form.addEventListener(
+      "input",
+      (event) => event.target.matches("[data-lot-date]") && show(event.target),
+    );
+    form.addEventListener(
+      "change",
+      (event) => event.target.matches("[data-lot-date]") && show(event.target),
+    );
+  }
+
+  /** 保存していない変更があるまま別の単品やメニューを選ぶときは、小窓で確かめます。 */
+  function setUpLeaveDialog(form) {
+    const dialog = document.querySelector("[data-leave-dialog]");
+    if (!dialog || typeof dialog.showModal !== "function") {
+      return;
+    }
+    const snapshot = () => JSON.stringify([...new window.FormData(form).entries()]);
+    const saved = snapshot();
+    let target = null;
+
+    document.addEventListener("click", (event) => {
+      const link = event.target.closest("ul.list a, nav a");
+      if (link && snapshot() !== saved) {
+        event.preventDefault();
+        target = link.href;
+        dialog.showModal();
+      }
+    });
+    dialog.querySelector("[data-leave-stay]").addEventListener("click", () => dialog.close());
+    dialog.querySelector("[data-leave-go]").addEventListener("click", () => {
+      window.location.href = target;
+    });
+  }
+
+  document.querySelectorAll("form[data-stock-form]").forEach((form) => {
+    setUpStockRows(form);
+    setUpUsableUntil(form);
+    setUpLeaveDialog(form);
+  });
 })();
