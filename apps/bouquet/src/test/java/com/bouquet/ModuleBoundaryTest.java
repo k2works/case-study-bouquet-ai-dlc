@@ -14,10 +14,17 @@ class ModuleBoundaryTest {
   private final ApplicationModules modules = ApplicationModules.of(BouquetApplication.class);
 
   @Test
-  void まとまりは_7_つである() {
+  void まとまりは_8_つである() {
     assertThat(modules.stream().map(ApplicationModule::getIdentifier).map(Object::toString))
         .containsExactlyInAnyOrder(
-            "shared", "accounts", "catalog", "ordering", "storefront", "staffconsole", "web");
+            "shared",
+            "accounts",
+            "catalog",
+            "ordering",
+            "inventory",
+            "storefront",
+            "staffconsole",
+            "web");
   }
 
   @Test

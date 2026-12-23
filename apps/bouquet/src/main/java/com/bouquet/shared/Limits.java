@@ -36,5 +36,11 @@ public final class Limits {
   /** 花束 1 つの単品の行。 */
   public static final int COMPOSITION_ROWS = 50;
 
+  /** 1 つの単品の、入荷日ごとの在庫の行（BR24.1）。 */
+  public static final int STOCK_LOT_ROWS = 50;
+
+  /** 1 つの単品の、画面に出す入荷予定の件（BR25.1）。 */
+  public static final int EXPECTED_ARRIVALS = 50;
+
   private Limits() {}
 }

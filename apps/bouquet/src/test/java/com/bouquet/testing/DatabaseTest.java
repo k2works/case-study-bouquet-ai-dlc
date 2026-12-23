@@ -44,7 +44,7 @@ public abstract class DatabaseTest {
         jdbc.queryForList(
             """
             select format('%I.%I', table_schema, table_name) from information_schema.tables
-            where table_schema in ('accounts', 'catalog', 'ordering')
+            where table_schema in ('accounts', 'catalog', 'ordering', 'inventory')
             """,
             String.class);
     jdbc.execute("truncate " + String.join(", ", tables) + " restart identity cascade");

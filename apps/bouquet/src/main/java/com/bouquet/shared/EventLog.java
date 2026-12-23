@@ -1,6 +1,7 @@
 package com.bouquet.shared;
 
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -102,6 +103,45 @@ public final class EventLog {
   /** 選べる届け日がない花束を断ったことを、花束の番号だけで残します（NFR10.17）。 */
   public static void emptyWindow(long bouquetId) {
     LOG.info("kind=notice type=EMPTY_WINDOW reason=TOO_EARLY bouquet={}", bouquetId);
+  }
+
+  /**
+   * 在庫と入荷予定を保存したことを残します（NFR10.19）。スタッフの氏名と単品の名前は、渡せません。
+   *
+   * @param lots 保存した在庫の行の数
+   * @param totalQuantity 在庫の数量の合計
+   * @param added 追加した入荷予定の件数
+   * @param changed 修正した入荷予定の件数
+   * @param deleted 削除した入荷予定の件数
+   */
+  public static void stockSaved(
+      long itemId,
+      LocalDate countedOn,
+      int lots,
+      long totalQuantity,
+      int added,
+      int changed,
+      int deleted,
+      long staffId) {
+    LOG.info(
+        "kind=change operation=inventory.stock.saved target=item:{} countedOn={} lots={}"
+            + " quantity={} arrivalsAdded={} arrivalsChanged={} arrivalsDeleted={} staff={}",
+        itemId,
+        countedOn,
+        lots,
+        totalQuantity,
+        added,
+        changed,
+        deleted,
+        staffId);
+  }
+
+  /** ほかの人が先に更新していたため、保存を断ったことを残します（NFR10.20）。入力の値と更新した人の氏名は、渡せません。 */
+  public static void stockConflicted(long itemId, long staffId) {
+    LOG.info(
+        "kind=change operation=inventory.stock.conflicted target=item:{} staff={}",
+        itemId,
+        staffId);
   }
 
   /** 想定外の故障を、種類と起きた場所だけで残します。 */
