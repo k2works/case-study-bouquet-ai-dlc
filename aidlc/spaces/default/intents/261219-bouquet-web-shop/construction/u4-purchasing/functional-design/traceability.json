@@ -1,0 +1,286 @@
+{
+ "stage": "functional-design",
+ "unit": "u4-purchasing",
+ "upstream_ids": [
+  "AC1.4.1",
+  "AC1.4.2",
+  "AC1.4.3",
+  "AC1.4.4",
+  "AC1.4.5",
+  "AC1.4.6",
+  "AC3.3.4",
+  "AC3.4.1",
+  "AC3.4.2",
+  "AC3.4.3",
+  "AC3.4.4",
+  "AC3.4.5",
+  "AC4.1.1",
+  "AC4.1.2",
+  "AC4.1.3",
+  "AC4.1.4",
+  "AC4.2.1",
+  "AC4.2.2",
+  "AC4.2.3",
+  "AC4.3.1",
+  "AC4.3.2",
+  "AC4.3.3",
+  "AC4.3.4",
+  "AC4.4.1",
+  "AC4.4.2",
+  "AC4.4.3",
+  "AC4.4.4",
+  "AC4.4.5",
+  "AC4.5.1",
+  "AC4.5.2",
+  "AC4.5.3",
+  "AC4.5.4",
+  "AC4.7.1",
+  "AC4.7.2",
+  "AC4.7.3",
+  "AC8.2.1"
+ ],
+ "coverage": [
+  {
+   "id": "AC1.4.1",
+   "status": "N/A",
+   "target": "u5-customer-ordering"
+  },
+  {
+   "id": "AC1.4.2",
+   "status": "N/A",
+   "target": "u2-catalog-and-staff"
+  },
+  {
+   "id": "AC1.4.3",
+   "status": "N/A",
+   "target": "u2-catalog-and-staff"
+  },
+  {
+   "id": "AC1.4.4",
+   "status": "OK",
+   "target": "BR22.1"
+  },
+  {
+   "id": "AC1.4.5",
+   "status": "N/A",
+   "target": "u2-catalog-and-staff"
+  },
+  {
+   "id": "AC1.4.6",
+   "status": "OK",
+   "target": "BR22.4"
+  },
+  {
+   "id": "AC3.4.1",
+   "status": "N/A",
+   "target": "u3-stock-planning"
+  },
+  {
+   "id": "AC3.4.2",
+   "status": "N/A",
+   "target": "u3-stock-planning"
+  },
+  {
+   "id": "AC3.4.3",
+   "status": "N/A",
+   "target": "u3-stock-planning"
+  },
+  {
+   "id": "AC3.4.4",
+   "status": "OK",
+   "target": "BR26.1"
+  },
+  {
+   "id": "AC3.4.5",
+   "status": "OK",
+   "target": "BR26.2"
+  },
+  {
+   "id": "AC4.1.1",
+   "status": "OK",
+   "target": "BR21.1, BR21.2"
+  },
+  {
+   "id": "AC4.1.2",
+   "status": "OK",
+   "target": "BR21.3"
+  },
+  {
+   "id": "AC4.1.3",
+   "status": "OK",
+   "target": "BR21.4"
+  },
+  {
+   "id": "AC4.1.4",
+   "status": "OK",
+   "target": "BR21.7"
+  },
+  {
+   "id": "AC4.2.1",
+   "status": "OK",
+   "target": "BR22.2, BR26.3"
+  },
+  {
+   "id": "AC4.2.2",
+   "status": "OK",
+   "target": "BR22.2"
+  },
+  {
+   "id": "AC4.2.3",
+   "status": "OK",
+   "target": "BR22.3"
+  },
+  {
+   "id": "AC4.3.1",
+   "status": "OK",
+   "target": "BR23.2"
+  },
+  {
+   "id": "AC4.3.2",
+   "status": "OK",
+   "target": "BR23.1, BR23.3"
+  },
+  {
+   "id": "AC4.3.3",
+   "status": "OK",
+   "target": "BR23.4"
+  },
+  {
+   "id": "AC4.3.4",
+   "status": "OK",
+   "target": "BR23.5"
+  },
+  {
+   "id": "AC4.4.1",
+   "status": "OK",
+   "target": "BR24.1, BR24.4"
+  },
+  {
+   "id": "AC4.4.2",
+   "status": "OK",
+   "target": "BR24.1, BR24.5"
+  },
+  {
+   "id": "AC4.4.3",
+   "status": "OK",
+   "target": "BR24.2, BR24.3"
+  },
+  {
+   "id": "AC4.4.4",
+   "status": "OK",
+   "target": "BR24.2, BR24.3"
+  },
+  {
+   "id": "AC4.4.5",
+   "status": "OK",
+   "target": "BR24.4"
+  },
+  {
+   "id": "AC4.5.1",
+   "status": "OK",
+   "target": "BR25.2"
+  },
+  {
+   "id": "AC4.5.2",
+   "status": "OK",
+   "target": "BR25.2, BR25.3"
+  },
+  {
+   "id": "AC4.5.3",
+   "status": "OK",
+   "target": "BR25.1"
+  },
+  {
+   "id": "AC4.5.4",
+   "status": "OK",
+   "target": "BR25.1, BR25.3"
+  },
+  {
+   "id": "AC4.7.1",
+   "status": "OK",
+   "target": "BR28.1, BR28.4"
+  },
+  {
+   "id": "AC4.7.2",
+   "status": "OK",
+   "target": "BR28.2, BR28.4"
+  },
+  {
+   "id": "AC4.7.3",
+   "status": "OK",
+   "target": "BR28.3"
+  },
+  {
+   "id": "AC3.3.4",
+   "status": "OK",
+   "target": "BR21.7"
+  },
+  {
+   "id": "AC8.2.1",
+   "status": "OK",
+   "target": "BR24.4"
+  }
+ ],
+ "reverse": [
+  {
+   "id": "BR21.9",
+   "status": "N/A",
+   "target": "本数の上限は設計者の仮置き（確認の質問として残す）"
+  },
+  {
+   "id": "BR21.10",
+   "status": "N/A",
+   "target": "NFR7 の二重の送信"
+  },
+  {
+   "id": "BR24.7",
+   "status": "N/A",
+   "target": "Q2 の回答（遡った入荷日）と FR13.2 の入荷本数"
+  },
+  {
+   "id": "BR27.4",
+   "status": "N/A",
+   "target": "NFR7、ADR-004 の取引の境界"
+  },
+  {
+   "id": "BR21.5",
+   "status": "N/A",
+   "target": "Q5 の回答（控え）"
+  },
+  {
+   "id": "BR21.6",
+   "status": "N/A",
+   "target": "NFR7 の二重の送信と発注番号"
+  },
+  {
+   "id": "BR21.8",
+   "status": "N/A",
+   "target": "Q4 の回答（同じ単品の発注の一覧）"
+  },
+  {
+   "id": "BR24.6",
+   "status": "N/A",
+   "target": "Q3 の回答（入荷は直せない）"
+  },
+  {
+   "id": "BR26.3",
+   "status": "N/A",
+   "target": "K11 の画面の入口"
+  },
+  {
+   "id": "BR27.1",
+   "status": "N/A",
+   "target": "権限（U3 の BR15.5 と同じ）"
+  },
+  {
+   "id": "BR27.2",
+   "status": "N/A",
+   "target": "NFR7、NFR8 の同時の操作"
+  },
+  {
+   "id": "BR27.3",
+   "status": "N/A",
+   "target": "NFR3、NFR4 の操作の記録"
+  }
+ ]
+}

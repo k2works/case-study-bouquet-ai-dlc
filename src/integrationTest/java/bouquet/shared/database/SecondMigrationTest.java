@@ -60,7 +60,8 @@ class SecondMigrationTest {
     var migration = new DatabaseMigration(target.ownerDataSource());
 
     // 番号 1 の後に当たる変更は、番号 2 と、Unit 3 の番号 3 の 2 つ。
-    assertThat(migration.migrate()).isEqualTo(2);
+    // 番号 2、3、4 の 3 つ（Unit 4 で番号 4 が足されたため、2 から 3 に直した）。
+    assertThat(migration.migrate()).isEqualTo(3);
     assertThat(migration.migrate()).isZero();
 
     assertThat(target.asOwner().sql("SELECT name FROM product").query(String.class).list())

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('発注', ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <h1>発注</h1>
+  <p th:replace="~{staff/parts :: notice(${notice})}"></p>
+  <p th:if="${draftNote != null and !draftNote.isEmpty()}" class="notice notice-warning" role="status" data-testid="draft-note"><span aria-hidden="true">!</span> <span th:text="${draftNote}"></span></p>
+  <p class="hint">発注は、記録するだけです。仕入先へは送りません。人が連絡してください。</p>
+  <div th:replace="~{staff/parts :: errorSummary(${errors})}"></div>
+  <section aria-labelledby="record-heading">
+    <h2 id="record-heading">発注を記録する</h2>
+    <form method="post" th:action="@{/purchases}" novalidate data-busy data-preview data-testid="record-form">
+      <input type="hidden" name="key" th:value="${form.key()}">
+      <div class="field" th:with="error=${errors.of('item')}">
+        <label for="item">単品 (必須)</label>
+        <select id="item" name="item" required data-testid="item"
+                th:attr="aria-invalid=${error != null ? 'true' : null}, aria-describedby=${error != null ? 'item-error' : null}">
+          <option value="">選んでください</option>
+          <option th:each="one : ${items}" th:value="${one.itemCode()}" th:text="${one.itemCode()} + ' ' + ${one.name()} + '（購入単位 ' + ${one.purchaseUnit()} + '、リードタイム ' + ${one.leadTimeDays()} + '日）'" th:selected="${one.itemCode() == form.item()}"></option>
+        </select>
+        <p th:if="${error}" class="field-error" id="item-error" th:text="${error}"></p>
+      </div>
+      <div th:replace="~{staff/parts :: numberField('required', '必要な本数', ${form.required()}, '本', 1, 100000, '1 以上の整数')}"></div>
+      <div class="field" th:with="error=${errors.of('ordered')}">
+        <label for="ordered">発注する本数</label>
+        <p class="hint" id="ordered-hint">空のときは、購入単位数の倍数に切り上げた最小の本数にします。より多い倍数に変えられます</p>
+        <div class="with-unit">
+          <input type="text" inputmode="numeric" class="number" autocomplete="off" id="ordered" name="ordered" th:value="${form.ordered()}" data-testid="ordered"
+                 th:attr="aria-invalid=${error != null ? 'true' : null}, aria-describedby=${'ordered-hint' + (error != null ? ' ordered-error' : '')}">
+          <span>本</span>
+          <p th:if="${error}" class="field-error" id="ordered-error" th:text="${error}"></p>
+        </div>
+      </div>
+      <div class="field" th:with="error=${errors.of('date')}">
+        <label for="date">入荷予定日 (必須)</label>
+        <p class="hint" id="date-hint">今日 + 単品の発注リードタイムから、今日 + 90 日まで</p>
+        <input type="date" required id="date" name="date" th:value="${form.date()}" data-testid="date"
+               th:attr="aria-invalid=${error != null ? 'true' : null}, aria-describedby=${'date-hint' + (error != null ? ' date-error' : '')}">
+        <p th:if="${error}" class="field-error" id="date-error" th:text="${error}"></p>
+      </div>
+      <p th:if="${tooLate}" class="shortage" data-testid="too-late"><strong>! 間に合いません</strong> 必要な日には間に合いませんが、この日のまま記録できます。</p>
+      <div th:replace="~{staff/purchase-preview :: preview}"></div>
+      <section th:unless="${openOrders.isEmpty()}" aria-labelledby="open-heading" data-testid="open-orders">
+        <h3 id="open-heading">同じ単品の入荷待ちと未入荷の発注</h3>
+        <p class="hint">記録は止まりません。重ねて発注していないか、確かめてください。</p>
+        <ul>
+          <li th:each="open : ${openOrders}"><span th:text="${open.number()} + '、' + ${open.ordered()} + ' 本、入荷予定日 ' + ${open.expected()} + '、' + ${open.mark()} + ' ' + ${open.state()}"></span></li>
+        </ul>
+      </section>
+      <div class="actions">
+        <button type="submit" class="primary" data-testid="record">記録する</button>
+      </div>
+    </form>
+  </section>
+  <section aria-labelledby="list">
+    <h2 id="list" tabindex="-1">発注の一覧</h2>
+    <form method="get" th:action="@{/purchases}" class="list-filter" data-submit-on-change>
+      <label for="status">状態</label>
+      <select id="status" name="status" data-testid="status-filter">
+        <option th:each="one : ${filters}" th:value="${one.code()}" th:text="${one.label()}" th:selected="${one == filter}"></option>
+      </select>
+      <noscript><button type="submit">絞り込む</button></noscript>
+    </form>
+    <p th:if="${rows.isEmpty()}" data-testid="empty">発注はありません。</p>
+    <div th:unless="${rows.isEmpty()}" class="table-frame" role="region" aria-label="発注の表">
+      <table class="cards" role="table" aria-labelledby="list">
+        <thead>
+          <tr>
+            <th scope="col">発注番号</th>
+            <th scope="col">仕入先</th>
+            <th scope="col">単品</th>
+            <th scope="col">本数</th>
+            <th scope="col">入荷予定日</th>
+            <th scope="col">状態</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="row : ${rows}" th:data-testid="'order-' + ${row.number()}">
+            <th scope="row" role="rowheader" data-label="発注番号" th:text="${row.number()}"></th>
+            <td role="cell" data-label="仕入先" th:text="${row.supplier()}"></td>
+            <td role="cell" data-label="単品" th:text="${row.itemCode()} + ' ' + ${row.itemName()}"></td>
+            <td role="cell" data-label="本数" th:text="${row.ordered()} + ' 本'"></td>
+            <td role="cell" data-label="入荷予定日" th:text="${row.expected()}"></td>
+            <td role="cell" data-label="状態">
+              <strong th:class="${row.isOverdue()} ? 'shortage' : ''" data-testid="state"><span aria-hidden="true" th:text="${row.mark()}"></span> <span th:text="${row.state()}"></span></strong>
+              <span th:if="${row.received()}" class="hint" th:text="'入荷: ' + ${row.received()} + (${row.detailNote().isEmpty()} ? '' : '（' + ${row.detailNote()} + '）')"></span>
+              <a th:if="${row.isOpen()}" class="button" data-dialog th:href="@{/purchases/{n}/cancel(n=${row.number()})}" data-testid="cancel">取り消す</a>
+              <a th:if="${row.isOpen()}" th:href="@{/purchases/{n}/receive(n=${row.number()})}">入荷を記録する</a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p th:if="${nextAfter}"><a class="button" th:href="@{/purchases(status=${filter.code()}, after=${nextAfter})} + '#list'" data-testid="next">次の 50 件</a></p>
+  </section>
+  <script defer th:src="@{/assets/purchase-preview.js}" src="/assets/purchase-preview.js"></script>
+</main>
+</body>
+</html>

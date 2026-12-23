@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -53,7 +54,11 @@ public class TodayWork implements DisposableBean {
     INFO
   }
 
-  /** 知らせ 1 件。 */
+  /**
+   * 知らせ 1 件。
+   *
+   * @param context ほかの単位が足すリンク（K11）の行き先を作る値。不足の行なら、単品、日、本数
+   */
   public record TodoNotice(
       String kind,
       int order,
@@ -61,7 +66,20 @@ public class TodayWork implements DisposableBean {
       String title,
       @Nullable String detail,
       @Nullable Link link,
-      @Nullable LocalDate sortDate) {}
+      @Nullable LocalDate sortDate,
+      Map<String, String> context) {
+
+    public TodoNotice(
+        String kind,
+        int order,
+        Severity severity,
+        String title,
+        @Nullable String detail,
+        @Nullable Link link,
+        @Nullable LocalDate sortDate) {
+      this(kind, order, severity, title, detail, link, sortDate, Map.of());
+    }
+  }
 
   /**
    * 1 つの種類が返すもの。

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('入荷を記録しました', ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <h1>入荷を記録しました</h1>
+  <p class="notice notice-success" role="status" data-testid="received"><span aria-hidden="true">✓</span> <span th:text="${order.purchaseNumber()} + ' の入荷を記録しました。在庫に加わり、入荷予定から外れました。'"></span></p>
+  <dl>
+    <dt>単品</dt><dd th:text="${row.itemCode()} + ' ' + ${row.itemName()}"></dd>
+    <dt>入荷した日と本数</dt><dd th:text="${row.received()}"></dd>
+    <dt>発注した本数</dt><dd th:text="${order.orderedQuantity()} + ' 本'"></dd>
+  </dl>
+  <p th:unless="${isSame}" class="shortage" data-testid="difference"><strong>△ 予定との差:</strong> <span th:text="${difference}"></span></p>
+  <section aria-labelledby="compare-heading" data-testid="comparison">
+    <h2 id="compare-heading">不足の変わり方</h2>
+    <p th:unless="${comparison.isComparable()}" class="hint" data-testid="not-comparable">前と後の不足を、比べられません。在庫予定で確かめてください。</p>
+    <th:block th:if="${comparison.isComparable()}">
+      <p th:if="${gaps.isEmpty()}" data-testid="no-new-shortage">新しく生じた不足はありません。</p>
+      <div th:unless="${gaps.isEmpty()}" class="shortage" data-testid="new-shortage">
+        <p><strong>! 新しく生じた不足があります</strong></p>
+        <ul><li th:each="gap : ${gaps}" th:text="${gap}"></li></ul>
+      </div>
+    </th:block>
+  </section>
+  <p class="hint">記録した入荷は直せません。本数を間違えたときは、在庫数の修正で直します。</p>
+  <ul class="links">
+    <li><a th:href="@{/receipts}" data-testid="back">入荷の一覧へ</a></li>
+    <li><a th:href="@{/items/{code}/forecast(code=${order.itemCode()})}">この単品の在庫予定へ</a></li>
+    <li><a th:href="@{/items/{code}/lots(code=${order.itemCode()})}">この単品の入荷分へ</a></li>
+  </ul>
+</main>
+</body>
+</html>

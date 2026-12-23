@@ -100,7 +100,17 @@ class ForecastController {
       if (row.shortage() > 0) {
         var date = row.date().toString();
         links.put(
-            date, registry.actionsOf(SCREEN, "不足の行", Map.of("itemCode", itemCode, "date", date)));
+            date,
+            registry.actionsOf(
+                SCREEN,
+                "不足の行",
+                Map.of(
+                    "itemCode",
+                    itemCode,
+                    "date",
+                    date,
+                    "quantity",
+                    String.valueOf(row.shortage()))));
       }
     }
     return links;

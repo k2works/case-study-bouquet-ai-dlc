@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('入荷', ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <h1>入荷</h1>
+  <p th:replace="~{staff/parts :: notice(${notice})}"></p>
+  <p class="hint">入荷待ちと未入荷の発注です。入荷を記録すると、在庫に加わり、入荷予定から外れます。記録した入荷は直せません。間違えたときは、在庫数の修正で直します。</p>
+  <h2 id="list" tabindex="-1">入荷待ちと未入荷</h2>
+  <p th:if="${rows.isEmpty()}" data-testid="empty">入荷待ちの発注はありません。</p>
+  <div th:unless="${rows.isEmpty()}" class="table-frame" role="region" aria-label="入荷待ちと未入荷の発注">
+    <table class="cards" role="table" aria-labelledby="list">
+      <thead>
+        <tr>
+          <th scope="col">発注番号</th>
+          <th scope="col">仕入先</th>
+          <th scope="col">単品</th>
+          <th scope="col">本数</th>
+          <th scope="col">入荷予定日</th>
+          <th scope="col">状態</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="row : ${rows}" th:data-testid="'order-' + ${row.number()}">
+          <th scope="row" role="rowheader" data-label="発注番号" th:text="${row.number()}"></th>
+          <td role="cell" data-label="仕入先" th:text="${row.supplier()}"></td>
+          <td role="cell" data-label="単品" th:text="${row.itemCode()} + ' ' + ${row.itemName()}"></td>
+          <td role="cell" data-label="本数" th:text="${row.ordered()} + ' 本'"></td>
+          <td role="cell" data-label="入荷予定日" th:text="${row.expected()}"></td>
+          <td role="cell" data-label="状態">
+            <strong th:class="${row.isOverdue()} ? 'shortage' : ''" data-testid="state"><span aria-hidden="true" th:text="${row.mark()}"></span> <span th:text="${row.state()}"></span></strong>
+            <a class="button" th:href="@{/purchases/{n}/receive(n=${row.number()})}" data-testid="receive">入荷を記録する</a>
+            <form method="get" th:action="@{/purchases/{n}/arrival(n=${row.number()})}" data-dialog-form>
+              <label class="visually-hidden" th:for="'date-' + ${row.number()}" th:text="${row.number()} + ' の新しい入荷予定日'"></label>
+              <input type="date" th:id="'date-' + ${row.number()}" name="date" th:min="${today}" required data-testid="new-date">
+              <button type="submit" data-testid="change-arrival">入荷予定日を変える</button>
+            </form>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p th:if="${nextAfter}"><a class="button" th:href="@{/receipts(after=${nextAfter})} + '#list'" data-testid="next">次の 50 件</a></p>
+  <script defer th:src="@{/assets/dialog-form.js}" src="/assets/dialog-form.js"></script>
+</main>
+</body>
+</html>

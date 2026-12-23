@@ -160,6 +160,81 @@ final class ScaleData {
           FROM generate_series((SELECT count(*) FROM operation_entry) + 1, 100000) n
           """);
 
+  /** U4: 発注 1 年分（単品 100 種 × 365 日）。入荷済みと取り消しだけで、入荷待ちと未入荷は別に足す。 */
+  static final int PURCHASE_HISTORY = 36_500;
+
+  private static final String PURCHASE_HISTORY_SQL =
+      """
+      INSERT INTO purchase_order
+        (purchase_number, item_code, supplier_id, supplier_name, supplier_contact, purchase_unit,
+         required_quantity, ordered_quantity, ordered_date, expected_arrival_date, status,
+         received_date, received_quantity, lot_id, version, created_by, updated_by, updated_at)
+      SELECT 'P' || lpad(row_number() OVER (ORDER BY ago DESC, item.item_code)::text, 6, '0'),
+             item.item_code, supplier.supplier_id, supplier.name, supplier.contact, 100,
+             90, 100, :today::date - ago - 2, :today::date - ago,
+             CASE WHEN ago % 20 = 7 THEN 'cancelled' ELSE 'received' END,
+             CASE WHEN ago % 20 = 7 THEN NULL ELSE :today::date - ago END,
+             CASE WHEN ago % 20 = 7 THEN NULL ELSE 100 END,
+             CASE WHEN ago % 20 = 7 THEN NULL ELSE 'LOAD-' || item.item_code || '-' || ago END,
+             1, 'sato', 'sato', now()
+      FROM item JOIN supplier USING (supplier_id), generate_series(0, 364) ago
+      """;
+
+  /** U4: 入荷待ちと未入荷の発注を count 件足す（入荷予定も同じ番号で置く）。4 件に 1 件が未入荷。 すでにある番号の続きから数え、数え場所を最後の番号に合わせる。 */
+  static void addOpenOrders(JdbcClient owner, LocalDate today, int count) {
+    var start =
+        owner
+            .sql("SELECT coalesce(max(substr(purchase_number, 2)::int), 0) FROM purchase_order")
+            .query(Integer.class)
+            .single();
+    owner
+        .sql(
+            """
+            INSERT INTO purchase_order
+              (purchase_number, item_code, supplier_id, supplier_name, supplier_contact,
+               purchase_unit, required_quantity, ordered_quantity, ordered_date,
+               expected_arrival_date, status, version, created_by, updated_by, updated_at)
+            SELECT 'P' || lpad((:start + n)::text, 6, '0'), item.item_code, supplier.supplier_id,
+                   supplier.name, supplier.contact, 100, 90, 100,
+                   :today::date - (n % 3) - 4,
+                   CASE WHEN n % 4 = 0 THEN :today::date - 1 - n % 5
+                        ELSE :today::date + 1 + n % 10 END,
+                   'pending', 1, 'sato', 'sato', now()
+            FROM generate_series(1, :count) n
+            JOIN item ON item.item_code = 'LOAD-' || lpad((n % 90)::text, 3, '0')
+            JOIN supplier USING (supplier_id)
+            """)
+        .param("start", start)
+        .param("today", today.toString())
+        .param("count", count)
+        .update();
+    owner
+        .sql(
+            """
+            INSERT INTO planned_arrival (purchase_number, item_code, expected_arrival_date, quantity)
+            SELECT purchase_number, item_code, expected_arrival_date, ordered_quantity
+              FROM purchase_order WHERE status = 'pending'
+               AND purchase_number NOT IN (SELECT purchase_number FROM planned_arrival)
+            """)
+        .update();
+    owner
+        .sql("UPDATE purchase_number_counter SET last_number = :last")
+        .param("last", start + count)
+        .update();
+    owner.sql("ANALYZE").update();
+  }
+
+  /** U4: 発注 1 年分を入れ、続けて入荷待ちと未入荷を openOrders 件足す。{@link #insert} の後に呼ぶ。 */
+  static void insertPurchases(JdbcClient owner, LocalDate today, int openOrders) {
+    owner.sql(PURCHASE_HISTORY_SQL).param("today", today.toString()).update();
+    var actual = owner.sql("SELECT count(*) FROM purchase_order").query(Integer.class).single();
+    if (actual != PURCHASE_HISTORY) {
+      throw new IllegalStateException(
+          "発注の件数が予定と違います: %d件（予定 %d件）".formatted(actual, PURCHASE_HISTORY));
+    }
+    addOpenOrders(owner, today, openOrders);
+  }
+
   private ScaleData() {}
 
   /** 最初の管理者（{@link Staff#SATO}）を作った後の、測るための保存場所に入れる。 */

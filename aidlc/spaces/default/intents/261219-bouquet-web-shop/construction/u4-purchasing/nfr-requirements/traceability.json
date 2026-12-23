@@ -1,0 +1,128 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u4-purchasing",
+  "upstream_ids": [
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "NFR7",
+    "NFR8",
+    "NFR9",
+    "NFR10",
+    "NFR11",
+    "NFR12",
+    "NFR13",
+    "NFR14",
+    "NFR15"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "NFR1.16, NFR1.17, NFR1.18, NFR1.19, NFR1.20, NFR1.21, NFR1.22, NFR1.23"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "NFR2.10, NFR2.11, NFR2.12, NFR2.13"
+    },
+    {
+      "id": "NFR3",
+      "status": "OK",
+      "target": "NFR3.16, NFR3.17, NFR3.18, NFR3.19"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "NFR4.9"
+    },
+    {
+      "id": "NFR5",
+      "status": "OK",
+      "target": "NFR5.6"
+    },
+    {
+      "id": "NFR6",
+      "status": "OK",
+      "target": "NFR6.4"
+    },
+    {
+      "id": "NFR7",
+      "status": "OK",
+      "target": "NFR7.9, NFR7.10, NFR7.11, NFR7.12, NFR7.13, NFR7.14"
+    },
+    {
+      "id": "NFR8",
+      "status": "OK",
+      "target": "NFR8.6"
+    },
+    {
+      "id": "NFR9",
+      "status": "OK",
+      "target": "NFR9.10"
+    },
+    {
+      "id": "NFR10",
+      "status": "OK",
+      "target": "NFR10.12, NFR10.13, NFR10.14, NFR10.15"
+    },
+    {
+      "id": "NFR11",
+      "status": "OK",
+      "target": "NFR11.8, NFR11.9"
+    },
+    {
+      "id": "NFR12",
+      "status": "OK",
+      "target": "NFR12.5"
+    },
+    {
+      "id": "NFR13",
+      "status": "OK",
+      "target": "NFR13.6"
+    },
+    {
+      "id": "NFR14",
+      "status": "OK",
+      "target": "NFR14.7"
+    },
+    {
+      "id": "NFR15",
+      "status": "OK",
+      "target": "NFR15.5"
+    }
+  ],
+  "rule_links": [
+    { "nfr": "NFR1.16", "rules": ["BR23.2"] },
+    { "nfr": "NFR1.17", "rules": ["BR21.7", "BR22.4", "BR27.4"] },
+    { "nfr": "NFR1.18", "rules": ["BR28.1", "BR28.2", "BR28.4"] },
+    { "nfr": "NFR1.19", "rules": ["BR24.4", "BR27.4"] },
+    { "nfr": "NFR1.20", "rules": ["BR23.4", "BR25.2"] },
+    { "nfr": "NFR1.21", "rules": ["BR26.1", "BR26.2"] },
+    { "nfr": "NFR1.23", "rules": ["BR24.5"] },
+    { "nfr": "NFR2.11", "rules": ["BR21.10", "BR24.3"] },
+    { "nfr": "NFR2.12", "rules": ["BR21.6"] },
+    { "nfr": "NFR3.16", "rules": ["BR27.1"] },
+    { "nfr": "NFR3.17", "rules": ["BR21.1", "BR21.3", "BR21.4", "BR21.9", "BR24.1", "BR24.2"] },
+    { "nfr": "NFR3.18", "rules": ["BR22.1", "BR23.5", "BR24.3"] },
+    { "nfr": "NFR3.19", "rules": ["BR21.10", "BR24.3"] },
+    { "nfr": "NFR4.9", "rules": ["BR27.3"] },
+    { "nfr": "NFR6.4", "rules": ["BR21.7"] },
+    { "nfr": "NFR7.9", "rules": ["BR21.7", "BR23.4", "BR24.4", "BR25.3", "BR27.4"] },
+    { "nfr": "NFR7.10", "rules": ["BR24.3", "BR24.4"] },
+    { "nfr": "NFR7.11", "rules": ["BR21.10", "BR24.3"] },
+    { "nfr": "NFR7.12", "rules": ["BR24.4", "BR27.2"] },
+    { "nfr": "NFR7.13", "rules": ["BR21.6"] },
+    { "nfr": "NFR7.14", "rules": ["BR27.2", "BR27.4"] },
+    { "nfr": "NFR8.6", "rules": ["BR23.4", "BR25.3", "BR27.2"] },
+    { "nfr": "NFR9.10", "rules": ["BR21.6", "BR24.4"] },
+    { "nfr": "NFR10.12", "rules": ["BR21.10", "BR24.3", "BR27.2"] },
+    { "nfr": "NFR10.13", "rules": ["BR26.1", "BR28.4"] },
+    { "nfr": "NFR10.14", "rules": ["BR27.3"] },
+    { "nfr": "NFR11.8", "rules": ["BR23.1"] },
+    { "nfr": "NFR15.5", "rules": ["BR23.1", "BR24.2", "BR26.2"] }
+  ]
+}

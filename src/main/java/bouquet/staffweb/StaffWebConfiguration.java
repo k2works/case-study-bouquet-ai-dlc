@@ -111,5 +111,9 @@ class StaffWebConfiguration {
     registry.registerOperationKind("stock.initial-registered", "使い始めの在庫を登録");
     registry.registerOperationKind("stock.disposed", "廃棄を記録");
     registry.registerOperationKind("stock.corrected", "在庫数を修正");
+    registry.registerOperationKind("purchase.recorded", "発注の記録");
+    registry.registerOperationKind("purchase.cancelled", "発注の取り消し");
+    registry.registerOperationKind("purchase.received", "入荷の記録");
+    registry.registerOperationKind("purchase.arrival-changed", "入荷予定日の変更");
   }
 }

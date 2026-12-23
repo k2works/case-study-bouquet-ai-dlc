@@ -107,7 +107,11 @@ class StockNotices {
         title,
         detail.strip(),
         new Link("在庫予定を見る", "/items/" + shortage.itemCode() + "/forecast"),
-        shortage.orderDeadline());
+        shortage.orderDeadline(),
+        Map.of(
+            "itemCode", shortage.itemCode(),
+            "date", shortage.date().toString(),
+            "quantity", String.valueOf(shortage.quantity())));
   }
 
   private NoticeBatch expired() {

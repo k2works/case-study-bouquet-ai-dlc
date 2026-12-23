@@ -645,3 +645,49 @@ refusal_reasons_added: [duplicate-submission]    # details は Recorded（1 回�
 operation_kinds_added: [stock.initial-registered, stock.disposed, stock.corrected]
 events_added: [todo.source-failed, stock.rejected, stock.duplicate-submission]
 ```
+
+## U4 が足した名前（Code Generation、Unit ④）
+
+今ある名前と意味は変えない。U4 が足した呼び出しと、確かめた形を書く。コードは `bouquet.purchasing` と `bouquet.purchasing.calculation` と `bouquet.staffweb` にある。
+
+```yaml
+contract_additions:
+  Purchasing:                      # bouquet.purchasing.Purchasing（社内の画面だけが使う）
+    writes:                        # すべて runChangingStock で始まる。単品の行、次に発注の行の順に押さえる
+      - name: record
+        input: { actor: Actor, input: "NewPurchase { itemCode, requiredQuantity, orderedQuantity?, expectedArrivalDate, submissionKey }" }
+        output: PurchaseOrder
+        refusals: [invalid-input, duplicate-submission, lock-timeout]
+      - name: cancel
+        input: { actor: Actor, purchaseNumber: text, readVersion: integer }
+        refusals: [invalid-input, not-found, changed-by-other, lock-timeout]
+      - name: changeArrival
+        input: { actor: Actor, change: "ArrivalChange { purchaseNumber, version, expectedArrivalDate }" }
+        refusals: [invalid-input, not-found, changed-by-other, lock-timeout]
+      - name: receive
+        input: { actor: Actor, receipt: "NewReceipt { purchaseNumber, version, receivedDate, receivedQuantity, submissionKey }" }
+        output: Receipt { order, lot, difference }
+        refusals: [invalid-input, not-found, changed-by-other, duplicate-submission, lock-timeout]
+    reads: [find, list(StatusFilter, afterNumber), openOrdersOf, findItem, activeItems, draft, preview, cancelImpact, arrivalImpact, shortagesOf, compare, isExpiredOnArrival, countOverdue, readOverdue, countArrivingToday]
+  PurchaseLimits:                  # 仮の値は 1 か所だけ。持ち主の確認はまだ取っていない
+    MAX_QUANTITY: 100000
+    NUMBER: "P + 6 桁（P999999 が最大）"
+    ARRIVAL_DAYS: 90
+  K1:
+    Transactions.runChangingStock: 4 つの書き込みが使う（同時の門 8 件、5 秒）
+  K5:
+    use: [receiveLot, putPlannedArrival, removePlannedArrival, listShortages, simulate, findLot]   # 意味は変えない
+  K4:
+    use: [getItems, lockItems, markUsed]
+  K10:
+    TodoNotice.context: "Map<text, text>。ほかの単位が足すリンクの行き先を作る値（7 つの引数の構成子も残る）"
+    registered: { kind: 未入荷, order: 30 }, { count: 今日の入荷予定, order: 30 }
+  K11:
+    registerScreenAction: [{ screen: S2, slot: 不足の行 }, { screen: S3-1, slot: 不足の行 }, { screen: S3-1, slot: 見出しの下 }]
+    menu: [{ label: 発注, path: /purchases, order: 30 }, { label: 入荷, path: /receipts, order: 35 }]
+  tables_added: [purchase_order, purchase_number_counter]      # V4
+refusal_reasons_added: [lock-timeout]    # details は cause（gate、lock、deadlock、connection）
+operation_kinds_added: [purchase.recorded, purchase.cancelled, purchase.received, purchase.arrival-changed]
+events_added: [purchase.rejected, purchase.duplicate-submission, purchase.compare-skipped, purchase.failed, purchase.forecast-failed]
+health: "/health/ready は、更新と、発注の表と数え場所の表の読み取りを 1 つの文で確かめる。失敗の記録（health.failed）に probe を付ける"
+```

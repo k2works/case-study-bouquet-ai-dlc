@@ -205,7 +205,7 @@ tasks.jacocoTestReport {
 }
 
 val calculationCoverage = tasks.register<JacocoCoverageVerification>("calculationCoverage") {
-    description = "在庫予定の計算の行の 95% 以上を、小さなテストで通す"
+    description = "在庫予定と発注の計算の行の 95% 以上を、対象ごとに、小さなテストで通す"
     group = "verification"
     dependsOn(tasks.test)
     executionData(tasks.test.get())
@@ -213,10 +213,22 @@ val calculationCoverage = tasks.register<JacocoCoverageVerification>("calculatio
     classDirectories.from(
         sourceSets.main.get().output.classesDirs.asFileTree.matching {
             include("bouquet/stockplanning/calculation/**")
+            include("bouquet/purchasing/calculation/**")
         },
     )
     violationRules {
+        // 対象ごとに別の規則にして、片方が欠けても、もう片方の高さに隠れないようにする。
         rule {
+            element = "PACKAGE"
+            includes = listOf("bouquet.stockplanning.calculation*")
+            limit {
+                counter = "LINE"
+                minimum = "0.95".toBigDecimal()
+            }
+        }
+        rule {
+            element = "PACKAGE"
+            includes = listOf("bouquet.purchasing.calculation*")
             limit {
                 counter = "LINE"
                 minimum = "0.95".toBigDecimal()

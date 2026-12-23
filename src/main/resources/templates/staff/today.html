@@ -23,6 +23,7 @@
         <span th:text="${notice.title()}"></span>
         <span th:if="${notice.detail()}" class="hint" th:text="${notice.detail()}"></span>
         <a th:if="${notice.link()}" th:href="@{${notice.link().href()}}" th:text="${notice.link().label()}"></a>
+        <a th:each="action : ${noticeActions.get(notice)}" th:href="@{${action.href()}}" th:text="${action.label()}" data-testid="notice-action"></a>
       </li>
     </ul>
     <p th:if="${!section.failed() and section.total() > section.notices().size()}" class="hint" data-testid="more" th:text="'ほかに ' + ${section.total() - section.notices().size()} + '件あります。くわしくは、それぞれの画面で見られます。'"></p>

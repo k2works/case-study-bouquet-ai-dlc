@@ -78,7 +78,7 @@ class ForecastScreenTest extends ScreenTest {
     at("refresh").click();
     assertThat(at("as-of")).hasText("4月1日 9:20 の内容です");
     assertThat(page).hasURL(Pattern.compile("days=90"));
-    assertThat(at("day-2026-04-02").locator("td").last()).hasText("! 不足 20本");
+    assertThat(at("day-2026-04-02").locator("td").last()).hasText("! 不足 20本この不足から発注する");
 
     page.navigate("/items/BA001/forecast?days=0");
     assertThat(page.locator("tbody tr")).hasCount(14);

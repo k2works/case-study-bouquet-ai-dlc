@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- 余りと廃棄の見込み。何も保存しない。入力が止まった後に、ここだけを読み直す（BR28）。 -->
+<div th:fragment="preview" id="preview" class="preview" role="status" aria-live="polite" data-testid="preview">
+  <p th:if="${preview == null}" class="hint">単品、必要な本数、入荷予定日を入れると、余りと廃棄の見込みを示します。</p>
+  <th:block th:if="${preview != null}">
+    <p th:if="${preview['value'] == null}" class="hint" data-testid="preview-reason" th:text="'見込みは、まだ出せません。' + ${preview['reason']}"></p>
+    <th:block th:if="${preview['value'] != null}" th:with="value=${preview['value']}">
+      <p data-testid="preview-ordered">発注する本数: <strong th:text="${value.orderedQuantity()} + ' 本'"></strong>（<span data-testid="preview-surplus" th:text="${value.surplusText()}"></span>）</p>
+      <p th:unless="${value.waste().isAvailable()}" class="hint" data-testid="preview-waste">廃棄の見込み: 読み込めませんでした。記録はできます。</p>
+      <p th:if="${value.waste().isAvailable() and value.waste().change() > 0}" class="wasted" data-testid="preview-waste">△ 廃棄の見込みが <strong th:text="${value.waste().change()} + ' 本'"></strong> 増えます。<span th:each="day : ${value.waste().increased()}" th:text="${day.date()} + ' に ' + ${day.quantity()} + ' 本。'"></span>見込みを見たうえで、記録できます。</p>
+      <p th:if="${value.waste().isAvailable() and value.waste().change() <= 0}" data-testid="preview-waste">廃棄の見込みは増えません。</p>
+    </th:block>
+  </th:block>
+</div>
+
+</body>
+</html>

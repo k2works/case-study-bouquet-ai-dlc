@@ -96,7 +96,9 @@ class StockScreenTest extends ScreenTest {
     var kinds = page.locator("section[data-testid^=kind-] h2");
     assertThat(kinds.nth(0)).containsText("間に合わない不足");
     assertThat(kinds.nth(1)).containsText("間に合う不足");
-    assertThat(kinds.nth(2)).containsText("期限");
+    // U4 の「未入荷」（order 30）が、期限（order 40）の前に入る。
+    assertThat(kinds.nth(2)).containsText("未入荷");
+    assertThat(kinds.nth(3)).containsText("期限");
     assertAccessible("今日の作業");
   }
 

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('入荷を記録する', ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <h1>入荷を記録する</h1>
+  <p th:text="${order.purchaseNumber()} + '　' + ${row.itemCode()} + ' ' + ${row.itemName()} + '　発注 ' + ${order.orderedQuantity()} + ' 本　入荷予定日 ' + ${row.expected()}"></p>
+  <p><strong data-testid="state"><span aria-hidden="true" th:text="${row.mark()}"></span> <span th:text="${row.state()}"></span></strong></p>
+  <div th:replace="~{staff/parts :: errorSummary(${errors})}"></div>
+  <p th:unless="${order.isPending()}" class="notice notice-error" role="alert" data-testid="not-pending"><span aria-hidden="true">x</span> 入荷済みか取り消し済みの発注には、入荷を記録できません。</p>
+  <form th:if="${order.isPending()}" method="post" th:action="@{/purchases/{n}/receive(n=${order.purchaseNumber()})}" novalidate data-busy data-testid="receive-form">
+    <input type="hidden" name="key" th:value="${form.key()}">
+    <input type="hidden" name="version" th:value="${order.version()}">
+    <div class="field" th:with="error=${errors.of('date')}">
+      <label for="date">入荷した日 (必須)</label>
+      <p class="hint" id="date-hint">発注を記録した日（<span th:text="${ordered}"></span>）以降、今日以前</p>
+      <input type="date" required id="date" name="date" th:value="${form.date()}" th:min="${ordered}" th:max="${today}" data-testid="date"
+             th:attr="aria-invalid=${error != null ? 'true' : null}, aria-describedby=${'date-hint' + (error != null ? ' date-error' : '')}">
+      <p th:if="${error}" class="field-error" id="date-error" th:text="${error}"></p>
+    </div>
+    <div th:replace="~{staff/parts :: numberField('quantity', '入荷した本数', ${form.quantity()}, '本', 1, 100000, '1 以上の整数。発注した本数と違ってもかまいません')}"></div>
+    <div class="actions">
+      <button type="submit" class="primary" data-testid="record">入荷を記録する</button>
+      <a th:href="@{/receipts}">やめる</a>
+    </div>
+  </form>
+</main>
+</body>
+</html>

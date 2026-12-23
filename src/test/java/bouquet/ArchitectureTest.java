@@ -47,6 +47,8 @@ class ArchitectureTest {
         .definedBy("bouquet.stockplanning..")
         .layer("operationlog")
         .definedBy("bouquet.operationlog..")
+        .optionalLayer("purchasing")
+        .definedBy("bouquet.purchasing..")
         .layer("shared")
         .definedBy("bouquet.shared..")
         .whereLayer("staffweb")
@@ -56,13 +58,17 @@ class ArchitectureTest {
         .whereLayer("accounts")
         .mayOnlyBeAccessedByLayers("staffweb", "cli")
         .whereLayer("catalog")
-        .mayOnlyBeAccessedByLayers("staffweb", "stockplanning")
+        .mayOnlyBeAccessedByLayers("staffweb", "stockplanning", "purchasing")
         .whereLayer("stockplanning")
-        .mayOnlyBeAccessedByLayers("staffweb", "cli")
+        .mayOnlyBeAccessedByLayers("staffweb", "cli", "purchasing")
+        .whereLayer("purchasing")
+        // 発注は、画面だけが使う。在庫予定、単品、操作の記録は、発注に頼らない。
+        .mayOnlyBeAccessedByLayers("staffweb")
         .whereLayer("operationlog")
         // 記録を足すのは業務の部品だけ。画面は、探して見るためだけに使う（S11）。
-        // 在庫の廃棄、修正、使い始めの登録も、操作の記録を足す（BR20.1）。
-        .mayOnlyBeAccessedByLayers("accounts", "catalog", "cli", "staffweb", "stockplanning")
+        // 在庫の廃棄、修正、使い始めの登録、発注の操作も、操作の記録を足す（BR20.1、BR27.3）。
+        .mayOnlyBeAccessedByLayers(
+            "accounts", "catalog", "cli", "staffweb", "stockplanning", "purchasing")
         .whereLayer("shared")
         .mayNotAccessAnyLayer()
         .check(CLASSES);
@@ -106,6 +112,71 @@ class ArchitectureTest {
         .should()
         .onlyDependOnClassesThat()
         .resideInAnyPackage("java..", "bouquet.stockplanning.calculation")
+        .check(CLASSES);
+  }
+
+  @Test
+  @Tag("u4")
+  @DisplayName("発注の計算は、Java の標準だけを使う")
+  void keepsPurchaseCalculationPure() {
+    classes()
+        .that()
+        .resideInAPackage("bouquet.purchasing.calculation")
+        .should()
+        .onlyDependOnClassesThat()
+        .resideInAnyPackage("java..", "bouquet.purchasing.calculation")
+        .check(CLASSES);
+  }
+
+  @Test
+  @Tag("u4")
+  @DisplayName("発注は、外へ送る部品（HTTP の呼び出し、メール）を使わず、仕入先へは何も送らない（BR21.8）")
+  void purchasingSendsNothingOut() {
+    noClasses()
+        .that()
+        .resideInAPackage("bouquet.purchasing..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage(
+            "java.net..",
+            "org.springframework.web.client..",
+            "org.springframework.web.reactive..",
+            "org.springframework.mail..",
+            "jakarta.mail..",
+            "org.apache.hc..")
+        .check(CLASSES);
+  }
+
+  @Test
+  @Tag("u4")
+  @DisplayName("発注の 4 つの書き込みは、取引を直接開かず、同時の門を通る runChangingStock から始める（BR27.2）")
+  void purchasingChangesStockThroughTheGate() {
+    noClasses()
+        .that()
+        .resideInAPackage("bouquet.purchasing..")
+        .should()
+        .callMethod(
+            bouquet.shared.database.Transactions.class,
+            "runInOneTransaction",
+            bouquet.shared.Actor.class,
+            java.util.function.Supplier.class)
+        .orShould()
+        .callMethod(
+            bouquet.shared.database.Transactions.class,
+            "runKeepingChanges",
+            bouquet.shared.Actor.class,
+            java.util.function.Supplier.class)
+        .check(CLASSES);
+  }
+
+  @Test
+  @Tag("u4")
+  @DisplayName("パッケージの間に輪がない")
+  void hasNoPackageCycles() {
+    com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices()
+        .matching("bouquet.(*)..")
+        .should()
+        .beFreeOfCycles()
         .check(CLASSES);
   }
 

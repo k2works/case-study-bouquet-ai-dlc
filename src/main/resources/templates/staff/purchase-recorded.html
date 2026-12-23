@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('発注を記録しました', ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <h1>発注を記録しました</h1>
+  <p class="notice notice-success" role="status" data-testid="recorded"><span aria-hidden="true">✓</span> <span th:text="${order.purchaseNumber()} + ' を記録しました。入荷予定にも加えました。'"></span></p>
+  <section aria-labelledby="contact-heading" class="notice notice-warning" data-testid="contact">
+    <h2 id="contact-heading">仕入先へは人が連絡してください</h2>
+    <p>この仕組みは、仕入先へは何も送りません。</p>
+    <p>仕入先: <strong th:text="${order.supplierName()}"></strong></p>
+    <p>連絡先: <strong th:text="${order.supplierContact()}"></strong></p>
+  </section>
+  <dl>
+    <dt>発注番号</dt><dd th:text="${order.purchaseNumber()}"></dd>
+    <dt>単品</dt><dd th:text="${row.itemCode()} + ' ' + ${row.itemName()}"></dd>
+    <dt>必要な本数</dt><dd th:text="${order.requiredQuantity()} + ' 本'"></dd>
+    <dt>発注する本数</dt><dd th:text="${order.orderedQuantity()} + ' 本（購入単位 ' + ${order.purchaseUnit()} + '）'"></dd>
+    <dt>入荷予定日</dt><dd th:text="${expected}"></dd>
+  </dl>
+  <ul class="links">
+    <li><a th:href="@{/purchases}" data-testid="back">発注の一覧へ</a></li>
+    <li><a th:href="@{/items/{code}/forecast(code=${order.itemCode()})}">この単品の在庫予定へ</a></li>
+  </ul>
+</main>
+</body>
+</html>

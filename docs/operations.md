@@ -125,6 +125,82 @@
 
 戻している間は、廃棄と修正を紙などに控え、上げた後に入れ直す。
 
+### 発注と入荷がない版（Unit ③、`bf35954`）に戻したとき
+
+4 番の表の変更（`V4`）は、発注の表（`purchase_order`）と、発注番号の数え場所の表（`purchase_number_counter`）を足すだけである。前の版は、この 2 つを使わないため、新しい表のままで起動する（知らない番号 4 が履歴にあっても止まらない）。
+
+| もの | 戻している間 | もう一度上げたとき |
+|---|---|---|
+| 発注の表のデータ | 表に残る | 変わらない |
+| U4 が置いた入荷予定 | 前の版の在庫予定に、そのまま出る | 変わらない |
+| 発注、入荷の画面 | 開けない | また使える |
+| 戻している間の発注、入荷 | できない。紙などに控え、上げた後に入れ直す | |
+
+#### 発注の表まで完全に戻す
+
+発注の表そのものを無くしたいときだけ行う。**発注の記録は失われる**（手順 1 の写しにだけ残る）。入荷分と増減は残る。
+
+1. 先に、今の状態の写しを手で取る（「写しを手で取る」）。
+2. 仕組みだけを止める（`docker stop bouquet-pure-app-1`）。
+3. U4 が置いた入荷予定を外す。表を落とす前に行う。
+
+   ```sh
+   docker exec bouquet-pure-db-1 psql -U bouquet_owner -d bouquet \
+     -c "DELETE FROM planned_arrival WHERE purchase_number IN (SELECT purchase_number FROM purchase_order)"
+   ```
+
+4. 2 つの表を落とす。
+
+   ```sh
+   docker exec bouquet-pure-db-1 psql -U bouquet_owner -d bouquet \
+     -c "DROP TABLE purchase_order" -c "DROP TABLE purchase_number_counter"
+   ```
+
+5. 履歴の番号 4 の行を消す。
+
+   ```sh
+   docker exec bouquet-pure-db-1 psql -U bouquet_owner -d bouquet \
+     -c "DELETE FROM flyway_schema_history WHERE version = '4'"
+   ```
+
+6. Unit ③ の版を起動して確かめる（`./bouquet rollback <Unit ③ の版>`。在庫予定が出ること）。
+
+限り: 入荷待ちのまま入荷予定ごと外した発注の番号は、記録も入荷予定も残らないため、上げ直した後に再び使われることがある（古い入荷予定とは重ならない）。入荷済みの発注の番号は入荷分に残るため、再び使われない。
+
+## 発注と入荷の使い方
+
+| したいこと | 画面 | 見ること |
+|---|---|---|
+| 発注を記録する | 「発注」。または、今日の作業と在庫予定の不足の行の「この不足から発注する」 | 単品、必要な本数、入荷予定日。入力が止まると、余りと廃棄の見込みが出る。**仕入先へは何も送らない。** 結果の画面の仕入先と連絡先を見て、人が連絡する |
+| 発注を取り消す | 発注の一覧の「取り消す」 | 確かめの小窓で、新しく生じる不足を見る。仕入先へは人が連絡する |
+| 入荷を記録する | 「入荷」 | 入荷した日と本数。発注と違ってもよい。結果の画面で、予定との差と、新しく生じた不足を見る。**記録した入荷は直せない。** 間違えたときは、在庫数の修正で直す |
+| 入荷予定日を変える | 「入荷」の「入荷予定日を変える」 | 確かめの小窓で、新しく生じる不足と廃棄の見込みの増減を見る |
+
+仮の値が 3 つある。必要な本数の上限（100000 本）、発注番号の形（`P` と 6 桁。`P999999` が最大）、入荷予定日の上限（今日から 90 日先）。持ち主の確認はまだ取っていない。値は `PurchaseLimits` の 1 か所だけにある。
+
+### 二重の送信と、待ちきれなかったとき
+
+同じ送信の番号の 2 回目は、何も変えず、「すでに記録しました」と 1 回目の内容を示す。ほかの操作が続いていて待ちきれなかったときは、「ほかの操作が続いています。もう一度試してください。」と出て、入力は残る。何も変わっていない。
+
+### 足した出来事の数え方（発注）
+
+```sh
+week | grep '"event":"purchase.rejected"' | cut -c10-19 | uniq -c            # 日ごとの、断った発注の操作（reason、cause を見る）
+week | grep '"event":"purchase.duplicate-submission"' | cut -c10-19 | uniq -c # 日ごとの、二重の送信
+week | grep '"event":"purchase.compare-skipped"' | cut -c10-19 | uniq -c      # 日ごとの、不足を比べられなかった入荷
+week | grep '"event":"purchase.failed"' | cut -c10-19 | uniq -c               # 取引が途中で失敗した（stage と exception を見る）
+```
+
+`purchase.rejected` の `reason` が `lock-timeout` のときは、`cause`（`gate` は同時の操作が多い、`lock` は同じ単品の操作が長い、`deadlock`、`connection`）と `waited`（待った時間）を見る。個人の情報、仕入先の連絡先、送信の番号は残さない。`/health/ready` が通らないときは、記録の `health.failed` の `probe` に、読めなかった表（`purchase_order` など）の名前が出る。
+
+### 発注番号の使用量
+
+```sh
+docker exec bouquet-pure-db-1 psql -U bouquet_owner -d bouquet -tAc "SELECT last_number, 999999 - last_number AS remaining FROM purchase_number_counter"
+```
+
+`P999999` を使い切ると、発注は記録できなくなる。残りが 1 万を切ったら、本人に相談する。
+
 ## 在庫の廃棄と修正の使い方
 
 | したいこと | 画面 | 見ること |

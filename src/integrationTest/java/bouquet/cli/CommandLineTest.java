@@ -38,10 +38,10 @@ class CommandLineTest {
   @Test
   @DisplayName("表を作る。2 回続けて動かしても変わらず、残りの数を前もって調べられる")
   void migrates() {
-    assertThat(run("migrate", "--pending")).isEqualTo(new Outcome(0, "3\n", ""));
+    assertThat(run("migrate", "--pending")).isEqualTo(new Outcome(0, "4\n", ""));
     assertThat(tables()).isZero();
 
-    assertThat(run("migrate").out()).contains("表の変更を 3件 行いました。");
+    assertThat(run("migrate").out()).contains("表の変更を 4件 行いました。");
     assertThat(tables()).isPositive();
     assertThat(run("migrate").out()).contains("表の変更はありません。");
     assertThat(run("migrate", "--pending").out()).isEqualTo("0\n");

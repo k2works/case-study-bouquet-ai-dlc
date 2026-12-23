@@ -503,6 +503,17 @@ input[type="checkbox"] {
   font-weight: bold;
 }
 
+/* 発注と入荷。状態は、文字と記号で示し、色だけに頼らない。 */
+.preview {
+  margin-bottom: var(--space-3);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+}
+
+.preview p {
+  margin: 0 0 var(--space-1);
+}
+
 .status-actions {
   margin-top: var(--space-5);
   padding-top: var(--space-3);

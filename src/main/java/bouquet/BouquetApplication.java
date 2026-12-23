@@ -21,7 +21,8 @@ import org.springframework.context.annotation.Configuration;
   "bouquet.operationlog",
   "bouquet.accounts",
   "bouquet.catalog",
-  "bouquet.stockplanning"
+  "bouquet.stockplanning",
+  "bouquet.purchasing"
 })
 public class BouquetApplication {
 

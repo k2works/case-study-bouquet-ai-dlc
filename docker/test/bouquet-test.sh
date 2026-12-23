@@ -20,6 +20,8 @@ readonly IMAGE="$BOUQUET_PROJECT-app"
 readonly UNIT1=507e37f
 # Unit ② を終えたときのコード。
 readonly UNIT2=5e7b334
+# Unit ③ を終えたときのコード。
+readonly UNIT3=bf35954
 # 試しの担当者のパスワード。この試しの中だけで使い、終わると消える。
 readonly PASSPHRASE="試しの 合言葉 2026 花"
 
@@ -600,6 +602,151 @@ check "写しを取ったときの版で起動する" succeeded
 check "写しの後も、残りは増減の合計と合う" same \
   "$(sql "SELECT remaining_quantity - (SELECT sum(quantity) FROM stock_change WHERE lot_id = 'LOT1') FROM stock_lot WHERE lot_id = 'LOT1'")" 0
 check "写しの後も、残りは 60 本" same "$(sql "SELECT remaining_quantity FROM stock_lot WHERE lot_id = 'LOT1'")" 60
+
+# ---- Unit ③ の版から Unit ④ に上げる（NFR14.7、NFR9.10） ----
+
+echo "Unit ③ の版"
+clean_up
+mkdir -p "$COPY"
+git -C "$ROOT" archive "$UNIT3" bouquet compose.yaml Dockerfile .dockerignore .env.example docker gradle gradlew \
+  build.gradle.kts settings.gradle.kts gradle.lockfile buildscript-gradle.lockfile src/main src/healthCheck |
+  tar -xf - -C "$COPY"
+BOUQUET_VERSION=unit3base bouquet setup
+check "Unit ③ の版を用意する" succeeded
+use_port "$PORT"
+bouquet create-admin sato 佐藤
+TEMPORARY="$(printf '%s\n' "$OUTPUT" | sed -n 's/^仮のパスワード: //p')"
+bouquet start
+check "Unit ③ の版で起動する" succeeded
+send /login --data-urlencode "_csrf=$(hidden /login _csrf)" \
+  --data-urlencode "staffId=sato" --data-urlencode "password=$TEMPORARY"
+send /password --data-urlencode "_csrf=$(hidden /password _csrf)" \
+  --data-urlencode "newPassword=$PASSPHRASE" --data-urlencode "newPasswordAgain=$PASSPHRASE"
+check "パスワードを決めて入る" says "303 "
+# P000009 は、発注の表に行がない入荷予定。P-1 は、形に合わない入荷分の番号（最初の値の SQL が、形で絞ってから変えることの確かめ）。
+sql "INSERT INTO supplier (supplier_id, name, contact, updated_by, updated_at) VALUES ('S1', '花の市場', '03', 'sato', now());
+     INSERT INTO item (item_code, name, supplier_id, shelf_life_days, lead_time_days, purchase_unit, updated_by, updated_at)
+     VALUES ('BA001', 'バラ 赤', 'S1', 3, 2, 100, 'sato', now());
+     INSERT INTO stock_lot (lot_id, item_code, arrival_date, expiry_date, received_quantity, remaining_quantity, origin, purchase_number)
+     VALUES ('LOT1', 'BA001', current_date - 1, current_date + 2, 100, 100, 'purchase', 'P-1');
+     INSERT INTO stock_change (stock_change_id, lot_id, kind, quantity, quantity_before, quantity_after, business_date, staff_id, recorded_at)
+     VALUES ('CH1', 'LOT1', 'received', 100, 0, 100, current_date - 1, 'sato', now());
+     INSERT INTO planned_arrival (purchase_number, item_code, expected_arrival_date, quantity)
+     VALUES ('P000009', 'BA001', current_date + 20, 100)" >/dev/null
+check "Unit ③ の版の表に、入荷予定と入荷分を入れる" same "$(sql 'SELECT count(*) FROM planned_arrival')" 1
+run visit "http://127.0.0.1:$PORT/items/BA001/forecast"
+check "Unit ③ の版で、在庫予定が出る" says "バラ 赤"
+
+echo "Unit ④ に上げる"
+rm -r "$COPY/src" "$COPY/docker"
+copy_sources
+BOUQUET_VERSION=unit4 bouquet upgrade
+check "Unit ③ の版から上げる" succeeded
+check "表が変わるため、先に写しを取る" same "$(backups)" 1
+check "発注の表ができる" same "$(sql "SELECT to_regclass('purchase_order') IS NOT NULL")" t
+check "数え場所の表ができる" same "$(sql "SELECT to_regclass('purchase_number_counter') IS NOT NULL")" t
+check "数え場所の最初の値は、残っている入荷予定の 9（形に合わない P-1 で失敗しない）" same \
+  "$(sql 'SELECT last_number FROM purchase_number_counter')" 9
+check "アプリには、発注の表を消す権限がない" same \
+  "$(sql "SELECT has_table_privilege('bouquet_app', 'purchase_order', 'DELETE')")" f
+check "/health/ready が通る（発注の表の読み取りを含む）" is_ready
+run visit "http://127.0.0.1:$PORT/items/BA001/forecast"
+check "在庫予定が出る" says "バラ 赤"
+
+RECORD=/purchases
+ARRIVAL_DAY="$(sql 'SELECT current_date + 10')"
+KEY1="$(hidden "$RECORD" key)"
+send "$RECORD" --data-urlencode "_csrf=$(hidden "$RECORD" _csrf)" --data-urlencode "item=BA001" \
+  --data-urlencode "required=120" --data-urlencode "ordered=" --data-urlencode "date=$ARRIVAL_DAY" \
+  --data-urlencode "key=$KEY1"
+check "発注を記録する" says "/purchases/P000010/recorded"
+check "発注が 1 件（入荷待ち）" same "$(sql "SELECT count(*) FROM purchase_order WHERE status = 'pending'")" 1
+check "同じ番号の入荷予定がある" same "$(sql "SELECT count(*) FROM planned_arrival WHERE purchase_number = 'P000010'")" 1
+check "操作の記録が 1 件" same "$(sql "SELECT count(*) FROM operation_entry WHERE operation_kind = 'purchase.recorded'")" 1
+send "$RECORD" --data-urlencode "_csrf=$(hidden "$RECORD" _csrf)" --data-urlencode "item=BA001" \
+  --data-urlencode "required=120" --data-urlencode "ordered=" --data-urlencode "date=$ARRIVAL_DAY" \
+  --data-urlencode "key=$KEY1"
+check "同じ送信ごとの番号をもう一度送っても、件数が増えない" same "$(sql 'SELECT count(*) FROM purchase_order')" 1
+
+RECEIVE=/purchases/P000010/receive
+send "$RECEIVE" --data-urlencode "_csrf=$(hidden "$RECEIVE" _csrf)" --data-urlencode "date=$(sql 'SELECT current_date')" \
+  --data-urlencode "quantity=190" --data-urlencode "version=$(hidden "$RECEIVE" version)" \
+  --data-urlencode "key=$(hidden "$RECEIVE" key)" --data-urlencode "confirmed=yes"
+check "入荷する" says "/purchases/P000010/received"
+check "状態、入荷した日、本数、入荷分の番号が入る" same \
+  "$(sql "SELECT status || ' ' || received_quantity || ' ' || (lot_id IS NOT NULL) FROM purchase_order WHERE purchase_number = 'P000010'")" "received 190 true"
+check "入荷予定の行が消える" same "$(sql "SELECT count(*) FROM planned_arrival WHERE purchase_number = 'P000010'")" 0
+check "入荷分と増減が 1 つずつ増える" same \
+  "$(sql "SELECT (SELECT count(*) FROM stock_lot WHERE purchase_number = 'P000010') || ' ' || (SELECT count(*) FROM stock_change WHERE lot_id = (SELECT lot_id FROM purchase_order WHERE purchase_number = 'P000010'))")" "1 1"
+check "残りは増減の合計と合う" same \
+  "$(sql "SELECT count(*) FROM stock_lot l WHERE remaining_quantity <> (SELECT sum(quantity) FROM stock_change c WHERE c.lot_id = l.lot_id)")" 0
+
+KEY2="$(hidden "$RECORD" key)"
+send "$RECORD" --data-urlencode "_csrf=$(hidden "$RECORD" _csrf)" --data-urlencode "item=BA001" \
+  --data-urlencode "required=50" --data-urlencode "ordered=" --data-urlencode "date=$ARRIVAL_DAY" \
+  --data-urlencode "key=$KEY2"
+check "もう 1 件、発注を記録する" says "/purchases/P000011/recorded"
+mkdir -p "$COPY/backups"
+(umask 077; docker exec "$DB" pg_dump --username=bouquet_owner --format=custom bouquet >"$COPY/backups/manual-trial.dump")
+check "今の状態の写しを手で取る" test -s "$COPY/backups/manual-trial.dump"
+OPERATIONS="$(sql 'SELECT count(*) FROM operation_entry')"
+
+bouquet rollback unit3base
+check "Unit ③ の版に戻す" succeeded
+check "戻した版が、番号 4 の表のままで起動する" is_ready
+run visit "http://127.0.0.1:$PORT/items/BA001/forecast"
+check "戻した版で、在庫予定が出る" says "バラ 赤"
+check "発注の表のデータは残る" same "$(sql 'SELECT count(*) FROM purchase_order')" 2
+
+# 完全に戻す 6 手順（先に写し、止める、入荷予定を外す、表を落とす、履歴の行を消す、前の版を起動する）。
+docker stop "$APP" >/dev/null
+sql "DELETE FROM planned_arrival WHERE purchase_number IN (SELECT purchase_number FROM purchase_order);
+     DROP TABLE purchase_order;
+     DROP TABLE purchase_number_counter;
+     DELETE FROM flyway_schema_history WHERE version = '4'" >/dev/null
+bouquet rollback unit3base
+check "Unit ③ の版を起動し直す" succeeded
+check "U4 が置いた入荷予定が残らない" same "$(sql "SELECT count(*) FROM planned_arrival WHERE purchase_number = 'P000011'")" 0
+check "U4 のものではない入荷予定は残る" same "$(sql "SELECT count(*) FROM planned_arrival WHERE purchase_number = 'P000009'")" 1
+check "2 つの表が無い" same "$(sql "SELECT to_regclass('purchase_order') IS NULL AND to_regclass('purchase_number_counter') IS NULL")" t
+check "履歴の番号 4 の行が無い" same "$(sql "SELECT count(*) FROM flyway_schema_history WHERE version = '4'")" 0
+run visit "http://127.0.0.1:$PORT/items/BA001/forecast"
+check "完全に戻した版で、在庫予定が出る" says "バラ 赤"
+check "入荷分と増減は残る" same "$(sql "SELECT count(*) FROM stock_lot WHERE purchase_number = 'P000010'")" 1
+
+BOUQUET_VERSION=unit4again bouquet upgrade
+check "上げ直す" succeeded
+check "表の変更があるため、写しが増える" same "$(backups)" 3
+check "数え場所の最初の値が 10（入荷予定 P000009 と入荷分 P000010 の大きいほう）" same \
+  "$(sql 'SELECT last_number FROM purchase_number_counter')" 10
+KEY3="$(hidden "$RECORD" key)"
+send "$RECORD" --data-urlencode "_csrf=$(hidden "$RECORD" _csrf)" --data-urlencode "item=BA001" \
+  --data-urlencode "required=50" --data-urlencode "ordered=" --data-urlencode "date=$ARRIVAL_DAY" \
+  --data-urlencode "key=$KEY3"
+check "上げ直した後の発注は P000011 から始まる" says "/purchases/P000011/recorded"
+check "入荷予定と入荷分の番号と重ならない" same \
+  "$(sql "SELECT count(*) FROM purchase_order o WHERE EXISTS (SELECT 1 FROM stock_lot l WHERE l.purchase_number = o.purchase_number) OR o.purchase_number = 'P000009'")" 0
+check "古い入荷予定を上書きしない" same "$(sql "SELECT quantity FROM planned_arrival WHERE purchase_number = 'P000009'")" 100
+
+docker stop "$APP" >/dev/null
+run docker exec -i "$DB" pg_restore --username=bouquet_owner --dbname=postgres \
+  --clean --create --exit-on-error <"$COPY/backups/manual-trial.dump"
+check "手で取った写しを入れる" succeeded
+bouquet rollback unit4again
+check "写しを取ったときの版で起動する" succeeded
+check "発注の件数と状態別の本数が、写しのときと同じ" same \
+  "$(sql "SELECT string_agg(status || ':' || ordered_quantity, ',' ORDER BY purchase_number) FROM purchase_order")" "received:200,pending:100"
+check "入荷待ちの発注のそれぞれに、同じ番号の入荷予定が 1 つある" same \
+  "$(sql "SELECT count(*) FROM purchase_order o WHERE status = 'pending' AND (SELECT count(*) FROM planned_arrival p WHERE p.purchase_number = o.purchase_number) <> 1")" 0
+check "発注の表にある番号の入荷予定は、入荷待ちの発注のものだけ" same \
+  "$(sql "SELECT count(*) FROM planned_arrival p JOIN purchase_order o USING (purchase_number) WHERE o.status <> 'pending'")" 0
+check "入荷済みの発注のそれぞれに、入荷分の番号の入荷分が 1 つある" same \
+  "$(sql "SELECT count(*) FROM purchase_order o WHERE status = 'received' AND (SELECT count(*) FROM stock_lot l WHERE l.lot_id = o.lot_id AND l.purchase_number = o.purchase_number) <> 1")" 0
+check "操作の記録の件数が同じ" same "$(sql 'SELECT count(*) FROM operation_entry')" "$OPERATIONS"
+check "数え場所が、発注と入荷予定と入荷分の最大の番号以上" same \
+  "$(sql "SELECT (SELECT last_number FROM purchase_number_counter) >= greatest((SELECT max(substr(purchase_number, 2)::int) FROM purchase_order), 9)")" t
+check "写しの後も、残りは増減の合計と合う" same \
+  "$(sql "SELECT count(*) FROM stock_lot l WHERE remaining_quantity <> (SELECT sum(quantity) FROM stock_change c WHERE c.lot_id = l.lot_id)")" 0
 
 # ---- 終わり ----
 
