@@ -30,8 +30,13 @@ public record Confirmation(
    *
    * @param label 「BA001 を停止する」のような、操作の名前
    * @param version 確かめた内容の版
+   * @param fields 実行と一緒に送る、見えない値（本数や、送信の印）。名前と値
    */
-  public record Execution(String path, String label, int version) {}
+  public record Execution(String path, String label, int version, Map<String, String> fields) {
+    public Execution(String path, String label, int version) {
+      this(path, label, version, Map.of());
+    }
+  }
 
   static Confirmation ask(String heading, List<String> facts, Execution execution, String back) {
     return new Confirmation(heading, facts, null, null, execution, back);

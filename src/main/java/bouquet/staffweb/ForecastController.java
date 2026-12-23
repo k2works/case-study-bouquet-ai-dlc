@@ -68,7 +68,15 @@ class ForecastController {
     model.put("isEmpty", isEmpty(forecast, table));
     model.put("actions", registry.actionsOf(SCREEN, "見出しの下", Map.of("itemCode", itemCode)));
     model.put("rowActions", rowActions(itemCode, table));
+    model.put("shortages", shortagesOf(itemCode, period));
     return Pages.show("staff/forecast", model);
+  }
+
+  /** 不足ごとの、発注の最終日と、間に合うか。間に合わなければ、影響を受ける受注（BR17.1、BR17.2）。 */
+  private List<CorrectionController.ShortageLine> shortagesOf(String itemCode, int period) {
+    return stockPlanning.listShortages(List.of(itemCode), calendar.today(), period).value().stream()
+        .map(CorrectionController::lineOf)
+        .toList();
   }
 
   /** 選べる期間のほかが指定されたら、初めの期間とする（BR5.8）。 */

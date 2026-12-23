@@ -38,7 +38,8 @@
     }
     dialog.replaceChildren(document.adoptNode(content));
     if (!dialog.open) {
-      opener = link;
+      // フォームから開いたときは、フォームのボタンへ戻す。
+      opener = link.openerElement ?? link;
       document.body.append(dialog);
       dialog.showModal();
     }

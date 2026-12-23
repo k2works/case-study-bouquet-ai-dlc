@@ -18,6 +18,8 @@ readonly DB="$BOUQUET_PROJECT-db-1"
 readonly IMAGE="$BOUQUET_PROJECT-app"
 # Unit ① を終えたときのコード。
 readonly UNIT1=507e37f
+# Unit ② を終えたときのコード。
+readonly UNIT2=5e7b334
 # 試しの担当者のパスワード。この試しの中だけで使い、終わると消える。
 readonly PASSPHRASE="試しの 合言葉 2026 花"
 
@@ -517,6 +519,87 @@ check "戻した間に直した値が残る" says "夏のブーケ"
 check "写真が残っている" same "$(photo_in_list)" "$PHOTO"
 check "写真がもう一度見える" same "$(photo_answer "$PHOTO")" "$SEEN"
 check "単品は停止したままである" says "停止中の単品 BA001 を使うため、注文できません。"
+
+# ---- Unit ② の版から Unit ③ に上げる（NFR14.6、NFR9.9） ----
+
+echo "Unit ② の版"
+clean_up
+mkdir -p "$COPY"
+git -C "$ROOT" archive "$UNIT2" bouquet compose.yaml Dockerfile .dockerignore .env.example docker gradle gradlew \
+  build.gradle.kts settings.gradle.kts gradle.lockfile buildscript-gradle.lockfile src/main src/healthCheck |
+  tar -xf - -C "$COPY"
+BOUQUET_VERSION=unit2base bouquet setup
+check "Unit ② の版を用意する" succeeded
+use_port "$PORT"
+bouquet create-admin sato 佐藤
+TEMPORARY="$(printf '%s\n' "$OUTPUT" | sed -n 's/^仮のパスワード: //p')"
+bouquet start
+check "Unit ② の版で起動する" succeeded
+send /login --data-urlencode "_csrf=$(hidden /login _csrf)" \
+  --data-urlencode "staffId=sato" --data-urlencode "password=$TEMPORARY"
+send /password --data-urlencode "_csrf=$(hidden /password _csrf)" \
+  --data-urlencode "newPassword=$PASSPHRASE" --data-urlencode "newPasswordAgain=$PASSPHRASE"
+check "パスワードを決めて入る" says "303 "
+sql "INSERT INTO supplier (supplier_id, name, contact, updated_by, updated_at) VALUES ('S1', '花の市場', '03', 'sato', now());
+     INSERT INTO item (item_code, name, supplier_id, shelf_life_days, lead_time_days, purchase_unit, updated_by, updated_at)
+     VALUES ('BA001', 'バラ 赤', 'S1', 3, 2, 100, 'sato', now());
+     INSERT INTO stock_lot (lot_id, item_code, arrival_date, expiry_date, received_quantity, remaining_quantity, origin, purchase_number)
+     VALUES ('LOT1', 'BA001', current_date - 5, current_date - 2, 100, 100, 'purchase', 'P-1');
+     INSERT INTO stock_change (stock_change_id, lot_id, kind, quantity, quantity_before, quantity_after, business_date, staff_id, recorded_at)
+     VALUES ('CH1', 'LOT1', 'received', 100, 0, 100, current_date - 5, 'sato', now())" >/dev/null
+check "Unit ② の版の表に、入荷分を入れる" same "$(sql 'SELECT count(*) FROM stock_lot')" 1
+
+echo "Unit ③ に上げる"
+rm -r "$COPY/src" "$COPY/docker"
+copy_sources
+BOUQUET_VERSION=unit3 bouquet upgrade
+check "Unit ② の版から上げる" succeeded
+check "表が変わるため、先に写しを取る" same "$(backups)" 1
+check "送信の印の列が増える" same \
+  "$(sql "SELECT count(*) FROM information_schema.columns WHERE table_name = 'stock_change' AND column_name = 'submission_key'")" 1
+run visit "http://127.0.0.1:$PORT/items/BA001/forecast"
+check "在庫予定が表示される" says "バラ 赤"
+DISPOSE="/lots/LOT1/dispose?quantity=30"
+send "/lots/LOT1/dispose" --data-urlencode "_csrf=$(hidden "$DISPOSE" _csrf)" \
+  --data-urlencode "quantity=30" --data-urlencode "version=$(hidden "$DISPOSE" version)" \
+  --data-urlencode "key=$(hidden "$DISPOSE" key)"
+check "廃棄を記録する" says "saved=disposed"
+CORRECT="/lots/LOT1/correction"
+send "$CORRECT" --data-urlencode "_csrf=$(hidden "$CORRECT" _csrf)" \
+  --data-urlencode "quantity=60" --data-urlencode "reason=miscounted" \
+  --data-urlencode "version=$(hidden "$CORRECT" version)" --data-urlencode "key=$(hidden "$CORRECT" key)"
+check "在庫数を修正する" says "saved=corrected"
+check "残りは増減の合計と合う" same \
+  "$(sql "SELECT remaining_quantity - (SELECT sum(quantity) FROM stock_change WHERE lot_id = 'LOT1') FROM stock_lot WHERE lot_id = 'LOT1'")" 0
+check "廃棄と修正の増減が残る" same "$(sql "SELECT count(*) FROM stock_change WHERE kind IN ('disposed', 'miscounted')")" 2
+
+mkdir -p "$COPY/backups"
+(umask 077; docker exec "$DB" pg_dump --username=bouquet_owner --format=custom bouquet >"$COPY/backups/manual-trial.dump")
+check "今の状態の写しを手で取る" test -s "$COPY/backups/manual-trial.dump"
+
+bouquet rollback unit2base
+check "Unit ② の版に戻す" succeeded
+check "戻した版が、新しい表のままで起動する" is_ready
+run visit "http://127.0.0.1:$PORT/items/BA001/forecast"
+check "廃棄と修正の行がある状態でも、在庫予定が表示される" says "バラ 赤"
+check "戻してもデータは残る" same "$(sql "SELECT remaining_quantity FROM stock_lot WHERE lot_id = 'LOT1'")" 60
+
+BOUQUET_VERSION=unit3again bouquet upgrade
+check "もう一度上げる" succeeded
+check "表はもう変わっているため、写しを増やさない" same "$(backups)" 2
+check "戻した間も、残りは増減の合計と合う" same \
+  "$(sql "SELECT remaining_quantity - (SELECT sum(quantity) FROM stock_change WHERE lot_id = 'LOT1') FROM stock_lot WHERE lot_id = 'LOT1'")" 0
+
+docker stop "$APP" >/dev/null
+sql "UPDATE stock_lot SET remaining_quantity = 1" >/dev/null
+run docker exec -i "$DB" pg_restore --username=bouquet_owner --dbname=postgres \
+  --clean --create --exit-on-error <"$COPY/backups/manual-trial.dump"
+check "手で取った写しを入れる" succeeded
+bouquet rollback unit3
+check "写しを取ったときの版で起動する" succeeded
+check "写しの後も、残りは増減の合計と合う" same \
+  "$(sql "SELECT remaining_quantity - (SELECT sum(quantity) FROM stock_change WHERE lot_id = 'LOT1') FROM stock_lot WHERE lot_id = 'LOT1'")" 0
+check "写しの後も、残りは 60 本" same "$(sql "SELECT remaining_quantity FROM stock_lot WHERE lot_id = 'LOT1'")" 60
 
 # ---- 終わり ----
 

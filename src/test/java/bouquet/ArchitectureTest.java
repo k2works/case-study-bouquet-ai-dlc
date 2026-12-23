@@ -61,7 +61,8 @@ class ArchitectureTest {
         .mayOnlyBeAccessedByLayers("staffweb", "cli")
         .whereLayer("operationlog")
         // 記録を足すのは業務の部品だけ。画面は、探して見るためだけに使う（S11）。
-        .mayOnlyBeAccessedByLayers("accounts", "catalog", "cli", "staffweb")
+        // 在庫の廃棄、修正、使い始めの登録も、操作の記録を足す（BR20.1）。
+        .mayOnlyBeAccessedByLayers("accounts", "catalog", "cli", "staffweb", "stockplanning")
         .whereLayer("shared")
         .mayNotAccessAnyLayer()
         .check(CLASSES);
@@ -96,6 +97,7 @@ class ArchitectureTest {
   }
 
   @Test
+  @Tag("u3")
   @DisplayName("在庫予定の計算は、Java の標準だけを使う")
   void keepsCalculationPure() {
     classes()

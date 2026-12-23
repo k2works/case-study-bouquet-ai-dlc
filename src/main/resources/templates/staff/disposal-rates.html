@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('廃棄率の集計', ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <h1>廃棄率の集計</h1>
+  <div th:replace="~{staff/parts :: errorSummary(${errors})}"></div>
+  <form method="get" th:action="@{/disposal-rates}" novalidate class="inline-form">
+    <div class="field" th:with="error=${errors.of('from')}">
+      <label for="from">始めの日</label>
+      <input type="date" id="from" name="from" th:value="${from}" data-testid="from"
+             th:attr="aria-invalid=${error != null ? 'true' : null}, aria-describedby=${error != null ? 'from-error' : null}">
+      <p th:if="${error}" class="field-error" id="from-error" th:text="${error}"></p>
+    </div>
+    <div class="field" th:with="error=${errors.of('to')}">
+      <label for="to">終わりの日</label>
+      <input type="date" id="to" name="to" th:value="${to}" data-testid="to"
+             th:attr="aria-invalid=${error != null ? 'true' : null}, aria-describedby=${error != null ? 'to-error' : null}">
+      <p th:if="${error}" class="field-error" id="to-error" th:text="${error}"></p>
+    </div>
+    <button type="submit" class="primary" data-testid="apply">集計する</button>
+  </form>
+  <p class="hint">始めの日と終わりの日を含みます。使い始めに登録した在庫と、数え違いの修正は、入荷にも廃棄にも含めません。傷みで減らした分は廃棄に含めます。</p>
+  <div th:if="${report}" data-testid="report">
+    <p><strong data-testid="total-rate" th:text="'全体の廃棄率: ' + (${report.total().rate()} != null ? ${report.total().rate()} + '%' : '計算できません')"></strong>
+      （入荷 <span th:text="${report.total().receivedQuantity()}"></span>本、廃棄 <span th:text="${report.total().disposedQuantity()}"></span>本）</p>
+    <p th:if="${rows.isEmpty()}" data-testid="empty">この期間に、入荷も廃棄もありません。</p>
+    <div th:unless="${rows.isEmpty()}" class="table-frame" role="region" aria-label="単品ごとの廃棄率" tabindex="0">
+      <table>
+        <caption class="visually-hidden">単品ごとの廃棄率</caption>
+        <thead><tr><th scope="col">単品</th><th scope="col">入荷</th><th scope="col">廃棄</th><th scope="col">廃棄率</th></tr></thead>
+        <tbody>
+          <tr th:each="row : ${rows}" th:data-testid="'rate-' + ${row.itemCode()}">
+            <th scope="row" th:text="${row.itemCode()} + ' ' + ${row.name()}"></th>
+            <td th:text="${row.receivedQuantity()} + '本'"></td>
+            <td th:text="${row.disposedQuantity()} + '本'"></td>
+            <td th:text="${row.rate()} != null ? ${row.rate()} + '%' : '計算できません'"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p><a th:href="@{/disposals}">廃棄の記録へ</a> <a th:href="@{/forecast}">在庫予定へ</a></p>
+</main>
+</body>
+</html>

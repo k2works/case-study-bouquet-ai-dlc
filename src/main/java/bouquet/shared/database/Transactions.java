@@ -5,6 +5,7 @@ import bouquet.shared.Result;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.function.Supplier;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -28,7 +29,10 @@ public class Transactions {
   private final ConcurrencyLimit stockChanges =
       new ConcurrencyLimit(STOCK_CHANGES, STOCK_CHANGE_WAIT);
 
-  public Transactions(PlatformTransactionManager transactionManager) {
+  private final JdbcClient jdbc;
+
+  public Transactions(PlatformTransactionManager transactionManager, JdbcClient jdbc) {
+    this.jdbc = jdbc;
     change = new TransactionTemplate(transactionManager);
     read = new TransactionTemplate(transactionManager);
     read.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
@@ -84,5 +88,22 @@ public class Transactions {
    */
   public <T> T readAtOnePoint(Supplier<T> work) {
     return read.execute(status -> work.get());
+  }
+
+  /**
+   * 読み取りを、時間の上限つきで行う。上限を超えた問い合わせは、保存場所が打ち切る。
+   *
+   * <p>今の取引の中だけの設定（SET LOCAL）のため、つなぎを戻した後には残らない。ただし、それは自分で取引を始めるときだけ言える。
+   * 始まっている取引の中では、上限がその取引の終わりまで残り、呼ぶ側の別の問い合わせにも効いてしまうため、<strong>取引の外でだけ</strong>使う。 取引の中で呼ぶと {@link
+   * IllegalStateException} になる。
+   */
+  public <T> T readWithin(Duration limit, Supplier<T> work) {
+    if (TransactionSynchronizationManager.isActualTransactionActive()) {
+      throw new IllegalStateException("時間の上限つきの読み取りは、ほかの取引の中では行えません。");
+    }
+    return read.execute(status -> {
+      jdbc.sql("SET LOCAL statement_timeout = '" + limit.toMillis() + "ms'").update();
+      return work.get();
+    });
   }
 }

@@ -64,10 +64,12 @@ class StaffWebConfiguration {
         .build();
   }
 
-  /** U1 と U2 が持つ画面と、操作の種類の名前を、共通の枠に登録する（K11）。 */
+  /** U1、U2、U3 が持つ画面と、操作の種類の名前を、共通の枠に登録する（K11）。 */
   @Bean
   StaffWebRegistry staffWebRegistry() {
     var registry = new StaffWebRegistry();
+    registry.registerMenuItem(new MenuItem("今日の作業", TodayController.PATH, 10, false));
+    registry.registerMenuItem(new MenuItem("在庫予定", ForecastListController.PATH, 20, false));
     registry.registerMenuItem(new MenuItem("基本情報", ReturnPath.HOME, 70, false));
     registry.registerMenuItem(new MenuItem("担当者", StaffGateFilter.STAFF_MEMBERS, 90, true));
     registry.registerMenuItem(new MenuItem("操作の記録", OperationLogController.PATH, 100, false));
@@ -75,6 +77,7 @@ class StaffWebConfiguration {
     registry.registerBasicInfoTab(new BasicInfoTab("単品", "items", 20));
     registry.registerBasicInfoTab(new BasicInfoTab("仕入先", "suppliers", 30));
     registry.registerBasicInfoTab(new BasicInfoTab("店の連絡先", "shop-contact", 40));
+    registry.registerBasicInfoTab(new BasicInfoTab("手元の在庫", InitialStockController.TAB, 35));
     registerOperationKinds(registry);
     return registry;
   }
@@ -105,5 +108,8 @@ class StaffWebConfiguration {
     registry.registerOperationKind("password.decided", "パスワードを決定");
     registry.registerOperationKind("check-data.added", "確認用のデータを追加");
     registry.registerOperationKind("check-data.removed", "確認用のデータを削除");
+    registry.registerOperationKind("stock.initial-registered", "使い始めの在庫を登録");
+    registry.registerOperationKind("stock.disposed", "廃棄を記録");
+    registry.registerOperationKind("stock.corrected", "在庫数を修正");
   }
 }

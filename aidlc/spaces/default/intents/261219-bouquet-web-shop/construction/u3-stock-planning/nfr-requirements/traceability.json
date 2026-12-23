@@ -1,0 +1,98 @@
+{
+ "stage": "nfr-requirements",
+ "unit": "u3-stock-planning",
+ "upstream_ids": [
+  "NFR1",
+  "NFR2",
+  "NFR3",
+  "NFR4",
+  "NFR5",
+  "NFR6",
+  "NFR7",
+  "NFR8",
+  "NFR9",
+  "NFR10",
+  "NFR11",
+  "NFR12",
+  "NFR13",
+  "NFR14",
+  "NFR15"
+ ],
+ "coverage": [
+  {
+   "id": "NFR1",
+   "status": "OK",
+   "target": "NFR1.10, NFR1.11, NFR1.12, NFR1.13, NFR1.14, NFR1.15"
+  },
+  {
+   "id": "NFR2",
+   "status": "OK",
+   "target": "NFR2.7, NFR2.8, NFR2.9"
+  },
+  {
+   "id": "NFR3",
+   "status": "OK",
+   "target": "NFR3.13, NFR3.14, NFR3.15"
+  },
+  {
+   "id": "NFR4",
+   "status": "OK",
+   "target": "NFR4.8"
+  },
+  {
+   "id": "NFR5",
+   "status": "OK",
+   "target": "NFR5.5"
+  },
+  {
+   "id": "NFR6",
+   "status": "OK",
+   "target": "NFR6.3"
+  },
+  {
+   "id": "NFR7",
+   "status": "OK",
+   "target": "NFR7.6, NFR7.7, NFR7.8"
+  },
+  {
+   "id": "NFR8",
+   "status": "OK",
+   "target": "NFR8.4, NFR8.5"
+  },
+  {
+   "id": "NFR9",
+   "status": "OK",
+   "target": "NFR9.9"
+  },
+  {
+   "id": "NFR10",
+   "status": "OK",
+   "target": "NFR10.10, NFR10.11"
+  },
+  {
+   "id": "NFR11",
+   "status": "OK",
+   "target": "NFR11.6, NFR11.7"
+  },
+  {
+   "id": "NFR12",
+   "status": "OK",
+   "target": "NFR12.4"
+  },
+  {
+   "id": "NFR13",
+   "status": "OK",
+   "target": "NFR13.5"
+  },
+  {
+   "id": "NFR14",
+   "status": "OK",
+   "target": "NFR14.6"
+  },
+  {
+   "id": "NFR15",
+   "status": "OK",
+   "target": "NFR15.4"
+  }
+ ]
+}

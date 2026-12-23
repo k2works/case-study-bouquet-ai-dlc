@@ -177,6 +177,8 @@ class DialogScreenTest extends ScreenTest {
     moveTo("tab-items");
     press("ArrowRight");
     press("ArrowRight");
+    // U3 が、仕入先と店の連絡先の間に「手元の在庫」の切り替えを足した。
+    press("ArrowRight");
     press("Enter");
     page.waitForURL("**/basic-info/shop-contact**");
     moveTo("phoneNumber");

@@ -149,6 +149,26 @@ class TransactionsTest {
     assertThat(seen.value()).containsExactly("MINE");
   }
 
+  @Test
+  @DisplayName("時間の上限つきの読み取りは、取引の外でだけ使え、上限は終わった後に残らない")
+  void limitsOnlyOutsideTransactions() {
+    var before = jdbc.sql("SHOW statement_timeout").query(String.class).single();
+    var inside =
+        transactions.readWithin(
+            java.time.Duration.ofMillis(1_500),
+            () -> jdbc.sql("SHOW statement_timeout").query(String.class).single());
+    var after = transactions.readWithin(java.time.Duration.ofSeconds(2), () -> "x");
+    var later = jdbc.sql("SHOW statement_timeout").query(String.class).single();
+
+    assertThat(inside).isEqualTo("1500ms");
+    assertThat(after).isEqualTo("x");
+    assertThat(later).isEqualTo(before).isNotEqualTo("1500ms");
+    assertThatThrownBy(() ->
+            transactions.readAtOnePoint(
+                () -> transactions.readWithin(java.time.Duration.ofSeconds(1), () -> "x")))
+        .isInstanceOf(IllegalStateException.class);
+  }
+
   private static String insert(String id) {
     return insert(jdbc, id);
   }

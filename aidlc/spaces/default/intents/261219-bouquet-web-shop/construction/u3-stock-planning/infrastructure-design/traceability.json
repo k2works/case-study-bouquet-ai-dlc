@@ -1,0 +1,194 @@
+{
+ "stage": "infrastructure-design",
+ "unit": "u3-stock-planning",
+ "upstream_ids": [
+  "NFR1.10",
+  "NFR1.11",
+  "NFR1.12",
+  "NFR1.13",
+  "NFR1.14",
+  "NFR1.15",
+  "NFR7.8",
+  "NFR2.8",
+  "NFR3.13",
+  "NFR3.14",
+  "NFR3.15",
+  "NFR4.8",
+  "NFR5.5",
+  "NFR6.3",
+  "NFR2.7",
+  "NFR2.9",
+  "NFR7.6",
+  "NFR7.7",
+  "NFR14.6",
+  "NFR8.4",
+  "NFR8.5",
+  "NFR10.10",
+  "NFR9.9",
+  "NFR13.5",
+  "NFR10.11",
+  "NFR11.6",
+  "NFR11.7",
+  "NFR12.4",
+  "NFR15.4",
+  "NFR1.1",
+  "NFR1.9"
+ ],
+ "coverage": [
+  {
+   "id": "NFR1.10",
+   "status": "OK",
+   "target": "手元の測定の段に S3 の一覧を足す。読みの索引（番号 3）"
+  },
+  {
+   "id": "NFR1.11",
+   "status": "OK",
+   "target": "接続の組の半分（上限 4）、文の時間切れ 1.5 秒。手元の測定の段"
+  },
+  {
+   "id": "NFR1.12",
+   "status": "OK",
+   "target": "手元の測定の段に廃棄、修正、使い始めを足す"
+  },
+  {
+   "id": "NFR1.13",
+   "status": "OK",
+   "target": "読みの索引（番号 3）。手元の測定の段"
+  },
+  {
+   "id": "NFR1.14",
+   "status": "OK",
+   "target": "手元の測定の段に不足の一覧と試算を足す"
+  },
+  {
+   "id": "NFR1.15",
+   "status": "OK",
+   "target": "手元の測定の段で 50 人の負荷の中でも測る。接続の組の上限 4"
+  },
+  {
+   "id": "NFR7.8",
+   "status": "OK",
+   "target": "表の変更 番号 3 の送信の印の列と一意の索引"
+  },
+  {
+   "id": "NFR2.8",
+   "status": "OK",
+   "target": "実行の計画の段。読みの索引（番号 3）"
+  },
+  {
+   "id": "NFR3.13",
+   "status": "N/A",
+   "target": "コードだけで満たし、動かす場所の設定は要らない"
+  },
+  {
+   "id": "NFR3.14",
+   "status": "N/A",
+   "target": "コードだけで満たし、動かす場所の設定は要らない"
+  },
+  {
+   "id": "NFR3.15",
+   "status": "N/A",
+   "target": "コードだけで満たし、動かす場所の設定は要らない"
+  },
+  {
+   "id": "NFR4.8",
+   "status": "N/A",
+   "target": "コードだけで満たし、動かす場所の設定は要らない"
+  },
+  {
+   "id": "NFR5.5",
+   "status": "N/A",
+   "target": "U1 のまま。動かす場所の設定は変えない"
+  },
+  {
+   "id": "NFR6.3",
+   "status": "OK",
+   "target": "口を足さない。127.0.0.1 の 1 つの口のまま"
+  },
+  {
+   "id": "NFR2.7",
+   "status": "OK",
+   "target": "規模のデータ（ScaleData）を測定の段で使う"
+  },
+  {
+   "id": "NFR2.9",
+   "status": "OK",
+   "target": "接続の組の半分（上限 4）で並べて読む"
+  },
+  {
+   "id": "NFR7.6",
+   "status": "N/A",
+   "target": "コードだけで満たし、動かす場所の設定は要らない"
+  },
+  {
+   "id": "NFR7.7",
+   "status": "OK",
+   "target": "自動の確認の段: つないだテストの同時 50 回"
+  },
+  {
+   "id": "NFR14.6",
+   "status": "OK",
+   "target": "表の変更 番号 3 と、入れ物の段の上げ戻しの確かめ"
+  },
+  {
+   "id": "NFR8.4",
+   "status": "N/A",
+   "target": "コードだけで満たし、動かす場所の設定は要らない"
+  },
+  {
+   "id": "NFR8.5",
+   "status": "OK",
+   "target": "見守りの作り: 警報と SLO（種類ごとの失敗）"
+  },
+  {
+   "id": "NFR10.10",
+   "status": "OK",
+   "target": "見守りの作り: todo.source-failed を logs/ に足す"
+  },
+  {
+   "id": "NFR9.9",
+   "status": "OK",
+   "target": "入れ物の段で、控えと戻しの後の合計の一致を確かめる。見守りの作りの警報"
+  },
+  {
+   "id": "NFR13.5",
+   "status": "OK",
+   "target": "自動の確認の段: 単位テスト、計算の部分の 95%"
+  },
+  {
+   "id": "NFR10.11",
+   "status": "OK",
+   "target": "見守りの作り: stock.rejected"
+  },
+  {
+   "id": "NFR11.6",
+   "status": "OK",
+   "target": "自動の確認の段: 端から端の axe"
+  },
+  {
+   "id": "NFR11.7",
+   "status": "OK",
+   "target": "自動の確認の段: 端から端のキーボード"
+  },
+  {
+   "id": "NFR12.4",
+   "status": "OK",
+   "target": "自動の確認の段: 幅 768 と 1,280"
+  },
+  {
+   "id": "NFR15.4",
+   "status": "OK",
+   "target": "自動の確認の段: 時計を固定した確かめ"
+  },
+  {
+   "id": "NFR1.1",
+   "status": "OK",
+   "target": "U1 で満たす。手元の測定の段"
+  },
+  {
+   "id": "NFR1.9",
+   "status": "OK",
+   "target": "U2 で満たす。U3 は写真を使わない"
+  }
+ ]
+}

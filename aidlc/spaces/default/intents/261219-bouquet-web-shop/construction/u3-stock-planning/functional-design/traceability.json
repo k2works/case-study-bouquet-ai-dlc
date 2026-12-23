@@ -1,0 +1,236 @@
+{
+ "stage": "functional-design",
+ "unit": "u3-stock-planning",
+ "upstream_ids": [
+  "AC1.5.1",
+  "AC1.5.2",
+  "AC1.5.3",
+  "AC3.1.1",
+  "AC3.1.2",
+  "AC3.1.3",
+  "AC3.1.4",
+  "AC3.2.1",
+  "AC3.2.2",
+  "AC3.2.3",
+  "AC3.2.4",
+  "AC3.3.1",
+  "AC3.3.2",
+  "AC3.3.3",
+  "AC3.3.4",
+  "AC3.4.1",
+  "AC3.4.2",
+  "AC3.4.3",
+  "AC3.4.4",
+  "AC3.4.5",
+  "AC4.6.1",
+  "AC4.6.2",
+  "AC4.6.3",
+  "AC4.6.4",
+  "AC8.1.1",
+  "AC8.1.2",
+  "AC8.1.3",
+  "AC8.2.1",
+  "AC8.2.2",
+  "AC8.2.3",
+  "AC8.2.4"
+ ],
+ "coverage": [
+  {
+   "id": "AC1.5.1",
+   "status": "OK",
+   "target": "BR13.1, BR13.2"
+  },
+  {
+   "id": "AC1.5.2",
+   "status": "OK",
+   "target": "BR13.1"
+  },
+  {
+   "id": "AC1.5.3",
+   "status": "OK",
+   "target": "BR13.3"
+  },
+  {
+   "id": "AC3.1.1",
+   "status": "OK",
+   "target": "BR19.1"
+  },
+  {
+   "id": "AC3.1.2",
+   "status": "OK",
+   "target": "BR19.2"
+  },
+  {
+   "id": "AC3.1.3",
+   "status": "OK",
+   "target": "BR19.1"
+  },
+  {
+   "id": "AC3.1.4",
+   "status": "OK",
+   "target": "BR19.3"
+  },
+  {
+   "id": "AC3.2.1",
+   "status": "N/A",
+   "target": "u1-walking-skeleton"
+  },
+  {
+   "id": "AC3.2.2",
+   "status": "N/A",
+   "target": "u1-walking-skeleton"
+  },
+  {
+   "id": "AC3.2.3",
+   "status": "N/A",
+   "target": "u1-walking-skeleton"
+  },
+  {
+   "id": "AC3.2.4",
+   "status": "OK",
+   "target": "BR13.3, BR19.4"
+  },
+  {
+   "id": "AC3.3.1",
+   "status": "OK",
+   "target": "BR17.1"
+  },
+  {
+   "id": "AC3.3.2",
+   "status": "OK",
+   "target": "BR17.1, BR17.2"
+  },
+  {
+   "id": "AC3.3.3",
+   "status": "OK",
+   "target": "BR17.1"
+  },
+  {
+   "id": "AC3.3.4",
+   "status": "OK",
+   "target": "BR17.3"
+  },
+  {
+   "id": "AC3.4.1",
+   "status": "OK",
+   "target": "BR18.1"
+  },
+  {
+   "id": "AC3.4.2",
+   "status": "OK",
+   "target": "BR18.1, BR17.4"
+  },
+  {
+   "id": "AC3.4.3",
+   "status": "OK",
+   "target": "BR18.2"
+  },
+  {
+   "id": "AC3.4.4",
+   "status": "OK",
+   "target": "BR18.3"
+  },
+  {
+   "id": "AC3.4.5",
+   "status": "OK",
+   "target": "BR18.3"
+  },
+  {
+   "id": "AC4.6.1",
+   "status": "OK",
+   "target": "BR15.1"
+  },
+  {
+   "id": "AC4.6.2",
+   "status": "OK",
+   "target": "BR15.1"
+  },
+  {
+   "id": "AC4.6.3",
+   "status": "OK",
+   "target": "BR15.3"
+  },
+  {
+   "id": "AC4.6.4",
+   "status": "OK",
+   "target": "BR15.4"
+  },
+  {
+   "id": "AC8.1.1",
+   "status": "OK",
+   "target": "BR14.2"
+  },
+  {
+   "id": "AC8.1.2",
+   "status": "OK",
+   "target": "BR14.1"
+  },
+  {
+   "id": "AC8.1.3",
+   "status": "OK",
+   "target": "BR14.1"
+  },
+  {
+   "id": "AC8.2.1",
+   "status": "OK",
+   "target": "BR16.1"
+  },
+  {
+   "id": "AC8.2.2",
+   "status": "OK",
+   "target": "BR16.2"
+  },
+  {
+   "id": "AC8.2.3",
+   "status": "OK",
+   "target": "BR16.3"
+  },
+  {
+   "id": "AC8.2.4",
+   "status": "OK",
+   "target": "BR16.4"
+  }
+ ],
+ "reverse": [
+  {
+   "id": "BR15.5",
+   "status": "N/A",
+   "target": "Q5 の回答（権限）"
+  },
+  {
+   "id": "BR15.6",
+   "status": "N/A",
+   "target": "NFR7、NFR8 の同時の操作"
+  },
+  {
+   "id": "BR14.3",
+   "status": "N/A",
+   "target": "Q4 の回答（日付）"
+  },
+  {
+   "id": "BR14.4",
+   "status": "N/A",
+   "target": "Q3 の回答（取り消し）"
+  },
+  {
+   "id": "BR15.2",
+   "status": "N/A",
+   "target": "Q2 の回答"
+  },
+  {
+   "id": "BR20.1",
+   "status": "N/A",
+   "target": "FR15、NFR4"
+  },
+  {
+   "id": "BR17.5",
+   "status": "N/A",
+   "target": "K6 の simulate"
+  },
+  {
+   "id": "BR18.4",
+   "status": "N/A",
+   "target": "K10 の読み込みの失敗"
+  }
+ ]
+}

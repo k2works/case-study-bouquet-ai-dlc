@@ -1,0 +1,229 @@
+{
+  "stage": "code-generation",
+  "unit": "u3-stock-planning",
+  "version": 1,
+  "writes": [
+    {
+      "path": "src/main/resources/db/migration/V3__stock_submission_and_read_indexes.sql"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/Correction.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/Disposal.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/DisposalRateReport.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/ExpiredLot.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/InitialStock.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/OrderUse.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/Outcome.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/PlanChange.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/PlannedUse.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/RateRow.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/Recorded.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/SimulationResult.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/StockMovements.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/SubmissionKeys.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/calculation/DisposalRates.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/calculation/Shortage.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/calculation/ShortageCalculator.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/calculation/Wasted.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/CorrectionController.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/DisposalController.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/DisposalRateController.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/ForecastListController.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/InitialStockController.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/StockNotices.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/TodayController.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/TodayWork.java"
+    },
+    {
+      "path": "src/main/resources/templates/staff/correction.html"
+    },
+    {
+      "path": "src/main/resources/templates/staff/disposal-rates.html"
+    },
+    {
+      "path": "src/main/resources/templates/staff/disposals.html"
+    },
+    {
+      "path": "src/main/resources/templates/staff/forecast-list.html"
+    },
+    {
+      "path": "src/main/resources/templates/staff/lots.html"
+    },
+    {
+      "path": "src/main/resources/templates/staff/stock-form.html"
+    },
+    {
+      "path": "src/main/resources/templates/staff/today.html"
+    },
+    {
+      "path": "src/main/resources/assets/dialog-form.js"
+    },
+    {
+      "path": "src/test/java/bouquet/stockplanning/calculation/DisposalRatesTest.java"
+    },
+    {
+      "path": "src/test/java/bouquet/stockplanning/calculation/ShortageCalculatorTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/shared/database/ThirdMigrationTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/stockplanning/CorrectionTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/stockplanning/DisposalRateTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/stockplanning/DisposalTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/stockplanning/InitialStockTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/stockplanning/ShortageListTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/stockplanning/StockMovementStoreTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/stockplanning/StockOperationCase.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/stockplanning/StockPlanTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/stockplanning/SubmissionKeyTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/staffweb/StockEntryTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/staffweb/StockOperationKindTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/staffweb/TodayWorkTest.java"
+    },
+    {
+      "path": "src/e2eTest/java/bouquet/staffweb/StockScreenTest.java"
+    },
+    {
+      "path": "src/perfTest/java/bouquet/performance/StockPlanningPerformance.java"
+    },
+    {
+      "path": "src/main/java/bouquet/shared/database/Transactions.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/StockChange.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/StockPlanning.java"
+    },
+    {
+      "path": "src/main/java/bouquet/stockplanning/StockStore.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/Confirmation.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/Failure.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/ForecastController.java"
+    },
+    {
+      "path": "src/main/java/bouquet/staffweb/StaffWebConfiguration.java"
+    },
+    {
+      "path": "src/main/resources/assets/dialog.js"
+    },
+    {
+      "path": "src/main/resources/templates/staff/confirmation.html"
+    },
+    {
+      "path": "src/main/resources/templates/staff/forecast.html"
+    },
+    {
+      "path": "src/test/java/bouquet/ArchitectureTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/cli/CommandLineTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/shared/database/SecondMigrationTest.java"
+    },
+    {
+      "path": "src/perfTest/java/bouquet/performance/ScaleData.java"
+    },
+    {
+      "path": "docker/test/bouquet-test.sh"
+    },
+    {
+      "path": "docs/operations.md"
+    },
+    {
+      "path": "src/e2eTest/java/bouquet/staffweb/DialogScreenTest.java"
+    },
+    {
+      "path": "src/e2eTest/java/bouquet/staffweb/SharedScreenTest.java"
+    },
+    {
+      "path": "src/e2eTest/java/bouquet/staffweb/StaffAndLogScreenTest.java"
+    },
+    {
+      "path": "src/integrationTest/java/bouquet/shared/database/TransactionsTest.java"
+    },
+    {
+      "path": "src/perfTest/java/bouquet/performance/Measurements.java"
+    }
+  ]
+}

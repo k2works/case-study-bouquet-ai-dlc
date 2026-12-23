@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page(${item.itemCode() + ' ' + item.name() + ' の入荷分'}, ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <h1 th:text="${item.itemCode()} + ' ' + ${item.name()} + ' の入荷分'"></h1>
+  <p th:replace="~{staff/parts :: notice(${notice})}"></p>
+  <section th:unless="${shortages.isEmpty()}" aria-labelledby="shortage-heading" data-testid="shortages">
+    <h2 id="shortage-heading">不足の見込み</h2>
+    <ul>
+      <li th:each="shortage : ${shortages}">
+        <strong class="shortage" th:text="'! 不足 ' + ${shortage.date()} + ' に ' + ${shortage.quantity()} + '本'"></strong>
+        発注の最終日 <span th:text="${shortage.deadline()}"></span>:
+        <span th:text="${shortage.isInTime()} ? '間に合います' : '間に合いません'"></span>
+        <span th:if="${!shortage.orders().isEmpty()}" th:text="'影響を受ける受注: ' + ${#strings.listJoin(shortage.orders(), '、')}"></span>
+      </li>
+    </ul>
+  </section>
+  <ul class="links">
+    <li><a th:href="@{/items/{code}/forecast(code=${item.itemCode()})}">日別の在庫予定へ</a></li>
+    <li><a th:href="@{/disposals}">廃棄の記録へ</a></li>
+  </ul>
+  <p th:if="${lots.isEmpty()}" data-testid="empty">残りのある入荷分はありません。</p>
+  <div th:unless="${lots.isEmpty()}" class="table-frame" role="region" aria-label="入荷分" tabindex="0">
+    <table>
+      <caption class="visually-hidden">残りのある入荷分</caption>
+      <thead>
+        <tr><th scope="col">入荷日</th><th scope="col">期限</th><th scope="col">入荷した本数</th><th scope="col">残り</th><th scope="col">状態</th><th scope="col">操作</th></tr>
+      </thead>
+      <tbody>
+        <tr th:each="lot : ${lots}" th:data-testid="'lot-' + ${lot.lotId()}">
+          <th scope="row" th:text="${lot.arrivalDate()}"></th>
+          <td th:text="${lot.expiryDate()}"></td>
+          <td th:text="${lot.receivedQuantity()} + '本'"></td>
+          <td th:text="${lot.remainingQuantity()} + '本'"></td>
+          <td>
+            <strong th:if="${lot.expiryDate().isBefore(today)}" class="wasted">! 期限切れ</strong>
+            <strong th:if="${lot.expiryDate().isEqual(today)}" class="shortage">△ 今日が期限</strong>
+            <span th:if="${lot.expiryDate().isAfter(today)}">使えます</span>
+          </td>
+          <td><a th:href="@{/lots/{id}/correction(id=${lot.lotId()})}" data-testid="correct">在庫数を直す</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

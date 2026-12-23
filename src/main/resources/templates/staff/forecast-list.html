@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('在庫予定', ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <h1>在庫予定</h1>
+  <div th:replace="~{staff/parts :: errorSummary(${errors})}"></div>
+  <nav class="periods" aria-label="期間">
+    <ul>
+      <li th:each="one : ${choices}">
+        <a th:href="@{/forecast(days=${one})}" th:text="${one} + '日'" th:data-testid="'days-' + ${one}" th:attr="aria-current=${one == days ? 'true' : null}"></a>
+      </li>
+    </ul>
+    <form method="get" th:action="@{/forecast}" class="inline-form" novalidate>
+      <label for="days">日数</label>
+      <input type="text" inputmode="numeric" class="number" id="days" name="days" autocomplete="off" th:value="${days}" data-testid="days"
+             th:attr="aria-invalid=${errors.of('days') != null ? 'true' : null}, aria-describedby=${errors.of('days') != null ? 'days-error' : null}">
+      <button type="submit" data-testid="apply-days">この日数で見る</button>
+      <p th:if="${errors.of('days')}" class="field-error" id="days-error" th:text="${errors.of('days')}"></p>
+    </form>
+    <a href="/disposals">廃棄の記録へ</a>
+    <a href="/disposal-rates">廃棄率の集計へ</a>
+  </nav>
+  <p th:if="${rows.isEmpty() and errors.all().isEmpty()}" data-testid="empty">単品がまだ登録されていません。<a th:href="@{/basic-info/items}">基本情報で単品を登録する</a></p>
+  <div th:unless="${rows.isEmpty()}" class="table-frame" role="region" aria-label="日別の在庫予定" tabindex="0">
+    <table class="forecast-list">
+      <caption class="visually-hidden">単品ごとの、日別の見込み。数は、使った後の残りの本数</caption>
+      <thead>
+        <tr>
+          <th scope="col">単品</th>
+          <th scope="col">不足</th>
+          <th scope="col">廃棄の見込み</th>
+          <th scope="col" th:each="cell : ${rows.get(0).cells()}"><time th:datetime="${cell.date()}" th:text="${cell.shortDate()}"></time></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="row : ${rows}" th:data-testid="'item-' + ${row.itemCode()}">
+          <th scope="row"><a th:href="@{/items/{code}/forecast(code=${row.itemCode()},days=${days})}" th:text="${row.itemCode()} + ' ' + ${row.name()}"></a> <strong th:unless="${row.isActive()}">停止中</strong></th>
+          <td><strong th:if="${row.shortageDays() > 0}" class="shortage" th:text="'! 不足 ' + ${row.shortageDays()} + '日 ' + ${row.shortageTotal()} + '本'"></strong><span th:unless="${row.shortageDays() > 0}">なし</span></td>
+          <td><strong th:if="${row.wastedTotal() > 0}" class="wasted" th:text="'廃棄 ' + ${row.wastedTotal()} + '本'"></strong><span th:unless="${row.wastedTotal() > 0}">なし</span></td>
+          <th:block th:each="cell : ${row.cells()}">
+            <td th:unless="${cell.isMarked()}" th:text="${cell.remaining()}"></td>
+            <td th:if="${cell.isMarked()}">
+              <span th:text="${cell.remaining()}"></span>
+              <strong th:if="${cell.shortage() > 0}" class="shortage" th:text="'! 不足 ' + ${cell.shortage()}"></strong>
+              <strong th:if="${cell.wasted() > 0}" class="wasted" th:text="'廃 ' + ${cell.wasted()}"></strong>
+            </td>
+          </th:block>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

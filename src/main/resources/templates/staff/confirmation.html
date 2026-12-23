@@ -14,6 +14,7 @@
       <a th:if="${confirmation.reloadPath()}" class="button" th:href="@{${confirmation.reloadPath()}}" data-dialog data-testid="reload">もう一度読み込む</a>
       <form th:if="${confirmation.execution()}" method="post" th:action="@{${confirmation.execution().path()}}">
         <input type="hidden" name="version" th:value="${confirmation.execution().version()}">
+        <input th:each="field : ${confirmation.execution().fields()}" type="hidden" th:name="${field.key}" th:value="${field.value}">
         <button type="submit" class="primary" th:text="${confirmation.execution().label()}" data-testid="confirm"></button>
       </form>
     </div>

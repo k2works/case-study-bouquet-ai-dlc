@@ -32,7 +32,9 @@ final class ScaleData {
     COUNTS.put("product_photo", 150);
     COUNTS.put("product_photo WHERE detached_at IS NOT NULL", 100);
     COUNTS.put("staff_member", 10);
-    COUNTS.put("stock_lot", 36_500);
+    COUNTS.put("stock_lot", 41_500);
+    COUNTS.put("stock_lot WHERE expiry_date < DATE '2026-04-01' AND remaining_quantity > 0", 4_066);
+    COUNTS.put("stock_change WHERE kind IN ('disposed', 'damaged', 'miscounted')", 15_000);
     COUNTS.put("planned_use", 109_500);
     COUNTS.put("planned_arrival", 3_000);
     COUNTS.put("operation_entry", 100_000);
@@ -99,6 +101,33 @@ final class ScaleData {
           UNION ALL
           SELECT lot_id || '-2', lot_id, 'bundled', remaining_quantity - 100, 100,
                  remaining_quantity, arrival_date, now() FROM stock_lot
+          """,
+          // U3: 直近 50 日の入荷分を、単品ごとに足す。100 本の入荷の後に、廃棄 10、傷み 5、数え違い +2 があり、
+          // 残りは 87 本。期限を過ぎたものは、期限が来た入荷分（S3-2）として残る。
+          """
+          INSERT INTO stock_lot
+            (lot_id, item_code, arrival_date, expiry_date, received_quantity, remaining_quantity,
+             origin, purchase_number)
+          SELECT 'LOAD-D-' || item_code || '-' || ago, item_code, :today::date - ago,
+                 :today::date - ago + shelf_life_days, 100, 87,
+                 'purchase', 'LOAD-D-H-' || item_code || '-' || ago
+          FROM item, generate_series(0, 49) ago
+          """,
+          """
+          INSERT INTO stock_change
+            (stock_change_id, lot_id, kind, quantity, quantity_before, quantity_after,
+             business_date, staff_id, recorded_at)
+          SELECT lot_id || '-1', lot_id, 'received', 100, 0, 100, arrival_date, NULL, now()
+            FROM stock_lot WHERE lot_id LIKE 'LOAD-D-%'
+          UNION ALL
+          SELECT lot_id || '-2', lot_id, 'disposed', -10, 100, 90, arrival_date, 'sato', now()
+            FROM stock_lot WHERE lot_id LIKE 'LOAD-D-%'
+          UNION ALL
+          SELECT lot_id || '-3', lot_id, 'damaged', -5, 90, 85, arrival_date, 'sato', now()
+            FROM stock_lot WHERE lot_id LIKE 'LOAD-D-%'
+          UNION ALL
+          SELECT lot_id || '-4', lot_id, 'miscounted', 2, 85, 87, arrival_date, 'sato', now()
+            FROM stock_lot WHERE lot_id LIKE 'LOAD-D-%'
           """,
           // 1 日 100 件の受注に、単品が 3 種類ずつ。過ぎた 275 日と、今日からの 90 日。
           """

@@ -11,6 +11,7 @@ enum Failure {
   ITEM_NOT_FOUND(404, "単品が見つかりません。"),
   PRODUCT_NOT_FOUND(404, "商品が見つかりません。"),
   SUPPLIER_NOT_FOUND(404, "仕入先が見つかりません。"),
+  LOT_NOT_FOUND(404, "入荷分が見つかりません。"),
   STAFF_NOT_FOUND(404, "担当者が見つかりません。"),
   ADMIN_ONLY(403, "この画面は管理者だけが使えます。"),
   WRONG_HOST(400, "この宛先では使えません。http://localhost から始まる場所を開いてください。"),

@@ -20,6 +20,13 @@ import java.util.function.Supplier;
 final class Measurements {
   private final Map<String, List<Long>> nanosByOperation = new ConcurrentSkipListMap<>();
 
+  private final List<String> notes = Collections.synchronizedList(new ArrayList<>());
+
+  /** 結果のファイルに残す、測り方の事実（負荷の平均、失敗した種類の数など）。 */
+  void note(String line) {
+    notes.add(line);
+  }
+
   <T> T measure(String operation, Supplier<T> work) {
     var start = System.nanoTime();
     var result = work.get();
@@ -62,7 +69,11 @@ final class Measurements {
                 System.getProperty("os.arch"),
                 Runtime.getRuntime().availableProcessors(),
                 System.getProperty("java.version")));
-    text.append("- 入れた件数: ").append(counts).append("\n\n");
+    text.append("- 入れた件数: ").append(counts).append('\n');
+    synchronized (notes) {
+      notes.forEach(note -> text.append("- ").append(note).append('\n'));
+    }
+    text.append('\n');
     text.append("| 操作 | 回数 | 50% (ms) | 95% (ms) | 最大 (ms) |\n|---|---|---|---|---|\n");
     nanosByOperation.forEach((name, all) ->
         text.append(

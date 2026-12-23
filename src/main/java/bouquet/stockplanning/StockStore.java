@@ -5,8 +5,11 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -55,9 +58,10 @@ class StockStore {
             /* stockplanning.insertChange */
             INSERT INTO stock_change
               (stock_change_id, lot_id, kind, quantity, quantity_before, quantity_after,
-               business_date, staff_id, recorded_at)
+               business_date, staff_id, recorded_at, submission_key)
             VALUES
-              (:id, :lotId, :kind, :quantity, :before, :after, :businessDate, :staffId, :recordedAt)
+              (:id, :lotId, :kind, :quantity, :before, :after, :businessDate, :staffId, :recordedAt,
+               :submissionKey)
             """)
         .param("id", change.stockChangeId())
         .param("lotId", change.lotId())
@@ -68,6 +72,7 @@ class StockStore {
         .param("businessDate", change.businessDate())
         .param("staffId", change.staffId())
         .param("recordedAt", SqlTime.toSql(change.recordedAt()))
+        .param("submissionKey", change.submissionKey())
         .update();
   }
 
@@ -80,6 +85,189 @@ class StockStore {
             """,
             itemCodes)
         .query((row, number) -> lotOf(row))
+        .list();
+  }
+
+  // ---- 廃棄、修正、使い始め ----
+
+  Optional<StockLot> findLot(String lotId) {
+    return jdbc.sql("/* stockplanning.findLot */ SELECT * FROM stock_lot WHERE lot_id = :lotId")
+        .param("lotId", lotId)
+        .query((row, number) -> lotOf(row))
+        .optional();
+  }
+
+  /** 入荷分の行を、まとまりが終わるまで押さえて読む。 */
+  Optional<StockLot> lockLot(String lotId) {
+    return jdbc.sql(
+            "/* stockplanning.lockLot */ SELECT * FROM stock_lot WHERE lot_id = :lotId FOR UPDATE")
+        .param("lotId", lotId)
+        .query((row, number) -> lotOf(row))
+        .optional();
+  }
+
+  /** 読んだときの版が今も同じときだけ、残りを書き換え、版を 1 上げる。違えば何もしない。 */
+  boolean updateLot(String lotId, int remaining, int readVersion) {
+    return jdbc.sql(
+                """
+                /* stockplanning.updateLot */
+                UPDATE stock_lot SET remaining_quantity = :remaining, version = version + 1
+                WHERE lot_id = :lotId AND version = :readVersion
+                """)
+            .param("remaining", remaining)
+            .param("lotId", lotId)
+            .param("readVersion", readVersion)
+            .update()
+        > 0;
+  }
+
+  Optional<StockChange> findChangeByKey(String submissionKey) {
+    return jdbc.sql(
+            "/* stockplanning.findChangeByKey */ SELECT * FROM stock_change"
+                + " WHERE submission_key = :key")
+        .param("key", submissionKey)
+        .query((row, number) -> changeOf(row))
+        .optional();
+  }
+
+  /** 入荷分の、最後の増減。先に変わっていたことを、だれがいつ変えたかで伝えるために読む。 */
+  Optional<StockChange> lastChangeOf(String lotId) {
+    return jdbc.sql(
+            """
+            /* stockplanning.lastChangeOf */
+            SELECT * FROM stock_change WHERE lot_id = :lotId
+            ORDER BY recorded_at DESC, stock_change_id DESC LIMIT 1
+            """)
+        .param("lotId", lotId)
+        .query((row, number) -> changeOf(row))
+        .optional();
+  }
+
+  /** 単品の、残りのある入荷分を、入荷日の古い順に読む。 */
+  List<StockLot> readLotsOfItem(String itemCode) {
+    return jdbc.sql(
+            """
+            /* stockplanning.readLotsOfItem */
+            SELECT * FROM stock_lot WHERE item_code = :itemCode AND remaining_quantity > 0
+            ORDER BY arrival_date, lot_id
+            """)
+        .param("itemCode", itemCode)
+        .query((row, number) -> lotOf(row))
+        .list();
+  }
+
+  /** 期限が今日以前で残りのある入荷分を、期限の古い順に読む。 */
+  List<StockLot> readExpiredLots(LocalDate today, int limit, int offset) {
+    return jdbc.sql(
+            """
+            /* stockplanning.readExpiredLots */
+            SELECT * FROM stock_lot WHERE remaining_quantity > 0 AND expiry_date <= :today
+            ORDER BY expiry_date, arrival_date, lot_id LIMIT :limit OFFSET :offset
+            """)
+        .param("today", today)
+        .param("limit", limit)
+        .param("offset", offset)
+        .query((row, number) -> lotOf(row))
+        .list();
+  }
+
+  int countExpiredLots(LocalDate today) {
+    return jdbc.sql(
+            "/* stockplanning.countExpiredLots */ SELECT count(*) FROM stock_lot"
+                + " WHERE remaining_quantity > 0 AND expiry_date <= :today")
+        .param("today", today)
+        .query(Integer.class)
+        .single();
+  }
+
+  /** 発注した入荷分の、入荷日が期間の中にあるものの入荷本数を、単品ごとに合計する（BR16.1）。 */
+  Map<String, Integer> sumReceived(LocalDate from, LocalDate to) {
+    return sums(
+        jdbc.sql(
+            """
+            /* stockplanning.sumReceived */
+            SELECT item_code, sum(received_quantity) AS total FROM stock_lot
+            WHERE origin = 'purchase' AND arrival_date BETWEEN :from AND :to
+            GROUP BY item_code
+            """),
+        from,
+        to);
+  }
+
+  /** 発注した入荷分の、記録した日が期間の中にある、廃棄と傷みで減らした本数を、単品ごとに合計する。 */
+  Map<String, Integer> sumDisposed(LocalDate from, LocalDate to) {
+    return sums(
+        jdbc.sql(
+            """
+            /* stockplanning.sumDisposed */
+            SELECT l.item_code, sum(-c.quantity) AS total
+            FROM stock_change c JOIN stock_lot l ON l.lot_id = c.lot_id
+            WHERE c.kind IN ('disposed', 'damaged') AND l.origin = 'purchase'
+              AND c.business_date BETWEEN :from AND :to
+            GROUP BY l.item_code
+            """),
+        from,
+        to);
+  }
+
+  private static Map<String, Integer> sums(
+      JdbcClient.StatementSpec sql, LocalDate from, LocalDate to) {
+    var found = new HashMap<String, Integer>();
+    sql.param("from", from)
+        .param("to", to)
+        .query((row, number) -> found.put(row.getString("item_code"), row.getInt("total")))
+        .list();
+    return Map.copyOf(found);
+  }
+
+  List<PlannedUse> readUsesOfOrder(String orderNumber) {
+    return jdbc.sql(
+            "/* stockplanning.readUsesOfOrder */ SELECT * FROM planned_use"
+                + " WHERE order_number = :orderNumber")
+        .param("orderNumber", orderNumber)
+        .query((row, number) ->
+            new PlannedUse(
+                row.getString("order_number"),
+                row.getString("item_code"),
+                row.getObject("ship_date", LocalDate.class),
+                row.getInt("quantity")))
+        .list();
+  }
+
+  /** 出荷日が from 以降の、単品を使う受注の番号を、注文番号の順に読む（BR17.2）。 */
+  List<OrderUse> readOrderNumbers(Collection<String> itemCodes, LocalDate from) {
+    if (itemCodes.isEmpty()) {
+      return List.of();
+    }
+    return jdbc.sql(
+            """
+            /* stockplanning.readOrderNumbers */
+            SELECT item_code, ship_date, order_number FROM planned_use
+            WHERE ship_date >= :from AND item_code IN (:itemCodes)
+            ORDER BY item_code, ship_date, order_number
+            """)
+        .param("from", from)
+        .param("itemCodes", itemCodes)
+        .query((row, number) ->
+            new OrderUse(
+                row.getString("item_code"),
+                row.getObject("ship_date", LocalDate.class),
+                row.getString("order_number")))
+        .list();
+  }
+
+  /** 残りが、増減の合計と合わない入荷分の番号（NFR9.9）。 */
+  List<String> lotsOutOfBalance() {
+    return jdbc.sql(
+            """
+            /* stockplanning.lotsOutOfBalance */
+            SELECT l.lot_id FROM stock_lot l
+            LEFT JOIN stock_change c ON c.lot_id = l.lot_id
+            GROUP BY l.lot_id, l.remaining_quantity
+            HAVING coalesce(sum(c.quantity), 0) <> l.remaining_quantity
+            ORDER BY l.lot_id
+            """)
+        .query(String.class)
         .list();
   }
 
@@ -280,6 +468,20 @@ class StockStore {
       return jdbc.sql(sql.formatted(""));
     }
     return jdbc.sql(sql.formatted("AND item_code IN (:itemCodes)")).param("itemCodes", itemCodes);
+  }
+
+  private static StockChange changeOf(ResultSet row) throws SQLException {
+    return new StockChange(
+        row.getString("stock_change_id"),
+        row.getString("lot_id"),
+        StockChange.Kind.valueOf(row.getString("kind").toUpperCase(Locale.ROOT)),
+        row.getInt("quantity"),
+        row.getInt("quantity_before"),
+        row.getInt("quantity_after"),
+        row.getObject("business_date", LocalDate.class),
+        row.getString("staff_id"),
+        SqlTime.required(row, "recorded_at"),
+        row.getString("submission_key"));
   }
 
   private static StockLot lotOf(ResultSet row) throws SQLException {

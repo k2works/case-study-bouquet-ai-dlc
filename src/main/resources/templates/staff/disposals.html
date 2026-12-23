@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('廃棄の記録', ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <h1>廃棄の記録</h1>
+  <p th:replace="~{staff/parts :: notice(${notice})}"></p>
+  <p th:if="${notice != null and lotForNotice != null}"><a th:href="@{/lots/{id}/correction(id=${lotForNotice})}" data-testid="undo-by-correction">間違えたので、在庫数を直す</a></p>
+  <p class="hint">期限が来た入荷分です。期限を過ぎたものを先に、次に入荷日の古い順に並べています。廃棄に取り消しはありません。間違えたときは、在庫数の修正で戻します。</p>
+  <ul class="links">
+    <li><a th:href="@{/forecast}">在庫予定へ</a></li>
+    <li><a th:href="@{/disposal-rates}">廃棄率の集計へ</a></li>
+  </ul>
+  <p th:if="${rows.isEmpty()}" data-testid="empty">期限が来た入荷分はありません。</p>
+  <div th:unless="${rows.isEmpty()}" id="list" tabindex="-1" class="table-frame" role="region" aria-label="期限が来た入荷分" >
+    <table>
+      <caption class="visually-hidden">期限が来た入荷分</caption>
+      <thead>
+        <tr>
+          <th scope="col">単品</th>
+          <th scope="col">入荷日</th>
+          <th scope="col">期限</th>
+          <th scope="col">状態</th>
+          <th scope="col">残り</th>
+          <th scope="col">廃棄する本数</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="row : ${rows}" th:data-testid="'lot-' + ${row.lotId()}">
+          <th scope="row" th:text="${row.itemCode()} + ' ' + ${row.itemName()}"></th>
+          <td th:text="${row.arrival()}"></td>
+          <td th:text="${row.expiry()}"></td>
+          <td>
+            <strong th:if="${row.isOverdue()}" class="wasted" th:text="'! 期限切れ ' + ${row.days()} + '日'"></strong>
+            <strong th:unless="${row.isOverdue()}" class="shortage">△ 今日が期限</strong>
+          </td>
+          <td th:text="${row.remaining()} + '本'"></td>
+          <td>
+            <form method="get" th:action="@{/lots/{id}/dispose(id=${row.lotId()})}" data-dialog-form>
+              <label class="visually-hidden" th:for="'quantity-' + ${row.lotId()}" th:text="${row.itemCode()} + ' の廃棄する本数'"></label>
+              <input type="text" inputmode="numeric" class="number" autocomplete="off" th:id="'quantity-' + ${row.lotId()}" name="quantity" th:value="${row.remaining()}" data-testid="quantity">
+              <button type="submit" data-testid="dispose">廃棄する</button>
+            </form>
+            <a th:href="@{/lots/{id}/correction(id=${row.lotId()})}">在庫数を直す</a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <nav th:replace="~{staff/parts :: paging('/disposals', ${page})}"></nav>
+  <script defer th:src="@{/assets/dialog-form.js}" src="/assets/dialog-form.js"></script>
+</main>
+</body>
+</html>

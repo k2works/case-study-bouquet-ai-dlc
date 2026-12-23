@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('今日の作業', ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <h1>今日の作業</h1>
+  <ul class="counts" th:unless="${counts.isEmpty()}" data-testid="counts">
+    <li th:each="count : ${counts}">
+      <a th:href="@{${count.link().href()}}"><span th:text="${count.label()}"></span>:
+        <strong th:if="${count.value() != null}" th:text="${count.value()} + '件'"></strong>
+        <strong th:if="${count.value() == null}">読み込めませんでした</strong></a>
+    </li>
+  </ul>
+  <p th:if="${hasFailure}" class="notice notice-error" role="alert" data-testid="load-failed"><span aria-hidden="true">x</span> 読み込めなかった知らせがあります。
+    <a class="button" th:href="@{/today}" data-testid="reload">読み直す</a></p>
+  <section th:each="section, state : ${sections}" th:attr="aria-labelledby='kind-' + ${state.index}" th:data-testid="'kind-' + ${section.order()}">
+    <h2 th:id="'kind-' + ${state.index}" th:text="${section.kind()} + (${section.failed()} ? '' : '（' + ${section.total()} + '件）')"></h2>
+    <p th:if="${section.failed()}" class="notice notice-error" role="alert" data-testid="failed"><span aria-hidden="true">x</span> 読み込めませんでした。
+      <a class="button" th:href="@{/today}">読み直す</a></p>
+    <p th:if="${!section.failed() and section.notices().isEmpty()}" data-testid="none">いまはありません。</p>
+    <ul th:unless="${section.notices().isEmpty()}" class="notices">
+      <li th:each="notice : ${section.notices()}" th:data-severity="${notice.severity().name().toLowerCase()}">
+        <strong class="mark" th:text="${notice.severity().name() == 'CRITICAL'} ? '! 急ぎ' : '△ 確認'"></strong>
+        <span th:text="${notice.title()}"></span>
+        <span th:if="${notice.detail()}" class="hint" th:text="${notice.detail()}"></span>
+        <a th:if="${notice.link()}" th:href="@{${notice.link().href()}}" th:text="${notice.link().label()}"></a>
+      </li>
+    </ul>
+    <p th:if="${!section.failed() and section.total() > section.notices().size()}" class="hint" data-testid="more" th:text="'ほかに ' + ${section.total() - section.notices().size()} + '件あります。くわしくは、それぞれの画面で見られます。'"></p>
+  </section>
+</main>
+</body>
+</html>

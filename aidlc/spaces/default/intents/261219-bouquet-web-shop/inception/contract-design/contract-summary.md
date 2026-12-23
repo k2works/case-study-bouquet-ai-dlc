@@ -604,3 +604,44 @@ rules:
 | K8 | 注文番号の形と、控えから戻した後に番号が重ならない方法 | U5、U8。機能の設計で決める |
 | K2、K8 | 注文の途中の入力を残す場所と期間 | U5。機能の設計で決める |
 | K4 | 写真の場所の形と、読み出す方法 | U2。基盤の設計で決める |
+
+## U3 が足した名前（Code Generation、Unit ③）
+
+今ある名前と意味は変えない。U3 が K5、K6、K10 に足した呼び出しと、確かめた形を書く。コードは `bouquet.stockplanning` と `bouquet.staffweb` にある。
+
+```yaml
+contract_additions:
+  K5:
+    StockChange:
+      submissionKey: "text?"          # 送信ごとの 1 回限りの番号。空は NULL。空でないものだけ一意（NFR7.8）
+      kind: disposed | damaged | miscounted | initial   # U3 の画面が作る
+    operations:
+      - name: registerInitialStock
+        input: { actor: Actor, itemCode: text, arrivalDate: "date?", quantity: "integer?", submissionKey: "text?" }
+        output: Recorded                # 記録した増減と、記録した後の入荷分
+        refusals: [invalid-input, duplicate-submission]
+      - name: disposeLot
+        input: { actor: Actor, lotId: text, quantity: "integer?", readVersion: integer, submissionKey: "text?" }
+        output: Recorded
+        refusals: [invalid-input, not-found, changed-by-other, duplicate-submission]
+      - name: correctLot
+        input: { actor: Actor, lotId: text, quantity: "integer?", reason: "enum(damaged | miscounted)?", readVersion: integer, submissionKey: "text?" }
+        output: Recorded
+        refusals: [invalid-input, not-found, changed-by-other, duplicate-submission]
+      - name: getDisposalRates
+        input: { from: "date?", to: "date?" }      # 両端の日を含む
+        output: { from: date, to: date, total: RateRow, items: [RateRow] }
+        refusals: [invalid-input]
+      - name: listExpiredLots / countExpiredLots / listLots / findLot   # S3-2、S3-3 が読む
+  K6:
+    listShortages: { input: { itemCodes: "[text]?", from: date, days: integer }, output: [Shortage], refusals: [invalid-input] }
+    simulate: { input: { itemCodes: [text], change: PlanChange, from: date, days: integer }, output: [{ itemCode, before: Outcome, after: Outcome }], refusals: [invalid-input] }
+    Shortage.affectedOrders: 間に合わない不足にだけ入れる（BR17.2）。間に合う不足は空
+  K10:
+    registerNoticeSource: { kind: text, order: integer, load: "() -> NoticeBatch { total, notices }" }   # TodayWork が持つ
+    registerTodayCount: { label: text, order: integer, load: "() -> integer", link: "NoticeLink" }
+    rules: [種類ごとに別々に並べて読む（上限 4）、1.5 秒で打ち切る、1 つの失敗でほかを止めない]
+refusal_reasons_added: [duplicate-submission]    # details は Recorded（1 回目の内容）
+operation_kinds_added: [stock.initial-registered, stock.disposed, stock.corrected]
+events_added: [todo.source-failed, stock.rejected, stock.duplicate-submission]
+```

@@ -16,16 +16,23 @@ import bouquet.shared.TimeOrderedIds;
 import bouquet.shared.database.Transactions;
 import bouquet.stockplanning.StockLot.Origin;
 import bouquet.stockplanning.calculation.Arrival;
+import bouquet.stockplanning.calculation.DisposalRates;
 import bouquet.stockplanning.calculation.ForecastCalculator;
 import bouquet.stockplanning.calculation.Lot;
+import bouquet.stockplanning.calculation.Shortage;
+import bouquet.stockplanning.calculation.ShortageCalculator;
 import bouquet.stockplanning.calculation.Use;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
@@ -53,6 +60,7 @@ public class StockPlanning {
   private final BusinessCalendar calendar;
   private final TimeOrderedIds ids;
   private final Clock clock;
+  private final StockMovements movements;
 
   StockPlanning(
       StockStore store,
@@ -60,7 +68,9 @@ public class StockPlanning {
       Transactions transactions,
       BusinessCalendar calendar,
       TimeOrderedIds ids,
-      Clock clock) {
+      Clock clock,
+      StockMovements movements) {
+    this.movements = movements;
     this.store = store;
     this.catalog = catalog;
     this.transactions = transactions;
@@ -99,7 +109,8 @@ public class StockPlanning {
                   lot.receivedQuantity(),
                   today,
                   actor.isStaff() ? actor.id() : null,
-                  clock.instant()));
+                  clock.instant(),
+                  null));
           catalog.markUsed(CatalogKind.ITEM, lot.itemCode());
           return Result.done(lot);
         });
@@ -257,11 +268,7 @@ public class StockPlanning {
   public Result<List<ItemForecast>> getForecast(
       @Nullable Collection<String> itemCodes, LocalDate from, int days) {
     var today = calendar.today();
-    var errors = new FieldErrors();
-    if (from.isBefore(today) || from.isAfter(today.plusDays(MAX_DAYS_AHEAD))) {
-      errors.add("from", "今日から 365日後までの日付を入れてください。");
-    }
-    errors.requireRange("days", days, 1, MAX_DAYS);
+    var errors = checkWindow(today, from, days);
     if (!errors.isEmpty()) {
       return errors.toResult();
     }
@@ -285,6 +292,191 @@ public class StockPlanning {
                     mapping(use -> new Use(use.shipDate(), use.quantity()), toList()))));
   }
 
+  // ---- U3 が足す呼び出し ----
+
+  /** 使い始めの在庫を登録する。1 回に 1 単品。 */
+  public Result<Recorded> registerInitialStock(Actor actor, InitialStock input) {
+    return movements.registerInitialStock(actor, input);
+  }
+
+  /** 廃棄を記録する。取り消しはない。 */
+  public Result<Recorded> disposeLot(Actor actor, Disposal input) {
+    return movements.disposeLot(actor, input);
+  }
+
+  /** 在庫数を修正する。 */
+  public Result<Recorded> correctLot(Actor actor, Correction input) {
+    return movements.correctLot(actor, input);
+  }
+
+  /** 廃棄率を集計する。両端の日を含む。 */
+  public Result<DisposalRateReport> getDisposalRates(
+      @Nullable LocalDate from, @Nullable LocalDate to) {
+    var errors = new FieldErrors();
+    if (from == null) {
+      errors.add("from", "期間の始めの日を入れてください。");
+    }
+    if (to == null) {
+      errors.add("to", "期間の終わりの日を入れてください。");
+    }
+    if (from != null && to != null && from.isAfter(to)) {
+      errors.add("from", "期間の始めは、終わりより前の日にしてください。");
+    }
+    if (!errors.isEmpty() || from == null || to == null) {
+      return errors.toResult();
+    }
+    return Result.done(
+        transactions.readAtOnePoint(() -> {
+          var received = store.sumReceived(from, to);
+          var disposed = store.sumDisposed(from, to);
+          var codes = new TreeSet<String>(received.keySet());
+          codes.addAll(disposed.keySet());
+          var names =
+              codes.isEmpty()
+                  ? Map.<String, String>of()
+                  : catalog.getItems(codes).stream()
+                      .collect(Collectors.toMap(Item::itemCode, Item::name));
+          var rows =
+              codes.stream()
+                  .map(code ->
+                      rateRow(
+                          code,
+                          names.getOrDefault(code, code),
+                          received.getOrDefault(code, 0),
+                          disposed.getOrDefault(code, 0)))
+                  .toList();
+          var receivedTotal = rows.stream().mapToInt(RateRow::receivedQuantity).sum();
+          var disposedTotal = rows.stream().mapToInt(RateRow::disposedQuantity).sum();
+          return new DisposalRateReport(
+              from, to, rateRow(null, "全体", receivedTotal, disposedTotal), rows);
+        }));
+  }
+
+  private static RateRow rateRow(@Nullable String code, String name, int received, int disposed) {
+    return new RateRow(code, name, received, disposed, DisposalRates.rate(received, disposed));
+  }
+
+  /** 不足の一覧（K6）。間に合わないものを先に、次に発注の最終日の近い順に返す。 */
+  public Result<List<Shortage>> listShortages(
+      @Nullable Collection<String> itemCodes, LocalDate from, int days) {
+    var today = calendar.today();
+    var errors = checkWindow(today, from, days);
+    if (!errors.isEmpty()) {
+      return errors.toResult();
+    }
+    if (itemCodes != null && itemCodes.isEmpty()) {
+      return Result.done(List.of());
+    }
+    return Result.done(
+        transactions.readAtOnePoint(() -> {
+          var plans = readPlans(itemCodes, today);
+          // 不足は 1 回だけ計算し、間に合わないものにだけ受注の番号を足す（計算の重複を避ける）。
+          var found = plans.shortages(today, from, days, Map.of());
+          var orders = readOrders(today, List.of(found));
+          return ShortageCalculator.ordered(
+              found.stream().map(shortage -> withOrders(shortage, orders)).toList());
+        }));
+  }
+
+  private static Shortage withOrders(
+      Shortage shortage, Map<String, Map<LocalDate, List<String>>> orders) {
+    if (shortage.inTime()) {
+      return shortage;
+    }
+    var affected =
+        orders.getOrDefault(shortage.itemCode(), Map.of()).getOrDefault(shortage.date(), List.of());
+    return new Shortage(
+        shortage.itemCode(),
+        shortage.date(),
+        shortage.quantity(),
+        shortage.orderDeadline(),
+        false,
+        affected.stream().sorted().toList());
+  }
+
+  /** 試算（K6）。何も保存せず、変える前と後を単品ごとに並べる。 */
+  public Result<List<SimulationResult>> simulate(
+      Collection<String> itemCodes, PlanChange change, LocalDate from, int days) {
+    var today = calendar.today();
+    var errors = checkWindow(today, from, days);
+    if (!errors.isEmpty()) {
+      return errors.toResult();
+    }
+    if (itemCodes.isEmpty()) {
+      return Result.done(List.of());
+    }
+    return Result.done(
+        transactions.readAtOnePoint(() -> {
+          var before = readPlans(itemCodes, today);
+          var removed =
+              change.removeUsesOfOrder() == null
+                  ? List.<PlannedUse>of()
+                  : store.readUsesOfOrder(change.removeUsesOfOrder());
+          var after = before.with(change, removed);
+          var late =
+              List.of(
+                  before.shortages(today, from, days, Map.of()),
+                  after.shortages(today, from, days, Map.of()));
+          var orders = readOrders(today, late);
+          var afterOrders = after.ordersAfter(orders, change);
+          return before.items().stream()
+              .map(item ->
+                  new SimulationResult(
+                      item.itemCode(),
+                      before.outcome(item, today, from, days, orders),
+                      after.outcome(item, today, from, days, afterOrders)))
+              .toList();
+        }));
+  }
+
+  /** 間に合わない不足がある単品の分だけ、その日にその単品を使う受注の番号を読む（BR17.2）。 */
+  private Map<String, Map<LocalDate, List<String>>> readOrders(
+      LocalDate today, List<List<Shortage>> found) {
+    var lateItems =
+        found.stream()
+            .flatMap(List::stream)
+            .filter(shortage -> !shortage.inTime())
+            .map(Shortage::itemCode)
+            .collect(Collectors.toCollection(TreeSet::new));
+    var orders = new HashMap<String, Map<LocalDate, List<String>>>();
+    for (var use : store.readOrderNumbers(lateItems, today)) {
+      orders
+          .computeIfAbsent(use.itemCode(), code -> new HashMap<>())
+          .computeIfAbsent(use.shipDate(), date -> new ArrayList<>())
+          .add(use.orderNumber());
+    }
+    return orders;
+  }
+
+  private static FieldErrors checkWindow(LocalDate today, LocalDate from, int days) {
+    var errors = new FieldErrors();
+    if (from.isBefore(today) || from.isAfter(today.plusDays(MAX_DAYS_AHEAD))) {
+      errors.add("from", "今日から 365日後までの日付を入れてください。");
+    }
+    errors.requireRange("days", days, 1, MAX_DAYS);
+    return errors;
+  }
+
+  /** 期限が来た入荷分（S3-2）。 */
+  public bouquet.shared.Page<ExpiredLot> listExpiredLots(int pageNumber) {
+    return movements.listExpiredLots(pageNumber);
+  }
+
+  /** 期限が来た入荷分の数。 */
+  public int countExpiredLots() {
+    return movements.countExpiredLots();
+  }
+
+  /** 単品の、残りのある入荷分（S3-3）。 */
+  public List<StockLot> listLots(String itemCode) {
+    return movements.listLots(itemCode);
+  }
+
+  /** 入荷分 1 つ。 */
+  public java.util.Optional<StockLot> findLot(String lotId) {
+    return movements.findLot(lotId);
+  }
+
   /** 単品に残っているものの数。出荷日や予定日を過ぎたものも含める。 */
   public ItemCounts getItemCounts(String itemCode) {
     return store.countItem(itemCode);
@@ -296,6 +488,92 @@ public class StockPlanning {
       Map<String, List<StockLot>> lots,
       Map<String, List<PlannedArrival>> arrivals,
       Map<String, List<Use>> uses) {
+
+    /** 単品ごとの不足を、日付の順に並べて返す。 */
+    List<Shortage> shortages(
+        LocalDate today,
+        LocalDate from,
+        int days,
+        Map<String, Map<LocalDate, List<String>>> orders) {
+      return items.stream()
+          .flatMap(item -> outcome(item, today, from, days, orders).shortages().stream())
+          .toList();
+    }
+
+    Outcome outcome(
+        Item item,
+        LocalDate today,
+        LocalDate from,
+        int days,
+        Map<String, Map<LocalDate, List<String>>> orders) {
+      var daily = forecastOf(item, today, from, days).days();
+      return new Outcome(
+          ShortageCalculator.shortages(
+              item.itemCode(),
+              today,
+              item.leadTimeDays(),
+              daily,
+              orders.getOrDefault(item.itemCode(), Map.of())),
+          ShortageCalculator.wasted(daily));
+    }
+
+    /** もし変えたら、の材料。読んだ材料は変えない。 */
+    Plans with(PlanChange change, List<PlannedUse> removedUses) {
+      var codes = items.stream().map(Item::itemCode).collect(Collectors.toSet());
+      var newUses = new HashMap<String, List<Use>>();
+      uses.forEach((code, list) -> newUses.put(code, new ArrayList<>(list)));
+      for (var use : removedUses) {
+        if (codes.contains(use.itemCode())) {
+          newUses
+              .computeIfAbsent(use.itemCode(), code -> new ArrayList<>())
+              .add(new Use(use.shipDate(), -use.quantity()));
+        }
+      }
+      for (var use : change.addUses()) {
+        if (codes.contains(use.itemCode())) {
+          newUses
+              .computeIfAbsent(use.itemCode(), code -> new ArrayList<>())
+              .add(new Use(use.shipDate(), use.quantity()));
+        }
+      }
+      var replaced = new HashSet<>(change.removeArrivals());
+      change.putArrivals().forEach(arrival -> replaced.add(arrival.purchaseNumber()));
+      var newArrivals = new HashMap<String, List<PlannedArrival>>();
+      arrivals.forEach((code, list) ->
+          newArrivals.put(
+              code,
+              list.stream()
+                  .filter(arrival -> !replaced.contains(arrival.purchaseNumber()))
+                  .collect(Collectors.toCollection(ArrayList::new))));
+      for (var arrival : change.putArrivals()) {
+        if (codes.contains(arrival.itemCode())) {
+          newArrivals.computeIfAbsent(arrival.itemCode(), code -> new ArrayList<>()).add(arrival);
+        }
+      }
+      return new Plans(items, lots, newArrivals, newUses);
+    }
+
+    /** 変えた後の、その日にその単品を使う受注の番号。除く受注を外し、足す受注を加える。 */
+    Map<String, Map<LocalDate, List<String>>> ordersAfter(
+        Map<String, Map<LocalDate, List<String>>> before, PlanChange change) {
+      var after = new HashMap<String, Map<LocalDate, List<String>>>();
+      before.forEach((code, byDate) -> {
+        var copy = new HashMap<LocalDate, List<String>>();
+        byDate.forEach((date, numbers) -> copy.put(date, new ArrayList<>(numbers)));
+        after.put(code, copy);
+      });
+      var removed = change.removeUsesOfOrder();
+      if (removed != null) {
+        after.values().forEach(byDate -> byDate.values().forEach(list -> list.remove(removed)));
+      }
+      for (var use : change.addUses()) {
+        after
+            .computeIfAbsent(use.itemCode(), code -> new HashMap<>())
+            .computeIfAbsent(use.shipDate(), date -> new ArrayList<>())
+            .add(use.orderNumber());
+      }
+      return after;
+    }
 
     List<ItemForecast> forecast(LocalDate today, LocalDate from, int days) {
       return items.stream().map(item -> forecastOf(item, today, from, days)).toList();

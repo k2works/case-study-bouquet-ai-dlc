@@ -1,0 +1,194 @@
+{
+ "stage": "nfr-design",
+ "unit": "u3-stock-planning",
+ "upstream_ids": [
+  "NFR1.1",
+  "NFR1.9",
+  "NFR1.10",
+  "NFR1.11",
+  "NFR8.5",
+  "NFR1.12",
+  "NFR1.14",
+  "NFR1.15",
+  "NFR1.13",
+  "NFR3.13",
+  "NFR3.14",
+  "NFR3.15",
+  "NFR4.8",
+  "NFR5.5",
+  "NFR6.3",
+  "NFR2.7",
+  "NFR2.8",
+  "NFR14.6",
+  "NFR2.9",
+  "NFR7.6",
+  "NFR7.7",
+  "NFR7.8",
+  "NFR8.4",
+  "NFR9.9",
+  "NFR13.5",
+  "NFR10.10",
+  "NFR10.11",
+  "NFR11.6",
+  "NFR11.7",
+  "NFR12.4",
+  "NFR15.4"
+ ],
+ "coverage": [
+  {
+   "id": "NFR1.1",
+   "status": "OK",
+   "target": "U1 で満たす。performance-design: 同じ計算を使う"
+  },
+  {
+   "id": "NFR1.9",
+   "status": "OK",
+   "target": "U2 で満たす。U3 は写真を使わない"
+  },
+  {
+   "id": "NFR1.10",
+   "status": "OK",
+   "target": "performance-design: まとめ読み、期間前の残りも含める、索引"
+  },
+  {
+   "id": "NFR1.11",
+   "status": "OK",
+   "target": "performance-design: 種類ごとに自分で計算、1.5 秒の文の時間切れ、並べる数の上限 4"
+  },
+  {
+   "id": "NFR8.5",
+   "status": "OK",
+   "target": "reliability-design: 種類ごとの分離と打ち切り"
+  },
+  {
+   "id": "NFR1.12",
+   "status": "OK",
+   "target": "performance-design: 版つきの 1 行の読み書き"
+  },
+  {
+   "id": "NFR1.14",
+   "status": "OK",
+   "target": "performance-design: 読んだ予定の上に重ねるだけ"
+  },
+  {
+   "id": "NFR1.15",
+   "status": "OK",
+   "target": "performance-design: 読む操作は行を押さえない"
+  },
+  {
+   "id": "NFR1.13",
+   "status": "OK",
+   "target": "performance-design: 範囲を絞る索引と 1 回の集計"
+  },
+  {
+   "id": "NFR3.13",
+   "status": "OK",
+   "target": "security-design: 社内の関門の下に登録"
+  },
+  {
+   "id": "NFR3.14",
+   "status": "OK",
+   "target": "security-design: 入口での確かめ"
+  },
+  {
+   "id": "NFR3.15",
+   "status": "OK",
+   "target": "security-design: 書くときの確かめと表の制約"
+  },
+  {
+   "id": "NFR4.8",
+   "status": "OK",
+   "target": "security-design: 記録に入れる項目の限り"
+  },
+  {
+   "id": "NFR5.5",
+   "status": "OK",
+   "target": "security-design: U1 のまま"
+  },
+  {
+   "id": "NFR6.3",
+   "status": "OK",
+   "target": "security-design: 待ち受けを足さない"
+  },
+  {
+   "id": "NFR2.7",
+   "status": "OK",
+   "target": "scalability-design: ScaleData に期限切れ、廃棄、修正を足す"
+  },
+  {
+   "id": "NFR2.8",
+   "status": "OK",
+   "target": "scalability-design: 業務の日付の索引。performance-design の索引"
+  },
+  {
+   "id": "NFR14.6",
+   "status": "OK",
+   "target": "reliability-design: 番号 3 の変更（列と索引）。戻しの確かめ"
+  },
+  {
+   "id": "NFR2.9",
+   "status": "OK",
+   "target": "scalability-design: 種類を並べて動かす"
+  },
+  {
+   "id": "NFR7.6",
+   "status": "OK",
+   "target": "reliability-design: 1 つの取引（K1）"
+  },
+  {
+   "id": "NFR7.7",
+   "status": "OK",
+   "target": "reliability-design: 単品ごとの順番と版"
+  },
+  {
+   "id": "NFR7.8",
+   "status": "OK",
+   "target": "reliability-design: 増減の記録の送信の印の列と一意の索引"
+  },
+  {
+   "id": "NFR8.4",
+   "status": "OK",
+   "target": "reliability-design: 版の確かめ"
+  },
+  {
+   "id": "NFR9.9",
+   "status": "OK",
+   "target": "reliability-design: 控えと一致の確かめのテスト"
+  },
+  {
+   "id": "NFR13.5",
+   "status": "OK",
+   "target": "logical-components: テストの進め方の設計（TDD、80%、計算の部分 95%）"
+  },
+  {
+   "id": "NFR10.10",
+   "status": "OK",
+   "target": "observability-design: 種類の失敗を 1 行で記録"
+  },
+  {
+   "id": "NFR10.11",
+   "status": "OK",
+   "target": "observability-design: 断った理由を欄で数える"
+  },
+  {
+   "id": "NFR11.6",
+   "status": "OK",
+   "target": "observability-design: 文字と記号、axe"
+  },
+  {
+   "id": "NFR11.7",
+   "status": "OK",
+   "target": "observability-design: U2 の小窓を使う"
+  },
+  {
+   "id": "NFR12.4",
+   "status": "OK",
+   "target": "observability-design: 1 列の並び"
+  },
+  {
+   "id": "NFR15.4",
+   "status": "OK",
+   "target": "observability-design: Asia/Tokyo の日付、時計の部品"
+  }
+ ]
+}

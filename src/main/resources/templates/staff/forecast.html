@@ -13,8 +13,25 @@
   <ul th:unless="${actions.isEmpty()}" class="links">
     <li th:each="action : ${actions}"><a th:href="@{${action.href()}}" th:text="${action.label()}"></a></li>
   </ul>
+  <ul class="links">
+    <li><a th:href="@{/disposals}" data-testid="to-disposals">廃棄の記録へ</a></li>
+    <li><a th:href="@{/items/{code}/lots(code=${item.itemCode()})}" data-testid="to-lots">入荷分と在庫数の修正へ</a></li>
+    <li><a th:href="@{/disposal-rates}" data-testid="to-rates">廃棄率の集計へ</a></li>
+  </ul>
+  <section th:unless="${shortages.isEmpty()}" aria-labelledby="shortage-heading" data-testid="shortages">
+    <h2 id="shortage-heading">不足の見込み</h2>
+    <ul>
+      <li th:each="shortage : ${shortages}">
+        <strong class="shortage" th:text="'! 不足 ' + ${shortage.date()} + ' に ' + ${shortage.quantity()} + '本'"></strong>
+        発注の最終日 <span th:text="${shortage.deadline()}"></span>:
+        <span th:text="${shortage.isInTime()} ? '間に合います' : '間に合いません'"></span>
+        <span th:if="${!shortage.orders().isEmpty()}" th:text="'影響を受ける受注: ' + ${#strings.listJoin(shortage.orders(), '、')}"></span>
+      </li>
+    </ul>
+  </section>
   <p th:if="${forecast.containsCheckData()}" class="notice" data-testid="check-data">確認用のデータを含みます。</p>
   <p th:if="${forecast.expiredUnrecorded() > 0}" class="notice notice-warning" data-testid="expired-unrecorded" th:text="'期限を過ぎた ' + ${forecast.expiredUnrecorded()} + '本が、廃棄として記録されていません。'"></p>
+  <p th:if="${forecast.expiredUnrecorded() > 0}"><a th:href="@{/disposals}" data-testid="record-disposal">廃棄を記録する</a></p>
   <p th:if="${isEmpty}" class="notice" data-testid="empty">在庫と予定がまだありません。</p>
 
   <nav class="periods" aria-label="期間">
