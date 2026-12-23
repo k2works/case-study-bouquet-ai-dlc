@@ -13,5 +13,9 @@ public enum FieldReason {
   /** 長すぎる。detail に今の長さを入れる。 */
   TOO_LONG,
   /** ほかと重なっている。 */
-  DUPLICATE
+  DUPLICATE,
+  /** 日付が早すぎる。detail に選べる最初の日（yyyy-MM-dd）を入れる。 */
+  TOO_EARLY,
+  /** 日付が遅すぎる。detail に選べる最後の日（yyyy-MM-dd）を入れる。 */
+  TOO_LATE
 }

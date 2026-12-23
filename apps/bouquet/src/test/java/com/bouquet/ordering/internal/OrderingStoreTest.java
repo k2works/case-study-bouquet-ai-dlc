@@ -82,6 +82,7 @@ class OrderingStoreTest extends DatabaseTest {
         .isEqualTo(
             new OrderListRow(
                 new OrderNumber(1),
+                "WEB",
                 "例 太郎",
                 "記念日のバラ",
                 "例 花子",

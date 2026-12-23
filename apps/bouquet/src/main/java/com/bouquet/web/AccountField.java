@@ -40,7 +40,7 @@ public enum AccountField {
       case TOO_LONG -> limit + " 文字以内で入力してください。";
       case TOO_SHORT -> label + "は " + Limits.PASSWORD_MIN_LENGTH + " 文字以上で入力してください。";
       case DUPLICATE -> "この" + label + "は、すでに登録されています。";
-      case FORMAT, OUT_OF_RANGE ->
+      case FORMAT, OUT_OF_RANGE, TOO_EARLY, TOO_LATE ->
           this == EMAIL ? "メールアドレスの形で入力してください。例：name@example.com" : "使えない文字が入っています。入力し直してください。";
     };
   }

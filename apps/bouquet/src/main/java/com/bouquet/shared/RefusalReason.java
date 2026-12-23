@@ -20,6 +20,8 @@ public enum RefusalReason {
   ALREADY_UPDATED,
   /** 確定しようとした花束が、販売停止になっている（BR15.2）。 */
   BOUQUET_STOPPED,
+  /** 受注を取り消そうとしたが、今日が出荷日以降で、もう取り消せない（BR21.1）。 */
+  CANCEL_TOO_LATE,
   /** ログインで、メールアドレスとパスワードの組が合わない。どちらの誤りかは区別しない（BR2.4）。 */
   CREDENTIALS_MISMATCH,
   /** 続けて失敗したため、ログインを止めている（BR9.1）。 */

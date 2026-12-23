@@ -25,7 +25,7 @@ interface CustomerOrderRepository extends Repository<CustomerOrder, Long> {
   @Query(
       value =
           """
-          select order_number, orderer_name, bouquet_name, recipient_name, shipping_date,
+          select order_number, channel, orderer_name, bouquet_name, recipient_name, shipping_date,
             delivery_date, status
           from ordering.customer_order order by order_number
           """,
@@ -39,6 +39,7 @@ interface CustomerOrderRepository extends Repository<CustomerOrder, Long> {
     public OrderListRow mapRow(ResultSet row, int rowNumber) throws SQLException {
       return new OrderListRow(
           new OrderNumber(row.getLong("order_number")),
+          OrderChannel.valueOf(row.getString("channel")).label(),
           row.getString("orderer_name"),
           row.getString("bouquet_name"),
           row.getString("recipient_name"),
