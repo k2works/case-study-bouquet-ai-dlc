@@ -3,9 +3,11 @@ package com.bouquet;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 import com.bouquet.accounts.screen.Credentials;
+import com.bouquet.ordering.parts.OrderingParts;
 import com.bouquet.shared.Role;
 import com.bouquet.testing.TestClock;
 import com.microsoft.playwright.Page;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -13,6 +15,7 @@ import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * 画面と保存の速さを測ります（NFR1.1、NFR1.2、NFR1.6、NFR1.7、NFR1.12、NFR1.13、performance-design.md）。
@@ -29,6 +32,10 @@ class SpeedTest extends BrowserTest {
   private static final double LIMIT_MS = 1000;
   private static final int ITEMS = 200;
   private static final int BOUQUETS = 100;
+  private static final int ORDERS = 9_000;
+  private static final double OUTBOUND_LIMIT_MS = 500;
+
+  @Autowired private OrderingParts parts;
 
   private final SoftAssertions softly = new SoftAssertions();
   private final AtomicInteger serial = new AtomicInteger();
@@ -178,6 +185,83 @@ class SpeedTest extends BrowserTest {
     measureSave(
         "販売停止のため確定を断る", customer, "place-order", "choose-again", () -> toStoppedOrder(customer));
     softly.assertAll();
+  }
+
+  /** 受注 9,000 件（1 割が取消、出荷日は今日の前後 90 日）を足した状態で、U4 の画面と操作を測ります（NFR1.17〜NFR1.19）。 */
+  @Test
+  @Tag("u4")
+  void 受注の画面と操作() {
+    shop.ordersAcrossDays(ORDERS);
+    Page staff = open(DESKTOP_WIDTH, testAccounts.loggedInStaff(Role.ORDER_CLERK));
+    measureScreen("S-03 受注一覧（条件なし、1 ページ目）", staff, "/staff/orders");
+    measureScreen(
+        "S-03 受注一覧（絞り込んだ 1 ページ目）", staff, "/staff/orders?status=ACCEPTED&shippingDate=2026-12-25");
+    measureScreen("S-03 受注一覧（最後のページ）", staff, "/staff/orders?page=9999");
+    measureScreen("S-11 受注の詳細", staff, "/staff/orders/00201");
+    measureSave("受注を取り消す", staff, "confirm-cancel", "cancelled-now", () -> toCancel(staff));
+
+    Page customer = open(PHONE_WIDTH, testAccounts.loggedInCustomer());
+    String input = "/orders/new?bouquetId=" + bouquetId;
+    measureScreen("S-02a 注文の入力", customer, input);
+    measureSave(
+        "注文を確定する", customer, "place-order", "order-number", () -> toConfirmation(customer, input));
+    measureSave(
+        "確定の再送（最初の注文番号を返す）",
+        customer,
+        "place-order",
+        "order-number",
+        () -> {
+          toConfirmation(customer, input);
+          customer.evaluate(
+              """
+              async () => {
+                const form = document.querySelector('form[action$="/orders"]');
+                await fetch(form.action, {
+                  method: 'POST', body: new URLSearchParams(new FormData(form)), redirect: 'manual'
+                });
+              }
+              """);
+        });
+    measureSave(
+        "確定の断り（範囲の外）",
+        customer,
+        "place-order",
+        "alert",
+        () -> {
+          toConfirmation(customer, input);
+          customer.evaluate(
+              "() => { document.querySelector('input[name=deliveryDate]').value = '2026-12-21'; }");
+        });
+    measureSave(
+        "確定の断り（販売停止）", customer, "place-order", "choose-again", () -> toStoppedOrder(customer));
+
+    LocalDate today = LocalDate.of(2026, 12, 21);
+    measure(
+        "出庫予定の集計（単品 1、90 日）",
+        OUTBOUND_LIMIT_MS,
+        () -> {},
+        () -> parts.outbound(1, today, today.plusDays(90)),
+        () -> {});
+    softly.assertAll();
+  }
+
+  private void toConfirmation(Page page, String input) {
+    page.navigate(input);
+    fillOrder(page);
+    page.getByTestId("to-confirm").click();
+    assertThat(page.getByTestId("place-order")).isVisible();
+  }
+
+  /** 取り消した受注を受注済へ戻してから、取り消しの確認の画面を開きます。 */
+  private void toCancel(Page page) {
+    jdbc.update(
+        """
+        update ordering.customer_order
+        set status = 'ACCEPTED', cancelled_at = null, cancelled_by_staff_id = null,
+            cancelled_by_name = null
+        where order_number = 201
+        """);
+    page.navigate("/staff/orders/201/cancel");
   }
 
   private static void toChange(Page page, String path, String box, String value) {
@@ -361,6 +445,11 @@ class SpeedTest extends BrowserTest {
   }
 
   private void measure(String name, Runnable prepare, Runnable operation, Runnable check) {
+    measure(name, LIMIT_MS, prepare, operation, check);
+  }
+
+  private void measure(
+      String name, double limit, Runnable prepare, Runnable operation, Runnable check) {
     double[] times = new double[MEASURED];
     for (int i = -WARM_UP; i < MEASURED; i++) {
       prepare.run();
@@ -377,6 +466,6 @@ class SpeedTest extends BrowserTest {
     System.out.printf(
         "速さ | %s | 中央 %.0f ms | 95 番目 %.0f ms | 最大 %.0f ms%n",
         name, times[MEASURED / 2 - 1], p95, times[MEASURED - 1]);
-    softly.assertThat(p95).as(name + " の 95 番目の時間（ミリ秒）").isLessThanOrEqualTo(LIMIT_MS);
+    softly.assertThat(p95).as(name + " の 95 番目の時間（ミリ秒）").isLessThanOrEqualTo(limit);
   }
 }
