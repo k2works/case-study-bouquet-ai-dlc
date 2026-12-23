@@ -45,7 +45,8 @@ class AccessibilityTest extends BrowserTest {
     customer.navigate("/orders/new?bouquetId=" + bouquetId);
     screens.inspect("S-02a", customer);
     customer.getByTestId("to-confirm").click();
-    screens.inspectError("S-02a", customer, customer.getByTestId("alert"));
+    // 欄ごとの理由があるときは、最初の誤りの欄へ位置を移す
+    screens.inspectError("S-02a", customer, customer.getByTestId("deliveryDate"));
     fillOrder(customer);
     customer.getByTestId("to-confirm").click();
     screens.inspect("S-02b", customer);

@@ -62,6 +62,32 @@ class MigrationFailureTest extends DatabaseTest {
     }
   }
 
+  @ParameterizedTest
+  @CsvSource(
+      quoteCharacter = '"',
+      value = {
+        "customer_order_submission_key_key, 23505, 重なった数：1,"
+            + " update ordering.customer_order set submission_key = 'ひみつの番号' where order_number <= 2",
+        "customer_order_cancel_consistent, 23514, 取消の受注の数：1,"
+            + " update ordering.customer_order set status = 'CANCELLED' where order_number = 1"
+      })
+  @Tag("u4")
+  void 受注の表の変更が止まると_決まりの名前と数だけを案内し_番号の値は出さない(
+      String constraint, String state, String count, String spoil, CapturedOutput output) {
+    try (SeparateDatabase database = new SeparateDatabase(jdbc, environment)) {
+      database.migrateTo("5");
+      new TestShop(database.jdbc()).orders(3);
+      database.jdbc().update(spoil);
+
+      assertThatThrownBy(() -> start(database)).isInstanceOf(Exception.class);
+
+      assertThat(output.getAll())
+          .contains("データベースの表の変更が止まりました")
+          .contains("決まりの名前：" + constraint, "SQL State：" + state, count, "「表の変更が止まったとき」")
+          .doesNotContain("ひみつ", "key-1", "insert into", "alter table");
+    }
+  }
+
   @Test
   void 決まりに当たったのではない失敗では_決まりの名前をなしとする() {
     String text =

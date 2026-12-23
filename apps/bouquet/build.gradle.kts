@@ -358,6 +358,32 @@ tasks.register<JavaExec>("removeDuplicateLine") {
     repairCatalog("bouquet", "line", "item")
 }
 
+// ---- 受注の表の変更（V6）が止まったときに、重なった確定用の番号を探して付け替える操作。使い方は手順書の「表の変更が止まったとき」にあります ----
+
+/** 操作の名前と、-P で渡された値を、プログラムの引数で渡します。足りない値は、プログラムが断ります。 */
+fun JavaExec.repairOrdering(vararg properties: String) {
+    group = "bouquet"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "com.bouquet.ordering.internal.OrderingRepairCommand"
+    args(name)
+    args(properties.map { providers.gradleProperty(it).getOrElse("") })
+    // 渡すのはデータベースのパスワードだけです
+    doFirst {
+        val password = "BOUQUET_DB_PASSWORD"
+        environment(password, localSettings()[password].orEmpty())
+    }
+}
+
+tasks.register<JavaExec>("findDuplicateSubmissions") {
+    description = "確定用の番号が重なっている受注を、組ごとにすべて出します。番号の値は出さず、データは変えません。"
+    repairOrdering()
+}
+
+tasks.register<JavaExec>("reissueSubmissionKey") {
+    description = "重なっている組の受注 1 件の確定用の番号を付け替えます。-Porder と、探す操作に出た -Pgroup が要ります。"
+    repairOrdering("order", "group")
+}
+
 // ---- アプリ ----
 
 fun JavaExec.useLocalSettings() {
