@@ -55,18 +55,21 @@ public class TestShop {
           order_number, channel, status, received_at, submission_key, customer_id, orderer_name,
           orderer_phone, bouquet_id, bouquet_name, price, delivery_date, shipping_date,
           recipient_name, recipient_address, recipient_phone, message)
-        select nextval('ordering.order_number_seq'), 'WEB', 'ACCEPTED',
-          '2026-12-21T10:00:00+09:00', 'key-' || n, 1, '例 太郎',
+        select number, 'WEB', 'ACCEPTED',
+          '2026-12-21T10:00:00+09:00', 'key-' || number, 1, '例 太郎',
           '000-0000-0001', 1, '記念日のバラ', 5000, date '2026-12-25' + n % 30,
           date '2026-12-24' + n % 30, '例 花子', '東京都例区例町 1-2-3', '000-0000-0002', 'おめでとう'
-        from generate_series(1, ?) n
+        from (select n, nextval('ordering.order_number_seq') as number
+              from generate_series(1, ?) n) numbered
         """,
         count);
     jdbc.update(
         """
         insert into ordering.customer_order_component
           (order_number, line_no, item_id, item_name, quantity)
-        select order_number, 0, 1, '赤バラ', 10 from ordering.customer_order
+        select order_number, 0, 1, '赤バラ', 10 from ordering.customer_order o
+        where not exists (select 1 from ordering.customer_order_component c
+                          where c.order_number = o.order_number)
         """);
   }
 

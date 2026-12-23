@@ -30,6 +30,13 @@ class OrderSubmissionStore {
         .update();
   }
 
+  /** 指定の日時より前に発行した記録を消します。受注は変えません（BR18.4）。 */
+  int purgeIssuedBefore(OffsetDateTime cutoff) {
+    return jdbc.sql("delete from ordering.order_submission where issued_at < ?")
+        .param(cutoff)
+        .update();
+  }
+
   Optional<OrderSubmission> find(String submissionKey) {
     return jdbc.sql(
             """
