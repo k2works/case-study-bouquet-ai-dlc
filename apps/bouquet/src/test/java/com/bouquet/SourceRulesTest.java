@@ -23,7 +23,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 class SourceRulesTest {
 
   private static final Path MAIN = Path.of("src/main");
-  private static final List<String> SCHEMAS = List.of("accounts", "catalog", "ordering");
+  private static final List<String> SCHEMAS =
+      List.of("accounts", "catalog", "ordering", "inventory");
 
   /** 入力された文字を、そのまま HTML として出す書き方です。 */
   private static final Pattern RAW_HTML = Pattern.compile("th:utext|\\[\\(");
@@ -36,7 +37,7 @@ class SourceRulesTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"accounts", "catalog", "ordering"})
+  @ValueSource(strings = {"accounts", "catalog", "ordering", "inventory"})
   void 部品は_ほかの部品のスキーマを読み書きしない(String module) {
     Pattern others = schemasOtherThan(module);
     assertThat(filesUnder(MAIN.resolve("java/com/bouquet/" + module), ".java"))
@@ -65,6 +66,16 @@ class SourceRulesTest {
     assertThat("select * from ordering.customer_order").doesNotContainPattern(others);
     assertThat("import com.bouquet.catalog.screen.ItemRow;").doesNotContainPattern(others);
     assertThat("<p th:utext=\"${message}\">").containsPattern(RAW_HTML);
+  }
+
+  @Test
+  @Tag("u5")
+  void 在庫の表は_商品の表への外部キーも読み書きも持てない() {
+    Pattern others = schemasOtherThan("inventory");
+
+    assertThat("foreign key (item_id) references catalog.item").containsPattern(others);
+    assertThat("select * from catalog.item").containsPattern(others);
+    assertThat("select * from inventory.item_stock").doesNotContainPattern(others);
   }
 
   private static Pattern schemasOtherThan(String module) {

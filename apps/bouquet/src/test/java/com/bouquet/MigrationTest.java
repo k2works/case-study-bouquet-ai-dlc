@@ -15,7 +15,7 @@ class MigrationTest extends DatabaseTest {
   @Autowired private Flyway flyway;
 
   @Test
-  void 空のデータベースから_11_個の表と通し番号ができる() {
+  void 空のデータベースから_14_個の表と通し番号ができる() {
     assertThat(
             jdbc.queryForList(
                 """
@@ -34,14 +34,17 @@ class MigrationTest extends DatabaseTest {
             "catalog.bouquet_component",
             "ordering.order_submission",
             "ordering.customer_order",
-            "ordering.customer_order_component");
+            "ordering.customer_order_component",
+            "inventory.item_stock",
+            "inventory.stock_lot",
+            "inventory.expected_arrival");
     assertThat(jdbc.queryForObject("select nextval('ordering.order_number_seq')", Long.class))
         .isEqualTo(1L);
   }
 
   @Test
   void もう一度動かしても変わらない() {
-    assertThat(flyway.info().applied()).hasSize(6);
+    assertThat(flyway.info().applied()).hasSize(7);
     assertThat(flyway.migrate().migrationsExecuted).isZero();
   }
 
