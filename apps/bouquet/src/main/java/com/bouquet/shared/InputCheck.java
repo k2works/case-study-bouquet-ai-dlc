@@ -136,6 +136,11 @@ public final class InputCheck {
     return List.copyOf(errors);
   }
 
+  /** ここまでに見つかった誤りの数です。ある項目を調べて誤りが増えたかを、一覧を写さずに知るために使います。 */
+  public int errorCount() {
+    return errors.size();
+  }
+
   /** 誤りがなければ値を作って返し、あれば、見つかった誤りをすべて付けて断ります。 */
   public <T> Result<T> resultOf(Supplier<T> value) {
     return errors.isEmpty() ? Result.ok(value.get()) : Result.invalid(errors);
