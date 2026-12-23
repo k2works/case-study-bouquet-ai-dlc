@@ -1,93 +1,128 @@
 package com.bouquet.ordering.internal;
 
-import com.bouquet.accounts.parts.CustomerContact;
 import com.bouquet.accounts.parts.CustomerContacts;
 import com.bouquet.accounts.parts.Operator;
 import com.bouquet.accounts.parts.OperatorCheck;
 import com.bouquet.accounts.parts.Requirement;
-import com.bouquet.catalog.BouquetSnapshot;
 import com.bouquet.catalog.SaleStatus;
 import com.bouquet.catalog.parts.BouquetForOrder;
 import com.bouquet.catalog.parts.CatalogParts;
+import com.bouquet.ordering.screen.OrderDetail;
 import com.bouquet.ordering.screen.OrderDraft;
 import com.bouquet.ordering.screen.OrderEntry;
-import com.bouquet.ordering.screen.OrderListRow;
+import com.bouquet.ordering.screen.OrderListFilter;
+import com.bouquet.ordering.screen.OrderListPage;
 import com.bouquet.ordering.screen.OrderNumber;
-import com.bouquet.ordering.screen.OrderStatus;
 import com.bouquet.ordering.screen.OrderingScreen;
 import com.bouquet.ordering.screen.OwnOrder;
 import com.bouquet.ordering.screen.PlacedOrder;
 import com.bouquet.ordering.screen.SubmissionKey;
+import com.bouquet.shared.DeliveryWindow;
 import com.bouquet.shared.Entrance;
-import com.bouquet.shared.FieldError;
-import com.bouquet.shared.FieldReason;
-import com.bouquet.shared.InputCheck;
+import com.bouquet.shared.EventLog;
 import com.bouquet.shared.JapanClock;
+import com.bouquet.shared.Limits;
 import com.bouquet.shared.RefusalReason;
 import com.bouquet.shared.Result;
 import com.bouquet.shared.Role;
 import com.bouquet.shared.SessionToken;
 import com.bouquet.shared.UnguessableValue;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.stereotype.Service;
 
-/** 注文の確定と、受注を読む決まりです（BR4.3〜BR4.9、BR5.4）。 */
+/** 注文の確定、受注を読む決まり、取り消しの入口です（BR17〜BR23）。 */
 @Service
 class OrderingScreenService implements OrderingScreen {
 
   private final Entrance entrance;
   private final OperatorCheck operatorCheck;
-  private final CustomerContacts customerContacts;
   private final CatalogParts catalog;
-  private final CustomerOrderRepository orders;
   private final OrderSubmissionStore submissions;
   private final JapanClock clock;
   private final OrderReads reads;
+  private final OrderPlacement placement;
+  private final OrderCancellation cancellation;
+  private final OrderListing listing;
 
   OrderingScreenService(
       Entrance entrance,
       OperatorCheck operatorCheck,
       CustomerContacts customerContacts,
       CatalogParts catalog,
-      CustomerOrderRepository orders,
+      OrderWrites writes,
+      OrderQueries queries,
       OrderSubmissionStore submissions,
       JapanClock clock) {
     this.entrance = entrance;
     this.operatorCheck = operatorCheck;
-    this.customerContacts = customerContacts;
     this.catalog = catalog;
-    this.orders = orders;
     this.submissions = submissions;
     this.clock = clock;
-    this.reads = new OrderReads(orders);
+    this.reads = new OrderReads(queries);
+    this.placement = new OrderPlacement(catalog, customerContacts, submissions, writes);
+    this.cancellation = new OrderCancellation(writes, reads);
+    this.listing = new OrderListing(queries);
+  }
+
+  @Override
+  public Result<DeliveryWindow> deliveryWindow(SessionToken token, long bouquetId) {
+    return entrance.run(
+        "ordering.deliveryWindow",
+        () -> customer(token),
+        customer -> {
+          LocalDate today = clock.now().toLocalDate();
+          return bouquetFor(bouquetId, today)
+              .then(found ->
+                  found.bouquet().saleStatus() == SaleStatus.STOPPED
+                      ? Result.refused(RefusalReason.NOT_FOUND)
+                      : Result.ok(windowOf(found, today)));
+        });
   }
 
   @Override
   public Result<OrderDraft> checkInput(SessionToken token, OrderEntry entry) {
     return entrance.run(
-        "ordering.checkInput", () -> customer(token), customer -> OrderInputCheck.draft(entry));
+        "ordering.checkInput",
+        () -> customer(token),
+        customer -> {
+          LocalDate today = clock.now().toLocalDate();
+          return OrderInputCheck.draft(entry, bouquetId -> windowForInput(bouquetId, today));
+        });
   }
 
   @Override
   public Result<SubmissionKey> issueSubmissionKey(SessionToken token) {
-    return entrance.run(
-        "ordering.issueSubmissionKey",
-        () -> customer(token),
-        customer -> Result.ok(issueKeyTo(customer)));
+    AtomicInteger purged = new AtomicInteger();
+    Result<SubmissionKey> result =
+        entrance.run(
+            "ordering.issueSubmissionKey",
+            () -> customer(token),
+            customer -> Result.ok(issueKeyTo(customer, purged)));
+    if (purged.get() > 0 && result instanceof Result.Ok<SubmissionKey>) {
+      EventLog.submissionsPurged(purged.get());
+    }
+    return result;
   }
 
   @Override
   public Result<PlacedOrder> placeWebOrder(
       SessionToken token, String submissionKey, OrderEntry entry) {
-    return entrance.run(
-        "ordering.placeWebOrder",
-        () -> customer(token),
-        customer ->
-            OrderInputCheck.draft(entry)
-                .then(draft ->
-                    issuedTo(customer, submissionKey).then(key -> place(customer, key, draft))));
+    AtomicReference<Operator> who = new AtomicReference<>();
+    Result<PlacedOrder> result =
+        entrance.run(
+            "ordering.placeWebOrder",
+            () -> customer(token),
+            customer -> {
+              who.set(customer);
+              return placement.place(customer, submissionKey, entry, clock.now());
+            });
+    if (result instanceof Result.Ok<PlacedOrder>(PlacedOrder placed)) {
+      logPlaced(who.get(), placed);
+    }
+    return result;
   }
 
   @Override
@@ -99,86 +134,78 @@ class OrderingScreenService implements OrderingScreen {
   }
 
   @Override
-  public Result<List<OrderListRow>> orders(SessionToken token) {
+  public Result<OrderListPage> orders(SessionToken token, OrderListFilter filter) {
+    return entrance.run("ordering.orders", () -> clerk(token), clerk -> listing.page(filter));
+  }
+
+  @Override
+  public Result<OrderDetail> orderDetail(SessionToken token, OrderNumber orderNumber) {
     return entrance.run(
-        "ordering.orders",
-        () -> operatorCheck.check(token, Requirement.staff(Role.ORDER_CLERK)),
-        clerk -> reads.listRows());
+        "ordering.orderDetail",
+        () -> clerk(token),
+        clerk -> reads.detail(orderNumber, clock.now().toLocalDate()));
+  }
+
+  @Override
+  public Result<OrderDetail> cancelOrder(SessionToken token, OrderNumber orderNumber) {
+    AtomicReference<Operator> who = new AtomicReference<>();
+    Result<OrderDetail> result =
+        entrance.run(
+            "ordering.cancelOrder",
+            () -> clerk(token),
+            clerk -> {
+              who.set(clerk);
+              return cancellation.cancel(clerk, orderNumber, clock.now());
+            });
+    if (result instanceof Result.Ok<OrderDetail>) {
+      EventLog.orderCancelled(orderNumber.value(), who.get().id());
+    }
+    return result;
   }
 
   private Result<Operator> customer(SessionToken token) {
     return operatorCheck.check(token, Requirement.customer());
   }
 
-  private SubmissionKey issueKeyTo(Operator customer) {
+  private Result<Operator> clerk(SessionToken token) {
+    return operatorCheck.check(token, Requirement.staff(Role.ORDER_CLERK));
+  }
+
+  /** 新しい番号を発行する前に、24 時間を過ぎた記録を消します（BR18.1）。 */
+  private SubmissionKey issueKeyTo(Operator customer, AtomicInteger purged) {
+    OffsetDateTime now = clock.now();
+    purged.set(submissions.purgeIssuedBefore(now.minusHours(Limits.SUBMISSION_KEY_HOURS)));
     SubmissionKey key = new SubmissionKey(UnguessableValue.next());
-    submissions.add(new OrderSubmission(key.value(), customer.kind(), customer.id(), clock.now()));
+    submissions.add(new OrderSubmission(key.value(), customer.kind(), customer.id(), now));
     return key;
   }
 
-  /** 発行していない番号と、ほかの人に発行した番号は、区別せずに断ります（BR4.4）。 */
-  private Result<String> issuedTo(Operator customer, String submissionKey) {
-    return Optional.ofNullable(submissionKey)
-        .filter(key -> !InputCheck.hasBrokenCharacter(key))
-        .flatMap(submissions::find)
-        .filter(issued ->
-            issued.operatorKind() == customer.kind() && issued.operatorId() == customer.id())
-        .map(issued -> Result.ok(issued.submissionKey()))
-        .orElseGet(
-            () -> Result.invalid(List.of(new FieldError("submissionKey", FieldReason.FORMAT))));
+  private Result<BouquetForOrder> bouquetFor(long bouquetId, LocalDate today) {
+    return catalog.bouquetForOrder(bouquetId, today);
   }
 
-  private Result<PlacedOrder> place(Operator customer, String submissionKey, OrderDraft draft) {
-    OffsetDateTime now = clock.now();
-    return catalog
-        .bouquetForOrder(draft.bouquetId(), now.toLocalDate())
-        .then(OrderingScreenService::refusedIfStopped)
-        .then(found ->
-            customerContacts
-                .contactOf(customer)
-                .map(contact ->
-                    orderOf(customer, contact, found.bouquet(), submissionKey, draft, now)))
-        .map(orders::save)
-        .map(saved -> new PlacedOrder(new OrderNumber(saved.orderNumber()), true));
+  /** 入力の検査で使う範囲です。範囲が空なら、断る前提なので、その印を残します（NFR10.17）。 */
+  private Result<DeliveryWindow> windowForInput(long bouquetId, LocalDate today) {
+    return bouquetFor(bouquetId, today)
+        .map(found -> {
+          DeliveryWindow window = windowOf(found, today);
+          if (window.isEmpty()) {
+            EventLog.emptyWindow(bouquetId);
+          }
+          return window;
+        });
   }
 
-  /** 受注に写すために読んだ内容そのもので、販売停止かどうかを見ます。理由のほかは返しません（BR15.2、NFR5.19）。 */
-  private static Result<BouquetForOrder> refusedIfStopped(BouquetForOrder found) {
-    return found.bouquet().saleStatus() == SaleStatus.STOPPED
-        ? Result.refused(RefusalReason.BOUQUET_STOPPED)
-        : Result.ok(found);
+  private static DeliveryWindow windowOf(BouquetForOrder found, LocalDate today) {
+    return DeliveryWindow.of(found.materialsArriveOn(), today);
   }
 
-  /** 花束と注文した人の情報を写して、受注を作ります（BR4.5、BR4.6）。 */
-  private static CustomerOrder orderOf(
-      Operator customer,
-      CustomerContact contact,
-      BouquetSnapshot bouquet,
-      String submissionKey,
-      OrderDraft draft,
-      OffsetDateTime receivedAt) {
-    return new CustomerOrder(
-        null,
-        OrderChannel.WEB,
-        OrderStatus.ACCEPTED,
-        receivedAt,
-        submissionKey,
-        customer.id(),
-        contact.name(),
-        contact.phone(),
-        bouquet.bouquetId(),
-        bouquet.name(),
-        bouquet.price(),
-        bouquet.composition().stream()
-            .map(component ->
-                new CustomerOrderComponent(
-                    component.itemId(), component.itemName(), component.quantity()))
-            .toList(),
-        draft.deliveryDate(),
-        draft.deliveryDate().minusDays(1),
-        draft.recipient().name(),
-        draft.recipient().address(),
-        draft.recipient().phone(),
-        draft.message());
+  private static void logPlaced(Operator customer, PlacedOrder placed) {
+    if (placed.created()) {
+      EventLog.orderPlaced(
+          placed.orderNumber().value(), OrderChannel.WEB, customer.kind(), customer.id());
+    } else {
+      EventLog.orderReplayed(placed.orderNumber().value());
+    }
   }
 }

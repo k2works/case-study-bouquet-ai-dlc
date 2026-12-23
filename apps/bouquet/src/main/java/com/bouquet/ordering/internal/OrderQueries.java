@@ -5,7 +5,9 @@ import com.bouquet.ordering.screen.OrderDetail;
 import com.bouquet.ordering.screen.OrderListRow;
 import com.bouquet.ordering.screen.OrderNumber;
 import com.bouquet.ordering.screen.OrderStatus;
+import com.bouquet.ordering.screen.OwnOrder;
 import com.bouquet.ordering.screen.Recipient;
+import com.bouquet.shared.JapanClock;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -79,6 +81,19 @@ class OrderQueries {
         .optional();
   }
 
+  /** 得意先に返す形で、受注を読みます。持ち主の確かめに使う項目も一緒に返します。 */
+  Optional<OwnRow> own(long orderNumber) {
+    return jdbc.sql(
+            """
+            select customer_id, channel, order_number, bouquet_name, price, delivery_date,
+              recipient_name, recipient_address, recipient_phone, message, status, cancelled_at
+            from ordering.customer_order where order_number = ?
+            """)
+        .param(orderNumber)
+        .query(OrderQueries::ownRow)
+        .optional();
+  }
+
   /** 取り消していない受注の、ある単品の数量を、出荷日ごとに合計します（両端を含む。契約 C5）。 */
   List<OutboundDay> outbound(long itemId, LocalDate from, LocalDate to) {
     return jdbc.sql(
@@ -110,6 +125,27 @@ class OrderQueries {
         OrderStatus.valueOf(row.getString("status")));
   }
 
+  private static OwnRow ownRow(ResultSet row, int rowNumber) throws SQLException {
+    long customerId = row.getLong("customer_id");
+    Long owner = row.wasNull() ? null : customerId;
+    OffsetDateTime cancelledAt = row.getObject("cancelled_at", OffsetDateTime.class);
+    return new OwnRow(
+        owner,
+        OrderChannel.valueOf(row.getString("channel")),
+        new OwnOrder(
+            new OrderNumber(row.getLong("order_number")),
+            row.getString("bouquet_name"),
+            row.getInt("price"),
+            row.getObject("delivery_date", LocalDate.class),
+            new Recipient(
+                row.getString("recipient_name"),
+                row.getString("recipient_address"),
+                row.getString("recipient_phone")),
+            row.getString("message"),
+            OrderStatus.valueOf(row.getString("status")),
+            cancelledAt == null ? null : JapanClock.dateOf(cancelledAt)));
+  }
+
   private static OrderDetail detailRow(ResultSet row, List<OrderDetail.Line> composition)
       throws SQLException {
     return new OrderDetail(
@@ -134,6 +170,9 @@ class OrderQueries {
         false,
         null);
   }
+
+  /** 得意先に返す受注と、持ち主の確かめに使う項目です。 */
+  record OwnRow(Long customerId, OrderChannel channel, OwnOrder view) {}
 
   /** 条件の文と、その値です。値は文に埋め込まず、あとから結びます。 */
   private record Where(String text, List<Object> values) {

@@ -16,6 +16,7 @@ import com.bouquet.catalog.screen.BouquetRegistration;
 import com.bouquet.catalog.screen.CatalogScreen;
 import com.bouquet.catalog.screen.ItemRegistration;
 import com.bouquet.ordering.screen.OrderEntry;
+import com.bouquet.ordering.screen.OrderListFilter;
 import com.bouquet.ordering.screen.OrderNumber;
 import com.bouquet.ordering.screen.OrderingScreen;
 import com.bouquet.shared.RefusalReason;
@@ -221,8 +222,27 @@ class PermissionTableTest extends DatabaseTest {
                 false,
                 token -> ordering.ownOrder(token, new OrderNumber(999)))),
         Map.entry(
+            "OrderingScreen.deliveryWindow",
+            new Operation(
+                EnumSet.of(CUSTOMER), false, token -> ordering.deliveryWindow(token, bouquetId))),
+        Map.entry(
             "OrderingScreen.orders",
-            new Operation(EnumSet.of(ORDER_CLERK), true, ordering::orders)));
+            new Operation(
+                EnumSet.of(ORDER_CLERK),
+                true,
+                token -> ordering.orders(token, OrderListFilter.none()))),
+        Map.entry(
+            "OrderingScreen.orderDetail",
+            new Operation(
+                EnumSet.of(ORDER_CLERK),
+                true,
+                token -> ordering.orderDetail(token, new OrderNumber(999)))),
+        Map.entry(
+            "OrderingScreen.cancelOrder",
+            new Operation(
+                EnumSet.of(ORDER_CLERK),
+                true,
+                token -> ordering.cancelOrder(token, new OrderNumber(999)))));
   }
 
   /** 画面のアドレスの表です。 */

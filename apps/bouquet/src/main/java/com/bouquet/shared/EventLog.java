@@ -64,6 +64,46 @@ public final class EventLog {
         saleStatus.name());
   }
 
+  /**
+   * 受注ができたことを残します（NFR10.13）。氏名、住所、電話番号、メッセージ、確定用の番号は、渡せません。
+   *
+   * @param channel 受付方法の名前
+   * @param operatorKind 注文した人の種類（WEB なら得意先、電話ならスタッフ）
+   * @param operatorId 注文した人の番号
+   */
+  public static void orderPlaced(
+      long orderNumber, Enum<?> channel, OperatorKind operatorKind, long operatorId) {
+    LOG.info(
+        "kind=change operation=ordering.order.placed target=order:{} channel={} operator={}:{}",
+        orderNumber,
+        channel.name(),
+        operatorKind,
+        operatorId);
+  }
+
+  /** 受注を取り消したことを、スタッフの番号だけで残します（NFR10.14）。 */
+  public static void orderCancelled(long orderNumber, long staffId) {
+    LOG.info(
+        "kind=change operation=ordering.order.cancelled target=order:{} staff={}",
+        orderNumber,
+        staffId);
+  }
+
+  /** 同じ確定用の番号の 2 回目以降が、最初の注文番号を返したことを残します（NFR10.15）。 */
+  public static void orderReplayed(long orderNumber) {
+    LOG.info("kind=change operation=ordering.order.replayed target=order:{}", orderNumber);
+  }
+
+  /** 古い確定用の番号を消したことを、件数だけで残します。0 件のときは呼びません（NFR10.15）。 */
+  public static void submissionsPurged(int count) {
+    LOG.info("kind=change operation=ordering.submission.purged count={}", count);
+  }
+
+  /** 選べる届け日がない花束を断ったことを、花束の番号だけで残します（NFR10.17）。 */
+  public static void emptyWindow(long bouquetId) {
+    LOG.info("kind=notice type=EMPTY_WINDOW reason=TOO_EARLY bouquet={}", bouquetId);
+  }
+
   /** 想定外の故障を、種類と起きた場所だけで残します。 */
   public static void fault(String operation, Throwable failure) {
     LOG.error(

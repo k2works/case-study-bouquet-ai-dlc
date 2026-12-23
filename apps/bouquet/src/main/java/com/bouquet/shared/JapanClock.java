@@ -1,6 +1,7 @@
 package com.bouquet.shared;
 
 import java.time.InstantSource;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -25,6 +26,11 @@ public class JapanClock {
   /** テストで、好きな日時に替えるために使います。 */
   public JapanClock(InstantSource source) {
     this.source = source;
+  }
+
+  /** 保存した日時を、日本時間の日付にします。 */
+  public static LocalDate dateOf(OffsetDateTime moment) {
+    return moment.atZoneSameInstant(JAPAN).toLocalDate();
   }
 
   /** 今の日時です。保存できる細かさ（マイクロ秒）にそろえます。 */

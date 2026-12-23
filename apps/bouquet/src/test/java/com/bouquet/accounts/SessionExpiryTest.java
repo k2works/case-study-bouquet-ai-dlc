@@ -12,6 +12,7 @@ import com.bouquet.accounts.screen.SessionExpiry;
 import com.bouquet.accounts.screen.SessionScreen;
 import com.bouquet.catalog.screen.CatalogScreen;
 import com.bouquet.catalog.screen.ItemRegistration;
+import com.bouquet.ordering.screen.OrderListFilter;
 import com.bouquet.ordering.screen.OrderingScreen;
 import com.bouquet.shared.RefusalReason;
 import com.bouquet.shared.Result;
@@ -136,7 +137,8 @@ class SessionExpiryTest extends DatabaseTest {
   void 業務の操作を断ったときも_ログインの期限は延びる() {
     testClock.set(START.plusMinutes(30));
 
-    assertThat(ordering.orders(token)).isEqualTo(Result.refused(RefusalReason.ROLE_MISSING));
+    assertThat(ordering.orders(token, OrderListFilter.none()))
+        .isEqualTo(Result.refused(RefusalReason.ROLE_MISSING));
     assertThat(lastActivity()).isEqualTo(START.plusMinutes(30));
 
     testClock.set(START.plusMinutes(40));

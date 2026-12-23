@@ -12,6 +12,7 @@ import com.bouquet.catalog.parts.OrderingTerms;
 import com.bouquet.catalog.parts.UsablePeriod;
 import com.bouquet.ordering.screen.OrderDraft;
 import com.bouquet.ordering.screen.OrderEntry;
+import com.bouquet.ordering.screen.OrderListFilter;
 import com.bouquet.ordering.screen.OrderListRow;
 import com.bouquet.ordering.screen.OrderNumber;
 import com.bouquet.ordering.screen.OrderStatus;
@@ -56,6 +57,8 @@ class OrderingRulesTest extends DatabaseTest {
 
   @Autowired private Entrance entrance;
   @Autowired private CustomerOrderRepository orders;
+  @Autowired private OrderWrites writes;
+  @Autowired private OrderQueries queries;
   @Autowired private OrderSubmissionStore submissions;
   @Autowired private JapanClock clock;
 
@@ -78,7 +81,8 @@ class OrderingRulesTest extends DatabaseTest {
                     ? Result.ok(contacts.get(operator.id()))
                     : Result.refused(RefusalReason.NOT_FOUND),
             catalog,
-            orders,
+            writes,
+            queries,
             submissions,
             clock);
   }
@@ -174,7 +178,9 @@ class OrderingRulesTest extends DatabaseTest {
                 5000,
                 LocalDate.of(2026, 12, 25),
                 new Recipient("例 花子", "東京都例区例町 1-2-3", "000-0000-0002"),
-                "おめでとう\nございます"));
+                "おめでとう\nございます",
+                OrderStatus.ACCEPTED,
+                null));
   }
 
   @Test
@@ -233,11 +239,11 @@ class OrderingRulesTest extends DatabaseTest {
   }
 
   @Test
-  void 受注の一覧に_すべての受注を注文番号の順に出す() {
+  void 受注の一覧に_出荷日が同じ受注を注文番号の順に出す() {
     OrderNumber first = place(TARO);
     OrderNumber second = place(JIRO);
 
-    assertThat(valueOf(ordering.orders(TARO)))
+    assertThat(valueOf(ordering.orders(TARO, OrderListFilter.none())).rows())
         .extracting(OrderListRow::orderNumber)
         .containsExactly(first, second);
   }

@@ -1,5 +1,6 @@
 package com.bouquet.staffconsole;
 
+import com.bouquet.ordering.screen.OrderListFilter;
 import com.bouquet.ordering.screen.OrderingScreen;
 import com.bouquet.shared.SessionToken;
 import org.springframework.stereotype.Controller;
@@ -25,9 +26,11 @@ class OrdersController {
         StaffMenu.ORDERS,
         opened ->
             pages.showOr(
-                ordering.orders(token),
+                ordering.orders(token, OrderListFilter.none()),
                 opened,
-                orders ->
-                    pages.page("orders", StaffMenu.ORDERS, opened).addObject("orders", orders)));
+                page ->
+                    pages
+                        .page("orders", StaffMenu.ORDERS, opened)
+                        .addObject("orders", page.rows())));
   }
 }

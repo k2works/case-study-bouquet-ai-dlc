@@ -19,6 +19,12 @@ public final class Limits {
   /** お届けメッセージ（BR17.2）。表の定義の上限は U1 の 1,000 のままです。 */
   public static final int MESSAGE_LENGTH = 200;
 
+  /** 注文の届け日を選べる、今日から数えた最後の日（BR17.1）。 */
+  public static final int DELIVERY_DAYS = 90;
+
+  /** 確定用の番号を使える時間（BR18.1）。 */
+  public static final int SUBMISSION_KEY_HOURS = 24;
+
   /** 品質維持日数とリードタイム。 */
   public static final int DAYS = 365;
 
