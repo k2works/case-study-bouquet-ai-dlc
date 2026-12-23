@@ -16,8 +16,8 @@ public final class Limits {
   public static final int PASSWORD_MIN_LENGTH = 12;
   public static final int PASSWORD_MAX_LENGTH = 128;
 
-  /** お届けメッセージ。U4 が 200 文字にします。 */
-  public static final int MESSAGE_LENGTH = 1000;
+  /** お届けメッセージ（BR17.2）。表の定義の上限は U1 の 1,000 のままです。 */
+  public static final int MESSAGE_LENGTH = 200;
 
   /** 品質維持日数とリードタイム。 */
   public static final int DAYS = 365;
