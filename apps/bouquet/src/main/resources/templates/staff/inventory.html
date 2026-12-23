@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html
+  lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{staff/frame :: page('在庫と入荷予定', ~{:: #content})}"
+>
+  <!-- S-06 在庫と入荷予定。単品を 1 つ選び、在庫と入荷予定をまとめて保存する -->
+  <body>
+    <th:block id="content">
+      <h1>在庫と入荷予定</h1>
+      <div class="two">
+        <ul class="list" aria-label="単品" data-testid="stock-items">
+          <li th:each="row : ${items}" data-testid="stock-item">
+            <a
+              th:href="@{/staff/inventory/{itemId}(itemId=${row.itemId})}"
+              th:aria-current="${row.selected ? 'true' : null}"
+              ><th:block th:text="${row.name}"></th:block
+              ><span th:if="${row.missingToday}" class="tag warn">今日は未入力</span></a
+            >
+          </li>
+        </ul>
+        <div th:if="${entry == null}" data-testid="choose">
+          <p th:if="${items.isEmpty()}">単品がまだ登録されていません。先に単品を登録してください。</p>
+          <p th:unless="${items.isEmpty()}">左の一覧から、在庫を入れる単品を選んでください。</p>
+        </div>
+        <div th:if="${entry != null}" data-testid="stock">
+          <h2 th:if="${item != null}" class="first" th:text="${item.name}"></h2>
+          <p th:if="${stock != null}" class="hint">
+            <th:block th:if="${item != null}" th:text="${'品質維持日数 ' + item.shelfLifeDays + ' 日　'}"></th:block>
+            <th:block th:if="${stock.updatedAt != null}"
+              >最後の更新：<th:block th:text="${@displayText.staffDateTime(stock.updatedAt)}"></th:block>　<th:block
+                th:text="${stock.updatedByName}"
+              ></th:block
+            ></th:block>
+          </p>
+          <div
+            th:if="${stock != null and stock.missingToday and conflict != true and errors.errors().inScreenOrder().isEmpty()}"
+            class="note warn"
+            data-testid="missing-today"
+          >
+            <p>今日の在庫がまだ入っていません。結束を始める前に数えてください。</p>
+          </div>
+          <div th:if="${saved}" class="note" role="status" tabindex="-1" autofocus data-testid="saved">
+            <p>保存しました。</p>
+          </div>
+          <div th:if="${conflict == true and stock != null and stock.updatedAt != null}" class="note bad" data-testid="conflict">
+            <p
+              th:text="${@displayText.staffDateTime(stock.updatedAt) + ' に ' + stock.updatedByName + ' さんが先に更新しました。'}"
+            ></p>
+          </div>
+          <div th:if="${reference != null}" class="note" role="status" tabindex="-1" autofocus>
+            <p>最新の内容を表示しています。</p>
+          </div>
+          <div th:if="${reference != null}" class="note warn" data-testid="reference">
+            <p>
+              <b>あなたが入れた内容（保存されていません）</b><br />
+              <th:block th:text="${reference}"></th:block>
+            </p>
+          </div>
+          <form
+            th:with="rowsAddress=@{/staff/inventory/{itemId}/rows(itemId=${stock != null ? stock.itemId : 0})}"
+            class="form"
+            method="post"
+            th:action="@{/staff/inventory/{itemId}(itemId=${stock != null ? stock.itemId : 0})}"
+            autocomplete="off"
+            novalidate
+            data-busy="保存しています…"
+            data-stock-form
+          >
+            <noscript><button type="submit" data-testid="save-first">保存する</button></noscript>
+            <input type="hidden" name="version" th:value="${entry.version}" />
+            <h2>現在の在庫</h2>
+            <div class="field" th:with="error=${errors.get('countedOn')}">
+              <label for="countedOn">数えた日<span class="need">必須</span></label>
+              <input
+                type="date"
+                id="countedOn"
+                name="countedOn"
+                th:value="${entry.countedOn}"
+                th:max="${stock != null ? stock.today : null}"
+                th:aria-describedby="${error != null ? 'countedOn-error' : null}"
+                th:aria-invalid="${error != null ? 'true' : null}"
+                th:autofocus="${errors.isFirst('countedOn')}"
+                data-testid="countedOn"
+              />
+              <p
+                th:if="${error != null}"
+                class="err"
+                id="countedOn-error"
+                th:text="${error}"
+                data-testid="countedOn-error"
+              ></p>
+            </div>
+            <p class="hint">保存すると、前に入れた在庫をすべて置き換えます。今日届く分は、下の入荷予定に入れてください。</p>
+            <p th:if="${entry.lots.isEmpty()}" class="hint" data-testid="no-lots">
+              在庫の行が 1 つもないときは、残りは 0 本として保存します。
+            </p>
+            <table class="cells">
+              <caption>入荷した日ごとの残り</caption>
+              <thead>
+                <tr>
+                  <th scope="col">入荷した日</th>
+                  <th scope="col">残りの数量（本）</th>
+                  <th scope="col">使える最後の日</th>
+                  <th scope="col">操作</th>
+                </tr>
+              </thead>
+              <tbody data-rows="lot">
+                <tr th:each="lot, row : ${entry.lots}" data-testid="lot-row">
+                  <th:block
+                    th:replace="~{:: lotCells(${lot}, ${row.index}, ${entry.focus == 'lot-' + row.index})}"
+                  ></th:block>
+                </tr>
+              </tbody>
+            </table>
+            <button
+              type="submit"
+              name="change"
+              value="add-lot"
+              th:formaction="${rowsAddress}"
+              data-add-row
+              data-testid="add-lot"
+              >在庫の行を足す</button
+            >
+            <h2>入荷予定</h2>
+            <table class="cells">
+              <caption>これから届く分</caption>
+              <thead>
+                <tr>
+                  <th scope="col">入荷する日</th>
+                  <th scope="col">数量（本）</th>
+                  <th scope="col">操作</th>
+                </tr>
+              </thead>
+              <tbody data-rows="arrival">
+                <tr th:each="arrival, row : ${entry.arrivals}" data-testid="arrival-row">
+                  <th:block
+                    th:replace="~{:: arrivalCells(${arrival}, ${row.index}, ${entry.focus == 'arrival-' + row.index})}"
+                  ></th:block>
+                </tr>
+              </tbody>
+            </table>
+            <button
+              type="submit"
+              name="change"
+              value="add-arrival"
+              th:formaction="${rowsAddress}"
+              data-add-row
+              data-testid="add-arrival"
+              >入荷予定の行を足す</button
+            >
+            <th:block th:if="${pastArrivals != null and !pastArrivals.isEmpty()}">
+              <h2>今日より前の入荷予定</h2>
+              <p class="hint">直せず、消せません。誤っていたときは、在庫を数え直してください。</p>
+              <table data-testid="past-arrivals">
+                <caption>今日より前の入荷予定</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">入荷する日</th>
+                    <th scope="col" class="num">数量（本）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr th:each="past : ${pastArrivals}" data-testid="past-arrival">
+                    <td th:text="${@displayText.staffDate(past.arrivesOn)}"></td>
+                    <td class="num" th:text="${past.quantity}"></td>
+                  </tr>
+                </tbody>
+              </table>
+            </th:block>
+            <div class="actions">
+              <button
+                th:if="${conflict}"
+                type="submit"
+                th:formaction="@{/staff/inventory/{itemId}/latest(itemId=${stock.itemId})}"
+                data-testid="latest"
+                >最新の内容を見る</button
+              >
+              <button type="submit" class="primary" data-testid="save">保存する</button>
+            </div>
+            <p th:if="${conflict}" class="hint">「最新の内容を見る」を選ぶと、入力欄は最新の内容に変わり、今の入力は参考として残ります。</p>
+            <template data-row-template="lot">
+              <tr data-testid="lot-row">
+                <th:block th:replace="~{:: lotCells(null, 0, false)}"></th:block>
+              </tr>
+            </template>
+            <template data-row-template="arrival">
+              <tr data-testid="arrival-row">
+                <th:block th:replace="~{:: arrivalCells(null, 0, false)}"></th:block>
+              </tr>
+            </template>
+          </form>
+        </div>
+      </div>
+      <dialog id="leave-dialog" aria-labelledby="leave-title" data-leave-dialog>
+        <h2 id="leave-title">保存していない変更があります</h2>
+        <p>この単品の変更は、まだ保存していません。</p>
+        <div class="actions">
+          <button type="button" autofocus data-leave-stay data-testid="leave-stay">この画面に残る</button>
+          <button type="button" class="danger" data-leave-go data-testid="leave-go">保存せずに移る</button>
+        </div>
+      </dialog>
+    </th:block>
+
+    <!--/* 在庫の 1 行。lot は入力の行で、ひな形では null です */-->
+    <th:block
+      th:fragment="lotCells(lot, index, focused)"
+      th:with="dateError=${lot != null ? errors.at('lot', index, 'lotArrivedOn') : null},
+        quantityError=${lot != null ? errors.at('lot', index, 'lotQuantity') : null}"
+    >
+      <td>
+        <input
+          type="date"
+          name="lotArrivedOn"
+          th:value="${lot != null ? lot.arrivedOn : ''}"
+          th:max="${stock != null ? stock.today : null}"
+          th:aria-label="${(index + 1) + ' 行目の入荷した日'}"
+          th:aria-describedby="${dateError != null ? dateError.id : null}"
+          th:aria-invalid="${dateError != null ? 'true' : null}"
+          th:autofocus="${focused or (lot != null and errors.isFirst(index, 'lotArrivedOn'))}"
+          data-label="行目の入荷した日"
+          data-lot-date
+          data-testid="lotArrivedOn"
+        />
+        <p
+          th:if="${dateError != null}"
+          class="err"
+          th:id="${dateError.id}"
+          th:text="${dateError.text}"
+          data-testid="lotArrivedOn-error"
+        ></p>
+      </td>
+      <td>
+        <input
+          type="text"
+          name="lotQuantity"
+          inputmode="numeric"
+          autocomplete="off"
+          th:value="${lot != null ? lot.quantity : ''}"
+          th:aria-label="${(index + 1) + ' 行目の残りの数量'}"
+          th:aria-describedby="${quantityError != null ? quantityError.id : null}"
+          th:aria-invalid="${quantityError != null ? 'true' : null}"
+          th:autofocus="${lot != null and errors.isFirst(index, 'lotQuantity')}"
+          data-label="行目の残りの数量"
+          data-testid="lotQuantity"
+        />
+        <p
+          th:if="${quantityError != null}"
+          class="err"
+          th:id="${quantityError.id}"
+          th:text="${quantityError.text}"
+          data-testid="lotQuantity-error"
+        ></p>
+      </td>
+      <td>
+        <output data-usable-until data-testid="usable-until" th:text="${lot != null ? lot.usableUntil : ''}"></output>
+      </td>
+      <td>
+        <button
+          type="submit"
+          name="change"
+          th:value="${'remove-lot-' + index}"
+          th:formaction="${rowsAddress}"
+          th:aria-label="${(index + 1) + ' 行目の在庫を外す'}"
+          data-label="行目の在庫を外す"
+          data-remove-row
+          data-testid="remove-lot"
+          >外す</button
+        >
+      </td>
+    </th:block>
+
+    <!--/* 入荷予定の 1 行。arrival は入力の行で、ひな形では null です */-->
+    <th:block
+      th:fragment="arrivalCells(arrival, index, focused)"
+      th:with="dateError=${arrival != null ? errors.at('arrival', index, 'arrivalDate') : null},
+        quantityError=${arrival != null ? errors.at('arrival', index, 'arrivalQuantity') : null},
+        idError=${arrival != null ? errors.at('arrival', index, 'arrivalId') : null}"
+    >
+      <td>
+        <input type="hidden" name="arrivalId" th:value="${arrival != null ? arrival.id : ''}" />
+        <input
+          type="date"
+          name="arrivalDate"
+          th:value="${arrival != null ? arrival.date : ''}"
+          th:min="${stock != null ? stock.today : null}"
+          th:aria-label="${(index + 1) + ' 行目の入荷する日'}"
+          th:aria-describedby="${dateError != null ? dateError.id : null}"
+          th:aria-invalid="${dateError != null ? 'true' : null}"
+          th:autofocus="${focused or (arrival != null and errors.isFirst(index, 'arrivalDate'))}"
+          data-label="行目の入荷する日"
+          data-testid="arrivalDate"
+        />
+        <p
+          th:if="${dateError != null}"
+          class="err"
+          th:id="${dateError.id}"
+          th:text="${dateError.text}"
+          data-testid="arrivalDate-error"
+        ></p>
+        <p
+          th:if="${idError != null}"
+          class="err"
+          th:id="${idError.id}"
+          th:text="${idError.text}"
+          data-testid="arrivalId-error"
+        ></p>
+      </td>
+      <td>
+        <input
+          type="text"
+          name="arrivalQuantity"
+          inputmode="numeric"
+          autocomplete="off"
+          th:value="${arrival != null ? arrival.quantity : ''}"
+          th:aria-label="${(index + 1) + ' 行目の入荷予定の数量'}"
+          th:aria-describedby="${quantityError != null ? quantityError.id : null}"
+          th:aria-invalid="${quantityError != null ? 'true' : null}"
+          th:autofocus="${arrival != null and errors.isFirst(index, 'arrivalQuantity')}"
+          data-label="行目の入荷予定の数量"
+          data-testid="arrivalQuantity"
+        />
+        <p
+          th:if="${quantityError != null}"
+          class="err"
+          th:id="${quantityError.id}"
+          th:text="${quantityError.text}"
+          data-testid="arrivalQuantity-error"
+        ></p>
+      </td>
+      <td>
+        <label th:if="${arrival != null and arrival.id != ''}" class="inline">
+          <input
+            type="checkbox"
+            name="deleteArrival"
+            th:value="${arrival.id}"
+            th:checked="${arrival.delete}"
+            th:aria-label="${(index + 1) + ' 行目の入荷予定を削除する'}"
+            data-testid="delete-arrival"
+          />
+          削除する
+        </label>
+        <button
+          th:unless="${arrival != null and arrival.id != ''}"
+          type="submit"
+          name="change"
+          th:value="${'remove-arrival-' + index}"
+          th:formaction="${rowsAddress}"
+          th:aria-label="${(index + 1) + ' 行目の入荷予定を外す'}"
+          data-label="行目の入荷予定を外す"
+          data-remove-row
+          data-testid="remove-arrival"
+          >外す</button
+        >
+      </td>
+    </th:block>
+  </body>
+</html>

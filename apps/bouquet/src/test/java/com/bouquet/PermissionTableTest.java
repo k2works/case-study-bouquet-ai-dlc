@@ -15,6 +15,8 @@ import com.bouquet.accounts.screen.SessionScreen;
 import com.bouquet.catalog.screen.BouquetRegistration;
 import com.bouquet.catalog.screen.CatalogScreen;
 import com.bouquet.catalog.screen.ItemRegistration;
+import com.bouquet.inventory.screen.InventoryScreen;
+import com.bouquet.inventory.screen.StockInput;
 import com.bouquet.ordering.screen.OrderEntry;
 import com.bouquet.ordering.screen.OrderListFilter;
 import com.bouquet.ordering.screen.OrderNumber;
@@ -93,6 +95,7 @@ class PermissionTableTest extends DatabaseTest {
   @Autowired private SessionScreen sessions;
   @Autowired private CatalogScreen catalog;
   @Autowired private OrderingScreen ordering;
+  @Autowired private InventoryScreen inventory;
   @Autowired private TestAccounts testAccounts;
   @Autowired private TestShop shop;
   @Autowired private List<AllowedAddresses> allowedAddresses;
@@ -110,7 +113,29 @@ class PermissionTableTest extends DatabaseTest {
     Map<String, Operation> all = new TreeMap<>(accountsOperations());
     all.putAll(catalogOperations());
     all.putAll(orderingOperations());
+    all.putAll(inventoryOperations());
     return all;
+  }
+
+  private Map<String, Operation> inventoryOperations() {
+    StockInput input = new StockInput("0", "2026-12-21", List.of(), List.of());
+    return Map.ofEntries(
+        Map.entry(
+            "InventoryScreen.counts",
+            new Operation(EnumSet.of(PURCHASER), true, inventory::counts)),
+        Map.entry(
+            "InventoryScreen.stockForm",
+            new Operation(EnumSet.of(PURCHASER), true, token -> inventory.stockForm(token, "999"))),
+        Map.entry(
+            "InventoryScreen.save",
+            new Operation(
+                EnumSet.of(PURCHASER), true, token -> inventory.save(token, "999", input))),
+        Map.entry(
+            "InventoryScreen.usableUntil",
+            new Operation(
+                EnumSet.of(PURCHASER),
+                true,
+                token -> inventory.usableUntil(token, "999", "2026-12-18"))));
   }
 
   private Map<String, Operation> accountsOperations() {
@@ -291,7 +316,30 @@ class PermissionTableTest extends DatabaseTest {
                 Map.entry("POST /logout", new Address(ANYONE, "/logout")),
                 Map.entry("POST /staff/logout", new Address(ANYONE, "/staff/logout"))));
     all.putAll(productAddresses(id));
+    all.putAll(inventoryAddresses());
     return all;
+  }
+
+  /** 在庫と入荷予定の画面のアドレスです。 */
+  private static Map<String, Address> inventoryAddresses() {
+    return Map.ofEntries(
+        Map.entry("GET /staff/inventory", new Address(EnumSet.of(PURCHASER), "/staff/inventory")),
+        Map.entry(
+            "GET /staff/inventory/{itemId}",
+            new Address(EnumSet.of(PURCHASER), "/staff/inventory/1")),
+        Map.entry(
+            "POST /staff/inventory/{itemId}",
+            new Address(EnumSet.of(PURCHASER), "/staff/inventory/1", "version", "0")),
+        Map.entry(
+            "GET /staff/inventory/{itemId}/usable-until",
+            new Address(
+                EnumSet.of(PURCHASER), "/staff/inventory/1/usable-until?arrivedOn=2026-12-18")),
+        Map.entry(
+            "POST /staff/inventory/{itemId}/latest",
+            new Address(EnumSet.of(PURCHASER), "/staff/inventory/1/latest", "version", "0")),
+        Map.entry(
+            "POST /staff/inventory/{itemId}/rows",
+            new Address(EnumSet.of(PURCHASER), "/staff/inventory/1/rows", "change", "add-lot")));
   }
 
   /** 商品の管理の画面のアドレスです。 */
@@ -346,7 +394,8 @@ class PermissionTableTest extends DatabaseTest {
                 AccountsScreen.class,
                 SessionScreen.class,
                 CatalogScreen.class,
-                OrderingScreen.class)
+                OrderingScreen.class,
+                InventoryScreen.class)
             .flatMap(type -> Arrays.stream(type.getDeclaredMethods()))
             .filter(method -> !method.isSynthetic())
             .map(PermissionTableTest::nameOf)

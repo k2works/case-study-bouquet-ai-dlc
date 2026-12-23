@@ -32,11 +32,11 @@ class RoleScreenTest extends DatabaseTest {
   @ParameterizedTest
   @CsvSource({
     "ORDER_CLERK, /staff/orders, S-03",
-    "PURCHASER, /staff/items, S-04",
+    "PURCHASER, /staff/items, S-04 S-06",
     "FLORIST, /staff/bouquets, S-05",
-    "FLORIST PURCHASER, /staff/items, S-04 S-05",
+    "FLORIST PURCHASER, /staff/items, S-04 S-05 S-06",
     "FLORIST ORDER_CLERK, /staff/orders, S-03 S-05",
-    "FLORIST ORDER_CLERK PURCHASER, /staff/orders, S-03 S-04 S-05"
+    "FLORIST ORDER_CLERK PURCHASER, /staff/orders, S-03 S-04 S-05 S-06"
   })
   void 役割で使える画面だけをメニューに決まった順で出し_最初の画面を開く(String roles, String first, String menu) {
     Credentials staff = testAccounts.staff("staff@example.com", rolesIn(roles));

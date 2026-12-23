@@ -17,7 +17,10 @@ class StaffMenu {
   static final String BOUQUETS = "/staff/bouquets";
   static final String NEW_BOUQUET = "/staff/bouquets/new";
 
+  static final String INVENTORY = "/staff/inventory";
+
   private static final String ORDER_DETAIL = ORDERS + "/{orderNumber}";
+  private static final String STOCK = INVENTORY + "/{itemId}";
   private static final String EDIT_ITEM = "/staff/items/{itemId}/edit";
   private static final String EDIT_BOUQUET = "/staff/bouquets/{bouquetId}/edit";
 
@@ -41,7 +44,13 @@ class StaffMenu {
           new ReturnAddresses.Row("GET " + EDIT_BOUQUET, EDIT_BOUQUET),
           new ReturnAddresses.Row("POST /staff/bouquets/{bouquetId}", EDIT_BOUQUET),
           new ReturnAddresses.Row("POST /staff/bouquets/{bouquetId}/rows", EDIT_BOUQUET),
-          new ReturnAddresses.Row("POST /staff/bouquets/{bouquetId}/sale-status", BOUQUETS));
+          new ReturnAddresses.Row("POST /staff/bouquets/{bouquetId}/sale-status", BOUQUETS),
+          new ReturnAddresses.Row("GET " + INVENTORY, INVENTORY),
+          new ReturnAddresses.Row("GET " + STOCK, STOCK),
+          new ReturnAddresses.Row("POST " + STOCK, STOCK),
+          new ReturnAddresses.Row("GET " + STOCK + "/usable-until", STOCK),
+          new ReturnAddresses.Row("POST " + STOCK + "/latest", STOCK),
+          new ReturnAddresses.Row("POST " + STOCK + "/rows", STOCK));
 
   @Bean
   MenuItem ordersMenu() {
@@ -56,6 +65,12 @@ class StaffMenu {
   @Bean
   MenuItem bouquetsMenu() {
     return new MenuItem("花束", "S-05", BOUQUETS, Set.of(Role.FLORIST), 50);
+  }
+
+  /** 並びは、使える最初の画面（BR6.2）を変えないように、いちばん後ろです。 */
+  @Bean
+  MenuItem inventoryMenu() {
+    return new MenuItem("在庫と入荷予定", "S-06", INVENTORY, Set.of(Role.PURCHASER), 55);
   }
 
   @Bean
@@ -80,6 +95,12 @@ class StaffMenu {
         "GET /staff/bouquets/{bouquetId}/edit",
         "POST /staff/bouquets/{bouquetId}",
         "POST /staff/bouquets/{bouquetId}/rows",
-        "POST /staff/bouquets/{bouquetId}/sale-status");
+        "POST /staff/bouquets/{bouquetId}/sale-status",
+        "GET /staff/inventory",
+        "GET /staff/inventory/{itemId}",
+        "POST /staff/inventory/{itemId}",
+        "GET /staff/inventory/{itemId}/usable-until",
+        "POST /staff/inventory/{itemId}/latest",
+        "POST /staff/inventory/{itemId}/rows");
   }
 }
