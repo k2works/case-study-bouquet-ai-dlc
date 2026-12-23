@@ -30,6 +30,8 @@ bouquet プロジェクトの運用ドキュメントです。
 | `findCatalogProblems` | 表の変更が止まったときに、決まりに合わない商品を探す。データは変えない |
 | `renameProduct -Pproduct=item か bouquet -Pid=番号 -PnewName="新しい名前"` | 合わない商品 1 つの名前を変える。表の変更が終わる前だけ使える |
 | `removeDuplicateLine -Pbouquet=番号 -Pline=行の番号 -Pitem=単品の番号` | 花束の中で重なっている単品の行を 1 つ外す。表の変更が終わる前だけ使える |
+| `findDuplicateSubmissions` | 受注の表の変更が止まったときに、確定用の番号が重なっている受注を組ごとに探す。番号の値は出さず、データは変えない |
+| `reissueSubmissionKey -Porder=注文番号 -Pgroup=組の番号` | 重なっている組の受注 1 件の確定用の番号を付け替える。表の変更が終わる前だけ使える |
 | `dbReset -PdeleteData=yes` | 開発用のデータベースの中身をすべて消す。戻せない |
 
 ### インフラ
