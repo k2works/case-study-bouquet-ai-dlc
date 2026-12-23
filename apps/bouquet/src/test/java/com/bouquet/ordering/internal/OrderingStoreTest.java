@@ -11,6 +11,7 @@ import com.bouquet.testing.DatabaseTest;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 import org.junit.jupiter.api.Tag;
@@ -22,6 +23,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 class OrderingStoreTest extends DatabaseTest {
 
   private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-12-21T10:00:00+09:00");
+
+  /** 同じ確定用の番号の受注は入らないので（BR18.2）、受注ごとに別の番号を使います。 */
+  private static final AtomicLong KEYS = new AtomicLong();
 
   @Autowired private CustomerOrderRepository orders;
   @Autowired private OrderSubmissionStore submissions;
@@ -102,7 +106,7 @@ class OrderingStoreTest extends DatabaseTest {
         OrderChannel.WEB,
         OrderStatus.ACCEPTED,
         NOW,
-        "key-1",
+        "key-" + KEYS.incrementAndGet(),
         7L,
         "例 太郎",
         "000-0000-0001",

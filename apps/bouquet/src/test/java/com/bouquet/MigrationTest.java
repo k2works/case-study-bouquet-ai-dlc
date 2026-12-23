@@ -41,7 +41,7 @@ class MigrationTest extends DatabaseTest {
 
   @Test
   void もう一度動かしても変わらない() {
-    assertThat(flyway.info().applied()).hasSize(5);
+    assertThat(flyway.info().applied()).hasSize(6);
     assertThat(flyway.migrate().migrationsExecuted).isZero();
   }
 

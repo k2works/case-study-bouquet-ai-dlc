@@ -23,10 +23,59 @@ class OrderingSchemaTest extends DatabaseTest {
   }
 
   @Test
-  void 同じ注文番号の受注は入らないが_同じ確定用の番号の受注は入る() {
+  void 同じ注文番号の受注は入らない() {
     assertThatThrownBy(() -> insertOrder(1)).isInstanceOf(DuplicateKeyException.class);
-    // 同じ番号の受注を 1 件に限るのは U4
-    assertThatCode(() -> insertOrder(2)).doesNotThrowAnyException();
+  }
+
+  @Test
+  @Tag("u4")
+  void 同じ確定用の番号の受注は入らない() {
+    // 同じ番号の受注を 1 件に限る（BR18.2、NFR8.25）
+    assertThatThrownBy(() -> insertOrder(2))
+        .isInstanceOf(DuplicateKeyException.class)
+        .hasMessageContaining("customer_order_submission_key_key");
+  }
+
+  @ParameterizedTest
+  @Tag("u4")
+  @CsvSource({
+    "CANCELLED, , , ",
+    "CANCELLED, 2026-12-22T09:00:00+09:00, , ",
+    "CANCELLED, 2026-12-22T09:00:00+09:00, 7, ",
+    "CANCELLED, , 7, 例 花子",
+    "ACCEPTED, 2026-12-22T09:00:00+09:00, 7, 例 花子",
+    "ACCEPTED, 2026-12-22T09:00:00+09:00, , ",
+    "ACCEPTED, , 7, ",
+    "ACCEPTED, , , 例 花子"
+  })
+  void 取消のときだけ_取り消しの_3_項目がそろい_それ以外は組み合わせを断る(String status, String at, Long staffId, String name) {
+    assertThatThrownBy(() ->
+            jdbc.update(
+                """
+                update ordering.customer_order set status = ?,
+                  cancelled_at = ?::timestamptz, cancelled_by_staff_id = ?, cancelled_by_name = ?
+                """,
+                status,
+                at,
+                staffId,
+                name))
+        .isInstanceOf(DataIntegrityViolationException.class)
+        .hasMessageContaining("customer_order_cancel_consistent");
+  }
+
+  @Test
+  @Tag("u4")
+  void 取り消しの_3_項目がそろっていれば_取消にできる() {
+    assertThatCode(this::cancel).doesNotThrowAnyException();
+  }
+
+  private void cancel() {
+    jdbc.update(
+        """
+        update ordering.customer_order set status = 'CANCELLED',
+          cancelled_at = '2026-12-22T09:00:00+09:00', cancelled_by_staff_id = 7,
+          cancelled_by_name = '例 花子'
+        """);
   }
 
   @ParameterizedTest
@@ -88,7 +137,7 @@ class OrderingSchemaTest extends DatabaseTest {
 
   @Test
   void 状態は_2_つの値だけで_構成は受注を指し_行の番号は重ならない() {
-    assertThatCode(() -> update("status", "CANCELLED")).doesNotThrowAnyException();
+    assertThatCode(this::cancel).doesNotThrowAnyException();
     assertThatThrownBy(() -> update("status", "SHIPPED"))
         .isInstanceOf(DataIntegrityViolationException.class);
     assertThatThrownBy(() -> insertComponent(0)).isInstanceOf(DuplicateKeyException.class);
