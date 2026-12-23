@@ -17,20 +17,17 @@ import com.bouquet.ordering.screen.OrderStatus;
 import com.bouquet.ordering.screen.OrderingScreen;
 import com.bouquet.ordering.screen.OwnOrder;
 import com.bouquet.ordering.screen.PlacedOrder;
-import com.bouquet.ordering.screen.Recipient;
 import com.bouquet.ordering.screen.SubmissionKey;
 import com.bouquet.shared.Entrance;
 import com.bouquet.shared.FieldError;
 import com.bouquet.shared.FieldReason;
 import com.bouquet.shared.InputCheck;
 import com.bouquet.shared.JapanClock;
-import com.bouquet.shared.Limits;
 import com.bouquet.shared.RefusalReason;
 import com.bouquet.shared.Result;
 import com.bouquet.shared.Role;
 import com.bouquet.shared.SessionToken;
 import com.bouquet.shared.UnguessableValue;
-import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -47,6 +44,7 @@ class OrderingScreenService implements OrderingScreen {
   private final CustomerOrderRepository orders;
   private final OrderSubmissionStore submissions;
   private final JapanClock clock;
+  private final OrderReads reads;
 
   OrderingScreenService(
       Entrance entrance,
@@ -63,12 +61,13 @@ class OrderingScreenService implements OrderingScreen {
     this.orders = orders;
     this.submissions = submissions;
     this.clock = clock;
+    this.reads = new OrderReads(orders);
   }
 
   @Override
   public Result<OrderDraft> checkInput(SessionToken token, OrderEntry entry) {
     return entrance.run(
-        "ordering.checkInput", () -> customer(token), customer -> checkedDraft(entry));
+        "ordering.checkInput", () -> customer(token), customer -> OrderInputCheck.draft(entry));
   }
 
   @Override
@@ -86,7 +85,7 @@ class OrderingScreenService implements OrderingScreen {
         "ordering.placeWebOrder",
         () -> customer(token),
         customer ->
-            checkedDraft(entry)
+            OrderInputCheck.draft(entry)
                 .then(draft ->
                     issuedTo(customer, submissionKey).then(key -> place(customer, key, draft))));
   }
@@ -96,12 +95,7 @@ class OrderingScreenService implements OrderingScreen {
     return entrance.run(
         "ordering.ownOrder",
         () -> customer(token),
-        customer ->
-            orders
-                .findById(orderNumber.value())
-                .filter(order -> isOwn(order, customer))
-                .map(order -> Result.ok(viewOf(order)))
-                .orElseGet(() -> Result.refused(RefusalReason.NOT_FOUND)));
+        customer -> reads.ownOrder(customer, orderNumber));
   }
 
   @Override
@@ -109,24 +103,11 @@ class OrderingScreenService implements OrderingScreen {
     return entrance.run(
         "ordering.orders",
         () -> operatorCheck.check(token, Requirement.staff(Role.ORDER_CLERK)),
-        clerk -> Result.ok(orders.findListRows()));
+        clerk -> reads.listRows());
   }
 
   private Result<Operator> customer(SessionToken token) {
     return operatorCheck.check(token, Requirement.customer());
-  }
-
-  private static Result<OrderDraft> checkedDraft(OrderEntry entry) {
-    InputCheck check = new InputCheck();
-    long bouquetId = check.id("bouquetId", entry.bouquetId());
-    LocalDate deliveryDate = check.date("deliveryDate", entry.deliveryDate());
-    Recipient recipient =
-        new Recipient(
-            check.text("recipientName", entry.recipientName(), Limits.NAME_LENGTH),
-            check.text("recipientAddress", entry.recipientAddress(), Limits.ADDRESS_LENGTH),
-            check.text("recipientPhone", entry.recipientPhone(), Limits.PHONE_LENGTH));
-    String message = check.optionalLongText("message", entry.message(), Limits.MESSAGE_LENGTH);
-    return check.resultOf(() -> new OrderDraft(bouquetId, deliveryDate, recipient, message));
   }
 
   private SubmissionKey issueKeyTo(Operator customer) {
@@ -199,19 +180,5 @@ class OrderingScreenService implements OrderingScreen {
         draft.recipient().address(),
         draft.recipient().phone(),
         draft.message());
-  }
-
-  private static boolean isOwn(CustomerOrder order, Operator customer) {
-    return order.customerId() != null && order.customerId() == customer.id();
-  }
-
-  private static OwnOrder viewOf(CustomerOrder order) {
-    return new OwnOrder(
-        new OrderNumber(order.orderNumber()),
-        order.bouquetName(),
-        order.price(),
-        order.deliveryDate(),
-        new Recipient(order.recipientName(), order.recipientAddress(), order.recipientPhone()),
-        order.message());
   }
 }
