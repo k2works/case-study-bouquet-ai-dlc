@@ -4,7 +4,6 @@ import com.bouquet.accounts.parts.AccountRecovery;
 import com.bouquet.shared.FieldError;
 import com.bouquet.shared.FieldReason;
 import com.bouquet.shared.InputCheck;
-import com.bouquet.shared.Limits;
 import java.util.List;
 import java.util.Optional;
 
@@ -35,7 +34,7 @@ class VerifyCustomerOperation implements ToolOperation {
   @Override
   public Outcome execute(ToolArguments arguments, ToolInput input) {
     InputCheck check = new InputCheck();
-    String email = check.text("email", arguments.value("email"), Limits.EMAIL_LENGTH);
+    String email = arguments.email(check);
     return Outcomes.unlessInvalid(check, () -> verify(email, input));
   }
 

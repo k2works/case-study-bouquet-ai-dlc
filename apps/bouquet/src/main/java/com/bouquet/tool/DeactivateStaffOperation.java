@@ -2,7 +2,6 @@ package com.bouquet.tool;
 
 import com.bouquet.accounts.parts.StaffAdministration;
 import com.bouquet.shared.InputCheck;
-import com.bouquet.shared.Limits;
 import java.util.List;
 
 /** スタッフを停止します（BR31.2、BR31.3）。標準入力は読みません。 */
@@ -28,7 +27,7 @@ class DeactivateStaffOperation implements ToolOperation {
   @Override
   public Outcome execute(ToolArguments arguments, ToolInput input) {
     InputCheck check = new InputCheck();
-    String email = check.text("email", arguments.value("email"), Limits.EMAIL_LENGTH);
+    String email = arguments.email(check);
     return Outcomes.unlessInvalid(
         check,
         () ->

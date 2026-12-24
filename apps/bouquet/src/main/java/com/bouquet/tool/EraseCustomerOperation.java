@@ -3,7 +3,6 @@ package com.bouquet.tool;
 import com.bouquet.ordering.parts.ErasedCustomer;
 import com.bouquet.ordering.parts.PersonalDataErasure;
 import com.bouquet.shared.InputCheck;
-import com.bouquet.shared.Limits;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -30,7 +29,7 @@ class EraseCustomerOperation implements ToolOperation {
   @Override
   public Outcome execute(ToolArguments arguments, ToolInput input) {
     InputCheck check = new InputCheck();
-    String email = check.text("email", arguments.value("email"), Limits.EMAIL_LENGTH);
+    String email = arguments.email(check);
     return Outcomes.unlessInvalid(
         check, () -> Outcomes.of(erasure.eraseCustomer(email), EraseCustomerOperation::erased));
   }

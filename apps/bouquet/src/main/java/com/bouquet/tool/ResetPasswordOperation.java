@@ -3,7 +3,6 @@ package com.bouquet.tool;
 import com.bouquet.accounts.parts.AccountRecovery;
 import com.bouquet.shared.FieldReason;
 import com.bouquet.shared.InputCheck;
-import com.bouquet.shared.Limits;
 import com.bouquet.shared.OperatorKind;
 import java.util.List;
 
@@ -30,7 +29,7 @@ class ResetPasswordOperation implements ToolOperation {
   @Override
   public Outcome execute(ToolArguments arguments, ToolInput input) {
     InputCheck check = new InputCheck();
-    String email = check.text("email", arguments.value("email"), Limits.EMAIL_LENGTH);
+    String email = arguments.email(check);
     OperatorKind kind = kindOf(arguments.value("kind"), check);
     return Outcomes.unlessInvalid(check, () -> reset(kind, email, input));
   }
