@@ -6,6 +6,7 @@ import com.bouquet.accounts.screen.Credentials;
 import com.bouquet.inventory.parts.InventoryParts;
 import com.bouquet.ordering.parts.OrderingParts;
 import com.bouquet.shared.Role;
+import com.bouquet.testing.Concurrently;
 import com.bouquet.testing.TestClock;
 import com.microsoft.playwright.Page;
 import java.time.LocalDate;
@@ -17,6 +18,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 画面と保存の速さを測ります（NFR1.1、NFR1.2、NFR1.6、NFR1.7、NFR1.12、NFR1.13、performance-design.md）。
@@ -40,6 +43,7 @@ class SpeedTest extends BrowserTest {
 
   @Autowired private OrderingParts parts;
   @Autowired private InventoryParts inventoryParts;
+  @Autowired private PlatformTransactionManager transactions;
 
   private final SoftAssertions softly = new SoftAssertions();
   private final AtomicInteger serial = new AtomicInteger();
@@ -289,6 +293,60 @@ class SpeedTest extends BrowserTest {
         C6_LIMIT_MS,
         () -> {},
         () -> inventoryParts.stockAndArrivals(OLD_ARRIVALS_ITEM, today.plusDays(90)),
+        () -> {});
+    softly.assertAll();
+  }
+
+  /**
+   * 受注 9,000 件、単品 200 件の S-07 を開く、単品を切り替える、C6 を外側の取引の中から 4
+   * 並列で呼ぶ形を測ります（NFR1.31、NFR1.32、NFR1.36、NFR8.53）。
+   */
+  @Test
+  @Tag("u6")
+  void 在庫推移の画面と操作() {
+    stockData();
+    shop.ordersAcrossDays(ORDERS);
+    Page staff = open(DESKTOP_WIDTH, testAccounts.loggedInStaff(Role.PURCHASER));
+    measureScreen("S-07 を開く（受注 9,000 件、単品 200 件）", staff, "/staff/projection");
+    measureScreen("S-07 単品を切り替える（受注 9,000 件）", staff, "/staff/projection?itemId=2");
+    measureScreen("S-07 単品を切り替える（古い入荷予定 1,000 件）", staff, "/staff/projection?itemId=21");
+    measureScreen("S-07 数えていない単品（受注 9,000 件）", staff, "/staff/projection?itemId=100");
+    LocalDate today = LocalDate.of(2026, 12, 21);
+    measure(
+        "C6 外側の取引の中から 4 並列で読む（50 行、50 件）",
+        C6_LIMIT_MS * 4,
+        () -> {},
+        () -> fourInOuterTransactions(today),
+        () -> {});
+    softly.assertAll();
+  }
+
+  private void fourInOuterTransactions(LocalDate today) {
+    try {
+      Concurrently.run(
+          4,
+          () ->
+              new TransactionTemplate(transactions)
+                  .execute(_ -> inventoryParts.stockAndArrivals(1, today.plusDays(13))));
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException(e);
+    }
+  }
+
+  /** 受注 36,500 件で、数えた日が 1 年前の S-07 を測ります。2 秒を超えたら、索引の案とともに報告します（NFR1.32、NFR1.36）。 */
+  @Test
+  @Tag("u6")
+  void 数えた日が_1_年前の在庫推移() {
+    stockData();
+    shop.ordersAcrossDays(36_500);
+    jdbc.update("update inventory.item_stock set counted_on = date '2025-12-21' where item_id = 1");
+    Page staff = open(DESKTOP_WIDTH, testAccounts.loggedInStaff(Role.PURCHASER));
+    measure(
+        "S-07 数えた日が 1 年前（受注 36,500 件）",
+        2000,
+        () -> {},
+        () -> staff.navigate("/staff/projection?itemId=1"),
         () -> {});
     softly.assertAll();
   }

@@ -304,6 +304,38 @@ class StockCalculationTest {
         .isGreaterThan(StockCalculation.project(near()).daysScanned());
   }
 
+  @Test
+  void 計算だけの時間は_14_日前でも_1_年前でも_2_年前でも_0_1_秒以内_NFR1_35() {
+    for (int daysBack : new int[] {0, 14, 365, 731}) {
+      LocalDate countedOn = d("12-21").minusDays(daysBack);
+      List<Outbound> outbound =
+          java.util.stream.IntStream.range(0, daysBack + 14)
+              .mapToObj(n -> new Outbound(countedOn.plusDays(n), 10))
+              .toList();
+      List<Arrival> arrivals =
+          java.util.stream.IntStream.range(0, 50)
+              .mapToObj(n -> new Arrival(d("12-21").plusDays(n % 14), 5, FAR))
+              .toList();
+      List<Lot> lots =
+          java.util.stream.IntStream.range(0, 50).mapToObj(n -> new Lot(10, d("12-25"))).toList();
+      ProjectionInput input = new ProjectionInput(d("12-21"), countedOn, lots, arrivals, outbound);
+      for (int warm = 0; warm < 20; warm++) {
+        StockCalculation.project(input);
+      }
+      long[] nanos = new long[50];
+      for (int i = 0; i < nanos.length; i++) {
+        long start = System.nanoTime();
+        StockCalculation.project(input);
+        nanos[i] = System.nanoTime() - start;
+      }
+      java.util.Arrays.sort(nanos);
+      double p95 = nanos[47] / 1_000_000.0;
+      System.out.printf("速さ | 計算だけ（%d 日前に数えた） | 95 番目 %.2f ms%n", daysBack, p95);
+
+      assertThat(p95).as(daysBack + " 日前の計算（ミリ秒）").isLessThanOrEqualTo(100.0);
+    }
+  }
+
   private static ProjectionInput near() {
     return new ProjectionInput(d("12-21"), d("12-21"), List.of(), List.of(), List.of());
   }
