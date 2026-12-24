@@ -384,6 +384,66 @@ tasks.register<JavaExec>("reissueSubmissionKey") {
     repairOrdering("order", "group")
 }
 
+// ---- 手順書の道具：アカウントと受注の運用。使い方は docs/operation/bouquet/アカウントと受注の運用手順書.md ----
+
+/**
+ * 操作の名前と、-P で渡された値を、プログラムの引数で渡します。足りない値は、プログラムが断ります。
+ *
+ * パスワードなどの秘密は、引数にも環境変数にも入れず、標準入力から渡します。環境変数で渡すのは、接続の設定と、ログインの失敗の記録の鍵だけです。
+ */
+fun operation(name: String, summary: String, vararg properties: String) =
+    tasks.register<JavaExec>(name) {
+        group = "bouquet"
+        description = summary
+        classpath = sourceSets.main.get().runtimeClasspath
+        mainClass = "com.bouquet.tool.ToolMain"
+        standardInput = System.`in`
+        args(name)
+        args(properties.map { providers.gradleProperty(it).getOrElse("") })
+        doFirst {
+            val settings = localSettings()
+            environment("SPRING_PROFILES_ACTIVE", "dev")
+            environment("BOUQUET_DB_PASSWORD", settings["BOUQUET_DB_PASSWORD"].orEmpty())
+            environment("BOUQUET_LOGIN_FAILURE_KEY", settings["BOUQUET_LOGIN_FAILURE_KEY"].orEmpty())
+        }
+    }
+
+operation(
+    "addStaff",
+    "スタッフを追加します。-Pname、-Pemail、-Proles（FLORIST、PURCHASER、ORDER_CLERK をコンマで区切る）が要ります。パスワードは標準入力の 2 行です。",
+    "name", "email", "roles",
+)
+operation(
+    "deactivateStaff",
+    "スタッフを停止します。元に戻せません。-Pemail が要ります。",
+    "email",
+)
+operation(
+    "resetPassword",
+    "パスワードを再設定します。-Pkind（customer か staff）と -Pemail が要ります。新しいパスワードは標準入力の 2 行です。",
+    "kind", "email",
+)
+operation(
+    "verifyCustomer",
+    "得意先の本人を、氏名と電話番号で照合します。-Pemail が要ります。氏名と電話番号は標準入力の 2 行です。",
+    "email",
+)
+operation(
+    "eraseCustomer",
+    "会員と、その会員の全受注の個人情報を消します。戻せません。-Pemail が要ります。",
+    "email",
+)
+operation(
+    "eraseOrder",
+    "受注 1 件の個人情報を消します。戻せません。-Porder（注文番号）と -Ptarget（recipient、orderer、both）が要ります。",
+    "order", "target",
+)
+operation(
+    "checkErased",
+    "個人情報が消えたかを確かめます。値は出さず、データは変えません。-PcustomerId、-Porders（コンマで区切る）、-Ptarget のどれかが要ります。",
+    "customerId", "orders", "target",
+)
+
 // ---- アプリ ----
 
 fun JavaExec.useLocalSettings() {
