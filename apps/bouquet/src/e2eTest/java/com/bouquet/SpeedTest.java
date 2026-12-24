@@ -3,6 +3,7 @@ package com.bouquet;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 import com.bouquet.accounts.screen.Credentials;
+import com.bouquet.inventory.parts.InventoryParts;
 import com.bouquet.ordering.parts.OrderingParts;
 import com.bouquet.shared.Role;
 import com.bouquet.testing.TestClock;
@@ -34,8 +35,11 @@ class SpeedTest extends BrowserTest {
   private static final int BOUQUETS = 100;
   private static final int ORDERS = 9_000;
   private static final double OUTBOUND_LIMIT_MS = 500;
+  private static final double C6_LIMIT_MS = 200;
+  private static final long OLD_ARRIVALS_ITEM = 21;
 
   @Autowired private OrderingParts parts;
+  @Autowired private InventoryParts inventoryParts;
 
   private final SoftAssertions softly = new SoftAssertions();
   private final AtomicInteger serial = new AtomicInteger();
@@ -243,6 +247,78 @@ class SpeedTest extends BrowserTest {
         () -> parts.outbound(1, today, today.plusDays(90)),
         () -> {});
     softly.assertAll();
+  }
+
+  /**
+   * 単品 200 件のうち 20 件が上限（在庫の行 50 行、入荷予定 50 件）で、21 件目は、数えた日より前の古い入荷予定を 1,000 件持つ状態で、U5
+   * の画面と操作を測ります（NFR1.25、NFR1.26、NFR1.29）。
+   */
+  @Test
+  @Tag("u5")
+  void 在庫と入荷予定の画面と操作() {
+    stockData();
+    Page staff = open(DESKTOP_WIDTH, testAccounts.loggedInStaff(Role.PURCHASER));
+    measureScreen("S-06 を開く（単品 200 件）", staff, "/staff/inventory");
+    measureScreen("S-06 単品を選ぶ（50 行、50 件）", staff, "/staff/inventory/1");
+    measureSave(
+        "S-06 保存する（50 行、50 件）", staff, "save", "saved", () -> staff.navigate("/staff/inventory/1"));
+    measureSave(
+        "S-06 保存する（古い入荷予定 1,000 件）",
+        staff,
+        "save",
+        "saved",
+        () -> staff.navigate("/staff/inventory/" + OLD_ARRIVALS_ITEM));
+    measureSave(
+        "S-06 先に更新された断り（50 行、50 件）",
+        staff,
+        "save",
+        "conflict",
+        () -> {
+          staff.navigate("/staff/inventory/1");
+          jdbc.update("update inventory.item_stock set version = version + 1 where item_id = 1");
+        });
+    LocalDate today = LocalDate.of(2026, 12, 21);
+    measure(
+        "C6 在庫と入荷予定を読む（50 行、50 件）",
+        C6_LIMIT_MS,
+        () -> {},
+        () -> inventoryParts.stockAndArrivals(1, today.plusDays(90)),
+        () -> {});
+    measure(
+        "C6 在庫と入荷予定を読む（古い入荷予定 1,000 件）",
+        C6_LIMIT_MS,
+        () -> {},
+        () -> inventoryParts.stockAndArrivals(OLD_ARRIVALS_ITEM, today.plusDays(90)),
+        () -> {});
+    softly.assertAll();
+  }
+
+  /** 単品 1〜20 は在庫 50 行と入荷予定 50 件、単品 21 はさらに数えた日より前の入荷予定 1,000 件を持つ状態にします。 */
+  private void stockData() {
+    jdbc.update(
+        """
+        insert into inventory.item_stock
+          (item_id, counted_on, version, updated_at, updated_by_staff_id, updated_by_name)
+        select n, date '2026-12-21', 1, ?, 1, '例 花子' from generate_series(1, 21) n
+        """,
+        TestClock.DEFAULT_NOW);
+    jdbc.update(
+        """
+        insert into inventory.stock_lot (item_id, arrived_on, quantity)
+        select i, date '2026-12-21' - n, case when n <= 3 then 10 else 0 end
+        from generate_series(1, 21) i, generate_series(1, 50) n
+        """);
+    jdbc.update(
+        """
+        insert into inventory.expected_arrival (item_id, arrives_on, quantity)
+        select i, date '2026-12-21' + n, 5 from generate_series(1, 21) i, generate_series(0, 49) n
+        """);
+    jdbc.update(
+        """
+        insert into inventory.expected_arrival (item_id, arrives_on, quantity)
+        select ?, date '2026-12-21' - n, 5 from generate_series(1, 1000) n
+        """,
+        OLD_ARRIVALS_ITEM);
   }
 
   private void toConfirmation(Page page, String input) {
