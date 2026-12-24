@@ -3,7 +3,9 @@ package com.bouquet.inventory.internal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
+import java.util.stream.Stream;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -61,21 +63,36 @@ class StockWrites {
   /** 在庫の行を、すべて置き換えます（BR24.3）。 */
   void replaceLots(long itemId, List<StoredLot> lots) {
     jdbc.sql("delete from inventory.stock_lot where item_id = ?").param(itemId).update();
-    for (StoredLot lot : lots) {
-      jdbc.sql("insert into inventory.stock_lot (item_id, arrived_on, quantity) values (?, ?, ?)")
-          .params(itemId, lot.arrivedOn(), lot.quantity())
+    // 行ごとに送ると、往復の分だけ遅くなる（NFR1.25）ので、1 つの命令でまとめて足す
+    if (!lots.isEmpty()) {
+      jdbc.sql(
+              "insert into inventory.stock_lot (item_id, arrived_on, quantity) values "
+                  + rowsOf(lots.size()))
+          .params(
+              lots.stream()
+                  .flatMap(lot -> Stream.of(itemId, lot.arrivedOn(), lot.quantity()))
+                  .toList())
           .update();
     }
   }
 
   /** 入荷予定を足します。同じ日に複数の件を持てます。 */
   void addArrivals(long itemId, List<NewArrival> arrivals) {
-    for (NewArrival arrival : arrivals) {
+    if (!arrivals.isEmpty()) {
       jdbc.sql(
-              "insert into inventory.expected_arrival (item_id, arrives_on, quantity) values (?, ?, ?)")
-          .params(itemId, arrival.arrivesOn(), arrival.quantity())
+              "insert into inventory.expected_arrival (item_id, arrives_on, quantity) values "
+                  + rowsOf(arrivals.size()))
+          .params(
+              arrivals.stream()
+                  .flatMap(a -> Stream.of(itemId, a.arrivesOn(), a.quantity()))
+                  .toList())
           .update();
     }
+  }
+
+  /** 3 つの値の行を、指定した数だけ並べた値の並びです。値は入れず、場所だけを作ります。 */
+  private static String rowsOf(int count) {
+    return String.join(", ", Collections.nCopies(count, "(?, ?, ?)"));
   }
 
   /** その単品の入荷予定の、日付と数量を直します。その単品の件でなければ、何もせず false を返します。 */
