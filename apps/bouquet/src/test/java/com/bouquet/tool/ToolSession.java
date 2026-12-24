@@ -24,10 +24,17 @@ final class ToolSession {
 
   private static ToolSession instance;
 
+  private final ConfigurableApplicationContext context;
   private final ToolCommands commands;
 
-  private ToolSession(ToolCommands commands) {
-    this.commands = commands;
+  private ToolSession(ConfigurableApplicationContext context) {
+    this.context = context;
+    this.commands = context.getBean(ToolCommands.class);
+  }
+
+  /** 起動した道具の入口の Spring です。構造を確かめるために使います。 */
+  ConfigurableApplicationContext context() {
+    return context;
   }
 
   /** 道具の入口を、まだ起動していなければ起動します。 */
@@ -40,8 +47,7 @@ final class ToolSession {
             environment.getRequiredProperty("spring.datasource." + name));
       }
       settings.put(TestPostgres.LOGIN_FAILURE_KEY_SETTING, TestPostgres.LOGIN_FAILURE_KEY);
-      ConfigurableApplicationContext context = ToolMain.open(settings);
-      instance = new ToolSession(context.getBean(ToolCommands.class));
+      instance = new ToolSession(ToolMain.open(settings));
     }
     return instance;
   }
