@@ -51,16 +51,21 @@ class ScreenExpiryTest extends DatabaseTest {
           "/orders/{orderNumber}", "/orders/00001");
 
   private static final Map<String, String> STAFF_SCREENS =
-      Map.of(
-          "/staff/orders", "/staff/orders",
-          "/staff/orders/{orderNumber}", "/staff/orders/00001",
-          "/staff/orders/{orderNumber}/cancel", "/staff/orders/1/cancel",
-          "/staff/items", "/staff/items",
-          "/staff/items/new", "/staff/items/new",
-          "/staff/items/{itemId}/edit", "/staff/items/1/edit",
-          "/staff/bouquets", "/staff/bouquets",
-          "/staff/bouquets/{bouquetId}/edit", "/staff/bouquets/1/edit",
-          "/staff/bouquets/new", "/staff/bouquets/new");
+      Map.ofEntries(
+          Map.entry("/staff/orders", "/staff/orders"),
+          Map.entry("/staff/orders/{orderNumber}", "/staff/orders/00001"),
+          Map.entry("/staff/orders/{orderNumber}/cancel", "/staff/orders/1/cancel"),
+          Map.entry("/staff/items", "/staff/items"),
+          Map.entry("/staff/items/new", "/staff/items/new"),
+          Map.entry("/staff/items/{itemId}/edit", "/staff/items/1/edit"),
+          Map.entry("/staff/bouquets", "/staff/bouquets"),
+          Map.entry("/staff/bouquets/{bouquetId}/edit", "/staff/bouquets/1/edit"),
+          Map.entry("/staff/bouquets/new", "/staff/bouquets/new"),
+          Map.entry("/staff/inventory", "/staff/inventory"),
+          Map.entry("/staff/inventory/{itemId}", "/staff/inventory/1"),
+          Map.entry(
+              "/staff/inventory/{itemId}/usable-until",
+              "/staff/inventory/1/usable-until?arrivedOn=2026-12-20"));
 
   @Autowired private TestAccounts testAccounts;
   @Autowired private TestShop shop;
