@@ -25,6 +25,12 @@ public final class Pages {
         .addObject(REQUEST_ID, currentRequestId());
   }
 
+  /** 画面ごとの文章を付けた、表示の失敗。見出しと、もう一度読み込む操作は、共通のものと同じです。 */
+  public static ModelAndView failure(String text) {
+    return problem(HttpStatus.INTERNAL_SERVER_ERROR, "表示できませんでした", text, new Link("", "もう一度読み込む"))
+        .addObject(REQUEST_ID, currentRequestId());
+  }
+
   /**
    * ログアウトの失敗。ログインしたままなので、もう一度ログアウトする操作を出します（BR11.1）。
    *

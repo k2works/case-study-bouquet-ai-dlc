@@ -14,6 +14,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -152,6 +154,27 @@ class ProjectionAddressTest extends DatabaseTest {
         .contains("kind=fault operation=projection.open")
         .doesNotContain("例 太郎")
         .doesNotContain("例 花子");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {"catalog.item", "inventory.item_stock", "ordering.customer_order_component"})
+  void 単品_在庫_受注のどれかが読めないときは_専用の文章を出し_途中までの表は出さない_NFR8_56(String table) {
+    String name = table.substring(table.indexOf('.') + 1);
+    String schema = table.substring(0, table.indexOf('.'));
+    HttpBrowser browser = as(Role.PURCHASER);
+    jdbc.execute("alter table " + table + " rename to broken_" + name);
+    try {
+      Page page = browser.get(ADDRESS + "?itemId=" + item);
+
+      assertThat(page.status()).as(table).isEqualTo(500);
+      assertThat(page.body())
+          .as(table)
+          .contains("在庫推移を表示できませんでした。もう一度お試しください。", "もう一度読み込む")
+          .doesNotContain("data-testid=\"projection-table\"", "data-testid=\"day-row\"");
+    } finally {
+      jdbc.execute("alter table " + schema + ".broken_" + name + " rename to " + name);
+    }
   }
 
   @Test
