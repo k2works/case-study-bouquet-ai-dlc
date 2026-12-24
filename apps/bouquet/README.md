@@ -270,3 +270,33 @@ Java のパッケージの元は `com.bouquet` です。ほかのまとまりは
 | NFR10.12 止まった決まりの名前を出す | `MigrationFailureAnalyzer` | `MigrationFailureTest` |
 | NFR11.8 U1 の条件を守る | `build.gradle.kts` | `verifyAll` |
 | NFR11.9 登録と修正で同じ検査を使う | `ProductCheck` | `ProductRulesTest`、コードの確認 |
+
+## 条件と、コードとテストの対応（U7）
+
+U7 は画面を持たず、運用の操作を Gradle のタスク（`addStaff`、`deactivateStaff`、`resetPassword`、`verifyCustomer`、`eraseCustomer`、`eraseOrder`、`checkErased`）で行います。使い方は [アカウントと受注の運用手順書](../../docs/operation/bouquet/アカウントと受注の運用手順書.md) を見てください。入口は `com.bouquet.tool.ToolMain` で、まとまり `tool` は `accounts::parts` と `ordering::parts` だけを使います。
+
+### 受入条件と業務の決まり
+
+| 条件 | コード | テスト |
+| :--- | :--- | :--- |
+| AC5.3.1、BR31.1 スタッフの追加と、追加した人のログイン | `StaffAdministrationService`、`AddStaffOperation` | `StaffAdditionTest`、`ToolEntranceTest`。別の人の確かめは未（手順書の「確かめの記録」） |
+| AC5.3.2、BR31.2、BR31.3 停止と、最後の 1 人 | `StaffAdministrationService`、`DeactivateStaffOperation` | `StaffDeactivationTest`、`LoginStateRecheckTest` |
+| AC5.3.3、AC5.3.4、BR32.1 パスワードの再設定 | `AccountRecoveryService`、`ResetPasswordOperation` | `PasswordRecoveryTest`、`ToolEntranceTest` |
+| AC5.3.5、BR32.2、BR36.1 本人の照合と手順書 | `AccountRecoveryService.verifyCustomer`、`VerifyCustomerOperation` | `CustomerVerificationTest`、`ToolEntranceTest` |
+| AC5.4.1、AC5.4.3、BR33.2、BR35.2 会員の消去 | `ErasureService`、`EraseCustomerOperation` | `CustomerErasureTest`、`ErasedCustomerOrderTest` |
+| AC5.4.4、BR33.1、BR34.2 出荷日が今日以降の受注済は消さない | `ErasureService` | `CustomerErasureTest`、`OrderErasureTest` |
+| AC5.4.5、AC5.4.6、AC3.4.7、BR34.1 受注の消去 | `ErasureService`、`EraseOrderOperation`、`Targets` | `OrderErasureTest` |
+| BR35.1 消えたことの確かめ | `ErasureService`、`CheckErasedOperation` | `CustomerErasureTest`、`OrderErasureTest` |
+| BR33.3 消した形のアドレスを使わせない | `EmailAddress` | `ErasedEmailRuleTest` |
+| BR30.1〜BR30.3 道具の入口と引数 | `ToolMain`、`ToolCommands`、`ToolArguments`、`ToolInput` | `ToolEntranceTest`、`ToolProcessTest` |
+
+### 非機能の条件
+
+| 条件 | 満たし方 | 確かめ方 |
+| :--- | :--- | :--- |
+| NFR1.37〜NFR1.39 操作の速さ | 会員の番号の索引（U4）で受注を探す | `ToolSpeedTest`（`measureSpeed`） |
+| NFR4.15〜NFR4.17 パスワードは標準入力だけ | `ToolInput.secretLine`、`PasswordLines` | `ToolEntranceTest`、`ToolTasksTest` |
+| NFR5.39〜NFR5.42 道具をアプリの入口にしない | `ToolBean`、`ToolConfiguration` | `ToolStructureTest`、`ModuleBoundaryTest` |
+| NFR6.20〜NFR6.22 ログに値を出さない | `ToolLog`、`EventLog` | `ToolEntranceTest`、`ToolProcessTest` |
+| NFR8.58〜NFR8.64 結果の行、1 回の保存、待ちの上限 | `Outcomes`、`logback-spring.xml`（`tool`）、`ToolMain` | `ToolProcessTest`、`ToolEntranceTest` |
+| NFR11.19〜NFR11.21 タスクの定義と手順書 | `build.gradle.kts`、手順書 | `ToolTasksTest` |
