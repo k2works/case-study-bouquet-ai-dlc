@@ -28,7 +28,7 @@ bouquet プロジェクトの運用ドキュメントです。
 | `seedStaff` | 開発用のスタッフ 4 人を作る |
 | `bootRun` | アプリを動かす |
 | `verifyAll` | すべて確かめる（CI と同じ） |
-| `measureSpeed` | 画面と保存の速さを測る |
+| `measureSpeed` | 画面と保存の速さを測る（在庫推移 S-07 の、受注 9,000 件と 36,500 件の測定を含む） |
 | `findCatalogProblems` | 表の変更が止まったときに、決まりに合わない商品を探す。データは変えない |
 | `renameProduct -Pproduct=item か bouquet -Pid=番号 -PnewName="新しい名前"` | 合わない商品 1 つの名前を変える。表の変更が終わる前だけ使える |
 | `removeDuplicateLine -Pbouquet=番号 -Pline=行の番号 -Pitem=単品の番号` | 花束の中で重なっている単品の行を 1 つ外す。表の変更が終わる前だけ使える |
