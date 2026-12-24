@@ -17,10 +17,10 @@ class RoleMenuTest extends BrowserTest {
   @ParameterizedTest
   @CsvSource({
     "ORDER_CLERK, 受注, /staff/orders",
-    "PURCHASER, 単品, /staff/items",
+    "PURCHASER, 単品|在庫と入荷予定, /staff/items",
     "FLORIST, 花束, /staff/bouquets"
   })
-  void ログインすると_自分の役割で使える画面だけがメニューに並ぶ(Role role, String title, String first) {
+  void ログインすると_自分の役割で使える画面だけがメニューに並ぶ(Role role, String titles, String first) {
     Credentials staff = testAccounts.staff("staff@example.com", role);
     Page page = open(DESKTOP_WIDTH);
     page.navigate("/staff/login");
@@ -29,7 +29,7 @@ class RoleMenuTest extends BrowserTest {
     page.getByTestId("login").click();
 
     assertPath(page, first);
-    assertThat(page.locator("nav a")).hasText(new String[] {title});
+    assertThat(page.locator("nav a")).hasText(titles.split("\\|"));
   }
 
   @Test
