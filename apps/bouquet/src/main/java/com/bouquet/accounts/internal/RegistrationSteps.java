@@ -79,7 +79,7 @@ class RegistrationSteps {
       check.reject(EMAIL, FieldReason.DUPLICATE);
     }
     String phone = checkedText(check, "phone", registration.phone(), Limits.PHONE_LENGTH);
-    checkPassword(check, registration.password());
+    PasswordRule.check(check, registration.password());
     return check.resultOf(
         () -> new CustomerRegistration(name, email, phone, registration.password()));
   }
@@ -101,17 +101,6 @@ class RegistrationSteps {
       check.reject(field, FieldReason.FORMAT);
     }
     return text;
-  }
-
-  private static void checkPassword(InputCheck check, String password) {
-    PasswordRule.violationOf(password)
-        .ifPresent(reason ->
-            check.reject(
-                PASSWORD,
-                reason,
-                reason == FieldReason.TOO_LONG
-                    ? String.valueOf(InputCheck.lengthOf(password))
-                    : null));
   }
 
   private static boolean hasNoError(InputCheck check, String field) {

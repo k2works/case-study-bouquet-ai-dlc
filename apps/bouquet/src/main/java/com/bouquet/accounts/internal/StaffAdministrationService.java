@@ -65,6 +65,7 @@ class StaffAdministrationService implements StaffAdministration {
     return transaction.execute(status -> {
       Result<Long> result = deactivated(normalized);
       if (!(result instanceof Result.Ok<Long>)) {
+        // 断りは、何も変えずに戻す
         status.setRollbackOnly();
       }
       return result;
@@ -86,14 +87,7 @@ class StaffAdministrationService implements StaffAdministration {
       check.reject("roles", FieldReason.EMPTY);
     }
     String password = new String(staff.password());
-    PasswordRule.violationOf(password)
-        .ifPresent(reason ->
-            check.reject(
-                "password",
-                reason,
-                reason == FieldReason.TOO_LONG
-                    ? String.valueOf(InputCheck.lengthOf(password))
-                    : null));
+    PasswordRule.check(check, password);
     return check.resultOf(() -> new Checked(name, email, staff));
   }
 

@@ -10,6 +10,18 @@ final class PasswordRule {
 
   private PasswordRule() {}
 
+  /** 決まりに合わないとき、password の欄の誤りとして足します。長すぎるときは、数えた長さも添えます。 */
+  static void check(InputCheck check, String password) {
+    violationOf(password)
+        .ifPresent(reason ->
+            check.reject(
+                "password",
+                reason,
+                reason == FieldReason.TOO_LONG
+                    ? String.valueOf(InputCheck.lengthOf(password))
+                    : null));
+  }
+
   /** 決まりに合わない理由を返します。合えば空です。 */
   static Optional<FieldReason> violationOf(String password) {
     if (password == null || password.isEmpty()) {

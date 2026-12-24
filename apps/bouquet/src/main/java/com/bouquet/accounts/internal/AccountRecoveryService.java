@@ -1,7 +1,6 @@
 package com.bouquet.accounts.internal;
 
 import com.bouquet.accounts.parts.AccountRecovery;
-import com.bouquet.shared.FieldError;
 import com.bouquet.shared.FieldReason;
 import com.bouquet.shared.InputCheck;
 import com.bouquet.shared.OperatorKind;
@@ -9,7 +8,6 @@ import com.bouquet.shared.RefusalReason;
 import com.bouquet.shared.Result;
 import java.text.Normalizer;
 import java.util.Arrays;
-import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -45,18 +43,11 @@ class AccountRecoveryService implements AccountRecovery {
   public Result<Long> resetPassword(OperatorKind kind, String email, char[] newPassword) {
     try {
       String password = new String(newPassword);
-      return PasswordRule.violationOf(password)
-          .<Result<Long>>map(reason ->
-              Result.invalid(
-                  List.of(
-                      new FieldError(
-                          "password",
-                          null,
-                          reason,
-                          reason == FieldReason.TOO_LONG
-                              ? String.valueOf(InputCheck.lengthOf(password))
-                              : null))))
-          .orElseGet(() -> replaced(kind, EmailAddress.normalize(email), password));
+      InputCheck check = new InputCheck();
+      PasswordRule.check(check, password);
+      return check
+          .resultOf(() -> EmailAddress.normalize(email))
+          .then(normalized -> replaced(kind, normalized, password));
     } finally {
       // 保存用の値を作ったら、すぐ捨てる
       Arrays.fill(newPassword, '\0');

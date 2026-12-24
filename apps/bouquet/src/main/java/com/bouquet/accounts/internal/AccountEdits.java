@@ -3,6 +3,7 @@ package com.bouquet.accounts.internal;
 import com.bouquet.shared.OperatorKind;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -13,6 +14,18 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 class AccountEdits {
+
+  private static final String CUSTOMER_COLUMNS =
+      "select customer_id, name, email, phone, password_hash from accounts.customer";
+
+  private static final RowMapper<CustomerRow> CUSTOMER_ROW =
+      (row, i) ->
+          new CustomerRow(
+              row.getLong("customer_id"),
+              row.getString("name"),
+              row.getString("email"),
+              row.getString("phone"),
+              row.getString("password_hash"));
 
   private final JdbcClient jdbc;
 
@@ -62,32 +75,16 @@ class AccountEdits {
 
   /** 得意先の登録済みの値を読みます（本人の照合）。 */
   Optional<CustomerRow> customerByEmail(String email) {
-    return jdbc.sql(
-            "select customer_id, name, email, phone, password_hash from accounts.customer"
-                + " where email = ?")
+    return jdbc.sql(CUSTOMER_COLUMNS + " where email = ?")
         .param(email)
-        .query((row, i) ->
-            new CustomerRow(
-                row.getLong("customer_id"),
-                row.getString("name"),
-                row.getString("email"),
-                row.getString("phone"),
-                row.getString("password_hash")))
+        .query(CUSTOMER_ROW)
         .optional();
   }
 
   Optional<CustomerRow> customerById(long customerId) {
-    return jdbc.sql(
-            "select customer_id, name, email, phone, password_hash from accounts.customer"
-                + " where customer_id = ?")
+    return jdbc.sql(CUSTOMER_COLUMNS + " where customer_id = ?")
         .param(customerId)
-        .query((row, i) ->
-            new CustomerRow(
-                row.getLong("customer_id"),
-                row.getString("name"),
-                row.getString("email"),
-                row.getString("phone"),
-                row.getString("password_hash")))
+        .query(CUSTOMER_ROW)
         .optional();
   }
 

@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -45,9 +46,14 @@ class ErasureService implements PersonalDataErasure {
   @Override
   public Result<ErasedCustomer> eraseCustomer(String email) {
     LocalDate today = clock.now().toLocalDate();
+    return inTransaction(() -> erased(email, today));
+  }
+
+  /** 成功のときだけ保存します。断りでも、何も変えずに戻します。 */
+  private <T> Result<T> inTransaction(Supplier<Result<T>> operation) {
     return transaction.execute(status -> {
-      Result<ErasedCustomer> result = erased(email, today);
-      if (!(result instanceof Result.Ok<ErasedCustomer>)) {
+      Result<T> result = operation.get();
+      if (!(result instanceof Result.Ok<T>)) {
         status.setRollbackOnly();
       }
       return result;
@@ -71,13 +77,7 @@ class ErasureService implements PersonalDataErasure {
   @Override
   public Result<Long> eraseOrder(long orderNumber, ErasureTarget target) {
     LocalDate today = clock.now().toLocalDate();
-    return transaction.execute(status -> {
-      Result<Long> result = erasedOrder(orderNumber, target, today);
-      if (!(result instanceof Result.Ok<Long>)) {
-        status.setRollbackOnly();
-      }
-      return result;
-    });
+    return inTransaction(() -> erasedOrder(orderNumber, target, today));
   }
 
   @Override
