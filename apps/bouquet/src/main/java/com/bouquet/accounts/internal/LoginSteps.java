@@ -61,7 +61,7 @@ class LoginSteps {
         .then(attempt -> {
           Result<LoginTicket> result =
               attempt.succeeded()
-                  ? Result.ok(open(steps, watch, current, attempt, credentials.email()))
+                  ? open(steps, watch, current, attempt, credentials.email())
                   : refusalOf(kind, attempt);
           cleaner.clean(steps, watch);
           return result;
@@ -114,7 +114,8 @@ class LoginSteps {
     return new Attempt(counted.count(), counted.account(), matches);
   }
 
-  private LoginTicket open(
+  /** 確かめた後に、停止、消去、再設定が先に保存されていたら、ログインの状態を作りません（NFR4.16）。 */
+  private Result<LoginTicket> open(
       EntranceSteps steps,
       StepLimits.Watch watch,
       SessionToken current,
@@ -123,7 +124,8 @@ class LoginSteps {
     watch.requireTimeToSave();
     return steps.save(() -> {
       limits.limitThisSave();
-      return opener.open(current, attempt.account().orElseThrow().operator(), email);
+      Account account = attempt.account().orElseThrow();
+      return opener.openIfUnchanged(current, account.operator(), email, account.passwordHash());
     });
   }
 

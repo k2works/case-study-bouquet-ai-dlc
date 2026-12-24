@@ -9,6 +9,8 @@ import org.springframework.stereotype.Component;
 @Component
 class PasswordHasher {
 
+  private static final String ARGON2ID_PREFIX = "$argon2id$";
+
   private final PasswordEncoder encoder;
 
   /** 誰のものでもない値。アカウントがないときの照合に使います。 */
@@ -32,7 +34,11 @@ class PasswordHasher {
     return encoder.encode(password);
   }
 
+  /** Argon2id の形でない保存用の値（消した会員の値）は、例外にせず、一致しないとして扱います（NFR4.17）。 */
   boolean matches(String password, String passwordHash) {
+    if (!passwordHash.startsWith(ARGON2ID_PREFIX)) {
+      return matchesNobody(password);
+    }
     return encoder.matches(password, passwordHash);
   }
 
