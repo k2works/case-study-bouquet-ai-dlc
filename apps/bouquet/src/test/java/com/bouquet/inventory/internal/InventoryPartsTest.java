@@ -6,14 +6,19 @@ import com.bouquet.inventory.parts.ArrivalQuantity;
 import com.bouquet.inventory.parts.InventoryParts;
 import com.bouquet.inventory.parts.LotQuantity;
 import com.bouquet.inventory.parts.StockReading;
+import com.bouquet.testing.Concurrently;
 import com.bouquet.testing.DatabaseTest;
 import com.bouquet.testing.HeldChange;
 import com.bouquet.testing.TestShop;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** 在庫と入荷予定を読む契約 C6 を確かめます（BR25.3、NFR8.47）。 */
 @Tag("u5")
@@ -23,6 +28,7 @@ class InventoryPartsTest extends DatabaseTest {
 
   @Autowired private InventoryParts parts;
   @Autowired private TestShop shop;
+  @Autowired private PlatformTransactionManager transactions;
 
   @Test
   void 一度も数えていない単品は_数えた日がなく_在庫も入荷予定も空である() {
@@ -114,6 +120,49 @@ class InventoryPartsTest extends DatabaseTest {
       assertThat(read.arrivals())
           .containsExactly(new ArrivalQuantity(LocalDate.parse("2026-12-22"), 3));
     }
+  }
+
+  @Test
+  @Tag("u6")
+  void 外側の取引_read_committed_の中から呼んでも_同じ時点の内容を返す() throws Exception {
+    long itemId = shop.item("赤バラ");
+    StockRows.stock(jdbc, itemId, "2026-12-21", 1);
+    StockRows.lot(jdbc, itemId, "2026-12-19", 5);
+    StockRows.arrival(jdbc, itemId, "2026-12-22", 3);
+
+    try (HeldChange held =
+        new HeldChange(jdbc, "lock table inventory.stock_lot in access exclusive mode")) {
+      CompletableFuture<StockReading> reading =
+          CompletableFuture.supplyAsync(() -> inOuterTransaction(itemId));
+      held.awaitWaiting(1);
+      jdbc.update("update inventory.item_stock set counted_on = date '2026-12-22', version = 2");
+      StockRows.arrival(jdbc, itemId, "2026-12-23", 9);
+      held.commit();
+
+      StockReading read = reading.get();
+      assertThat(read.countedOn()).isEqualTo(LocalDate.parse("2026-12-21"));
+      assertThat(read.arrivals())
+          .containsExactly(new ArrivalQuantity(LocalDate.parse("2026-12-22"), 3));
+    }
+  }
+
+  @Test
+  @Tag("u6")
+  void 外側の取引の中から_4_並列で呼んでも_接続が尽きない() throws Exception {
+    long itemId = shop.item("赤バラ");
+    StockRows.stock(jdbc, itemId, "2026-12-21", 1);
+    StockRows.lot(jdbc, itemId, "2026-12-19", 5);
+
+    List<StockReading> readings = Concurrently.run(4, () -> inOuterTransaction(itemId));
+
+    assertThat(readings).hasSize(4).allSatisfy(read -> assertThat(read.lots()).hasSize(1));
+    assertThat(connectionsInUse()).isZero();
+  }
+
+  private StockReading inOuterTransaction(long itemId) {
+    TransactionTemplate outer = new TransactionTemplate(transactions);
+    outer.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+    return outer.execute(status -> parts.stockAndArrivals(itemId, TO));
   }
 
   @Test

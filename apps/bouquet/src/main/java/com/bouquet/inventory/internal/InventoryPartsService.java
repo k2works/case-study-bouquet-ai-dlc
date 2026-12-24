@@ -22,6 +22,8 @@ class InventoryPartsService implements InventoryParts {
     this.snapshot = new TransactionTemplate(transactions);
     this.snapshot.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
     this.snapshot.setReadOnly(true);
+    // 呼ぶ側が取引の中にいても、読み取り専用と repeatable read を無視させない（NFR8.47、NFR8.53）
+    this.snapshot.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
   }
 
   @Override
