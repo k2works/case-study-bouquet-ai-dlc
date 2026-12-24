@@ -89,7 +89,7 @@ class RegistrationSteps {
         check, field, value, maxLength, text -> !InputCheck.hasBrokenCharacter(text));
   }
 
-  private static String checkedText(
+  static String checkedText(
       InputCheck check, String field, String value, int maxLength, Predicate<String> hasShape) {
     String text = InputCheck.strip(value);
     int length = InputCheck.lengthOf(text);

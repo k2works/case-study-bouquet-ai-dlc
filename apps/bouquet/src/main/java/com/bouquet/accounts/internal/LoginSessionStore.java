@@ -41,6 +41,14 @@ class LoginSessionStore {
     jdbc.sql("delete from accounts.login_session where session_id = ?").param(sessionId).update();
   }
 
+  /** そのアカウントのログインの状態を、すべて消します。停止、再設定、消去が使います（BR31.2、BR32.1、BR33.2）。 */
+  void removeAllOf(OperatorKind kind, long accountId) {
+    jdbc.sql("delete from accounts.login_session where account_kind = ? and account_id = ?")
+        .param(kind.name())
+        .param(accountId)
+        .update();
+  }
+
   /**
    * ログインの状態を、最新の氏名と役割を付けて、1 回の問い合わせで読みます。
    *

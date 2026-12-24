@@ -25,5 +25,9 @@ public enum RefusalReason {
   /** ログインで、メールアドレスとパスワードの組が合わない。どちらの誤りかは区別しない（BR2.4）。 */
   CREDENTIALS_MISMATCH,
   /** 続けて失敗したため、ログインを止めている（BR9.1）。 */
-  LOGIN_STOPPED
+  LOGIN_STOPPED,
+  /** 出荷日が今日以降の受注済の受注があるので、個人情報を消せない。detail に注文番号を入れる（BR33.1、BR34.2）。 */
+  OPEN_ORDER_EXISTS,
+  /** 有効なスタッフが 0 人になるので、停止できない（BR31.3）。 */
+  LAST_ACTIVE_STAFF
 }
