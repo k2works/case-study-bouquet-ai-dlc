@@ -49,7 +49,7 @@ class SourceRulesTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"shared", "storefront", "staffconsole", "web"})
+  @ValueSource(strings = {"shared", "storefront", "staffconsole", "web", "projection"})
   void 表を持たないまとまりは_どのスキーマも読み書きしない(String module) {
     Pattern any = schemasOtherThan(module);
     assertThat(filesUnder(MAIN.resolve("java/com/bouquet/" + module), ".java"))
