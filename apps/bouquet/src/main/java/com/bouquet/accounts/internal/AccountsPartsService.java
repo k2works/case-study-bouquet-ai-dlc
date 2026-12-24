@@ -18,11 +18,11 @@ import org.springframework.stereotype.Service;
 class AccountsPartsService implements OperatorCheck, CustomerContacts {
 
   private final SessionGuard guard;
-  private final CustomerRepository customers;
+  private final AccountLocks locks;
 
-  AccountsPartsService(SessionGuard guard, CustomerRepository customers) {
+  AccountsPartsService(SessionGuard guard, AccountLocks locks) {
     this.guard = guard;
-    this.customers = customers;
+    this.locks = locks;
   }
 
   @Override
@@ -36,12 +36,14 @@ class AccountsPartsService implements OperatorCheck, CustomerContacts {
                 .orElseGet(() -> Result.ok(operator)));
   }
 
+  /** 行を共有ロックで読み、消した会員は、いない会員と同じに断ります（NFR7.5）。 */
   @Override
   public Result<CustomerContact> contactOf(Operator operator) {
     return Optional.of(operator)
         .filter(asked -> asked.kind() == OperatorKind.CUSTOMER)
-        .flatMap(customer -> customers.findById(customer.id()))
-        .map(customer -> Result.ok(new CustomerContact(customer.name(), customer.phone())))
+        .flatMap(customer -> locks.readContactShared(customer.id()))
+        .filter(contact -> !EmailAddress.isErased(contact.email()))
+        .map(contact -> Result.ok(new CustomerContact(contact.name(), contact.phone())))
         .orElseGet(() -> Result.refused(RefusalReason.NOT_FOUND));
   }
 

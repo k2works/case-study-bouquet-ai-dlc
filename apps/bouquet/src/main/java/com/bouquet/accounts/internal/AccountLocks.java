@@ -41,6 +41,23 @@ class AccountLocks {
   }
 
   /**
+   * 注文する本人の連絡先を、共有ロックで読みます。受注を受け付ける保存の中で使います（NFR7.5）。
+   *
+   * <p>消去が先なら、消去が保存されるまで待ち、消した後の値を読みます。消去は、この保存が終わるまで待つので、受け付けた受注は消去の対象に入ります。
+   */
+  Optional<ContactRow> readContactShared(long customerId) {
+    return jdbc.sql(
+            "select name, email, phone from accounts.customer where customer_id = ? for share")
+        .param(customerId)
+        .query((row, i) ->
+            new ContactRow(row.getString("name"), row.getString("email"), row.getString("phone")))
+        .optional();
+  }
+
+  /** ロックして読んだ、会員の連絡先の行です。 */
+  record ContactRow(String name, String email, String phone) {}
+
+  /**
    * ロックして読んだ、アカウントの状態です。
    *
    * @param active 停止されたスタッフなら false。得意先はいつも true
