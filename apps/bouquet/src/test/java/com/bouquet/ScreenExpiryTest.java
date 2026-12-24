@@ -61,6 +61,7 @@ class ScreenExpiryTest extends DatabaseTest {
           Map.entry("/staff/bouquets", "/staff/bouquets"),
           Map.entry("/staff/bouquets/{bouquetId}/edit", "/staff/bouquets/1/edit"),
           Map.entry("/staff/bouquets/new", "/staff/bouquets/new"),
+          Map.entry("/staff/projection", "/staff/projection"),
           Map.entry("/staff/inventory", "/staff/inventory"),
           Map.entry("/staff/inventory/{itemId}", "/staff/inventory/1"),
           Map.entry(

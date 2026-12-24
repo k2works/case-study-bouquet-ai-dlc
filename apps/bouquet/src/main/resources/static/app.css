@@ -526,3 +526,34 @@ label.inline {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---- 在庫推移（S-07）。不足と廃棄は、行の色と注意の文章の両方で示します ---- */
+.choice {
+  max-width: 24rem;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+.facts b + b::before {
+  content: "、";
+  font-weight: 400;
+}
+table.projection tr.short {
+  background: var(--bad-bg);
+}
+table.projection tr.waste {
+  background: var(--warn-bg);
+}
+table.projection tr.short .msg {
+  color: var(--bad);
+  font-weight: 700;
+}
+table.projection tr.waste .msg {
+  color: var(--warn-text);
+  font-weight: 700;
+}
+table.projection .msg {
+  display: block;
+}

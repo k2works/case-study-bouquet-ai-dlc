@@ -21,6 +21,7 @@ import com.bouquet.ordering.screen.OrderEntry;
 import com.bouquet.ordering.screen.OrderListFilter;
 import com.bouquet.ordering.screen.OrderNumber;
 import com.bouquet.ordering.screen.OrderingScreen;
+import com.bouquet.projection.screen.ProjectionScreen;
 import com.bouquet.shared.RefusalReason;
 import com.bouquet.shared.Result;
 import com.bouquet.shared.Role;
@@ -96,6 +97,7 @@ class PermissionTableTest extends DatabaseTest {
   @Autowired private CatalogScreen catalog;
   @Autowired private OrderingScreen ordering;
   @Autowired private InventoryScreen inventory;
+  @Autowired private ProjectionScreen projection;
   @Autowired private TestAccounts testAccounts;
   @Autowired private TestShop shop;
   @Autowired private List<AllowedAddresses> allowedAddresses;
@@ -114,6 +116,10 @@ class PermissionTableTest extends DatabaseTest {
     all.putAll(catalogOperations());
     all.putAll(orderingOperations());
     all.putAll(inventoryOperations());
+    all.put(
+        "ProjectionScreen.open",
+        new Operation(
+            EnumSet.of(PURCHASER, ORDER_CLERK), true, token -> projection.open(token, "999")));
     return all;
   }
 
@@ -317,6 +323,9 @@ class PermissionTableTest extends DatabaseTest {
                 Map.entry("POST /staff/logout", new Address(ANYONE, "/staff/logout"))));
     all.putAll(productAddresses(id));
     all.putAll(inventoryAddresses());
+    all.put(
+        "GET /staff/projection",
+        new Address(EnumSet.of(PURCHASER, ORDER_CLERK), "/staff/projection"));
     return all;
   }
 
@@ -395,7 +404,8 @@ class PermissionTableTest extends DatabaseTest {
                 SessionScreen.class,
                 CatalogScreen.class,
                 OrderingScreen.class,
-                InventoryScreen.class)
+                InventoryScreen.class,
+                ProjectionScreen.class)
             .flatMap(type -> Arrays.stream(type.getDeclaredMethods()))
             .filter(method -> !method.isSynthetic())
             .map(PermissionTableTest::nameOf)

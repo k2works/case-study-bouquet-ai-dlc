@@ -437,6 +437,13 @@
     });
   }
 
+  // ---- 在庫推移の単品の選択。JavaScript が動くときは、選ぶだけで切り替えます ----
+
+  document.querySelectorAll("form[data-auto-submit]").forEach((form) => {
+    const select = form.querySelector("select");
+    select.addEventListener("change", () => form.submit());
+  });
+
   document.querySelectorAll("form[data-stock-form]").forEach((form) => {
     setUpStockRows(form);
     setUpUsableUntil(form);

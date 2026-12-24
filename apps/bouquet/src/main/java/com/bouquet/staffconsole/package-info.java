@@ -6,7 +6,8 @@
       "accounts::screen",
       "catalog::screen",
       "inventory::screen",
-      "ordering::screen"
+      "ordering::screen",
+      "projection::screen"
     })
 package com.bouquet.staffconsole;
 

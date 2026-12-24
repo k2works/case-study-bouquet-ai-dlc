@@ -16,8 +16,8 @@ class RoleMenuTest extends BrowserTest {
 
   @ParameterizedTest
   @CsvSource({
-    "ORDER_CLERK, 受注, /staff/orders",
-    "PURCHASER, 単品|在庫と入荷予定, /staff/items",
+    "ORDER_CLERK, 受注|在庫推移, /staff/orders",
+    "PURCHASER, 単品|在庫と入荷予定|在庫推移, /staff/items",
     "FLORIST, 花束, /staff/bouquets"
   })
   void ログインすると_自分の役割で使える画面だけがメニューに並ぶ(Role role, String titles, String first) {
@@ -81,7 +81,7 @@ class RoleMenuTest extends BrowserTest {
     page.getByTestId("save").click();
 
     assertThat(page.locator("h1")).hasText("この画面は使えません");
-    assertThat(page.locator("nav a")).hasText(new String[] {"受注"});
+    assertThat(page.locator("nav a")).hasText(new String[] {"受注", "在庫推移"});
     org.assertj.core.api.Assertions.assertThat(countOf("catalog.item")).isZero();
   }
 

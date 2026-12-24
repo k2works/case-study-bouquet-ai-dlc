@@ -18,6 +18,7 @@ class StaffMenu {
   static final String NEW_BOUQUET = "/staff/bouquets/new";
 
   static final String INVENTORY = "/staff/inventory";
+  static final String PROJECTION = "/staff/projection";
 
   private static final String ORDER_DETAIL = ORDERS + "/{orderNumber}";
   private static final String STOCK = INVENTORY + "/{itemId}";
@@ -50,7 +51,8 @@ class StaffMenu {
           new ReturnAddresses.Row("POST " + STOCK, STOCK),
           new ReturnAddresses.Row("GET " + STOCK + "/usable-until", STOCK),
           new ReturnAddresses.Row("POST " + STOCK + "/latest", STOCK),
-          new ReturnAddresses.Row("POST " + STOCK + "/rows", STOCK));
+          new ReturnAddresses.Row("POST " + STOCK + "/rows", STOCK),
+          new ReturnAddresses.Row("GET " + PROJECTION, PROJECTION));
 
   @Bean
   MenuItem ordersMenu() {
@@ -71,6 +73,12 @@ class StaffMenu {
   @Bean
   MenuItem inventoryMenu() {
     return new MenuItem("在庫と入荷予定", "S-06", INVENTORY, Set.of(Role.PURCHASER), 55);
+  }
+
+  /** 仕入スタッフと受注スタッフの両方が使える画面です。並びは、使える最初の画面を変えないように、いちばん後ろです。 */
+  @Bean
+  MenuItem projectionMenu() {
+    return new MenuItem("在庫推移", "S-07", PROJECTION, Set.of(Role.PURCHASER, Role.ORDER_CLERK), 56);
   }
 
   @Bean
@@ -101,6 +109,7 @@ class StaffMenu {
         "POST /staff/inventory/{itemId}",
         "GET /staff/inventory/{itemId}/usable-until",
         "POST /staff/inventory/{itemId}/latest",
-        "POST /staff/inventory/{itemId}/rows");
+        "POST /staff/inventory/{itemId}/rows",
+        "GET /staff/projection");
   }
 }

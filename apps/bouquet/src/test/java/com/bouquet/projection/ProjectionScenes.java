@@ -7,23 +7,23 @@ import com.bouquet.shared.Result;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /** 在庫推移のテストで使う、表への直接の書き込みと、結果の取り出しです。 */
-final class ProjectionScenes {
+public final class ProjectionScenes {
 
   private ProjectionScenes() {}
 
   /** 在庫の記録を入れます。 */
-  static void stock(JdbcTemplate jdbc, long itemId, String countedOn) {
+  public static void stock(JdbcTemplate jdbc, long itemId, String countedOn) {
     jdbc.update(
         """
         insert into inventory.item_stock
           (item_id, counted_on, version, updated_at, updated_by_staff_id, updated_by_name)
-        values (?, ?::date, 1, timestamptz '2026-12-20T09:00:00+09:00', 7, '例 花子')
+        values (?, ?::date, 1, timestamptz '2026-12-20T09:00:00+09:00', 7, '更新者 花子')
         """,
         itemId,
         countedOn);
   }
 
-  static void lot(JdbcTemplate jdbc, long itemId, String arrivedOn, int quantity) {
+  public static void lot(JdbcTemplate jdbc, long itemId, String arrivedOn, int quantity) {
     jdbc.update(
         "insert into inventory.stock_lot (item_id, arrived_on, quantity) values (?, ?::date, ?)",
         itemId,
@@ -31,7 +31,7 @@ final class ProjectionScenes {
         quantity);
   }
 
-  static long arrival(JdbcTemplate jdbc, long itemId, String arrivesOn, int quantity) {
+  public static long arrival(JdbcTemplate jdbc, long itemId, String arrivesOn, int quantity) {
     return jdbc.queryForObject(
         """
         insert into inventory.expected_arrival (item_id, arrives_on, quantity)
@@ -44,7 +44,7 @@ final class ProjectionScenes {
   }
 
   /** 単品 1 つを、決まった本数だけ使う受注を、1 件入れます。取り消した受注は、出庫予定に入りません。 */
-  static long order(
+  public static long order(
       JdbcTemplate jdbc, long itemId, String shippingDate, int quantity, boolean cancelled) {
     Long number =
         jdbc.queryForObject(
