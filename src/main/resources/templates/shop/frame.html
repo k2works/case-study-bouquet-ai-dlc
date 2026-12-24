@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, main)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' - フレール・メモワール'">フレール・メモワール</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/assets/icon.svg}" href="/assets/icon.svg">
+  <link rel="stylesheet" th:href="@{/assets/customer.css}" href="/assets/customer.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">本文へ移る</a>
+  <header>
+    <p class="date-notice" th:if="${shopFrame.dateNotice}" th:text="${shopFrame.dateNotice}" data-testid="date-notice"></p>
+    <div class="site-header">
+      <p class="shop-name">フレール・メモワール</p>
+      <div class="login-state" th:if="${shopFrame.isLoggedIn}">
+        <span th:if="${shopFrame.customerName}" th:text="${shopFrame.customerName} + ' 様'" data-testid="customer-name"></span>
+        <form method="post" th:action="@{/shop/logout}">
+          <button type="submit" data-testid="log-out">ログアウト</button>
+        </form>
+        <div hidden class="session-warning" role="alert" id="session-warning" data-testid="session-warning" th:data-lifetime="${shopFrame.sessionSeconds}">
+          <p>まもなくログインが切れます</p>
+          <button type="button" class="primary" data-testid="extend">続ける</button>
+        </div>
+        <script defer th:src="@{/assets/shop-session.js}" src="/assets/shop-session.js"></script>
+      </div>
+    </div>
+    <nav class="menu" aria-label="メニュー" th:if="${shopFrame.canUseMenu}">
+      <ul>
+        <li><a th:href="@{/shop/products}" data-testid="menu-products">花束を選ぶ</a></li>
+        <li><a th:href="@{/shop/orders}" data-testid="menu-orders">ご注文の履歴</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1" th:replace="${main}"></main>
+</body>
+</html>

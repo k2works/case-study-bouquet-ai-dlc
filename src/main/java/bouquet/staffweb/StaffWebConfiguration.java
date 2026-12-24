@@ -3,10 +3,9 @@ package bouquet.staffweb;
 import bouquet.accounts.Accounts;
 import bouquet.staffweb.StaffWebRegistry.BasicInfoTab;
 import bouquet.staffweb.StaffWebRegistry.MenuItem;
-import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -20,19 +19,13 @@ import org.springframework.security.web.csrf.CsrfFilter;
 class StaffWebConfiguration {
 
   @Bean
-  FilterRegistrationBean<EntryFilter> entryFilter(RequestLog requestLog, StaffCookies cookies) {
-    var registration = new FilterRegistrationBean<>(new EntryFilter(requestLog, cookies));
-    registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
-    return registration;
-  }
-
-  @Bean
   StaffIdentifier staffIdentifier(Accounts accounts) {
     return accounts::identifyStaff;
   }
 
   /** Spring Security からは合言葉だけを使う。ログインの状態は accounts が持つ。 */
   @Bean
+  @Order(2)
   SecurityFilterChain staffSecurity(
       HttpSecurity http,
       StaffIdentifier identifier,
@@ -115,5 +108,6 @@ class StaffWebConfiguration {
     registry.registerOperationKind("purchase.cancelled", "発注の取り消し");
     registry.registerOperationKind("purchase.received", "入荷の記録");
     registry.registerOperationKind("purchase.arrival-changed", "入荷予定日の変更");
+    registry.registerOperationKind("customer.temporary-password-issued", "得意先の仮のパスワードを発行");
   }
 }

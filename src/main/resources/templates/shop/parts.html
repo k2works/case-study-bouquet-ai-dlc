@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- 直すところのまとめ。各欄へのリンクになる。 -->
+<div th:fragment="errorSummary(errors)" th:remove="tag">
+  <div th:unless="${errors.all().isEmpty()}" class="error-summary" role="alert" tabindex="-1" data-testid="error-summary">
+    <h2><span aria-hidden="true">! </span><span th:text="${errors.title()}"></span></h2>
+    <ul>
+      <li th:each="error : ${errors.all()}">
+        <a th:href="'#' + ${error.field()}" th:text="${errors.inSummary(error)}"></a>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<!-- 1 つの欄の、直し方。欄のすぐ後に置く。 -->
+<div th:fragment="fieldError(errors, field)" th:remove="tag" th:with="message=${errors.of(field)}">
+  <p th:if="${message}" class="field-error" th:id="${field} + '-error'"><span aria-hidden="true">! </span><span th:text="${message}"></span></p>
+</div>
+
+</body>
+</html>

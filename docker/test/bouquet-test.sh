@@ -22,8 +22,13 @@ readonly UNIT1=507e37f
 readonly UNIT2=5e7b334
 # Unit ③ を終えたときのコード。
 readonly UNIT3=bf35954
+# Unit ④ を終えたときのコード。
+readonly UNIT4=f76d31b
 # 試しの担当者のパスワード。この試しの中だけで使い、終わると消える。
 readonly PASSPHRASE="試しの 合言葉 2026 花"
+# 試しの得意先のパスワードとメールアドレス。画面と記録には出さない。
+readonly SHOP_PASSPHRASE="試しの お客の 合言葉 2026 花"
+readonly SHOP_EMAIL="trial-customer@example.com"
 
 PASSED=0
 FAILED=0
@@ -109,6 +114,46 @@ send() {
   local path="$1"
   shift
   run visit --output "$COPY/answer" --write-out '%{http_code} %{redirect_url}' "$@" "http://127.0.0.1:$PORT$path"
+}
+
+# 得意先の画面の道具。担当者の Cookie と混ぜないため、別の Cookie 入れを使う。
+shop_visit() { curl -sS --max-time 60 --cookie "$COPY/customer-cookies" --cookie-jar "$COPY/customer-cookies" "$@"; }
+
+shop_hidden() {
+  shop_visit "http://127.0.0.1:$PORT$1" | sed -n "s/.*name=\"$2\"[^>]*value=\"\([^\"]*\)\".*/\1/p" | head -n 1
+}
+
+shop_send() {
+  local path="$1"
+  shift
+  run shop_visit --output "$COPY/answer" --write-out '%{http_code} %{redirect_url}' "$@" "http://127.0.0.1:$PORT$path"
+}
+
+# 直前の答えの画面にある、見えない値。
+answer_hidden() { sed -n "s/.*name=\"$1\"[^>]*value=\"\([^\"]*\)\".*/\1/p" "$COPY/answer" | head -n 1; }
+
+# 得意先として、HT001 を選び、確かめの画面を経て確定する。1 つめは届け日。答えの番号と進む先を OUTPUT に残す。
+shop_place_order() {
+  local csrf
+  csrf="$(shop_hidden /shop/order _csrf)"
+  shop_send /shop/order/review --data-urlencode "_csrf=$csrf" --data-urlencode "productCode=HT001" \
+    --data-urlencode "deliveryDate=$1" --data-urlencode "recipientName=届け先 花子" \
+    --data-urlencode "recipientAddress=東京都千代田区 1-1" --data-urlencode "recipientPhone=0312345678" \
+    --data-urlencode "senderName=贈り主 太郎" --data-urlencode "message=おめでとう"
+  SUBMISSION="$(answer_hidden submissionKey)"
+  shop_send /shop/order --data-urlencode "_csrf=$(answer_hidden _csrf)" \
+    --data-urlencode "submissionKey=$SUBMISSION" --data-urlencode "productCode=HT001" \
+    --data-urlencode "deliveryDate=$1" --data-urlencode "recipientName=届け先 花子" \
+    --data-urlencode "recipientAddress=東京都千代田区 1-1" --data-urlencode "recipientPhone=0312345678" \
+    --data-urlencode "senderName=贈り主 太郎" --data-urlencode "message=おめでとう"
+}
+
+# 得意先として、新しく登録する。Cookie 入れは作り直す。
+shop_register() {
+  rm -f "$COPY/customer-cookies"
+  shop_send /shop/register --dump-header "$COPY/headers" --data-urlencode "_csrf=$(shop_hidden /shop/register _csrf)" \
+    --data-urlencode "name=試しの お客" --data-urlencode "email=$SHOP_EMAIL" \
+    --data-urlencode "password=$SHOP_PASSPHRASE"
 }
 
 # 写真のあるフォームとして、商品 HT001 を保存する。
@@ -200,7 +245,16 @@ copy_sources() {
   (cd "$ROOT" && git ls-files -co --exclude-standard -- \
     bouquet compose.yaml Dockerfile .dockerignore .env.example docker gradle gradlew \
     build.gradle.kts settings.gradle.kts gradle.lockfile buildscript-gradle.lockfile src/main src/healthCheck |
+    sort -u | while IFS= read -r path; do [[ -e "$path" ]] && printf '%s\n' "$path"; done |
     tar -cf - -T -) | tar -xf - -C "$COPY"
+}
+
+# 古い単位の版の源を、コピーの src と docker に入れ直す。その単位の表の変更だけが当たる（後の単位の表の変更は、まだ無い）。
+copy_sources_of() {
+  rm -r "$COPY/src" "$COPY/docker"
+  git -C "$ROOT" archive "$1" bouquet compose.yaml Dockerfile .dockerignore .env.example docker gradle gradlew \
+    build.gradle.kts settings.gradle.kts gradle.lockfile buildscript-gradle.lockfile src/main src/healthCheck |
+    tar -xf - -C "$COPY"
 }
 
 trap clean_up EXIT
@@ -638,8 +692,8 @@ run visit "http://127.0.0.1:$PORT/items/BA001/forecast"
 check "Unit ③ の版で、在庫予定が出る" says "バラ 赤"
 
 echo "Unit ④ に上げる"
-rm -r "$COPY/src" "$COPY/docker"
-copy_sources
+# Unit ④ の源で上げる。今の源では、番号 5 の表の変更も当たり、番号 4 だけを完全に戻す確かめが成り立たない。
+copy_sources_of "$UNIT4"
 BOUQUET_VERSION=unit4 bouquet upgrade
 check "Unit ③ の版から上げる" succeeded
 check "表が変わるため、先に写しを取る" same "$(backups)" 1
@@ -747,6 +801,209 @@ check "数え場所が、発注と入荷予定と入荷分の最大の番号以�
   "$(sql "SELECT (SELECT last_number FROM purchase_number_counter) >= greatest((SELECT max(substr(purchase_number, 2)::int) FROM purchase_order), 9)")" t
 check "写しの後も、残りは増減の合計と合う" same \
   "$(sql "SELECT count(*) FROM stock_lot l WHERE remaining_quantity <> (SELECT sum(quantity) FROM stock_change c WHERE c.lot_id = l.lot_id)")" 0
+
+# ---- Unit ④ の版から Unit ⑤ に上げる（NFR14.8、NFR9.11） ----
+
+echo "Unit ④ の版"
+clean_up
+mkdir -p "$COPY"
+git -C "$ROOT" archive "$UNIT4" bouquet compose.yaml Dockerfile .dockerignore .env.example docker gradle gradlew \
+  build.gradle.kts settings.gradle.kts gradle.lockfile buildscript-gradle.lockfile src/main src/healthCheck |
+  tar -xf - -C "$COPY"
+BOUQUET_VERSION=unit4base bouquet setup
+check "Unit ④ の版を用意する" succeeded
+use_port "$PORT"
+bouquet create-admin sato 佐藤
+TEMPORARY="$(printf '%s\n' "$OUTPUT" | sed -n 's/^仮のパスワード: //p')"
+bouquet start
+check "Unit ④ の版で起動する" succeeded
+send /login --data-urlencode "_csrf=$(hidden /login _csrf)" \
+  --data-urlencode "staffId=sato" --data-urlencode "password=$TEMPORARY"
+send /password --data-urlencode "_csrf=$(hidden /password _csrf)" \
+  --data-urlencode "newPassword=$PASSPHRASE" --data-urlencode "newPasswordAgain=$PASSPHRASE"
+check "パスワードを決めて入る" says "303 "
+TODAY="(now() AT TIME ZONE 'Asia/Tokyo')::date"
+# 使用予定の 3 行。O000007 は受注のない今日以降（ずれになる）、CHECK-1 は確認用（除く）、LOAD-J-1-1 は形に合わない過去（除く）。
+sql "INSERT INTO supplier (supplier_id, name, contact, updated_by, updated_at) VALUES ('S1', '花の市場', '03', 'sato', now());
+     INSERT INTO item (item_code, name, supplier_id, shelf_life_days, lead_time_days, purchase_unit, updated_by, updated_at)
+     VALUES ('BA001', 'バラ 赤', 'S1', 3, 2, 100, 'sato', now());
+     INSERT INTO stock_lot (lot_id, item_code, arrival_date, expiry_date, received_quantity, remaining_quantity, origin, purchase_number)
+     VALUES ('LOT1', 'BA001', $TODAY - 1, $TODAY + 30, 1000, 1000, 'purchase', 'P000001');
+     INSERT INTO stock_change (stock_change_id, lot_id, kind, quantity, quantity_before, quantity_after, business_date, staff_id, recorded_at)
+     VALUES ('CH1', 'LOT1', 'received', 1000, 0, 1000, $TODAY - 1, 'sato', now());
+     INSERT INTO planned_use (planned_use_id, order_number, item_code, ship_date, quantity)
+     VALUES ('T1', 'O000007', 'BA001', $TODAY + 5, 1), ('T2', 'CHECK-1', 'BA001', $TODAY + 5, 1),
+            ('T3', 'LOAD-J-1-1', 'BA001', $TODAY - 3, 1)" >/dev/null
+send /basic-info/products/new --data-urlencode "_csrf=$(hidden /basic-info/products/new _csrf)" \
+  --data-urlencode "productCode=HT001" --data-urlencode "name=春のブーケ" --data-urlencode "description=" \
+  --data-urlencode "priceIncludingTax=3300" --data-urlencode "recipeItem=BA001" --data-urlencode "recipeQuantity=4"
+check "Unit ④ の版で商品を登録する" says "saved=registered"
+run visit "http://127.0.0.1:$PORT/items/BA001/forecast"
+check "Unit ④ の版で、在庫予定が出る" says "バラ 赤"
+
+echo "Unit ⑤ に上げる"
+rm -r "$COPY/src" "$COPY/docker"
+copy_sources
+BOUQUET_VERSION=unit5 bouquet upgrade
+check "Unit ④ の版から上げる" succeeded
+check "表が変わるため、先に写しを取る" same "$(backups)" 1
+for table in customer customer_session customer_login_attempt shop_order shop_order_material order_draft order_number_seq; do
+  check "$table ができる" same "$(sql "SELECT to_regclass('$table') IS NOT NULL")" t
+done
+check "連番の値は、使用予定に残る O000007 の 7（CHECK-1 と LOAD-J-1-1 は数えない）" same \
+  "$(sql 'SELECT last_value FROM order_number_seq')" 7
+check "索引ができる" same \
+  "$(sql "SELECT count(*) FROM pg_indexes WHERE indexname IN ('shop_order_product_idx', 'shop_order_material_item_idx', 'shop_order_submission_key_idx', 'customer_email_idx')")" 4
+check "アプリには、得意先と受注の表を消す権限がない" same \
+  "$(sql "SELECT has_table_privilege('bouquet_app', 'customer', 'DELETE') OR has_table_privilege('bouquet_app', 'shop_order', 'DELETE') OR has_table_privilege('bouquet_app', 'shop_order_material', 'DELETE')")" f
+check "アプリは、ログインの状態と下書きを消せる" same \
+  "$(sql "SELECT has_table_privilege('bouquet_app', 'customer_session', 'DELETE') AND has_table_privilege('bouquet_app', 'order_draft', 'DELETE')")" t
+check "アプリは、連番を使える" same \
+  "$(sql "SELECT has_sequence_privilege('bouquet_app', 'order_number_seq', 'USAGE, SELECT, UPDATE')")" t
+check "/health/ready が通る（得意先、受注、連番の読み取りを含む）" is_ready
+run visit "http://127.0.0.1:$PORT/items/BA001/forecast"
+check "在庫予定が出る" says "バラ 赤"
+
+echo "ずれの確認"
+bouquet check-orders
+check "受注のない使用予定を、ずれとして示す" refused_saying "O000007"
+check "終了番号は 1" same "$STATUS" 1
+check "確認用の番号と形に合わない過去の番号は、ずれにしない" test "${OUTPUT#*CHECK-1}${OUTPUT#*LOAD-J}" = "$OUTPUT$OUTPUT"
+sql "DELETE FROM planned_use WHERE order_number = 'O000007'" >/dev/null
+bouquet check-orders
+check "ずれがなければ、終了番号 0" succeeded_saying "ずれはありません"
+
+echo "得意先の入口"
+shop_register
+check "得意先として登録できる" says "303 "
+check "得意先が 1 件" same "$(sql 'SELECT count(*) FROM customer')" 1
+check "ログインの状態が 1 件" same "$(sql 'SELECT count(*) FROM customer_session')" 1
+COOKIE_LINE="$(grep -i '^set-cookie: bouquet_pure_customer=' "$COPY/headers")"
+check "得意先の Cookie は Path=/shop、HttpOnly、SameSite=Lax" test \
+  "$([[ "$COOKIE_LINE" == *"Path=/shop"* && "$COOKIE_LINE" == *"HttpOnly"* && "$COOKIE_LINE" == *"SameSite=Lax"* ]] && echo yes)" = yes
+shop_send /shop/orders
+check "得意先の Cookie 入れで、得意先の画面が開く" says "200 "
+run visit --output /dev/null --write-out '%{http_code} %{redirect_url}' "http://127.0.0.1:$PORT/shop/orders"
+check "担当者の Cookie 入れでは、得意先の画面が /shop/login へ進む" says "/shop/login"
+run shop_visit --output /dev/null --write-out '%{http_code} %{redirect_url}' "http://127.0.0.1:$PORT/items"
+check "得意先の Cookie 入れでは、社内の画面が /login へ進む" says "/login"
+run curl -sS -D - -o /dev/null --max-time 10 "http://127.0.0.1:$PORT/shop/login"
+check "ログインの画面は保存させない" says "no-store"
+check "社内と同じ守りのヘッダーが付く" says "X-Content-Type-Options"
+
+echo "注文の確定"
+DELIVERY="$(sql "SELECT $TODAY + 6")"
+shop_place_order "$DELIVERY"
+check "注文が確定し、注文の画面へ進む" says "/shop/orders/O000008"
+check "注文番号は O000008（連番が 7 だったので次の番号）" same "$(sql 'SELECT order_number FROM shop_order')" O000008
+check "状態は受付済み" same "$(sql 'SELECT status FROM shop_order')" accepted
+check "材料の写しは BA001 の 4 本" same "$(sql "SELECT string_agg(item_code || ':' || quantity, ',') FROM shop_order_material")" "BA001:4"
+check "使用予定に同じ番号の行がある" same "$(sql "SELECT count(*) FROM planned_use WHERE order_number = 'O000008'")" 1
+check "下書きは残らない" same "$(sql 'SELECT count(*) FROM order_draft')" 0
+shop_send /shop/order --data-urlencode "_csrf=$(shop_hidden /shop/order _csrf)" \
+  --data-urlencode "submissionKey=$SUBMISSION" --data-urlencode "productCode=HT001" \
+  --data-urlencode "deliveryDate=$DELIVERY" --data-urlencode "recipientName=届け先 花子" \
+  --data-urlencode "recipientAddress=東京都千代田区 1-1" --data-urlencode "recipientPhone=0312345678" \
+  --data-urlencode "senderName=贈り主 太郎" --data-urlencode "message=おめでとう"
+check "同じ送信の番号をもう一度送ると、同じ注文番号の結果が返る" says "/shop/orders/O000008"
+check "もう一度送っても、件数は増えない" same "$(sql 'SELECT count(*) FROM shop_order')" 1
+bouquet check-orders
+check "ずれの確認が 0 で終わる" succeeded_saying "ずれはありません"
+check "得意先の注文は、社内の操作の記録に残さない" same "$(sql "SELECT count(*) FROM operation_entry WHERE operation_kind LIKE 'order%' OR operation_kind LIKE 'customer%'")" 0
+
+echo "もう 1 件と、手で取る写し"
+shop_place_order "$(sql "SELECT $TODAY + 7")"
+check "もう 1 件確定する" says "/shop/orders/O000009"
+mkdir -p "$COPY/backups"
+(umask 077; docker exec "$DB" pg_dump --username=bouquet_owner --format=custom bouquet >"$COPY/backups/manual-trial.dump")
+check "今の状態の写しを手で取る" test -s "$COPY/backups/manual-trial.dump"
+check "連番の値は 9" same "$(sql 'SELECT last_value FROM order_number_seq')" 9
+STATES="$(sql "SELECT string_agg(status || ':' || count, ',' ORDER BY status) FROM (SELECT status, count(*) FROM shop_order GROUP BY status) s")"
+MATERIALS="$(sql "SELECT string_agg(order_number || ':' || item_code || ':' || quantity, ',' ORDER BY order_number) FROM shop_order_material")"
+OPERATIONS="$(sql 'SELECT count(*) FROM operation_entry')"
+check "受注は 2 件、得意先は 1 人" same "$(sql 'SELECT count(*) FROM shop_order') $(sql 'SELECT count(*) FROM customer')" "2 1"
+
+echo "通常の戻し"
+bouquet rollback unit4base
+check "Unit ④ の版に戻す" succeeded
+check "戻した版が、番号 5 の表のままで起動する" is_ready
+run visit "http://127.0.0.1:$PORT/items/BA001/forecast"
+check "戻した版で、在庫予定が出る" says "バラ 赤"
+check "得意先と受注の表のデータは残る" same "$(sql 'SELECT count(*) FROM customer') $(sql 'SELECT count(*) FROM shop_order')" "1 2"
+run curl -sS --output /dev/null --write-out '%{http_code}' --max-time 10 "http://127.0.0.1:$PORT/shop/login"
+check "得意先のログインの画面は開かない" differ "$OUTPUT" 200
+run visit "http://127.0.0.1:$PORT/basic-info/products"
+check "担当者の画面は動く" says "春のブーケ"
+
+echo "完全に戻す"
+docker stop "$APP" >/dev/null
+sql "DELETE FROM planned_use WHERE order_number IN (SELECT order_number FROM shop_order);
+     DROP TABLE order_draft;
+     DROP TABLE customer_session;
+     DROP TABLE customer_login_attempt;
+     DROP TABLE shop_order_material;
+     DROP TABLE shop_order;
+     DROP TABLE customer;
+     DROP SEQUENCE order_number_seq;
+     DELETE FROM flyway_schema_history WHERE version = '5'" >/dev/null
+bouquet rollback unit4base
+check "Unit ④ の版を起動し直す" succeeded
+check "U5 が置いた使用予定が残らない" same "$(sql "SELECT count(*) FROM planned_use WHERE order_number IN ('O000008', 'O000009')")" 0
+check "CHECK-1 は残る" same "$(sql "SELECT count(*) FROM planned_use WHERE order_number = 'CHECK-1'")" 1
+check "6 つの表と連番が無い" same \
+  "$(sql "SELECT count(*) FROM pg_class WHERE relname IN ('customer', 'customer_session', 'customer_login_attempt', 'shop_order', 'shop_order_material', 'order_draft', 'order_number_seq')")" 0
+check "履歴の番号 5 の行が無い" same "$(sql "SELECT count(*) FROM flyway_schema_history WHERE version = '5'")" 0
+run visit "http://127.0.0.1:$PORT/items/BA001/forecast"
+check "完全に戻した版で、在庫予定が出る" says "バラ 赤"
+check "入荷分と増減は残る" same "$(sql "SELECT count(*) FROM stock_lot WHERE lot_id = 'LOT1'") $(sql "SELECT count(*) FROM stock_change WHERE lot_id = 'LOT1'")" "1 1"
+
+echo "上げ直す"
+BOUQUET_VERSION=unit5again bouquet upgrade
+check "上げ直す" succeeded
+# 数えるのは、自動の写し 2 つと、手で取った写し 1 つ（manual-trial.dump）の合計。
+check "表の変更があるため、写しが増える" same "$(backups)" 3
+check "連番は 1 から始まる（使用予定に O の番号が残っていない）" same "$(sql 'SELECT is_called FROM order_number_seq')" f
+shop_register
+check "得意先が登録し直す" says "303 "
+shop_place_order "$DELIVERY"
+check "確定した注文は O000001" says "/shop/orders/O000001"
+check "使用予定の O の番号は、新しい受注のものだけ" same \
+  "$(sql "SELECT string_agg(DISTINCT order_number, ',') FROM planned_use WHERE order_number ~ '^O[0-9]{6}\$'")" O000001
+check "古い使用予定を上書きしない" same "$(sql "SELECT quantity FROM planned_use WHERE order_number = 'CHECK-1'")" 1
+
+echo "pg_dump と pg_restore"
+docker stop "$APP" >/dev/null
+run docker exec -i "$DB" pg_restore --username=bouquet_owner --dbname=postgres \
+  --clean --create --exit-on-error <"$COPY/backups/manual-trial.dump"
+check "手で取った写しを入れる" succeeded
+bouquet rollback unit5again
+check "写しを取ったときの版で起動する" succeeded
+check "得意先は 1 人、受注は 2 件" same "$(sql 'SELECT count(*) FROM customer') $(sql 'SELECT count(*) FROM shop_order')" "1 2"
+check "状態別の本数が、写しのときと同じ" same \
+  "$(sql "SELECT string_agg(status || ':' || count, ',' ORDER BY status) FROM (SELECT status, count(*) FROM shop_order GROUP BY status) s")" "$STATES"
+check "材料の写しが、写しのときと同じ" same \
+  "$(sql "SELECT string_agg(order_number || ':' || item_code || ':' || quantity, ',' ORDER BY order_number) FROM shop_order_material")" "$MATERIALS"
+bouquet check-orders
+check "ずれの確認が 0 で終わる" succeeded_saying "ずれはありません"
+check "連番の値が、写しを取った時点の 9 に戻る" same "$(sql 'SELECT last_value FROM order_number_seq')" 9
+check "連番は、受注の最大以上" same \
+  "$(sql "SELECT (SELECT last_value FROM order_number_seq) >= (SELECT max(substr(order_number, 2)::int) FROM shop_order)")" t
+check "操作の記録の件数が同じ" same "$(sql 'SELECT count(*) FROM operation_entry')" "$OPERATIONS"
+rm -f "$COPY/customer-cookies"
+shop_send /shop/login --data-urlencode "_csrf=$(shop_hidden /shop/login _csrf)" \
+  --data-urlencode "email=$SHOP_EMAIL" --data-urlencode "password=$SHOP_PASSPHRASE"
+check "戻した後に、得意先がログインできる" says "303 "
+shop_place_order "$(sql "SELECT $TODAY + 8")"
+check "戻した後に確定した注文は O000010" says "/shop/orders/O000010"
+check "使用予定の O の番号は、受注の番号と重ならない" same \
+  "$(sql "SELECT count(*) FROM planned_use WHERE order_number ~ '^O[0-9]{6}\$' AND order_number NOT IN (SELECT order_number FROM shop_order)")" 0
+
+echo "待ち受けの口"
+check "画面は 127.0.0.1 だけで待つ" same "$(docker port "$APP")" "8080/tcp -> 127.0.0.1:$PORT"
+check "保存場所は公開しない" same "$(docker port "$DB")" ""
+run curl -sS --output /dev/null --write-out '%{http_code}' --max-time 10 "http://127.0.0.1:$PORT/shop/login"
+check "/shop/login が 127.0.0.1 から開く" same "$OUTPUT" 200
+check "版は 3 つに収まる" same "$(images | tr '\n' ' ')" "unit4base unit5 unit5again "
 
 # ---- 終わり ----
 

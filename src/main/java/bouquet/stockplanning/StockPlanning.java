@@ -19,6 +19,8 @@ import bouquet.stockplanning.calculation.Arrival;
 import bouquet.stockplanning.calculation.DisposalRates;
 import bouquet.stockplanning.calculation.ForecastCalculator;
 import bouquet.stockplanning.calculation.Lot;
+import bouquet.stockplanning.calculation.ShipJudgement;
+import bouquet.stockplanning.calculation.ShipJudgement.Judgement;
 import bouquet.stockplanning.calculation.Shortage;
 import bouquet.stockplanning.calculation.ShortageCalculator;
 import bouquet.stockplanning.calculation.Use;
@@ -198,6 +200,126 @@ public class StockPlanning {
       }
     }
     return errors;
+  }
+
+  // ---- 届け日の判定（K7。U5 が足した） ----
+
+  /** 判定が先を見る日数。出荷日を使うことで生じる不足は、その日から先に現れる。 */
+  private static final int JUDGEMENT_HORIZON_DAYS = 90;
+
+  /** 受けられないときの理由。details は {@link Judgement}。 */
+  public static final String MATERIALS_NOT_AVAILABLE = "materials-not-available";
+
+  /**
+   * 出荷日に、使う単品と本数を受けられるかを判定する（K7）。
+   *
+   * @param excludeOrderNumber この受注の今の使用予定を外して判定する。ない受注なら何も外さない
+   */
+  public Judgement judgeShipDate(
+      List<ItemQuantity> uses, LocalDate shipDate, @Nullable String excludeOrderNumber) {
+    var today = calendar.today();
+    var codes =
+        uses.stream().map(ItemQuantity::itemCode).collect(Collectors.toCollection(TreeSet::new));
+    if (codes.isEmpty()) {
+      return Judgement.ACCEPTABLE;
+    }
+    return transactions.readAtOnePoint(() -> {
+      var base = baseWithout(readPlans(codes, today), excludeOrderNumber, today);
+      return judgeOn(base, uses, shipDate, today);
+    });
+  }
+
+  /**
+   * 出荷日の範囲の、すべての日の判定（K7）。暦と、近い日の案内に使う。
+   *
+   * <p>単品ごとの在庫予定は 1 回だけ読み、すべての日の判定を、その材料を使って同じ計算の中で行う。日ごとに読み直さない。
+   */
+  public List<DatedJudgement> judgeShipDates(
+      List<ItemQuantity> uses, LocalDate from, LocalDate to, @Nullable String excludeOrderNumber) {
+    var today = calendar.today();
+    var codes =
+        uses.stream().map(ItemQuantity::itemCode).collect(Collectors.toCollection(TreeSet::new));
+    if (to.isBefore(from)) {
+      return List.of();
+    }
+    if (codes.isEmpty()) {
+      return from.datesUntil(to.plusDays(1))
+          .map(date -> new DatedJudgement(date, Judgement.ACCEPTABLE))
+          .toList();
+    }
+    return transactions.readAtOnePoint(() -> {
+      var base = baseWithout(readPlans(codes, today), excludeOrderNumber, today);
+      var baseline = new HashMap<LocalDate, List<Shortage>>();
+      return from.datesUntil(to.plusDays(1))
+          .map(date -> new DatedJudgement(date, judgeOn(base, uses, date, today, baseline)))
+          .toList();
+    });
+  }
+
+  /**
+   * 単品を押さえてから判定し、受けられれば、注文番号の使用予定を置き換える（K7）。判定と登録の間に、ほかの操作を入れない。
+   *
+   * <p>呼んだ側のまとまりの中で動く。受けられなければ、何も変えずに materials-not-available で断る。
+   */
+  public Result<Integer> reserveUses(
+      String orderNumber, LocalDate shipDate, List<ItemQuantity> uses) {
+    return transactions.runChangingStock(
+        PLANNING,
+        () -> {
+          var codes = uses.stream().map(ItemQuantity::itemCode).collect(Collectors.toSet());
+          // 判定の前に、使う単品と、この受注の今の単品をコードの順に押さえる。
+          lockForOrder(orderNumber, uses);
+          var judgement = judgeShipDate(uses, shipDate, orderNumber);
+          if (!judgement.acceptable()) {
+            return Result.refused(MATERIALS_NOT_AVAILABLE, judgement);
+          }
+          return codes.isEmpty() ? Result.done(0) : putPlannedUses(orderNumber, shipDate, uses);
+        });
+  }
+
+  /** 出荷日が今日以降の受注ごとの、使用予定の行数と本数（K7）。確認用の番号（CHECK-）は含めない。 */
+  public List<PlannedUseTotal> plannedUseTotals(LocalDate today) {
+    return store.readUseTotals(today);
+  }
+
+  private Plans baseWithout(Plans plans, @Nullable String excludeOrderNumber, LocalDate today) {
+    if (excludeOrderNumber == null) {
+      return plans;
+    }
+    var removed =
+        store.readUsesOfOrder(excludeOrderNumber).stream()
+            .filter(use -> !use.shipDate().isBefore(today))
+            .toList();
+    return plans.with(PlanChange.none(), removed);
+  }
+
+  private static Judgement judgeOn(
+      Plans base, List<ItemQuantity> uses, LocalDate shipDate, LocalDate today) {
+    return judgeOn(base, uses, shipDate, today, new HashMap<>());
+  }
+
+  /**
+   * 1 つの出荷日の判定。変える前の不足は、先を見る範囲の起点ごとに 1 回だけ計算する。
+   *
+   * @param baseline 起点の日ごとの、変える前の不足。同じ呼び出しの中で使い回す
+   */
+  private static Judgement judgeOn(
+      Plans base,
+      List<ItemQuantity> uses,
+      LocalDate shipDate,
+      LocalDate today,
+      Map<LocalDate, List<Shortage>> baseline) {
+    var added =
+        uses.stream()
+            .map(use -> new PlannedUse("", use.itemCode(), shipDate, use.quantity()))
+            .toList();
+    var change = new PlanChange(added, null, List.of(), List.of());
+    var before =
+        baseline.computeIfAbsent(
+            shipDate, date -> base.shortages(today, date, JUDGEMENT_HORIZON_DAYS, Map.of()));
+    var after =
+        base.with(change, List.of()).shortages(today, shipDate, JUDGEMENT_HORIZON_DAYS, Map.of());
+    return ShipJudgement.judge(today, before, after);
   }
 
   // ---- 入荷予定 ----

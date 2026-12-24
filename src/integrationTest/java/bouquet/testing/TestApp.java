@@ -26,6 +26,15 @@ public final class TestApp implements AutoCloseable {
     return start(WebApplicationType.NONE, settings, clock, any -> {}, List.of(properties));
   }
 
+  /** 画面を除いた部品だけを起動し、部品を置き換える。 */
+  public static TestApp withoutWeb(
+      DatabaseSettings settings,
+      Clock clock,
+      Consumer<GenericApplicationContext> replacement,
+      String... properties) {
+    return start(WebApplicationType.NONE, settings, clock, replacement, List.of(properties));
+  }
+
   /** 画面を除いた部品だけを起動し、問い合わせの名前を queries に書き留める。 */
   public static TestApp recordingQueries(
       DatabaseSettings settings, Clock clock, List<String> queries) {

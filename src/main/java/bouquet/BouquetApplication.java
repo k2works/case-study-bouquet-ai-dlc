@@ -22,7 +22,8 @@ import org.springframework.context.annotation.Configuration;
   "bouquet.accounts",
   "bouquet.catalog",
   "bouquet.stockplanning",
-  "bouquet.purchasing"
+  "bouquet.purchasing",
+  "bouquet.ordering"
 })
 public class BouquetApplication {
 
@@ -48,7 +49,7 @@ public class BouquetApplication {
   /** 画面の部品。命令を動かすときは使わない。 */
   @Configuration
   @ConditionalOnWebApplication
-  @ComponentScan("bouquet.staffweb")
+  @ComponentScan({"bouquet.web", "bouquet.staffweb", "bouquet.customerweb"})
   static class Screens {}
 
   /** 命令の部品。画面を動かすときは使わない。 */

@@ -1,15 +1,15 @@
-package bouquet.staffweb;
+package bouquet.web;
 
 import bouquet.shared.database.BusyException;
 import java.sql.SQLException;
 import org.springframework.transaction.CannotCreateTransactionException;
 
 /** 仕組みの失敗の見分け方。 */
-final class SystemFailure {
+public final class SystemFailure {
   private SystemFailure() {}
 
   /** 保存場所が使えないか、混んでいるだけなら 503。ほかは 500。 */
-  static int statusOf(Throwable failure) {
+  public static int statusOf(Throwable failure) {
     for (var cause = failure; cause != null; cause = cause.getCause()) {
       if (cause instanceof BusyException
           || cause instanceof CannotCreateTransactionException

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{shop/frame :: page('新しく登録する', ~{::main})}">
+<body>
+<main id="main" tabindex="-1" class="narrow">
+  <h1>新しく登録する</h1>
+  <p th:if="${message}" class="notice notice-error" role="alert" data-testid="message"><span aria-hidden="true">! </span><span th:text="${message}"></span> <a th:href="@{/shop/login}">ログインする</a></p>
+  <div class="notice" data-testid="purpose">
+    <p>いただいたお名前とメールアドレスは、ご注文のお届けと、ご連絡のためだけに使います。カード情報はお預かりしません。</p>
+  </div>
+  <div th:replace="~{shop/parts :: errorSummary(${errors})}"></div>
+  <form method="post" th:action="@{/shop/register}" novalidate>
+    <div class="field">
+      <label for="name">お名前 (必須)</label>
+      <p class="hint" id="name-hint">50 文字まで</p>
+      <input id="name" name="name" type="text" th:value="${name}" autocomplete="name" required data-testid="name"
+             th:attr="aria-invalid=${errors.of('name') != null ? 'true' : null}, aria-describedby=${errors.of('name') != null ? 'name-hint name-error' : 'name-hint'}">
+      <div th:replace="~{shop/parts :: fieldError(${errors}, 'name')}"></div>
+    </div>
+    <div class="field">
+      <label for="email">メールアドレス (必須)</label>
+      <input id="email" name="email" type="email" th:value="${email}" autocomplete="email" autocapitalize="none" spellcheck="false" required data-testid="email"
+             th:attr="aria-invalid=${errors.of('email') != null ? 'true' : null}, aria-describedby=${errors.of('email') != null ? 'email-error' : null}">
+      <div th:replace="~{shop/parts :: fieldError(${errors}, 'email')}"></div>
+    </div>
+    <div class="field">
+      <label for="password">パスワード (必須)</label>
+      <p class="hint" id="password-hint">12 文字以上 64 文字まで</p>
+      <input id="password" name="password" type="password" autocomplete="new-password" required data-testid="password"
+             th:attr="aria-invalid=${errors.of('password') != null ? 'true' : null}, aria-describedby=${errors.of('password') != null ? 'password-hint password-error' : 'password-hint'}">
+      <div th:replace="~{shop/parts :: fieldError(${errors}, 'password')}"></div>
+    </div>
+    <div class="actions">
+      <button type="submit" class="primary" data-testid="register">登録する</button>
+    </div>
+  </form>
+  <p>すでに登録しているかたは、<a th:href="@{/shop/login}">ログインする</a></p>
+</main>
+</body>
+</html>

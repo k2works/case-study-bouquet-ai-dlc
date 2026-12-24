@@ -32,6 +32,7 @@ usage() {
   ./bouquet reset-admin-password <担当者ID>            管理者の仮のパスワードを出し直す
   ./bouquet check-data add <単品コード> [--from 日付]  確認用のデータを入れる
   ./bouquet check-data remove <単品コード>             確認用のデータを消す
+  ./bouquet check-orders                               受注と使用予定のずれを数える（読むだけ）
 TEXT
 }
 
@@ -479,6 +480,7 @@ main() {
     rollback:*) rollback "$@" ;;
     create-admin:2 | reset-admin-password:1) run_command "$command" "$@" ;;
     check-data:2 | check-data:4) run_command "$command" "$@" ;;
+    check-orders:0) run_command "$command" ;;
     *) wrong_usage ;;
   esac
 }

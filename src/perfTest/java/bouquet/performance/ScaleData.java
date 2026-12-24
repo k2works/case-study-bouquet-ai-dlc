@@ -38,6 +38,12 @@ final class ScaleData {
     COUNTS.put("planned_use", 109_500);
     COUNTS.put("planned_arrival", 3_000);
     COUNTS.put("operation_entry", 100_000);
+    COUNTS.put("customer", 10_000);
+    COUNTS.put("shop_order", 41_500);
+    COUNTS.put("shop_order WHERE status = 'accepted' AND ship_date >= DATE '2026-04-01'", 9_000);
+    COUNTS.put("shop_order_material", 114_500);
+    COUNTS.put("customer_session WHERE last_used_at < now() - interval '1 day'", 300);
+    COUNTS.put("order_draft", 50);
   }
 
   private static final List<String> STATEMENTS =
@@ -132,7 +138,8 @@ final class ScaleData {
           // 1 日 100 件の受注に、単品が 3 種類ずつ。過ぎた 275 日と、今日からの 90 日。
           """
           INSERT INTO planned_use (planned_use_id, order_number, item_code, ship_date, quantity)
-          SELECT 'LOAD-' || day || '-' || number || '-' || line, 'LOAD-J-' || day || '-' || number,
+          SELECT 'LOAD-' || day || '-' || number || '-' || line,
+                 'O' || lpad(((day + 275) * 100 + number + 1)::text, 6, '0'),
                  'LOAD-' || lpad(((number * 3 + line + day + 275) % 100)::text, 3, '0'),
                  :today::date + day, 5 + (number + line) % 20
           FROM generate_series(-275, 89) day, generate_series(0, 99) number,
@@ -158,6 +165,80 @@ final class ScaleData {
                    [n / 10 % 8 + 1],
                  'LOAD-001', '規模のデータ'
           FROM generate_series((SELECT count(*) FROM operation_entry) + 1, 100000) n
+          """,
+          // U5: 得意先 1 万人（9,000 人が使用中、1,000 人が停止中）。パスワードは担当者の佐藤と同じ。
+          """
+          INSERT INTO customer
+            (customer_id, name, email, password_proof, is_active, created_at)
+          SELECT lpad(to_hex(n), 32, '0'), 'LOAD-得意先 ' || n, 'load-' || n || '@example.com',
+                 sato.password_proof, n % 10 <> 0, :today::date - 400 + n % 300
+          FROM generate_series(1, 10000) n, staff_member sato WHERE sato.staff_id = 'sato'
+          """,
+          // U5: 受注 36,500 件。使用予定と 1 対 1。出荷日が過ぎたものは出荷済み、今日以降は受付済み。
+          """
+          INSERT INTO shop_order
+            (order_number, customer_id, submission_key, product_code, product_name, price,
+             delivery_date, ship_date, recipient_name, recipient_address, recipient_phone,
+             sender_name, message, status, ordered_at, shipped_on, version)
+          SELECT 'O' || lpad(((day + 275) * 100 + number + 1)::text, 6, '0'),
+                 lpad(to_hex(((day + 275) * 100 + number) % 10000 + 1), 32, '0'),
+                 'LOAD-K-' || ((day + 275) * 100 + number + 1),
+                 'LOAD-P' || lpad((number % 45)::text, 3, '0'), 'LOAD-商品 ' || number % 45, 3300,
+                 :today::date + day + 1, :today::date + day, 'LOAD-届け先 ' || number,
+                 '東京都千代田区 1-1', '0312345678', 'LOAD-贈り主 ' || number, '規模のデータ',
+                 CASE WHEN day < 0 THEN 'shipped' ELSE 'accepted' END,
+                 (:today::date + day - 3 + time '12:00') AT TIME ZONE 'Asia/Tokyo',
+                 CASE WHEN day < 0 THEN :today::date + day END, 1
+          FROM generate_series(-275, 89) day, generate_series(0, 99) number
+          """,
+          """
+          INSERT INTO shop_order_material (order_number, item_code, quantity)
+          SELECT order_number, item_code, quantity FROM planned_use WHERE order_number ~ '^O[0-9]{6}$'
+          """,
+          // U5: 使用予定を持たない 4 状態の受注 5,000 件（O036501 から）。材料は 1 行ずつ。
+          """
+          INSERT INTO shop_order
+            (order_number, customer_id, submission_key, product_code, product_name, price,
+             delivery_date, ship_date, recipient_name, recipient_address, recipient_phone,
+             sender_name, message, status, ordered_at, shipped_on, could_not_ship_on, version)
+          SELECT 'O' || lpad((36500 + n)::text, 6, '0'), lpad(to_hex(n % 10000 + 1), 32, '0'),
+                 'LOAD-K-' || (36500 + n), 'LOAD-P' || lpad((n % 45)::text, 3, '0'),
+                 'LOAD-商品 ' || n % 45, 3300, :today::date + n % 60 - 29, :today::date + n % 60 - 30,
+                 'LOAD-届け先 ' || n, '東京都千代田区 1-1', '0312345678', 'LOAD-贈り主 ' || n,
+                 '規模のデータ', (ARRAY['bundled', 'shipped', 'could-not-ship', 'cancelled'])[n % 4 + 1],
+                 (:today::date + n % 60 - 33 + time '12:00') AT TIME ZONE 'Asia/Tokyo',
+                 CASE WHEN n % 4 = 1 THEN :today::date + n % 60 - 30 END,
+                 CASE WHEN n % 4 = 2 THEN :today::date + n % 60 - 30 END, 1
+          FROM generate_series(1, 5000) n
+          """,
+          """
+          INSERT INTO shop_order_material (order_number, item_code, quantity)
+          SELECT order_number, 'LOAD-' || lpad((substr(order_number, 2)::int % 90)::text, 3, '0'), 2
+          FROM shop_order WHERE order_number > 'O036500'
+          """,
+          // U5: ログインの状態。使用中 200 人の続いている入り口、期限が切れた 300 人の入り口、鍵のかかった 20 人。
+          """
+          INSERT INTO customer_session (session_hash, customer_id, started_at, last_used_at)
+          SELECT md5('LOAD-S-' || n) || md5('LOAD-T-' || n), lpad(to_hex(n * 10 + 1), 32, '0'),
+                 now() - interval '2 days' * (n > 200)::int - interval '10 minutes',
+                 now() - interval '2 days' * (n > 200)::int - interval '5 minutes'
+          FROM generate_series(1, 500) n
+          """,
+          """
+          INSERT INTO customer_login_attempt (email_digest, attempts, locked_until, updated_at)
+          SELECT md5('LOAD-A-' || n) || md5('LOAD-B-' || n), 5,
+                 CASE WHEN n <= 20 THEN now() + interval '10 minutes' END,
+                 now() - interval '1 hour'
+          FROM generate_series(1, 100) n
+          """,
+          """
+          INSERT INTO order_draft (customer_id, product_code, delivery_date, recipient_name,
+                                   recipient_address, recipient_phone, sender_name, message,
+                                   updated_at)
+          SELECT lpad(to_hex(n * 7), 32, '0'), 'LOAD-P' || lpad((n % 45)::text, 3, '0'),
+                 :today::date + 5, 'LOAD-届け先', '東京都', '0312345678', 'LOAD-贈り主', '',
+                 now() - interval '1 hour'
+          FROM generate_series(1, 50) n
           """);
 
   /** U4: 発注 1 年分（単品 100 種 × 365 日）。入荷済みと取り消しだけで、入荷待ちと未入荷は別に足す。 */
@@ -243,7 +324,27 @@ final class ScaleData {
       var spec = owner.sql(statement);
       (statement.contains(":today") ? spec.param("today", today.toString()) : spec).update();
     }
+    // 注文番号の連番を、入れた受注の最大に合わせる（新しい受注の番号が重ならない）。
+    owner.sql("SELECT setval('order_number_seq', 41500, true)").query(Long.class).single();
     owner.sql("ANALYZE").update();
+    var gaps =
+        owner
+            .sql(
+                """
+                SELECT count(*) FROM (
+                  SELECT order_number, count(*) r, sum(quantity) q FROM planned_use
+                   WHERE order_number ~ '^O[0-9]{6}$' GROUP BY order_number) u
+                FULL JOIN (
+                  SELECT m.order_number, count(*) r, sum(m.quantity) q FROM shop_order_material m
+                    JOIN shop_order o USING (order_number) WHERE o.order_number <= 'O036500'
+                   GROUP BY m.order_number) m USING (order_number)
+                WHERE u.r IS DISTINCT FROM m.r OR u.q IS DISTINCT FROM m.q
+                """)
+            .query(Integer.class)
+            .single();
+    if (gaps != 0) {
+      throw new IllegalStateException("受注と使用予定にずれがあります: " + gaps + "件");
+    }
     COUNTS.forEach((table, expected) -> {
       var actual = owner.sql("SELECT count(*) FROM " + table).query(Integer.class).single();
       if (!actual.equals(expected)) {

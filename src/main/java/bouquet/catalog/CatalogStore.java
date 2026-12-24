@@ -353,12 +353,18 @@ class CatalogStore {
         .findFirst();
   }
 
-  /** 商品の行を、まとまりが終わるまで押さえてから読む。単品を先に押さえておく（NFR7.5）。 */
-  Optional<ProductRecord> lockProduct(String productCode) {
+  /**
+   * 商品の行を、まとまりが終わるまで押さえてから読む。単品を先に押さえておく（NFR7.5）。
+   *
+   * <p>押さえ方は 2 つ（K4 の lockProduct）。共有は、使われた印がある商品を読むとき。更新は、変えるとき。
+   */
+  Optional<ProductRecord> lockProduct(String productCode, LockMode mode) {
+    var clause = mode == LockMode.SHARED ? "FOR SHARE" : "FOR UPDATE";
     return withRecipes(
             jdbc.sql(
                     "/* catalog.lockProduct */ SELECT * FROM product"
-                        + " WHERE product_code = :productCode FOR UPDATE")
+                        + " WHERE product_code = :productCode "
+                        + clause)
                 .param("productCode", productCode)
                 .query((row, number) -> productOf(row))
                 .list())

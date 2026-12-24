@@ -44,6 +44,9 @@ public final class Fixtures {
     owner
         .sql(
             """
+            DELETE FROM shop_order_material; DELETE FROM shop_order; DELETE FROM order_draft;
+            DELETE FROM customer_session; DELETE FROM customer_login_attempt; DELETE FROM customer;
+            ALTER SEQUENCE order_number_seq RESTART WITH 1;
             DELETE FROM purchase_order; UPDATE purchase_number_counter SET last_number = 0;
             DELETE FROM planned_use; DELETE FROM planned_arrival;
             DELETE FROM stock_change; DELETE FROM stock_lot;

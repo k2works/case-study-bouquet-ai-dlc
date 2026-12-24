@@ -1,0 +1,256 @@
+package bouquet.ordering;
+
+import bouquet.shared.database.SqlTime;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** 受注とその材料の読み書き。 */
+@Repository
+class OrderStore {
+  private final JdbcClient jdbc;
+
+  OrderStore(JdbcClient jdbc) {
+    this.jdbc = jdbc;
+  }
+
+  void insert(Order order) {
+    jdbc.sql(
+            """
+            /* ordering.insertOrder */
+            INSERT INTO shop_order
+              (order_number, customer_id, submission_key, product_code, product_name, price,
+               delivery_date, ship_date, recipient_name, recipient_address, recipient_phone,
+               sender_name, message, status, ordered_at)
+            VALUES
+              (:number, :customerId, :key, :productCode, :productName, :price, :delivery, :ship,
+               :name, :address, :phone, :sender, :message, 'accepted', :orderedAt)
+            """)
+        .param("number", order.orderNumber())
+        .param("customerId", order.customerId())
+        .param("key", order.submissionKey())
+        .param("productCode", order.productCode())
+        .param("productName", order.productName())
+        .param("price", order.price())
+        .param("delivery", order.deliveryDate())
+        .param("ship", order.shipDate())
+        .param("name", order.recipientName())
+        .param("address", order.recipientAddress())
+        .param("phone", order.recipientPhone())
+        .param("sender", order.senderName())
+        .param("message", order.message())
+        .param("orderedAt", SqlTime.toSql(order.orderedAt()))
+        .update();
+    for (var material : order.materials()) {
+      jdbc.sql(
+              "/* ordering.insertMaterial */ INSERT INTO shop_order_material"
+                  + " (order_number, item_code, quantity) VALUES (:number, :item, :quantity)")
+          .param("number", order.orderNumber())
+          .param("item", material.itemCode())
+          .param("quantity", material.quantity())
+          .update();
+    }
+  }
+
+  Optional<Order> findBySubmissionKey(String key) {
+    return one(
+        "/* ordering.findOrderByKey */ SELECT * FROM shop_order WHERE submission_key = :value",
+        key);
+  }
+
+  Optional<Order> find(String orderNumber) {
+    return one(
+        "/* ordering.findOrder */ SELECT * FROM shop_order WHERE order_number = :value",
+        orderNumber);
+  }
+
+  /** 受注の行を、まとまりが終わるまで押さえる。 */
+  Optional<Order> lock(String orderNumber) {
+    return one(
+        "/* ordering.lockOrder */ SELECT * FROM shop_order WHERE order_number = :value FOR UPDATE",
+        orderNumber);
+  }
+
+  private Optional<Order> one(String sql, String value) {
+    var rows = jdbc.sql(sql).param("value", value).query((row, n) -> orderOf(row)).list();
+    return rows.isEmpty() ? Optional.empty() : Optional.of(withMaterials(rows).getFirst());
+  }
+
+  /** 状態を、版つきで変える。状態と日付は同じ 1 回の更新で書く（表の制約のため）。 */
+  boolean updateStatus(
+      String orderNumber,
+      int version,
+      String status,
+      @Nullable LocalDate shippedOn,
+      @Nullable LocalDate couldNotShipOn) {
+    return jdbc.sql(
+                """
+                /* ordering.updateStatus */
+                UPDATE shop_order
+                SET status = :status, shipped_on = :shippedOn, could_not_ship_on = :couldNotShipOn,
+                    version = version + 1
+                WHERE order_number = :number AND version = :version
+                """)
+            .param("status", status)
+            .param("shippedOn", shippedOn)
+            .param("couldNotShipOn", couldNotShipOn)
+            .param("number", orderNumber)
+            .param("version", version)
+            .update()
+        == 1;
+  }
+
+  /** 得意先の履歴。新しい注文を先に、offset から limit 件。 */
+  List<Order> listOfCustomer(String customerId, int offset, int limit) {
+    var rows =
+        jdbc.sql(
+                "/* ordering.listOrdersOfCustomer */ SELECT * FROM shop_order"
+                    + " WHERE customer_id = :customerId ORDER BY order_number DESC"
+                    + " LIMIT :limit OFFSET :offset")
+            .param("customerId", customerId)
+            .param("limit", limit)
+            .param("offset", offset)
+            .query((row, n) -> orderOf(row))
+            .list();
+    return withMaterials(rows);
+  }
+
+  int countOfCustomer(String customerId) {
+    return jdbc.sql(
+            "/* ordering.countOrdersOfCustomer */ SELECT count(*) FROM shop_order"
+                + " WHERE customer_id = :customerId")
+        .param("customerId", customerId)
+        .query(Integer.class)
+        .single();
+  }
+
+  /** 受付済みで、出荷日が today 以降の受注ごとの、材料の行数と本数。 */
+  List<OrderTotal> acceptedTotals(LocalDate today) {
+    return jdbc.sql(
+            """
+            /* ordering.acceptedTotals */
+            SELECT o.order_number, count(m.item_code) AS rows, coalesce(sum(m.quantity), 0) AS quantity
+            FROM shop_order o JOIN shop_order_material m ON m.order_number = o.order_number
+            WHERE o.status = 'accepted' AND o.ship_date >= :today
+            GROUP BY o.order_number ORDER BY o.order_number
+            """)
+        .param("today", today)
+        .query((row, n) ->
+            new OrderTotal(
+                row.getString("order_number"), row.getInt("rows"), row.getInt("quantity")))
+        .list();
+  }
+
+  /** 受注の表の最大の注文番号の数。なければ 0。 */
+  long maxOrderNumber() {
+    return jdbc.sql(
+            "/* ordering.maxOrderNumber */ SELECT coalesce(max(CAST(substr(order_number, 2) AS"
+                + " integer)), 0) FROM shop_order")
+        .query(Long.class)
+        .single();
+  }
+
+  /** 検索。条件の組み立ては OrderSearch が行い、ここは文と値を受け取って読む。 */
+  List<Order> search(String where, java.util.Map<String, Object> params, int offset, int limit) {
+    var statement =
+        jdbc.sql(
+            "/* ordering.searchOrders */ SELECT * FROM shop_order "
+                + where
+                + " ORDER BY order_number DESC LIMIT :limit OFFSET :offset");
+    for (var entry : params.entrySet()) {
+      statement = statement.param(entry.getKey(), entry.getValue());
+    }
+    return withMaterials(
+        statement
+            .param("limit", limit)
+            .param("offset", offset)
+            .query((row, n) -> orderOf(row))
+            .list());
+  }
+
+  int count(String where, java.util.Map<String, Object> params) {
+    var statement =
+        jdbc.sql("/* ordering.countSearchedOrders */ SELECT count(*) FROM shop_order " + where);
+    for (var entry : params.entrySet()) {
+      statement = statement.param(entry.getKey(), entry.getValue());
+    }
+    return statement.query(Integer.class).single();
+  }
+
+  private List<Order> withMaterials(List<Order> orders) {
+    if (orders.isEmpty()) {
+      return orders;
+    }
+    var numbers = orders.stream().map(Order::orderNumber).toList();
+    var materials = new LinkedHashMap<String, List<OrderMaterial>>();
+    jdbc.sql(
+            "/* ordering.readMaterials */ SELECT order_number, item_code, quantity"
+                + " FROM shop_order_material WHERE order_number IN (:numbers)"
+                + " ORDER BY order_number, item_code")
+        .param("numbers", numbers)
+        .query((row, n) -> {
+          materials
+              .computeIfAbsent(row.getString("order_number"), key -> new ArrayList<>())
+              .add(new OrderMaterial(row.getString("item_code"), row.getInt("quantity")));
+          return 0;
+        })
+        .list();
+    return orders.stream()
+        .map(order ->
+            new Order(
+                order.orderNumber(),
+                order.customerId(),
+                order.submissionKey(),
+                order.productCode(),
+                order.productName(),
+                order.price(),
+                List.copyOf(materials.getOrDefault(order.orderNumber(), List.of())),
+                order.deliveryDate(),
+                order.shipDate(),
+                order.recipientName(),
+                order.recipientAddress(),
+                order.recipientPhone(),
+                order.senderName(),
+                order.message(),
+                order.status(),
+                order.orderedAt(),
+                order.shippedOn(),
+                order.couldNotShipOn(),
+                order.anonymizedAt(),
+                order.version()))
+        .collect(Collectors.toList());
+  }
+
+  /** 材料を持たない形で読む。材料は withMaterials が足す。 */
+  private static Order orderOf(ResultSet row) throws SQLException {
+    return new Order(
+        row.getString("order_number"),
+        row.getString("customer_id"),
+        row.getString("submission_key"),
+        row.getString("product_code"),
+        row.getString("product_name"),
+        row.getInt("price"),
+        List.of(),
+        row.getObject("delivery_date", LocalDate.class),
+        row.getObject("ship_date", LocalDate.class),
+        row.getString("recipient_name"),
+        row.getString("recipient_address"),
+        row.getString("recipient_phone"),
+        row.getString("sender_name"),
+        row.getString("message"),
+        row.getString("status"),
+        SqlTime.required(row, "ordered_at"),
+        row.getObject("shipped_on", LocalDate.class),
+        row.getObject("could_not_ship_on", LocalDate.class),
+        SqlTime.optional(row, "anonymized_at"),
+        row.getInt("version"));
+  }
+}

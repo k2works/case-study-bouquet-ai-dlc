@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{shop/frame :: page('お届け先を入れる', ~{::main})}">
+<body>
+<main id="main" tabindex="-1" class="narrow">
+  <h1>お届け先を入れる</h1>
+  <p th:if="${message}" class="notice" role="status" data-testid="message" th:text="${message}"></p>
+  <div th:replace="~{shop/parts :: errorSummary(${errors})}"></div>
+  <p th:if="${form.productCode() != ''}">
+    <a th:href="@{/shop/products/{code}(code=${form.productCode()}, date=${form.deliveryDate()})}" data-testid="back-to-calendar">花束とお届け日を選び直す</a>
+  </p>
+  <p><a th:href="@{/shop/order(copy='previous', product=${form.productCode()}, date=${form.deliveryDate()})}" data-testid="copy-previous">前回の届け先を写す</a></p>
+  <form method="post" th:action="@{/shop/order/review}" novalidate>
+    <input type="hidden" name="productCode" id="productCode" th:value="${form.productCode()}">
+    <input type="hidden" name="deliveryDate" id="deliveryDate" th:value="${form.deliveryDate()}">
+    <p th:if="${errors.of('productCode')}" class="field-error"><span aria-hidden="true">! </span><span th:text="${errors.of('productCode')}"></span></p>
+    <p th:if="${errors.of('deliveryDate')}" class="field-error" id="deliveryDate-error"><span aria-hidden="true">! </span><span th:text="${errors.of('deliveryDate')}"></span> <a th:href="@{/shop/products}">花束とお届け日を選び直す</a></p>
+    <p data-testid="chosen"><span th:text="${form.productCode()}"></span> / お届け日 <span th:text="${form.deliveryDate()}"></span></p>
+    <div class="field">
+      <label for="recipientName">お届け先のお名前 (必須)</label>
+      <p class="hint" id="recipientName-hint">50 文字まで</p>
+      <input id="recipientName" name="recipientName" type="text" th:value="${form.recipientName()}" required data-testid="recipient-name"
+             th:attr="aria-invalid=${errors.of('recipientName') != null ? 'true' : null}, aria-describedby=${errors.of('recipientName') != null ? 'recipientName-hint recipientName-error' : 'recipientName-hint'}">
+      <div th:replace="~{shop/parts :: fieldError(${errors}, 'recipientName')}"></div>
+    </div>
+    <div class="field">
+      <label for="recipientAddress">お届け先の住所 (必須)</label>
+      <p class="hint" id="recipientAddress-hint">100 文字まで</p>
+      <input id="recipientAddress" name="recipientAddress" type="text" th:value="${form.recipientAddress()}" required autocomplete="street-address" data-testid="recipient-address"
+             th:attr="aria-invalid=${errors.of('recipientAddress') != null ? 'true' : null}, aria-describedby=${errors.of('recipientAddress') != null ? 'recipientAddress-hint recipientAddress-error' : 'recipientAddress-hint'}">
+      <div th:replace="~{shop/parts :: fieldError(${errors}, 'recipientAddress')}"></div>
+    </div>
+    <div class="field">
+      <label for="recipientPhone">お届け先のお電話番号 (必須)</label>
+      <p class="hint" id="recipientPhone-hint">数字 10 桁か 11 桁（ハイフンは入れても構いません）</p>
+      <input id="recipientPhone" name="recipientPhone" type="text" inputmode="tel" th:value="${form.recipientPhone()}" required autocomplete="tel" data-testid="recipient-phone"
+             th:attr="aria-invalid=${errors.of('recipientPhone') != null ? 'true' : null}, aria-describedby=${errors.of('recipientPhone') != null ? 'recipientPhone-hint recipientPhone-error' : 'recipientPhone-hint'}">
+      <div th:replace="~{shop/parts :: fieldError(${errors}, 'recipientPhone')}"></div>
+    </div>
+    <div class="field">
+      <label for="senderName">贈り主のお名前 (必須)</label>
+      <p class="hint" id="senderName-hint">50 文字まで</p>
+      <input id="senderName" name="senderName" type="text" th:value="${form.senderName()}" required data-testid="sender-name"
+             th:attr="aria-invalid=${errors.of('senderName') != null ? 'true' : null}, aria-describedby=${errors.of('senderName') != null ? 'senderName-hint senderName-error' : 'senderName-hint'}">
+      <div th:replace="~{shop/parts :: fieldError(${errors}, 'senderName')}"></div>
+    </div>
+    <div class="field">
+      <label for="message">メッセージ（任意）</label>
+      <p class="hint" id="message-hint">100 文字まで</p>
+      <textarea id="message" name="message" rows="3" data-testid="message-text"
+                th:attr="aria-invalid=${errors.of('message') != null ? 'true' : null}, aria-describedby=${errors.of('message') != null ? 'message-hint message-error' : 'message-hint'}" th:text="${form.message()}"></textarea>
+      <div th:replace="~{shop/parts :: fieldError(${errors}, 'message')}"></div>
+    </div>
+    <div class="actions">
+      <button type="submit" class="primary" data-testid="review">内容を確かめる</button>
+      <button type="submit" th:formaction="@{/shop/order/draft}" data-testid="save-draft">入力を保存する</button>
+    </div>
+  </form>
+  <p>入力の途中の内容は、24 時間のあいだ、お店に残ります。</p>
+</main>
+</body>
+</html>

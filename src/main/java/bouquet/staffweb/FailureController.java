@@ -7,19 +7,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import org.jspecify.annotations.Nullable;
-import org.springframework.boot.webmvc.error.ErrorController;
-import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.ModelAndView;
 
-/** 失敗の画面。保存場所は使わない。 */
-@Controller
-class FailureController implements ErrorController {
+/** 社内の失敗の画面。保存場所は使わない。入口は共通の FailureScreens で、社内の経路のときだけここに渡る。 */
+@Component
+class FailureController {
 
   /** 送り直すフォームに残す、1 つの入力。 */
   public record Input(String name, String value) {}
 
-  @RequestMapping("${spring.web.error.path:${error.path:/error}}")
   ModelAndView show(HttpServletRequest request) {
     var status = (Integer) request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE);
     var failure = failureOf(request, status);

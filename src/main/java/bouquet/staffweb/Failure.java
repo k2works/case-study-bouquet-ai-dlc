@@ -1,41 +1,64 @@
 package bouquet.staffweb;
 
+import bouquet.web.CommonFailure;
+import bouquet.web.FailureKind;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.jspecify.annotations.Nullable;
 
-/** 失敗の画面の種類。中身のエラーは示さない。 */
-enum Failure {
-  NOT_FOUND(404, "ページが見つかりません。"),
+/**
+ * 社内の失敗の画面の種類。中身のエラーは示さない。
+ *
+ * <p>状態の番号と文言が共通のものは {@link CommonFailure} から取り、社内の入口だけのものをここに持つ。
+ */
+enum Failure implements FailureKind {
+  NOT_FOUND(CommonFailure.NOT_FOUND),
   ITEM_NOT_FOUND(404, "単品が見つかりません。"),
   PRODUCT_NOT_FOUND(404, "商品が見つかりません。"),
   SUPPLIER_NOT_FOUND(404, "仕入先が見つかりません。"),
   LOT_NOT_FOUND(404, "入荷分が見つかりません。"),
   PURCHASE_NOT_FOUND(404, "発注が見つかりません。"),
   STAFF_NOT_FOUND(404, "担当者が見つかりません。"),
+  ORDER_NOT_FOUND(404, "受注が見つかりません。"),
+  CUSTOMER_NOT_FOUND(404, "得意先が見つかりません。"),
   ADMIN_ONLY(403, "この画面は管理者だけが使えます。"),
-  WRONG_HOST(400, "この宛先では使えません。http://localhost から始まる場所を開いてください。"),
-  UNREADABLE(400, "送られた内容を読み取れませんでした。画面を開き直してから、もう一度お試しください。"),
-  TOO_LARGE(413, "送った内容が大きすぎます。1 MB までにしてください。"),
+  WRONG_HOST(CommonFailure.WRONG_HOST),
+  UNREADABLE(CommonFailure.UNREADABLE),
+  TOO_LARGE(CommonFailure.TOO_LARGE),
   PHOTO_TOO_LARGE(413, "写真は 5MBまでです。前の画面に戻って、写真を選び直してください。"),
-  REJECTED(403, "操作を受け付けられませんでした。何も変わっていません。画面を開き直してから、もう一度お試しください。"),
+  REJECTED(CommonFailure.REJECTED),
   SUSPENDED(503, "ただいま休止しています。管理者に連絡してください。"),
-  LOAD_FAILED(500, "読み込めませんでした。"),
-  SAVE_FAILED(500, "保存できませんでした。何も変わっていません。もう一度お試しください。");
+  LOAD_FAILED(CommonFailure.LOAD_FAILED),
+  SAVE_FAILED(CommonFailure.SAVE_FAILED);
 
   private static final String ATTRIBUTE = Failure.class.getName();
 
   private final int status;
   private final String message;
 
+  Failure(FailureKind common) {
+    this(common.status(), common.message());
+  }
+
   Failure(int status, String message) {
     this.status = status;
     this.message = message;
   }
 
-  String message() {
+  @Override
+  public int status() {
+    return status;
+  }
+
+  @Override
+  public String message() {
     return message;
+  }
+
+  /** 共通の種類を、社内の画面にする。社内の種類は、そのまま返す。 */
+  static Failure of(FailureKind kind) {
+    return kind instanceof Failure staff ? staff : valueOf(kind.name());
   }
 
   /** この失敗の画面を返す。 */

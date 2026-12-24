@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{shop/frame :: page('ただいま混み合っています', ~{::main})}">
+<body>
+<main id="main" tabindex="-1" class="narrow">
+  <h1>ただいま混み合っています</h1>
+  <p class="notice notice-error" role="alert" data-testid="busy-message"><span aria-hidden="true">! </span><span th:text="${message}"></span></p>
+  <p>ご注文は、まだ確定していません。同じ内容を、同じ送信の番号で、もう一度送れます。二重に注文されることはありません。</p>
+  <form method="post" th:action="@{/shop/order}">
+    <input type="hidden" name="submissionKey" th:value="${submissionKey}" data-testid="submission-key">
+    <input type="hidden" name="productCode" th:value="${form.productCode()}">
+    <input type="hidden" name="deliveryDate" th:value="${form.deliveryDate()}">
+    <input type="hidden" name="recipientName" th:value="${form.recipientName()}">
+    <input type="hidden" name="recipientAddress" th:value="${form.recipientAddress()}">
+    <input type="hidden" name="recipientPhone" th:value="${form.recipientPhone()}">
+    <input type="hidden" name="senderName" th:value="${form.senderName()}">
+    <input type="hidden" name="message" th:value="${form.message()}">
+    <div class="actions">
+      <button type="submit" class="primary" data-testid="retry">もう一度送る</button>
+      <a th:href="@{/shop/order}" class="button">入力に戻る</a>
+    </div>
+  </form>
+</main>
+</body>
+</html>

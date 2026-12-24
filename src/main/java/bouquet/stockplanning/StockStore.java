@@ -234,6 +234,23 @@ class StockStore {
         .list();
   }
 
+  /** 出荷日が today 以降の使用予定を、受注の番号ごとに数える。確認用の番号（CHECK-）は含めない。 */
+  List<PlannedUseTotal> readUseTotals(LocalDate today) {
+    return jdbc.sql(
+            """
+            /* stockplanning.readUseTotals */
+            SELECT order_number, count(*) AS rows, sum(quantity) AS quantity
+            FROM planned_use
+            WHERE ship_date >= :today AND order_number NOT LIKE 'CHECK-%'
+            GROUP BY order_number ORDER BY order_number
+            """)
+        .param("today", today)
+        .query((row, number) ->
+            new PlannedUseTotal(
+                row.getString("order_number"), row.getInt("rows"), row.getInt("quantity")))
+        .list();
+  }
+
   /** 出荷日が from 以降の、単品を使う受注の番号を、注文番号の順に読む（BR17.2）。 */
   List<OrderUse> readOrderNumbers(Collection<String> itemCodes, LocalDate from) {
     if (itemCodes.isEmpty()) {

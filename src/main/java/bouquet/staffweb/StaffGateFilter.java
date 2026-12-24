@@ -5,6 +5,8 @@ import bouquet.accounts.SessionExpiry;
 import bouquet.shared.Refusal;
 import bouquet.shared.Result;
 import bouquet.shared.Secret;
+import bouquet.web.ActorLabel;
+import bouquet.web.Paths;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,14 +21,14 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * <p>許す入口だけを並べ、ほかは全部ログインを求める。書き忘れた入口は拒まれる。
  */
 class StaffGateFilter extends OncePerRequestFilter {
-  static final String ASSETS = "/assets/";
+  static final String ASSETS = Paths.ASSETS;
   static final String LOGIN = "/login";
   static final String LOGOUT = "/logout";
   static final String PASSWORD = "/password";
   static final String REMAINING = "/session/remaining";
   static final String EXTEND = "/session/extend";
-  static final String LIVE = "/health/live";
-  static final String READY = "/health/ready";
+  static final String LIVE = Paths.LIVE;
+  static final String READY = Paths.READY;
 
   /** 担当者の画面と操作。この下のすべての場所を、管理者だけが使える（NFR3.7）。 */
   static final String STAFF_MEMBERS = "/staff-members";
@@ -84,6 +86,8 @@ class StaffGateFilter extends OncePerRequestFilter {
     }
     var identity = identified.value();
     request.setAttribute(RequestFacts.IDENTITY, identity);
+    request.setAttribute(
+        bouquet.web.RequestFacts.ACTOR, new ActorLabel("staffId", identity.actor().id()));
     if (identity.mustChangePassword() && !BEFORE_PASSWORD.contains(request.getServletPath())) {
       RequestFacts.refuse(request, "must-change-password");
       redirect(response, withReturnPath(request, PASSWORD));

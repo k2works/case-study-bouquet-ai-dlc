@@ -16,6 +16,12 @@ public record Refusal(String reason, @Nullable Object details, List<String> next
 
   public static final String NOT_FOUND = "not-found";
 
+  /** ログインしていない。社内と得意先の入口が同じ名前で使う。 */
+  public static final String NOT_LOGGED_IN = "not-logged-in";
+
+  /** 管理者だけの入口を、管理者でない人が使おうとした。 */
+  public static final String ADMIN_ONLY = "admin-only";
+
   /** details は Conflict。 */
   public static final String CHANGED_BY_OTHER = "changed-by-other";
 

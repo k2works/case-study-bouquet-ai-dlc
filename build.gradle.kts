@@ -185,7 +185,8 @@ perfTestTask {
     configure<JacocoTaskExtension> {
         isEnabled = false
     }
-    maxHeapSize = "2g"
+    // 本物の入れ物と同じ 614m で測るときは、-PperfHeap=614m を付ける（Step 56）。
+    maxHeapSize = providers.gradleProperty("perfHeap").getOrElse("2g")
     outputs.upToDateWhen { false }
 }
 
@@ -204,34 +205,54 @@ tasks.jacocoTestReport {
     }
 }
 
-val calculationCoverage = tasks.register<JacocoCoverageVerification>("calculationCoverage") {
-    description = "在庫予定と発注の計算の行の 95% 以上を、対象ごとに、小さなテストで通す"
+// 計算の対象のパッケージ。行の割合の規則と、対象があることの確かめが、この 1 つの一覧を使う。
+val calculationPackages = listOf(
+    "bouquet.stockplanning.calculation",
+    "bouquet.purchasing.calculation",
+    "bouquet.ordering.calculation",
+    "bouquet.accounts.calculation",
+)
+
+val calculationTargetsExist = tasks.register("calculationTargetsExist") {
+    description = "行の割合の規則の対象のそれぞれに、クラスが 1 つ以上あることを確かめる（綴りの誤りで対象が空になるのを防ぐ）"
     group = "verification"
-    dependsOn(tasks.test)
+    dependsOn(tasks.classes)
+    val classesDirs = sourceSets.main.get().output.classesDirs
+    val packages = calculationPackages
+    doLast {
+        val empty = packages.filter { name ->
+            val found = classesDirs.files.sumOf { dir ->
+                dir.resolve(name.replace('.', '/')).listFiles { file -> file.name.endsWith(".class") }?.size ?: 0
+            }
+            found == 0
+        }
+        if (empty.isNotEmpty()) {
+            throw GradleException("行の割合の対象にクラスがありません: " + empty.joinToString("、"))
+        }
+    }
+}
+
+val calculationCoverage = tasks.register<JacocoCoverageVerification>("calculationCoverage") {
+    description = "在庫予定、発注、受注、得意先の計算の行の 95% 以上を、対象ごとに、小さなテストで通す"
+    group = "verification"
+    dependsOn(tasks.test, calculationTargetsExist)
     executionData(tasks.test.get())
     sourceDirectories.from(sourceSets.main.get().java.sourceDirectories)
     classDirectories.from(
         sourceSets.main.get().output.classesDirs.asFileTree.matching {
-            include("bouquet/stockplanning/calculation/**")
-            include("bouquet/purchasing/calculation/**")
+            calculationPackages.forEach { include(it.replace('.', '/') + "/**") }
         },
     )
     violationRules {
         // 対象ごとに別の規則にして、片方が欠けても、もう片方の高さに隠れないようにする。
-        rule {
-            element = "PACKAGE"
-            includes = listOf("bouquet.stockplanning.calculation*")
-            limit {
-                counter = "LINE"
-                minimum = "0.95".toBigDecimal()
-            }
-        }
-        rule {
-            element = "PACKAGE"
-            includes = listOf("bouquet.purchasing.calculation*")
-            limit {
-                counter = "LINE"
-                minimum = "0.95".toBigDecimal()
+        calculationPackages.forEach { name ->
+            rule {
+                element = "PACKAGE"
+                includes = listOf("$name*")
+                limit {
+                    counter = "LINE"
+                    minimum = "0.95".toBigDecimal()
+                }
             }
         }
     }

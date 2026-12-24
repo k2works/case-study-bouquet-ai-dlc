@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{shop/frame :: page('ご注文の履歴', ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <h1>ご注文の履歴</h1>
+  <div th:if="${orders.isEmpty()}" class="notice" data-testid="no-orders">
+    <p>まだご注文はありません。</p>
+    <p><a th:href="@{/shop/products}">花束の一覧へ</a></p>
+  </div>
+  <table th:unless="${orders.isEmpty()}" data-testid="orders">
+    <caption>新しい注文から並べています（<span th:text="${total}"></span> 件）</caption>
+    <thead><tr><th scope="col">注文番号</th><th scope="col">花束</th><th scope="col">お届け日</th><th scope="col">状態</th></tr></thead>
+    <tbody>
+      <tr th:each="order : ${orders}" th:data-testid="'order-' + ${order.orderNumber()}">
+        <th scope="row"><a th:href="@{/shop/orders/{number}(number=${order.orderNumber()})}" th:text="${order.orderNumber()}"></a></th>
+        <td th:text="${order.productName()}"></td>
+        <td th:text="${order.deliveryDate()}"></td>
+        <td><span aria-hidden="true" th:text="${order.statusMark()} + ' '"></span><span th:text="${order.statusLabel()}"></span></td>
+      </tr>
+    </tbody>
+  </table>
+  <nav aria-label="ページ" class="pager" th:if="${hasPrevious or hasNext}">
+    <a th:if="${hasPrevious}" th:href="@{/shop/orders(page=${page - 1})}" data-testid="previous">前の 20 件</a>
+    <a th:if="${hasNext}" th:href="@{/shop/orders(page=${page + 1})}" data-testid="next">次の 20 件</a>
+  </nav>
+  <div class="notice" data-testid="change-note">
+    <p>お届け日の変更は、お電話で受け付けます。</p>
+    <p th:if="${contact}" data-testid="shop-contact">お店の電話番号: <span th:text="${contact.phoneNumber}"></span>（受付時間: <span th:text="${contact.receptionHours}"></span>）</p>
+  </div>
+</main>
+</body>
+</html>

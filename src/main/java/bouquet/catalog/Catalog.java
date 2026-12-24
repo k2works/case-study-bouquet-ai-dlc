@@ -20,6 +20,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /** 基本情報（K4 と、S8 の登録と変更）。 */
 @Service
@@ -319,7 +320,7 @@ public class Catalog {
                 actor,
                 () -> {
                   var items = lockRecipeItems(input);
-                  var current = store.lockProduct(productCode);
+                  var current = store.lockProduct(productCode, LockMode.UPDATE);
                   return checkChange(items, current, readVersion, input, List.of())
                       .then(before -> change(actor, before, input, photo));
                 }));
@@ -459,6 +460,32 @@ public class Catalog {
    */
   public List<LockedItem> lockItems(Collection<String> codes) {
     return store.lockItems(new HashSet<>(codes));
+  }
+
+  /**
+   * 商品の行を、まとまりが終わるまで押さえて読む（K4。U5 が足した）。単品を先に押さえておく。
+   *
+   * <p>取引の中だけで使える。ない商品は空を返す。
+   *
+   * @throws IllegalStateException 取引の外で呼んだとき
+   */
+  public Optional<LockedProduct> lockProduct(String productCode, LockMode mode) {
+    if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+      throw new IllegalStateException("商品の押さえは、取引の中だけで行えます。");
+    }
+    return store
+        .lockProduct(productCode, mode)
+        .map(product ->
+            new LockedProduct(
+                product.productCode(),
+                product.name(),
+                product.description(),
+                product.priceIncludingTax(),
+                product.recipe(),
+                product.photo(),
+                product.photoDescription(),
+                product.isActive(),
+                product.isUsed()));
   }
 
   private static int pageAt(int position) {

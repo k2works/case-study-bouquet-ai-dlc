@@ -167,6 +167,112 @@
 
 限り: 入荷待ちのまま入荷予定ごと外した発注の番号は、記録も入荷予定も残らないため、上げ直した後に再び使われることがある（古い入荷予定とは重ならない）。入荷済みの発注の番号は入荷分に残るため、再び使われない。
 
+### 得意先と受注がない版（Unit ④、`f76d31b`）に戻したとき
+
+5 番の表の変更（`V5`）は、得意先、ログインの状態、ログインの試行、受注、受注の材料、下書きの 6 つの表と、注文番号の連番（`order_number_seq`）を足す。前の版は、この 7 つを使わないため、新しい表のままで起動する。
+
+| もの | 戻している間 | もう一度上げたとき |
+|---|---|---|
+| 得意先、受注、受注の材料のデータ | 表に残る | 変わらない |
+| U5 が置いた使用予定（`O` で始まる注文番号） | 前の版の在庫予定に、そのまま出る（受注の分の花は、取り置かれたまま） | 変わらない |
+| 得意先の画面（`/shop`） | 開けない（ページが見つからない） | また使える |
+| 戻している間の注文 | 受けられない。得意先へは、人が別の方法で伝える | |
+| 受注の状態の変更、受注の検索（S6）、仮のパスワード（S9） | 開けない | また使える |
+
+#### 得意先と受注の表まで完全に戻す
+
+表そのものを無くしたいときだけ行う。**得意先と受注の記録は失われる**（手順 1 の写しにだけ残る）。入荷分と増減は残る。
+
+1. 先に、今の状態の写しを手で取る（「写しを手で取る」）。
+2. 仕組みだけを止める（`docker stop bouquet-pure-app-1`）。
+3. U5 が置いた使用予定を外す。表を落とす前に行う。`CHECK-` で始まる確認用の使用予定は、受注に対応しないため残る。
+
+   ```sh
+   docker exec bouquet-pure-db-1 psql -U bouquet_owner -d bouquet \
+     -c "DELETE FROM planned_use WHERE order_number IN (SELECT order_number FROM shop_order)"
+   ```
+
+4. 6 つの表を、外部キーの向きの順に落とす。
+
+   ```sh
+   docker exec bouquet-pure-db-1 psql -U bouquet_owner -d bouquet \
+     -c "DROP TABLE order_draft" -c "DROP TABLE customer_session" -c "DROP TABLE customer_login_attempt" \
+     -c "DROP TABLE shop_order_material" -c "DROP TABLE shop_order" -c "DROP TABLE customer"
+   ```
+
+5. 連番を落とす。
+
+   ```sh
+   docker exec bouquet-pure-db-1 psql -U bouquet_owner -d bouquet -c "DROP SEQUENCE order_number_seq"
+   ```
+
+6. 履歴の番号 5 の行を消す。
+
+   ```sh
+   docker exec bouquet-pure-db-1 psql -U bouquet_owner -d bouquet \
+     -c "DELETE FROM flyway_schema_history WHERE version = '5'"
+   ```
+
+7. Unit ④ の版を起動して確かめる（`./bouquet rollback <Unit ④ の版>`。在庫予定が出ること、`planned_use` に U5 の `O` の番号が残っていないこと）。
+
+限り: 完全に戻して上げ直すと、連番は 1 から始まる（`O000001`）。前の写しにある受注の番号と重なるため、写しの受注を見るときは、上げ直す前の写しを別に取っておく。
+
+## 得意先の画面と受注の使い方
+
+得意先は、`http://127.0.0.1:<番号>/shop/login` から入る（担当者の画面とは、Cookie も入口も別である）。流れは、登録、花束の一覧、花束を選んで届け日を暦から選ぶ、届け先を入れる、確かめの画面、確定、注文の履歴である。確定の前に、材料が足りない日は選べず、近い日が案内される。**この PC の中だけで動き、カード情報、メール、送信はない。** 得意先へは、人が連絡する。
+
+| したいこと | 画面 | 見ること |
+|---|---|---|
+| 受注を探す | 「受注」（S6） | 注文番号、得意先の氏名、届け先の氏名、届け日、出荷日、状態で絞る。検索の語は記録に残らない |
+| 受注の状態を変える | S6 の受注の詳細 | 移れる状態だけが選べる。ほかの人が先に変えたときは、読み直しの案内が出る |
+| 得意先が入れなくなった | 「得意先」（S9）で氏名を探し、「仮のパスワードを出す」 | 仮のパスワードは、その 1 回の画面にだけ出る。本人へは、人が別の方法で渡す。期限が過ぎると使えない。本人の次のログインで、新しいパスワードを決めてもらう |
+
+### 受注と使用予定のずれを確かめる
+
+```sh
+./bouquet check-orders
+```
+
+読み取りだけで、何も変えない。受注の材料と、在庫予定の使用予定の本数が合うかを、今日以降の分で比べる。合うと「受注 N件 と使用予定 N件 に、ずれはありません。」と出て、終了番号は 0 である。ずれると、ずれた注文番号を 1 行ずつ出し、終了番号は 1 で、記録に `order.reconciliation-gap`（エラー）が残る。`CHECK-` で始まる確認用の使用予定と、過去の日の分は比べない。
+
+週に 1 回と、写しから戻した後に動かす。**表の変更（`./bouquet upgrade`、`migrate`）と同時に動かさない**（表がまだ変わりきっていないと、まちがったずれが出る）。ずれが出たら、その受注の材料と使用予定を見て、本人に相談する。
+
+### 足した出来事の数え方（得意先と受注）
+
+```sh
+week | grep '"event":"order.rejected"' | cut -c10-19 | uniq -c                 # 日ごとの、断った注文（reason を見る）
+week | grep '"event":"order.rejected"' | grep -c '"reason":"lock-timeout"'     # 待ちきれて断った数（cause、waited を見る）
+week | grep '"event":"order.duplicate-submission"' | cut -c10-19 | uniq -c     # 日ごとの、二重の送信
+week | grep '"event":"order.confirmed"' | cut -c10-19 | uniq -c                # 日ごとの、確定
+week | grep '"event":"customer.login-failed"' | cut -c10-19 | uniq -c          # 日ごとの、ログインの失敗（kind を見る）
+week | grep '"event":"customer.account-locked"' | cut -c10-19 | uniq -c        # 日ごとの、締め出し
+week | grep '"event":"customer.registered"' | cut -c10-19 | uniq -c            # 日ごとの、登録
+week | grep '"event":"passwords.verified"' | grep -cE '"waitMillis":[0-9]{4,}'  # 枠を 1 秒以上待ったパスワードの計算
+```
+
+`order.confirmed` の `millis` が確定の全体、`waitMillis` が門と接続の待ち、`txMillis` が取引の中の時間である（取引の中の平均は 0.1 秒以内が目安）。`order.rejected` の `reason` は、`invalid-input`、`changed-by-other`、`materials-not-available`、`lock-timeout`、`not-found` などで、氏名、住所、メールアドレス、パスワード、検索の語は、どの行にも入らない。目安は、締め出しが 1 日 3 件以上、`lock-timeout` が通常の場合に 1 件以上、確定が 2 秒を超えた警告が続くとき、である。
+
+### 注文番号の使用量と表の大きさ
+
+```sh
+docker exec bouquet-pure-db-1 psql -U bouquet_owner -d bouquet -tAc "SELECT last_value, 999999 - last_value AS remaining FROM order_number_seq"
+docker exec bouquet-pure-db-1 psql -U bouquet_owner -d bouquet -tAc "SELECT relname, reltuples::bigint FROM pg_class WHERE relname IN ('customer', 'shop_order', 'shop_order_material', 'customer_session', 'customer_login_attempt', 'order_draft')"
+```
+
+連番が 899999 を超えると、記録に `order.number-nearly-exhausted`（警告）が出る。`O999999` を使い切ると、`order.number-exhausted`（エラー）が出て、確定を断る。出たら、桁数の見直しを本人に相談する。ログインの試行とログインの状態が 100,000 行、下書きが 10,000 行を超えると、`sweep.backlog`（警告）が出る。
+
+### 写しから戻した後の確かめ
+
+写しから戻した後は、受注の番号が再び使われることがある（戻した連番は、写しを取った時点の値で、その後に確定した受注の番号が、再び使われうる。限り）。次の 5 つを確かめる。
+
+1. 得意先の件数が、写しのときと同じである。
+2. 受注の件数と状態が、写しのときと同じである。
+3. `./bouquet check-orders` が、ずれなしで終わる。
+4. `SELECT last_value FROM order_number_seq` が、受注の最大の番号以上である。
+5. `/health/ready` が 200 で、`/shop/login` が開く。
+
+写しの後に確定して失われた注文は、得意先から連絡を受けて、人が確かめる。
+
 ## 発注と入荷の使い方
 
 | したいこと | 画面 | 見ること |

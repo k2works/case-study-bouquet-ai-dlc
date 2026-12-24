@@ -11,8 +11,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 /**
  * 保存場所に書けて、読めるかの確かめ（NFR10.3、NFR10.15）。確かめ専用の 1 本と 1 行だけを使う。
  *
- * <p>更新と、発注の表と数え場所の表の読み取り（各 1 行まで）を 1 つの文にまとめる。文の時間切れ 1 秒が全体の上限になる。 失敗したときだけ、3 つを 1
- * つずつ試して、どれが読めなかったかを記録に残す。
+ * <p>更新と、発注の表、数え場所の表、得意先の表、受注の表（各 1 行まで）、注文番号の連番（値を読むだけ）の読み取りを 1 つの文にまとめる。 文の時間切れ 1
+ * 秒が全体の上限になる。失敗したときだけ、1 つずつ試して、どれが読めなかったかを記録に残す。
  */
 public class HealthProbe implements AutoCloseable {
   private static final Logger LOG = LoggerFactory.getLogger(HealthProbe.class);
@@ -32,7 +32,19 @@ public class HealthProbe implements AutoCloseable {
             "purchase_number_counter",
             "SELECT true FROM (SELECT 1 FROM purchase_number_counter LIMIT 1) AS one"
                 + " UNION ALL SELECT true LIMIT 1"
-          });
+          },
+          new String[] {
+            "customer",
+            "SELECT true FROM (SELECT 1 FROM customer LIMIT 1) AS one"
+                + " UNION ALL SELECT true LIMIT 1"
+          },
+          new String[] {
+            "shop_order",
+            "SELECT true FROM (SELECT 1 FROM shop_order LIMIT 1) AS one"
+                + " UNION ALL SELECT true LIMIT 1"
+          },
+          // 連番は、値を読むだけで進めない（nextval は呼ばない）。
+          new String[] {"order_number_seq", "SELECT last_value IS NOT NULL FROM order_number_seq"});
 
   private final HikariDataSource pool;
   private final JdbcClient jdbc;
@@ -52,10 +64,16 @@ public class HealthProbe implements AutoCloseable {
                 UPDATE health_probe SET checked_at = now() WHERE id = 1 RETURNING true AS ok
               ),
               orders AS (SELECT 1 FROM purchase_order LIMIT 1),
-              counter AS (SELECT 1 FROM purchase_number_counter LIMIT 1)
+              counter AS (SELECT 1 FROM purchase_number_counter LIMIT 1),
+              customers AS (SELECT 1 FROM customer LIMIT 1),
+              shop_orders AS (SELECT 1 FROM shop_order LIMIT 1),
+              sequence AS (SELECT last_value FROM order_number_seq)
               SELECT ok FROM touched
                 WHERE (SELECT count(*) FROM orders) >= 0
                   AND (SELECT count(*) FROM counter) >= 0
+                  AND (SELECT count(*) FROM customers) >= 0
+                  AND (SELECT count(*) FROM shop_orders) >= 0
+                  AND (SELECT count(*) FROM sequence) >= 0
               """)
           .query(Boolean.class)
           .single();

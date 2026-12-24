@@ -29,6 +29,7 @@ class CommandActions {
   private final DataSource dataSource;
   private final Accounts accounts;
   private final CheckData checkData;
+  private final CheckOrders checkOrders;
   private final OperationLog operationLog;
   private final Transactions transactions;
   private final BusinessCalendar calendar;
@@ -37,12 +38,14 @@ class CommandActions {
       DataSource dataSource,
       Accounts accounts,
       CheckData checkData,
+      CheckOrders checkOrders,
       OperationLog operationLog,
       Transactions transactions,
       BusinessCalendar calendar) {
     this.dataSource = dataSource;
     this.accounts = accounts;
     this.checkData = checkData;
+    this.checkOrders = checkOrders;
     this.operationLog = operationLog;
     this.transactions = transactions;
     this.calendar = calendar;
@@ -142,6 +145,12 @@ class CommandActions {
         .formatted(counts.lots(), counts.plannedUses(), counts.plannedArrivals());
   }
 
+  // ---- 受注と使用予定のずれ ----
+
+  Result<String> checkOrders() {
+    return checkOrders.run();
+  }
+
   // ---- 断り ----
 
   /** 断った理由の文。 */
@@ -156,6 +165,7 @@ class CommandActions {
           管理者がすでにいるため、作りませんでした。入れないときは、仮のパスワードを出し直す命令を使ってください。
             ./bouquet reset-admin-password <担当者ID>
           """;
+      case CheckOrders.GAP -> "受注と使用予定にずれがあります（出荷日が今日以降のもの）:\n" + refusal.details();
       case ADMIN_NOT_FOUND -> "使える管理者の中に、その担当者IDがありません。\n";
       case CheckData.REAL_DATA_EXISTS -> "この単品には本物のデータがあるため、入れませんでした。確認用の単品を登録して使ってください。\n";
       case Refusal.NOT_FOUND -> "単品が見つかりません。\n";

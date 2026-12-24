@@ -37,6 +37,12 @@ class ArchitectureTest {
         .consideringOnlyDependenciesInLayers()
         .layer("staffweb")
         .definedBy("bouquet.staffweb..")
+        .layer("web")
+        .definedBy("bouquet.web..")
+        .optionalLayer("customerweb")
+        .definedBy("bouquet.customerweb..")
+        .optionalLayer("ordering")
+        .definedBy("bouquet.ordering..")
         .optionalLayer("cli")
         .definedBy("bouquet.cli..")
         .layer("accounts")
@@ -55,12 +61,23 @@ class ArchitectureTest {
         .mayNotBeAccessedByAnyLayer()
         .whereLayer("cli")
         .mayNotBeAccessedByAnyLayer()
+        .whereLayer("customerweb")
+        .mayNotBeAccessedByAnyLayer()
+        .whereLayer("web")
+        // 共通の入口の部品。社内と得意先の画面から使われ、shared のほかには頼らない。
+        .mayOnlyBeAccessedByLayers("staffweb", "customerweb")
+        .whereLayer("web")
+        .mayOnlyAccessLayers("shared")
+        .whereLayer("ordering")
+        // 受注は、画面と確認用の命令だけが使う。在庫予定、単品、得意先の部品は、受注に頼らない。
+        .mayOnlyBeAccessedByLayers("staffweb", "customerweb", "cli")
         .whereLayer("accounts")
-        .mayOnlyBeAccessedByLayers("staffweb", "cli")
+        .mayOnlyBeAccessedByLayers("staffweb", "cli", "customerweb", "ordering")
         .whereLayer("catalog")
-        .mayOnlyBeAccessedByLayers("staffweb", "stockplanning", "purchasing")
+        .mayOnlyBeAccessedByLayers(
+            "staffweb", "stockplanning", "purchasing", "ordering", "customerweb")
         .whereLayer("stockplanning")
-        .mayOnlyBeAccessedByLayers("staffweb", "cli", "purchasing")
+        .mayOnlyBeAccessedByLayers("staffweb", "cli", "purchasing", "ordering")
         .whereLayer("purchasing")
         // 発注は、画面だけが使う。在庫予定、単品、操作の記録は、発注に頼らない。
         .mayOnlyBeAccessedByLayers("staffweb")
@@ -71,6 +88,41 @@ class ArchitectureTest {
             "accounts", "catalog", "cli", "staffweb", "stockplanning", "purchasing")
         .whereLayer("shared")
         .mayNotAccessAnyLayer()
+        .check(CLASSES);
+  }
+
+  @Test
+  @Tag("u5")
+  @DisplayName("共通の入口の部品 web は、shared と標準の部品だけに頼る（規則 11）")
+  void keepsWebIndependent() {
+    classes()
+        .that()
+        .resideInAPackage("bouquet.web..")
+        .should()
+        .onlyDependOnClassesThat()
+        .resideInAnyPackage(
+            "bouquet.web..",
+            "bouquet.shared..",
+            "java..",
+            "jakarta..",
+            "org.springframework..",
+            "org.slf4j..",
+            "org.jspecify..",
+            "org.apache.tomcat..")
+        .check(CLASSES);
+  }
+
+  @Test
+  @Tag("u5")
+  @DisplayName("問い合わせの文字を読むのは、場所の許可の一覧と、長さだけを数える入荷の画面だけ（規則 5）")
+  void readsQueryStringOnlyInSafeLocation() {
+    noClasses()
+        .that()
+        .doNotHaveFullyQualifiedName("bouquet.web.SafeLocation")
+        .and()
+        .doNotHaveFullyQualifiedName("bouquet.staffweb.ReceiptController")
+        .should()
+        .callMethod(jakarta.servlet.http.HttpServletRequest.class, "getQueryString")
         .check(CLASSES);
   }
 
@@ -166,6 +218,119 @@ class ArchitectureTest {
             "runKeepingChanges",
             bouquet.shared.Actor.class,
             java.util.function.Supplier.class)
+        .check(CLASSES);
+  }
+
+  @Test
+  @Tag("u5")
+  @DisplayName("受注の計算と、得意先の計算は、Java の標準だけを使う（規則 1）")
+  void keepsOrderingCalculationPure() {
+    classes()
+        .that()
+        .resideInAPackage("bouquet.ordering.calculation")
+        .should()
+        .onlyDependOnClassesThat()
+        .resideInAnyPackage("java..", "bouquet.ordering.calculation")
+        .check(CLASSES);
+    classes()
+        .that()
+        .resideInAPackage("bouquet.accounts.calculation")
+        .should()
+        .onlyDependOnClassesThat()
+        .resideInAnyPackage("java..", "bouquet.accounts.calculation")
+        .check(CLASSES);
+  }
+
+  @Test
+  @Tag("u5")
+  @DisplayName("受注と得意先の画面は、外へ送る部品（HTTP の呼び出し、メール）を使わない（規則 2）")
+  void orderingSendsNothingOut() {
+    noClasses()
+        .that()
+        .resideInAnyPackage("bouquet.ordering..", "bouquet.customerweb..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage(
+            "java.net..",
+            "org.springframework.web.client..",
+            "org.springframework.web.reactive..",
+            "org.springframework.mail..",
+            "jakarta.mail..",
+            "org.apache.hc..")
+        .check(CLASSES);
+  }
+
+  @Test
+  @Tag("u5")
+  @DisplayName("注文の確定は、取引を直接開かず、確定の門（OrderGate）の中で runChangingStock から始める（規則 3）")
+  void confirmationGoesThroughTheGate() {
+    noClasses()
+        .that()
+        .haveSimpleName("OrderConfirmation")
+        .should()
+        .callMethod(
+            bouquet.shared.database.Transactions.class,
+            "runInOneTransaction",
+            bouquet.shared.Actor.class,
+            java.util.function.Supplier.class)
+        .orShould()
+        .callMethod(
+            bouquet.shared.database.Transactions.class,
+            "runKeepingChanges",
+            bouquet.shared.Actor.class,
+            java.util.function.Supplier.class)
+        .check(CLASSES);
+    classes()
+        .that()
+        .haveSimpleName("OrderConfirmation")
+        .should()
+        .dependOnClassesThat()
+        .haveSimpleName("OrderGate")
+        .andShould()
+        .callMethod(
+            bouquet.shared.database.Transactions.class,
+            "runChangingStock",
+            bouquet.shared.Actor.class,
+            java.util.function.Supplier.class)
+        .check(CLASSES);
+  }
+
+  @Test
+  @Tag("u5")
+  @DisplayName("下書き、履歴、検索は、在庫予定に頼らない（規則 4）")
+  void draftsAndSearchDoNotUseStockPlanning() {
+    noClasses()
+        .that()
+        .haveSimpleName("OrderDrafts")
+        .or()
+        .haveSimpleName("OrderDraftStore")
+        .or()
+        .haveSimpleName("OrderSearch")
+        .or()
+        .haveSimpleName("OrderStore")
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage("bouquet.stockplanning..")
+        .check(CLASSES);
+  }
+
+  @Test
+  @Tag("u5")
+  @DisplayName("確認用のデータの操作は受注に頼らず、受注と得意先の画面は操作の記録を足さない（規則 9、10）")
+  void keepsCheckDataAndOperationLogApart() {
+    noClasses()
+        .that()
+        .haveSimpleName("CheckData")
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage("bouquet.ordering..")
+        .check(CLASSES);
+    noClasses()
+        .that()
+        .resideInAnyPackage("bouquet.ordering..", "bouquet.customerweb..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage("bouquet.operationlog..")
         .check(CLASSES);
   }
 

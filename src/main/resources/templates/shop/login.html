@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{shop/frame :: page('ログイン', ~{::main})}">
+<body>
+<main id="main" tabindex="-1" class="narrow">
+  <h1>ログイン</h1>
+  <p th:if="${message}" class="notice notice-error" role="alert" data-testid="message"><span aria-hidden="true">! </span><span th:text="${message}"></span></p>
+  <div th:if="${contact}" class="notice" data-testid="shop-contact">
+    <p>お急ぎのときは、お店にお電話ください。</p>
+    <p>電話番号: <span th:text="${contact.phoneNumber}"></span>（受付時間: <span th:text="${contact.receptionHours}"></span>）</p>
+  </div>
+  <div th:replace="~{shop/parts :: errorSummary(${errors})}"></div>
+  <form method="post" th:action="@{/shop/login}" novalidate>
+    <input type="hidden" name="next" th:if="${next}" th:value="${next}">
+    <div class="field">
+      <label for="email">メールアドレス (必須)</label>
+      <input id="email" name="email" type="email" th:value="${email}" autocomplete="username" autocapitalize="none" spellcheck="false" required data-testid="email"
+             th:attr="aria-invalid=${errors.of('email') != null ? 'true' : null}, aria-describedby=${errors.of('email') != null ? 'email-error' : null}">
+      <div th:replace="~{shop/parts :: fieldError(${errors}, 'email')}"></div>
+    </div>
+    <div class="field">
+      <label for="password">パスワード (必須)</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required data-testid="password"
+             th:attr="aria-invalid=${errors.of('password') != null ? 'true' : null}, aria-describedby=${errors.of('password') != null ? 'password-error' : null}">
+      <div th:replace="~{shop/parts :: fieldError(${errors}, 'password')}"></div>
+    </div>
+    <div class="actions">
+      <button type="submit" class="primary" data-testid="log-in">ログインする</button>
+    </div>
+  </form>
+  <p>はじめてのかたは、<a th:href="@{/shop/register}" data-testid="to-register">新しく登録する</a></p>
+  <p>パスワードを忘れたときは、お店にご連絡ください。</p>
+</main>
+</body>
+</html>

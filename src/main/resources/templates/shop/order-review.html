@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{shop/frame :: page('ご注文の内容を確かめる', ~{::main})}">
+<body>
+<main id="main" tabindex="-1" class="narrow">
+  <h1>ご注文の内容を確かめる</h1>
+  <p th:if="${message}" class="notice" role="status" data-testid="message" th:text="${message}"></p>
+  <dl class="summary" data-testid="summary">
+    <dt>花束</dt><dd th:text="${review.productName()}" data-testid="product-name"></dd>
+    <dt>お値段</dt><dd data-testid="price"><span th:text="${price}"></span>（税込）</dd>
+    <dt>お届け日</dt><dd th:text="${deliveryLabel}" data-testid="delivery-date"></dd>
+    <dt>出荷日</dt><dd th:text="${shipLabel}" data-testid="ship-date"></dd>
+    <dt>お届け先のお名前</dt><dd th:text="${review.input().recipientName()}"></dd>
+    <dt>お届け先の住所</dt><dd th:text="${review.input().recipientAddress()}"></dd>
+    <dt>お電話番号</dt><dd th:text="${review.input().recipientPhone()}"></dd>
+    <dt>贈り主のお名前</dt><dd th:text="${review.input().senderName()}"></dd>
+    <dt>メッセージ</dt><dd th:text="${review.input().message().isEmpty() ? '（なし）' : review.input().message()}"></dd>
+  </dl>
+  <form method="post" th:action="@{/shop/order}">
+    <input type="hidden" name="submissionKey" th:value="${submissionKey}" data-testid="submission-key">
+    <input type="hidden" name="productCode" th:value="${review.productCode()}">
+    <input type="hidden" name="deliveryDate" th:value="${review.deliveryDate()}">
+    <input type="hidden" name="recipientName" th:value="${review.input().recipientName()}">
+    <input type="hidden" name="recipientAddress" th:value="${review.input().recipientAddress()}">
+    <input type="hidden" name="recipientPhone" th:value="${review.input().recipientPhone()}">
+    <input type="hidden" name="senderName" th:value="${review.input().senderName()}">
+    <input type="hidden" name="message" th:value="${review.input().message()}">
+    <div class="actions">
+      <button type="submit" class="primary" data-testid="confirm">この内容で注文を確定する</button>
+      <a th:href="@{/shop/order}" class="button" data-testid="back-to-input">入力に戻る</a>
+    </div>
+  </form>
+</main>
+</body>
+</html>

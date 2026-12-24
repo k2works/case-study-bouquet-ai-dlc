@@ -128,19 +128,23 @@ class EntryTest {
   @DisplayName("ログインの画面と操作、健康の確かめ、見た目のファイルのほかは、どの入口もログインを求める（NFR3.1）")
   void protectsEveryEntry() {
     var opened = new ArrayList<String>();
+    var openedToCustomers = new ArrayList<String>();
     var checked = 0;
     for (var mapping : app.get(RequestMappingHandlerMapping.class).getHandlerMethods().keySet()) {
       for (var pattern : mapping.getPatternValues()) {
         for (var method : mapping.getMethodsCondition().getMethods()) {
           var path = pattern.replaceAll("\\{[^}]+}", "X");
-          browser.get("/login");
+          // 得意先の入口（/shop）は、担当者のログインではなく、得意先のログインを求める（U5）。
+          var isShop = pattern.equals("/shop") || pattern.startsWith("/shop/");
+          var loginPath = isShop ? "/shop/login" : "/login";
+          browser.get(loginPath);
           var response =
               method.name().equals("GET") ? browser.get(path) : browser.post(path, "name", "x");
           var isRejected =
               response.statusCode() == 401
-                  || (response.statusCode() == 303 && locationOf(response).startsWith("/login"));
+                  || (response.statusCode() == 303 && locationOf(response).startsWith(loginPath));
           if (!isRejected) {
-            opened.add(method + " " + pattern);
+            (isShop ? openedToCustomers : opened).add(method + " " + pattern);
           }
           checked++;
         }
@@ -150,7 +154,10 @@ class EntryTest {
     assertThat(opened)
         .containsExactlyInAnyOrder(
             "GET /login", "POST /login", "GET /health/live", "GET /health/ready");
-    assertThat(checked).isGreaterThan(opened.size());
+    assertThat(openedToCustomers)
+        .containsExactlyInAnyOrder(
+            "GET /shop/login", "POST /shop/login", "GET /shop/register", "POST /shop/register");
+    assertThat(checked).isGreaterThan(opened.size() + openedToCustomers.size());
     assertThat(browser.get("/no-such-page").statusCode()).isEqualTo(303);
   }
 

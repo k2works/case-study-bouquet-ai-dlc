@@ -250,7 +250,7 @@ public class StaffMembers {
         .requireAdmin(actor)
         .then(admin -> {
           Secret password = passwords.createTemporary();
-          var proof = passwords.runWithinLimit(() -> passwords.prove(password));
+          var proof = passwords.runForStaff(() -> passwords.prove(password));
           var expiresAt = clock.instant().plus(Accounts.TEMPORARY_TIME);
           return next.apply(new Issued(new TemporaryPassword(staffId, password, expiresAt), proof));
         });

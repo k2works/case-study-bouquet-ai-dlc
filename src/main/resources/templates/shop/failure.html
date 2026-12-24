@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{shop/frame :: page('お知らせ', ~{::main})}">
+<body>
+<main id="main" tabindex="-1" class="narrow">
+  <h1>お知らせ</h1>
+  <p class="notice notice-error" role="alert" data-testid="failure-message"><span aria-hidden="true">! </span><span th:text="${message}"></span></p>
+  <p th:if="${requestNumber != ''}">問い合わせ番号: <span th:text="${requestNumber}" data-testid="request-number"></span></p>
+  <p th:if="${canReload}"><a href="" data-testid="reload">もう一度読み込む</a></p>
+  <p th:if="${home}"><a th:href="@{${home}}" data-testid="to-home">花束の一覧へ</a></p>
+</main>
+</body>
+</html>

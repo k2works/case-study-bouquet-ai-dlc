@@ -6,6 +6,7 @@ import bouquet.shared.FieldErrors;
 import bouquet.shared.InputNormalizer;
 import bouquet.shared.Result;
 import bouquet.shared.Secret;
+import bouquet.web.SystemFailure;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.HashMap;

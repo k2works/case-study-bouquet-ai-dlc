@@ -78,7 +78,7 @@ public class CatalogStatus {
     return switch (kind) {
       case SUPPLIER -> store.lockSuppliers(List.of(code)).stream().findFirst();
       case ITEM -> store.lockItem(code);
-      case PRODUCT -> store.lockProduct(code);
+      case PRODUCT -> store.lockProduct(code, LockMode.UPDATE);
     };
   }
 

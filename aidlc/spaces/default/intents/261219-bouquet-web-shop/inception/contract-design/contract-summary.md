@@ -362,6 +362,8 @@ rules:
   - 暦の表示は NFR1 の 3 秒、確定は 2 秒に収める
 ```
 
+- U5 が実装で足した（`added_by: U5`）: `StockPlanning.plannedUseTotals(today)`（今日以降の使用予定を、注文番号ごとの行数と本数に集めて返す。`CHECK-` で始まる確認用の使用予定と、過去の日の分は含めない。`check-orders` が受注と比べる）、`DatedJudgement`（`judgeShipDates` の戻り値の要素。出荷日と判定）、`ShipJudgement`（`stockplanning/calculation`。出荷日の判定の組み立て）。
+
 ## K8 受注とその状態
 
 ```yaml
@@ -502,6 +504,7 @@ shared_schema:
 
 - U1 は、最初の管理者のために仮のパスワードと `changePassword` を作る。U2 は、それを出し直す操作（`issueTemporaryPassword`）にする。U5 は、同じ操作に `customer` を足す。
 - パスワードの情報は、この表に出さない。Accounts の外に渡さない。
+- U5 が実装で足した（`added_by: U5`）: `CustomerAccounts`（登録、ログイン、ログアウト、パスワード変更、`identifyCustomer`、`issueTemporaryPassword`（K9 の customer 側）、`findCustomersByName`、`getCustomers`、`getCustomerNames`、`purgeExpiredSessions`、`purgeExpiredAttempts`）。U8 の入口（`suspendCustomer`、`resumeCustomer`、`anonymizeCustomer`）は、U5 では作っていない。ログインの失敗は、メールアドレスの種類（`unregistered`、`wrong-password`、`unusable`）を `customer.login-failed` の `kind` に残す（画面の文言には出さない）。
 
 ## K10 今日の作業の知らせ
 

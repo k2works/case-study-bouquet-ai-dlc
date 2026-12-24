@@ -37,6 +37,7 @@ public final class CommandLine {
         reset-admin-password <担当者ID>            管理者の仮のパスワードを出し直す
         check-data add <単品コード> [--from 日付]  確認用のデータを入れる
         check-data remove <単品コード>             確認用のデータを消す
+        check-orders                               受注と使用予定のずれを数える（読むだけ）
       """;
 
   private final Class<?> application;
@@ -123,6 +124,8 @@ public final class CommandLine {
                       actions ->
                           actions.resetAdminPassword(InputNormalizer.staffId(values.getFirst())));
           case "check-data" -> checkData(values);
+          case "check-orders" ->
+              values.isEmpty() ? new Command(name, "app", true, CommandActions::checkOrders) : null;
           default -> null;
         });
   }

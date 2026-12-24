@@ -1,6 +1,6 @@
-package bouquet.staffweb;
+package bouquet.web;
 
-import bouquet.accounts.Accounts;
+import bouquet.shared.Refusal;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.Duration;
@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 
 /** 要求が終わったときの 1 行（NFR10.1、NFR10.6）。入力の値と問い合わせの文字は残さない。 */
 @Component
-class RequestLog {
+public class RequestLog {
   private static final Logger LOG = LoggerFactory.getLogger(RequestLog.class);
   private static final Duration SLOW = Duration.ofSeconds(2);
 
@@ -37,7 +37,7 @@ class RequestLog {
     }
     var isSlow = time.compareTo(SLOW) > 0;
     // 管理者だけの入口を使おうとした試みは、数えて気付けるように警告とする（NFR10.9）。
-    var isWarning = isSlow || Accounts.ADMIN_ONLY.equals(RequestFacts.refusalOf(request));
+    var isWarning = isSlow || Refusal.ADMIN_ONLY.equals(RequestFacts.refusalOf(request));
     describe(
             LOG.atLevel(isWarning ? Level.WARN : Level.INFO),
             "request.completed",
@@ -59,9 +59,9 @@ class RequestLog {
             .addKeyValue("route", routes.nameOf(request.getRequestURI()))
             .addKeyValue("status", response.getStatus())
             .addKeyValue("durationMillis", time.toMillis());
-    var identity = RequestFacts.identityOf(request);
-    if (identity != null) {
-      described = described.addKeyValue("staffId", identity.actor().id());
+    var actor = RequestFacts.actorOf(request);
+    if (actor != null) {
+      described = described.addKeyValue(actor.key(), actor.id());
     }
     var refusal = RequestFacts.refusalOf(request);
     return refusal == null ? described : described.addKeyValue("refusal", refusal);
@@ -77,6 +77,6 @@ class RequestLog {
 
   private static boolean isHealthCheck(HttpServletRequest request) {
     var path = request.getRequestURI();
-    return path.equals(StaffGateFilter.LIVE) || path.equals(StaffGateFilter.READY);
+    return path.equals(Paths.LIVE) || path.equals(Paths.READY);
   }
 }

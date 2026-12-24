@@ -38,10 +38,10 @@ class CommandLineTest {
   @Test
   @DisplayName("表を作る。2 回続けて動かしても変わらず、残りの数を前もって調べられる")
   void migrates() {
-    assertThat(run("migrate", "--pending")).isEqualTo(new Outcome(0, "4\n", ""));
+    assertThat(run("migrate", "--pending")).isEqualTo(new Outcome(0, "5\n", ""));
     assertThat(tables()).isZero();
 
-    assertThat(run("migrate").out()).contains("表の変更を 4件 行いました。");
+    assertThat(run("migrate").out()).contains("表の変更を 5件 行いました。");
     assertThat(tables()).isPositive();
     assertThat(run("migrate").out()).contains("表の変更はありません。");
     assertThat(run("migrate", "--pending").out()).isEqualTo("0\n");
@@ -118,6 +118,69 @@ class CommandLineTest {
                 .list())
         .containsExactly(
             "確認用のデータを入れた BA001 system", "確認用のデータを消した BA001 system", "確認用のデータを消した BA001 system");
+  }
+
+  @Test
+  @Tag("u5")
+  @DisplayName("受注と使用予定のずれを数える。確認用の番号と過去の使用予定は数えず、何も変えない（BR31.10、AC3.2.2）")
+  void checksOrders() throws IOException {
+    run("migrate");
+    var owner = database.asOwner();
+    Fixtures.item(owner, "BA001", 5);
+    Fixtures.product(owner, "PR1", "BA001");
+    var today = "(now() AT TIME ZONE 'Asia/Tokyo')::date";
+    owner
+        .sql(
+            "INSERT INTO customer (customer_id, name, email, password_proof, created_at)"
+                + " VALUES ('00000000000000000000000000000001', '得意先', 'a@example.com', 'なし',"
+                + " now())")
+        .update();
+    assertThat(run("check-orders")).isEqualTo(new Outcome(0, "受注 0件 と使用予定 0件 に、ずれはありません。\n", ""));
+
+    owner
+        .sql(
+            """
+            INSERT INTO shop_order (order_number, customer_id, submission_key, product_code,
+                product_name, price, delivery_date, ship_date, recipient_name, recipient_address,
+                recipient_phone, sender_name, message, status, ordered_at)
+            VALUES ('O000007', '00000000000000000000000000000001', 'k7', 'PR1', '花束', 3000,
+                %s + 6, %s + 5, '届け先', '東京都', '0312345678', '贈り主', '', 'accepted', now()),
+              ('O000006', '00000000000000000000000000000001', 'k6', 'PR1', '花束', 3000,
+                %s + 6, %s + 5, '届け先', '東京都', '0312345678', '贈り主', '', 'cancelled', now())
+            """
+                .formatted(today, today, today, today))
+        .update();
+    owner
+        .sql(
+            "INSERT INTO shop_order_material VALUES ('O000007', 'BA001', 1), ('O000006', 'BA001', 1)")
+        .update();
+    owner
+        .sql(
+            "INSERT INTO planned_use VALUES ('T9', 'CHECK-1', 'BA001', "
+                + today
+                + " + 5, 1),"
+                + " ('T10', 'LOAD-J-1-1', 'BA001', "
+                + today
+                + " - 3, 1)")
+        .update();
+
+    var missing = run("check-orders");
+    assertThat(missing.status()).isEqualTo(1);
+    assertThat(missing.err())
+        .contains("O000007 使用予定がありません")
+        .doesNotContain("O000006", "CHECK-1", "LOAD-J");
+    owner
+        .sql("INSERT INTO planned_use VALUES ('T1', 'O000007', 'BA001', " + today + " + 5, 1)")
+        .update();
+    assertThat(run("check-orders").out()).contains("受注 1件 と使用予定 1件 に、ずれはありません。");
+    owner.sql("UPDATE planned_use SET quantity = 2 WHERE planned_use_id = 'T1'").update();
+    assertThat(run("check-orders").err()).contains("O000007 受注は 1行 1本、使用予定は 1行 2本です");
+    owner
+        .sql("INSERT INTO planned_use VALUES ('T2', 'O000099', 'BA001', " + today + " + 7, 1)")
+        .update();
+    assertThat(run("check-orders").err()).contains("O000099 受注がない使用予定です");
+    assertThat(logText()).contains("\"event\":\"order.reconciliation-gap\"");
+    assertThat(run("check-orders", "x").status()).isEqualTo(2);
   }
 
   @Test

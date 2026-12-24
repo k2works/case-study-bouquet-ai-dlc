@@ -22,7 +22,7 @@ public class Accounts {
   public static final String LOGIN_FAILED = "login-failed";
   public static final String LOGIN_LOCKED = "login-locked";
   public static final String TEMPORARY_EXPIRED = "temporary-expired";
-  public static final String NOT_LOGGED_IN = "not-logged-in";
+  public static final String NOT_LOGGED_IN = Refusal.NOT_LOGGED_IN;
 
   /** details は SessionExpiry。 */
   public static final String SESSION_EXPIRED = "session-expired";
@@ -30,7 +30,7 @@ public class Accounts {
   public static final String ACCOUNT_STOPPED = "account-stopped";
   public static final String SERVICE_SUSPENDED = "service-suspended";
   public static final String INVALID_LENGTH = "invalid-length";
-  public static final String ADMIN_ONLY = "admin-only";
+  public static final String ADMIN_ONLY = Refusal.ADMIN_ONLY;
   public static final String ADMIN_EXISTS = "admin-exists";
 
   /** 操作がないまま使える時間。 */
@@ -70,7 +70,7 @@ public class Accounts {
 
   /** ログインする（F3）。失敗の回数は、断るときも残す（BR3.14）。 */
   public Result<LoginGrant> logIn(String staffId, Secret password) {
-    return passwords.runWithinLimit(() ->
+    return passwords.runForStaff(() ->
         transactions.runKeepingChanges(
             Actor.system("log-in"), () -> checkLogin(staffId, password)));
   }
@@ -193,7 +193,7 @@ public class Accounts {
     if (length < MIN_PASSWORD || length > MAX_PASSWORD) {
       return Result.refused(INVALID_LENGTH);
     }
-    return passwords.runWithinLimit(
+    return passwords.runForStaff(
         () -> transactions.runInOneTransaction(actor, () -> decidePassword(actor, newPassword)));
   }
 

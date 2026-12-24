@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('得意先', ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <h1>得意先</h1>
+  <p th:if="${message}" class="notice notice-error" role="alert" data-testid="message" th:text="${message}"></p>
+  <form method="get" th:action="@{/customers}" role="search">
+    <div class="field">
+      <label for="q">お名前の一部</label>
+      <input id="q" name="q" type="text" th:value="${q}" autocomplete="off" data-testid="query">
+    </div>
+    <div class="actions"><button type="submit" class="primary" data-testid="search">探す</button></div>
+  </form>
+  <p th:if="${searched and rows.isEmpty()}" class="notice" data-testid="no-result">見つかりませんでした。</p>
+  <table th:unless="${rows.isEmpty()}" data-testid="customers">
+    <caption><span th:text="${rows.size()}"></span> 人（最大 200 人まで）</caption>
+    <thead><tr><th scope="col">お名前</th><th scope="col">メールアドレス</th><th scope="col">状態</th><th scope="col">操作</th></tr></thead>
+    <tbody>
+      <tr th:each="row : ${rows}" th:data-testid="'customer-' + ${row.customerId()}">
+        <th scope="row" th:text="${row.name()}"></th>
+        <td th:text="${row.email()}"></td>
+        <td th:text="${row.state()}"></td>
+        <td><a th:if="${row.canIssue()}" th:href="@{/customers/{id}/temporary-password(id=${row.customerId()})}" data-testid="issue">仮のパスワードを出す</a></td>
+      </tr>
+    </tbody>
+  </table>
+</main>
+</body>
+</html>
