@@ -156,12 +156,20 @@ class ProjectionScreenService implements ProjectionScreen {
         });
   }
 
-  private static ProjectionInput inputOf(
+  /** 使える最後の日が、C3 から一部の入荷日で返らなかったときは、原因が分かる故障にします。 */
+  static ProjectionInput inputOf(
       LocalDate today,
       StockReading stock,
       Map<LocalDate, LocalDate> usable,
       List<OutboundDay> outbound) {
-    Function<LocalDate, LocalDate> usableOn = usable::get;
+    Function<LocalDate, LocalDate> usableOn =
+        arrivedOn -> {
+          LocalDate last = usable.get(arrivedOn);
+          if (last == null) {
+            throw new IllegalStateException("使える最後の日が返っていない入荷日があります：" + arrivedOn);
+          }
+          return last;
+        };
     return new ProjectionInput(
         today,
         stock.countedOn(),
