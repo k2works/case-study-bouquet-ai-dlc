@@ -17,6 +17,7 @@
     <a th:href="@{/admin/stock}">在庫</a>
   </th:block>
   <a th:if="${currentRole == 'OWNER' or currentRole == 'PROCUREMENT_STAFF'}" th:href="@{/admin/purchase-orders}">発注</a>
+  <a th:if="${currentRole == 'OWNER'}" th:href="@{/admin/accounts}">アカウント</a>
   <form th:if="${currentLoginId}" th:action="@{/logout}" method="post" class="logout">
     <span th:text="${currentLoginId}">ログイン ID</span>
     <button type="submit">ログアウト</button>

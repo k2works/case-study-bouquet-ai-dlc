@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>アカウント</title></head>
+<body>
+<main>
+  <h2>アカウント</h2>
+  <div th:replace="~{fragments/messages :: flash}"></div>
+  <table>
+    <thead><tr><th>ログイン ID</th><th>ロール</th><th>OTP</th><th>状態</th><th></th></tr></thead>
+    <tbody>
+    <tr th:each="a : ${accounts}">
+      <td th:text="${a.loginId()}">owner</td>
+      <td th:text="${a.role().label()}">経営者</td>
+      <td th:text="${a.otpEnabled()} ? '登録済み' : '未登録'">登録済み</td>
+      <td><strong th:if="${a.locked()}">ロック中</strong><span th:unless="${a.locked()}">有効</span></td>
+      <td>
+        <form th:if="${a.locked()}" th:action="@{/admin/accounts/{id}/unlock(id=${a.accountId()})}" method="post">
+          <button type="submit">ロックを解除する</button>
+        </form>
+        <form th:if="${a.otpEnabled()}" th:action="@{/admin/accounts/{id}/reset-otp(id=${a.accountId()})}" method="post">
+          <button type="submit">OTP をリセットする</button>
+        </form>
+      </td>
+    </tr>
+    </tbody>
+  </table>
+
+  <h3>スタッフのアカウントを作る</h3>
+  <form th:action="@{/admin/accounts}" th:object="${form}" method="post" novalidate>
+    <div th:replace="~{fragments/messages :: errors}"></div>
+
+    <label for="loginId">ログイン ID（必須）</label>
+    <input type="text" id="loginId" th:field="*{loginId}" autocomplete="off">
+    <span class="error" th:errors="*{loginId}"></span>
+
+    <label for="password">初期パスワード（必須。12 文字以上。本人に伝えます）</label>
+    <input type="password" id="password" th:field="*{password}" autocomplete="new-password">
+    <span class="error" th:errors="*{password}"></span>
+
+    <label for="role">ロール（必須）</label>
+    <select id="role" th:field="*{role}">
+      <option value="">選択してください</option>
+      <option th:each="r : ${roles}" th:value="${r.name()}" th:text="${r.label()}">経営者</option>
+    </select>
+    <span class="error" th:errors="*{role}"></span>
+
+    <button type="submit">作成する</button>
+  </form>
+</main>
+</body>
+</html>
