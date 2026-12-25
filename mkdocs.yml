@@ -88,6 +88,7 @@ nav:
           - バックエンドアーキテクチャ: design/bouquet/architecture_backend.md
           - フロントエンドアーキテクチャ: design/bouquet/architecture_frontend.md
           - インフラストラクチャ: design/bouquet/architecture_infrastructure.md
+          - 技術スタック: design/bouquet/tech_stack.md
   - 開発:
       - 概要: development/index.md
       - bouquet:
@@ -109,6 +110,7 @@ nav:
           - ADR-0002 得意先の識別: adr/bouquet/0002-customer-identification.md
           - ADR-0003 在庫の判定式: adr/bouquet/0003-stock-availability-rule.md
           - ADR-0004 モジュラーモノリス: adr/bouquet/0004-modular-monolith-and-ports-adapters.md
+          - ADR-0005 技術スタック: adr/bouquet/0005-tech-stack.md
   - ジャーナル:
       - 概要: journal/index.md
       - bouquet:

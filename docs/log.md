@@ -2,6 +2,7 @@
 
 ## 2026-12-25
 * **Creation**: [ADR-0001](/adr/bouquet/0001-mvp-vertical-slice.md)・[ADR-0002](/adr/bouquet/0002-customer-identification.md)・[ADR-0003](/adr/bouquet/0003-stock-availability-rule.md)・[ADR-0004](/adr/bouquet/0004-modular-monolith-and-ports-adapters.md) を作成。Unit 定義の論点 1・2 を決定し（k2works の指示）、論点 6 の判定式と例、アーキテクチャ方針を提案（claude-code/claude-sonnet-5-5）
+* **Creation**: [技術スタック](/design/bouquet/tech_stack.md) と [ADR-0005](/adr/bouquet/0005-tech-stack.md) を提案として作成。バージョンは導入時に確認する前提で、記憶に基づく値は書いていない（claude-code/claude-sonnet-5-5）
 * **Creation**: [バックエンド](/design/bouquet/architecture_backend.md)・[フロントエンド](/design/bouquet/architecture_frontend.md)・[インフラ](/design/bouquet/architecture_infrastructure.md) のアーキテクチャの大枠を作成（claude-code/claude-sonnet-5-5）
 * **Update**: [Unit 定義](/requirements/bouquet/unit_definition.md)・[ユーザーストーリー](/requirements/bouquet/user_story.md)・[システムユースケース](/requirements/bouquet/system_usecase.md) を ADR-0001・0002 の決定に合わせて更新。MVP の段階、unit-customer の識別スライス、依存 DAG を変更（claude-code/claude-sonnet-5-5）
 * **Creation**: [ユースケース作成計画](/requirements/bouquet/usecase_plan.md)・[ビジネスユースケース](/requirements/bouquet/business_usecase.md)・[システムユースケース](/requirements/bouquet/system_usecase.md)・[ユーザーストーリー](/requirements/bouquet/user_story.md)・[Unit 定義](/requirements/bouquet/unit_definition.md) の初稿を作成。UC-01〜12 を完全形式で記述し、18 のストーリーを 7 つの Unit にまとめて依存 DAG を作った。人の判断が必要な論点 5 件は Unit 定義に集約（claude-code/claude-sonnet-5-5）
