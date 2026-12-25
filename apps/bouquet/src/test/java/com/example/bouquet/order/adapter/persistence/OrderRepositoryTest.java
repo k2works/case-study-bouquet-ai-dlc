@@ -1,0 +1,101 @@
+package com.example.bouquet.order.adapter.persistence;
+
+import com.example.bouquet.order.domain.model.order.Destination;
+import com.example.bouquet.order.domain.model.order.Order;
+import com.example.bouquet.order.domain.model.order.OrderId;
+import com.example.bouquet.order.domain.model.order.OrderRepository;
+import com.example.bouquet.order.domain.model.order.OrderStatus;
+import com.example.bouquet.order.domain.model.order.OrderedLine;
+import com.example.bouquet.order.domain.model.order.OrderingWindow;
+import org.junit.jupiter.api.Test;
+import org.mybatis.spring.boot.test.autoconfigure.MybatisTest;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.context.annotation.Import;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** 結合テスト（H2。PostgreSQL 互換モード）。V1〜V4 のマイグレーションが適用された DB に対して実行する。 */
+@MybatisTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Import(MyBatisOrderRepository.class)
+class OrderRepositoryTest {
+
+    private static final LocalDateTime AT = LocalDateTime.of(2026, 6, 1, 10, 0);
+
+    @Autowired
+    OrderRepository repository;
+
+    private Order saved(String key, long customerId, LocalDate delivery, LocalDateTime at) {
+        Order order = Order.place(10L, key, customerId, "バラの花束", 5000,
+                List.of(new OrderedLine(1L, 3), new OrderedLine(2L, 2)),
+                new Destination("山田花子", "東京都千代田区 1-1", "03-0000-0000"), delivery, "おめでとう", at,
+                new OrderingWindow(LocalTime.of(12, 0))).withId(repository.nextId());
+        repository.save(order);
+        return order;
+    }
+
+    @Test
+    void 受注の番号は先に採番され_増えていく() {
+        OrderId first = repository.nextId();
+        OrderId second = repository.nextId();
+        assertThat(second.value()).isGreaterThan(first.value());
+    }
+
+    @Test
+    void 保存した受注を_構成と届け先を含めて復元できる() {
+        Order order = saved("key-1", 5L, LocalDate.of(2026, 6, 10), AT);
+
+        Order found = repository.findById(order.id()).orElseThrow();
+
+        assertThat(found.customerId()).isEqualTo(5L);
+        assertThat(found.productId()).isEqualTo(10L);
+        assertThat(found.productName()).isEqualTo("バラの花束");
+        assertThat(found.price()).isEqualTo(5000);
+        assertThat(found.deliveryDate()).isEqualTo(LocalDate.of(2026, 6, 10));
+        assertThat(found.shipDate()).isEqualTo(LocalDate.of(2026, 6, 9));
+        assertThat(found.message()).isEqualTo("おめでとう");
+        assertThat(found.status()).isEqualTo(OrderStatus.ORDERED);
+        assertThat(found.changeCount()).isZero();
+        assertThat(found.orderedAt()).isEqualTo(AT);
+        assertThat(found.destination()).isEqualTo(new Destination("山田花子", "東京都千代田区 1-1", "03-0000-0000"));
+        assertThat(found.lines()).containsExactly(new OrderedLine(1L, 3), new OrderedLine(2L, 2));
+    }
+
+    @Test
+    void 注文キーで検索できる() {
+        Order order = saved("key-1", 5L, LocalDate.of(2026, 6, 10), AT);
+        assertThat(repository.findByOrderKey("key-1")).get().extracting(Order::id).isEqualTo(order.id());
+        assertThat(repository.findByOrderKey("other")).isEmpty();
+    }
+
+    @Test
+    void 同じ注文キーは保存できない() {
+        saved("key-1", 5L, LocalDate.of(2026, 6, 10), AT);
+        assertThatThrownBy(() -> saved("key-1", 5L, LocalDate.of(2026, 6, 11), AT))
+                .isInstanceOf(OrderRepository.DuplicateOrderKey.class);
+    }
+
+    @Test
+    void 一覧は届け日の昇順() {
+        saved("a", 5L, LocalDate.of(2026, 6, 12), AT);
+        saved("b", 6L, LocalDate.of(2026, 6, 10), AT);
+        assertThat(repository.findAll()).extracting(Order::deliveryDate)
+                .containsExactly(LocalDate.of(2026, 6, 10), LocalDate.of(2026, 6, 12));
+    }
+
+    @Test
+    void 得意先の受注は自分のものだけで_注文日時の新しい順() {
+        saved("a", 5L, LocalDate.of(2026, 6, 12), AT);
+        saved("b", 5L, LocalDate.of(2026, 6, 11), AT.plusHours(1));
+        saved("c", 6L, LocalDate.of(2026, 6, 10), AT);
+        assertThat(repository.findByCustomerId(5L)).extracting(Order::orderKey).containsExactly("b", "a");
+        assertThat(repository.findByCustomerId(99L)).isEmpty();
+    }
+}

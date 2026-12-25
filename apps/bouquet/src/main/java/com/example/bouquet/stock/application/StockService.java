@@ -112,8 +112,20 @@ public class StockService {
         }
     }
 
-    /** 受注の確保。全部の単品が足りるときだけ確保し、足りなければ何も変えない。 */
+    /**
+     * 受注の確保。全部の単品が足りるときだけ確保し、足りなければ何も変えない。
+     *
+     * <p>受注の Unit が呼ぶ。違反は、契約の例外（{@link StockViolation}）で返す。
+     */
     public Outcome reserve(long orderId, LocalDate shipDate, List<ReservationLine> lines) {
+        try {
+            return doReserve(orderId, shipDate, lines);
+        } catch (DomainViolation e) {
+            throw new StockViolation(e.field(), e.getMessage());
+        }
+    }
+
+    private Outcome doReserve(long orderId, LocalDate shipDate, List<ReservationLine> lines) {
         List<ReservationLine> ordered = sortedUnique(lines);
         LocalDate today = LocalDate.now(clock);
         List<ItemStock> locked = lockAll(ordered.stream().map(ReservationLine::itemId).toList());
@@ -128,16 +140,31 @@ public class StockService {
         return new Outcome.Accepted();
     }
 
-    /** 受注の確保を解放する。 */
+    /** 受注の確保を解放する。違反は、契約の例外（{@link StockViolation}）で返す。 */
     public void release(long orderId, List<Long> itemIds) {
-        for (ItemStock stock : lockAll(sortedIds(itemIds))) {
-            stock.release(orderId);
-            stocks.save(stock);
+        try {
+            for (ItemStock stock : lockAll(sortedIds(itemIds))) {
+                stock.release(orderId);
+                stocks.save(stock);
+            }
+        } catch (DomainViolation e) {
+            throw new StockViolation(e.field(), e.getMessage());
         }
     }
 
-    /** 受注の確保を新しい出荷日へ移す。全部移せるときだけ移し、移せなければ元のまま。 */
+    /**
+     * 受注の確保を新しい出荷日へ移す。全部移せるときだけ移し、移せなければ元のまま。
+     * 違反は、契約の例外（{@link StockViolation}）で返す。
+     */
     public Outcome move(long orderId, LocalDate newShipDate, List<Long> itemIds) {
+        try {
+            return doMove(orderId, newShipDate, itemIds);
+        } catch (DomainViolation e) {
+            throw new StockViolation(e.field(), e.getMessage());
+        }
+    }
+
+    private Outcome doMove(long orderId, LocalDate newShipDate, List<Long> itemIds) {
         List<Long> ids = sortedIds(itemIds);
         LocalDate today = LocalDate.now(clock);
         List<ItemStock> locked = lockAll(ids);

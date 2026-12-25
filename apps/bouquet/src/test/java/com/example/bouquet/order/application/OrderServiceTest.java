@@ -1,0 +1,225 @@
+package com.example.bouquet.order.application;
+
+import com.example.bouquet.catalog.application.CatalogService;
+import com.example.bouquet.catalog.domain.model.item.ItemId;
+import com.example.bouquet.catalog.domain.model.product.CompositionLine;
+import com.example.bouquet.customer.application.CustomerService;
+import com.example.bouquet.order.application.OrderService.OrderViolation;
+import com.example.bouquet.order.application.OrderService.PlaceCommand;
+import com.example.bouquet.order.application.OrderService.PlaceResult;
+import com.example.bouquet.procurement.application.ProcurementService;
+import com.example.bouquet.stock.application.StockService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** 注文の受付の結合テスト（H2）。実際の在庫・カタログ・得意先と、同じトランザクションで確かめる。 */
+@SpringBootTest
+@Transactional
+class OrderServiceTest {
+
+    @MockitoBean
+    Clock clock;
+    @Autowired
+    OrderService orders;
+    @Autowired
+    StockService stock;
+    @Autowired
+    CatalogService catalog;
+    @Autowired
+    ProcurementService procurement;
+    @Autowired
+    CustomerService customers;
+
+    private long roseId;
+    private long productId;
+    private long customerId;
+    private long otherCustomerId;
+
+    private static LocalDate d(int day) {
+        return LocalDate.of(2026, 6, day);
+    }
+
+    /** 東京の時刻で指定する。 */
+    private void now(String tokyoLocal) {
+        Instant instant = java.time.LocalDateTime.parse(tokyoLocal).atZone(ZoneId.of("Asia/Tokyo")).toInstant();
+        org.mockito.Mockito.when(clock.instant()).thenReturn(instant);
+        org.mockito.Mockito.when(clock.getZone()).thenReturn(ZoneId.of("Asia/Tokyo"));
+    }
+
+    @BeforeEach
+    void setUp() {
+        now("2026-06-01T10:00:00");
+        long supplierId = catalog.registerSupplier("注文試験の花市場", null).id().value();
+        roseId = catalog.registerItem("注文試験のバラ", 7, 1, 1, supplierId).id().value();
+        productId = catalog.registerProduct("注文試験の花束", 5000, List.of(new CompositionLine(new ItemId(roseId), 3)))
+                .id().value();
+        customerId = customers.register("花子", "order-hana", "correct-horse-1", null);
+        otherCustomerId = customers.register("美智", "order-michi", "correct-horse-1", null);
+    }
+
+    /** 今日（6/1）入荷のロットを作る。 */
+    private void stockUp(int quantity) {
+        long purchaseOrderId = procurement.place(roseId, catalog.findItemInfo(roseId).orElseThrow().supplierId(),
+                quantity, d(2)).id().value();
+        now("2026-06-02T09:00:00");
+        procurement.receive(purchaseOrderId, d(2), quantity, null);
+        now("2026-06-02T10:00:00");
+    }
+
+    private PlaceCommand command(String key, long customer, LocalDate delivery) {
+        return new PlaceCommand(customer, key, productId, "山田花子", "東京都千代田区 1-1", "03-0000-0000", delivery,
+                "おめでとう");
+    }
+
+    @Test
+    void 足りるなら受け付けられ_受注済で登録され_出庫予定に反映される() {
+        stockUp(10);
+
+        PlaceResult result = orders.place(command("k1", customerId, d(10)));
+
+        assertThat(result).isInstanceOf(PlaceResult.Placed.class);
+        long orderId = ((PlaceResult.Placed) result).orderId();
+        OrderService.OrderView view = orders.findById(orderId).orElseThrow();
+        assertThat(view.statusLabel()).isEqualTo("受注済");
+        assertThat(view.deliveryDate()).isEqualTo(d(10));
+        assertThat(view.shipDate()).isEqualTo(d(9));
+        assertThat(view.productName()).isEqualTo("注文試験の花束");
+        assertThat(view.price()).isEqualTo(5000);
+        assertThat(view.customerName()).isEqualTo("花子");
+        assertThat(view.lines()).singleElement().satisfies(line -> {
+            assertThat(line.itemId()).isEqualTo(roseId);
+            assertThat(line.quantity()).isEqualTo(3);
+            assertThat(line.itemName()).isEqualTo("注文試験のバラ");
+        });
+        assertThat(stock.projection(roseId, d(9), d(9)).day(d(9)).reservedQuantity()).isEqualTo(3);
+    }
+
+    @Test
+    void 足りなければ受け付けず_受注も確保も残らない() {
+        stockUp(2);
+
+        PlaceResult result = orders.place(command("k1", customerId, d(10)));
+
+        assertThat(result).isInstanceOf(PlaceResult.Rejected.class);
+        PlaceResult.Rejected rejected = (PlaceResult.Rejected) result;
+        assertThat(rejected.itemName()).isEqualTo("注文試験のバラ");
+        assertThat(rejected.firstShortageDate()).isEqualTo(d(9));
+        assertThat(orders.listAll()).isEmpty();
+        assertThat(stock.projection(roseId, d(9), d(9)).day(d(9)).reservedQuantity()).isZero();
+    }
+
+    @Test
+    void ちょうど尽きる注文は受け付けられ_次の注文は拒否される() {
+        stockUp(3);
+
+        assertThat(orders.place(command("k1", customerId, d(10)))).isInstanceOf(PlaceResult.Placed.class);
+        assertThat(orders.place(command("k2", otherCustomerId, d(10)))).isInstanceOf(PlaceResult.Rejected.class);
+        assertThat(orders.listAll()).hasSize(1);
+    }
+
+    @Test
+    void 同じ注文キーの二重の確定は_受注も確保も1件だけ() {
+        stockUp(10);
+
+        PlaceResult first = orders.place(command("k1", customerId, d(10)));
+        PlaceResult second = orders.place(command("k1", customerId, d(10)));
+
+        assertThat(((PlaceResult.Placed) first).duplicate()).isFalse();
+        assertThat(((PlaceResult.Placed) second).duplicate()).isTrue();
+        assertThat(((PlaceResult.Placed) second).orderId()).isEqualTo(((PlaceResult.Placed) first).orderId());
+        assertThat(orders.listAll()).hasSize(1);
+        assertThat(stock.projection(roseId, d(9), d(9)).day(d(9)).reservedQuantity()).isEqualTo(3);
+    }
+
+    @Test
+    void 他の得意先の注文キーは使えない() {
+        stockUp(10);
+        orders.place(command("k1", customerId, d(10)));
+
+        assertThatThrownBy(() -> orders.place(command("k1", otherCustomerId, d(10))))
+                .isInstanceOf(OrderViolation.class).extracting("field").isEqualTo("orderKey");
+    }
+
+    @Test
+    void 届け先の不備は項目名つきで返り_確保も受注も残らない() {
+        stockUp(10);
+        PlaceCommand bad = new PlaceCommand(customerId, "k1", productId, "山田花子", " ", "03-0000-0000", d(10), null);
+
+        assertThatThrownBy(() -> orders.place(bad)).isInstanceOf(OrderViolation.class)
+                .extracting("field").isEqualTo("destinationAddress");
+        assertThat(orders.listAll()).isEmpty();
+        assertThat(stock.projection(roseId, d(9), d(9)).day(d(9)).reservedQuantity()).isZero();
+    }
+
+    @Test
+    void 登録されていない商品は注文できない() {
+        PlaceCommand bad = new PlaceCommand(customerId, "k1", 987654L, "山田花子", "住所", "03", d(10), null);
+        assertThatThrownBy(() -> orders.place(bad)).isInstanceOf(OrderViolation.class)
+                .extracting("field").isEqualTo("productId");
+    }
+
+    @Test
+    void 締め時刻の前は翌日届けを受け付け_後は受け付けない() {
+        stockUp(10);
+        now("2026-06-02T11:59:00");
+        assertThat(orders.place(command("k1", customerId, d(3)))).isInstanceOf(PlaceResult.Placed.class);
+
+        now("2026-06-02T12:00:00");
+        assertThatThrownBy(() -> orders.place(command("k2", customerId, d(3)))).isInstanceOf(OrderViolation.class)
+                .extracting("field").isEqualTo("deliveryDate");
+        assertThat(orders.listAll()).hasSize(1);
+    }
+
+    @Test
+    void 注文の受付後に商品の構成が変わっても_受注の構成は変わらない() {
+        stockUp(10);
+        long orderId = ((PlaceResult.Placed) orders.place(command("k1", customerId, d(10)))).orderId();
+
+        assertThat(orders.findById(orderId).orElseThrow().lines()).extracting(OrderService.LineView::quantity)
+                .containsExactly(3);
+    }
+
+    @Test
+    void 一覧は届け日の昇順で_得意先の一覧は自分の注文だけ() {
+        stockUp(30);
+        // 入荷日 6/2 + 品質維持 7 日。期限内の届け日にする
+        orders.place(command("k1", customerId, d(7)));
+        orders.place(command("k2", otherCustomerId, d(5)));
+        orders.place(command("k3", customerId, d(6)));
+
+        assertThat(orders.listAll()).extracting(OrderService.OrderView::deliveryDate)
+                .containsExactly(d(5), d(6), d(7));
+        assertThat(orders.listByCustomer(customerId)).extracting(OrderService.OrderView::deliveryDate)
+                .containsExactlyInAnyOrder(d(6), d(7));
+        assertThat(orders.listByCustomer(otherCustomerId)).hasSize(1);
+    }
+
+    @Test
+    void 他人の注文は得意先の詳細として引けない() {
+        stockUp(10);
+        long orderId = ((PlaceResult.Placed) orders.place(command("k1", otherCustomerId, d(10)))).orderId();
+
+        assertThat(orders.findForCustomer(customerId, orderId)).isEmpty();
+        assertThat(orders.findForCustomer(otherCustomerId, orderId)).isPresent();
+        assertThat(orders.findForCustomer(customerId, 987654L)).isEmpty();
+    }
+
+    @Test
+    void 受注がなければ一覧は空() {
+        assertThat(orders.listAll()).isEmpty();
+        assertThat(orders.listByCustomer(customerId)).isEmpty();
+    }
+}

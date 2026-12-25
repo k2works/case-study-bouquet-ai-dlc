@@ -176,6 +176,31 @@ class CatalogServiceTest {
         }
     }
 
+    @Test
+    void 商品の属性と構成を_ドメインの型を渡さず読める() {
+        long supplierId = service.registerSupplier("花市場", null).id().value();
+        long rose = service.registerItem("バラ", 7, 10, 2, supplierId).id().value();
+        long baby = service.registerItem("カスミソウ", 5, 10, 2, supplierId).id().value();
+        long productId = service.registerProduct("バラの花束", 5000,
+                List.of(new CompositionLine(new ItemId(rose), 3), new CompositionLine(new ItemId(baby), 2)))
+                .id().value();
+
+        CatalogService.ProductInfo info = service.findProductInfo(productId).orElseThrow();
+
+        assertThat(info.productId()).isEqualTo(productId);
+        assertThat(info.name()).isEqualTo("バラの花束");
+        assertThat(info.price()).isEqualTo(5000);
+        assertThat(info.lines()).containsExactlyInAnyOrder(new CatalogService.ProductLine(rose, 3),
+                new CatalogService.ProductLine(baby, 2));
+        assertThat(service.listProductInfos()).extracting(CatalogService.ProductInfo::productId)
+                .containsExactly(productId);
+    }
+
+    @Test
+    void 登録されていない商品は空() {
+        assertThat(service.findProductInfo(999L)).isEmpty();
+    }
+
     static class InMemoryProducts implements ProductRepository {
         final List<Product> all = new ArrayList<>();
 

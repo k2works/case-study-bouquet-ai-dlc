@@ -137,7 +137,9 @@ class StockServiceTest {
     void 登録されていない単品は扱えない() {
         assertThatThrownBy(() -> stock.receive(501L, 987654L, d(1), 10)).isInstanceOf(StockViolation.class);
         assertThatThrownBy(() -> stock.reserve(1L, d(2), List.of(new ReservationLine(987654L, 1))))
-                .isInstanceOf(DomainViolation.class);
+                .isInstanceOf(StockViolation.class).extracting("field").isEqualTo("itemId");
+        assertThatThrownBy(() -> stock.release(1L, List.of(987654L))).isInstanceOf(StockViolation.class);
+        assertThatThrownBy(() -> stock.move(1L, d(2), List.of(987654L))).isInstanceOf(StockViolation.class);
     }
 
     @Test
@@ -156,7 +158,7 @@ class StockServiceTest {
     void 同じ単品を二度指定した確保は受け付けない() {
         assertThatThrownBy(() -> stock.reserve(1L, d(2),
                 List.of(new ReservationLine(roseId, 1), new ReservationLine(roseId, 1))))
-                .isInstanceOf(DomainViolation.class);
+                .isInstanceOf(StockViolation.class).extracting("field").isEqualTo("lines");
     }
 
     @Test

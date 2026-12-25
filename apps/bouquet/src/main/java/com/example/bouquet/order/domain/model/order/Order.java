@@ -1,0 +1,164 @@
+package com.example.bouquet.order.domain.model.order;
+
+import com.example.bouquet.order.domain.model.DomainViolation;
+import org.jmolecules.ddd.annotation.AggregateRoot;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * 受注
+ *
+ * <p>得意先からの 1 件の注文。1 受注 = 1 商品 = 1 届け先（BR-01）。出荷日は届け日の前日で、届け日から導出する（BR-02）。
+ * 商品名・価格・構成は受注時に複写して持つ。注文キーは、同じ注文の二重の確定を防ぐ（冪等性）。
+ * 状態は受注済 → 出荷済のみ。
+ */
+@AggregateRoot
+public class Order {
+
+    private final OrderId id;
+    private final String orderKey;
+    private final long customerId;
+    private final long productId;
+    private final String productName;
+    private final int price;
+    private final List<OrderedLine> lines;
+    private final Destination destination;
+    private final LocalDate deliveryDate;
+    private final String message;
+    private final OrderStatus status;
+    private final int changeCount;
+    private final LocalDateTime orderedAt;
+    private final long version;
+
+    private Order(OrderId id, String orderKey, long customerId, long productId, String productName, int price,
+                  List<OrderedLine> lines, Destination destination, LocalDate deliveryDate, String message,
+                  OrderStatus status, int changeCount, LocalDateTime orderedAt, long version) {
+        this.id = id;
+        this.orderKey = orderKey;
+        this.customerId = customerId;
+        this.productId = productId;
+        this.productName = productName;
+        this.price = price;
+        this.lines = List.copyOf(lines);
+        this.destination = destination;
+        this.deliveryDate = deliveryDate;
+        this.message = message;
+        this.status = status;
+        this.changeCount = changeCount;
+        this.orderedAt = orderedAt;
+        this.version = version;
+    }
+
+    /**
+     * 注文を受け付ける。締めと届け日を検査し、受注済の受注を作る。条件を満たさなければ {@link DomainViolation}。
+     * 在庫が足りるかは、ここでは検査しない（在庫の確保の契約が判断する）。
+     */
+    public static Order place(long productId, String orderKey, long customerId, String productName, int price,
+                              List<OrderedLine> lines, Destination destination, LocalDate deliveryDate,
+                              String message, LocalDateTime orderedAt, OrderingWindow window) {
+        if (orderKey == null || orderKey.isBlank() || orderKey.length() > 40) {
+            throw new DomainViolation("orderKey", "注文キーは 1〜40 文字で指定してください");
+        }
+        if (lines == null || lines.isEmpty()) {
+            throw new DomainViolation("productId", "商品の構成が空のため、注文できません");
+        }
+        if (deliveryDate == null) {
+            throw new DomainViolation("deliveryDate", "届け日を入力してください");
+        }
+        LocalDate earliestShip = window.earliestShipDate(orderedAt);
+        LocalDate shipDate = deliveryDate.minusDays(1);
+        if (shipDate.isBefore(earliestShip)) {
+            throw new DomainViolation("deliveryDate", "届け日が早すぎます。" + earliestShip.plusDays(1)
+                    + " 以降を指定してください");
+        }
+        String normalizedMessage = message == null || message.isBlank() ? null : message.strip();
+        if (normalizedMessage != null && normalizedMessage.length() > 500) {
+            throw new DomainViolation("message", "お届けメッセージは 500 文字以内で入力してください");
+        }
+        return new Order(null, orderKey, customerId, productId, productName, price, lines, destination, deliveryDate,
+                normalizedMessage, OrderStatus.ORDERED, 0, orderedAt, 0);
+    }
+
+    /** 保存された受注を復元する。 */
+    public static Order restore(OrderId id, String orderKey, long customerId, long productId, String productName,
+                                int price, List<OrderedLine> lines, Destination destination, LocalDate deliveryDate,
+                                String message, OrderStatus status, int changeCount, LocalDateTime orderedAt,
+                                long version) {
+        return new Order(id, orderKey, customerId, productId, productName, price, lines, destination, deliveryDate,
+                message, status, changeCount, orderedAt, version);
+    }
+
+    /** 採番された ID を持つ受注を返す。 */
+    public Order withId(OrderId newId) {
+        return new Order(newId, orderKey, customerId, productId, productName, price, lines, destination,
+                deliveryDate, message, status, changeCount, orderedAt, version);
+    }
+
+    /** 出荷日。届け日の前日（BR-02）。 */
+    public LocalDate shipDate() {
+        return deliveryDate.minusDays(1);
+    }
+
+    public OrderId id() {
+        return id;
+    }
+
+    public String orderKey() {
+        return orderKey;
+    }
+
+    public long customerId() {
+        return customerId;
+    }
+
+    public long productId() {
+        return productId;
+    }
+
+    public String productName() {
+        return productName;
+    }
+
+    public int price() {
+        return price;
+    }
+
+    public List<OrderedLine> lines() {
+        return lines;
+    }
+
+    public Destination destination() {
+        return destination;
+    }
+
+    public LocalDate deliveryDate() {
+        return deliveryDate;
+    }
+
+    public String message() {
+        return message;
+    }
+
+    public OrderStatus status() {
+        return status;
+    }
+
+    public int changeCount() {
+        return changeCount;
+    }
+
+    public LocalDateTime orderedAt() {
+        return orderedAt;
+    }
+
+    public long version() {
+        return version;
+    }
+
+    @Override
+    public String toString() {
+        return "Order[" + (id == null ? "新規" : id.value()) + ", " + status + ", 届け日 " + deliveryDate + "]";
+    }
+}

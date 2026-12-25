@@ -123,6 +123,48 @@ class ArchitectureTest {
                     "com.example.bouquet.catalog.adapter..", "com.example.bouquet.stock.domain..",
                     "com.example.bouquet.stock.adapter..");
 
+    // ---- Bolt 3 の Unit（account・customer・order）の依存の向き（ADR-0004、ADR-0007。H4） ----
+
+    @ArchTest
+    static final ArchRule unit_accountは他のUnitに依存しない = noClasses()
+            .that().resideInAPackage("com.example.bouquet.account..")
+            .should().dependOnClassesThat().resideInAnyPackage("com.example.bouquet.catalog..",
+                    "com.example.bouquet.stock..", "com.example.bouquet.procurement..",
+                    "com.example.bouquet.customer..", "com.example.bouquet.order..");
+
+    @ArchTest
+    static final ArchRule unit_customerはアカウントの契約だけを使い_他のUnitに依存しない = noClasses()
+            .that().resideInAPackage("com.example.bouquet.customer..")
+            .should().dependOnClassesThat().resideInAnyPackage("com.example.bouquet.account.domain..",
+                    "com.example.bouquet.account.adapter..", "com.example.bouquet.catalog..",
+                    "com.example.bouquet.stock..", "com.example.bouquet.procurement..",
+                    "com.example.bouquet.order..");
+
+    @ArchTest
+    static final ArchRule unit_orderは他のUnitの契約だけを使う = noClasses()
+            .that().resideInAPackage("com.example.bouquet.order..")
+            .should().dependOnClassesThat().resideInAnyPackage("com.example.bouquet.catalog.domain..",
+                    "com.example.bouquet.catalog.adapter..", "com.example.bouquet.stock.domain..",
+                    "com.example.bouquet.stock.adapter..", "com.example.bouquet.customer.domain..",
+                    "com.example.bouquet.customer.adapter..", "com.example.bouquet.account..",
+                    "com.example.bouquet.procurement..");
+
+    @ArchTest
+    static final ArchRule 下流のUnitは受注_得意先_アカウントに依存しない = noClasses()
+            .that().resideInAnyPackage("com.example.bouquet.catalog..", "com.example.bouquet.stock..",
+                    "com.example.bouquet.procurement..")
+            .should().dependOnClassesThat().resideInAnyPackage("com.example.bouquet.order..",
+                    "com.example.bouquet.customer..", "com.example.bouquet.account..")
+            .because("依存 DAG は catalog → stock → procurement と、order → catalog・stock・customer、customer → account。逆行しない");
+
+    @ArchTest
+    static final ArchRule ドメインは他のUnitのドメインに依存しない = noClasses()
+            .that().resideInAPackage("com.example.bouquet.order.domain..")
+            .should().dependOnClassesThat().resideInAnyPackage("com.example.bouquet.catalog..",
+                    "com.example.bouquet.stock..", "com.example.bouquet.customer..", "com.example.bouquet.account..",
+                    "com.example.bouquet.procurement..")
+            .because("受注のドメインは、他の Unit の型を知らない。値（ID・数量）だけで受け取る");
+
     // ---- 自動発注しない（BR-08。P9） ----
 
     @ArchTest

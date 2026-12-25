@@ -72,6 +72,32 @@ public class CatalogService {
                            long supplierId) {
     }
 
+    /** 他の Unit が読む、商品の属性と構成（読み取り専用の契約。ドメインの型は渡さない）。 */
+    public record ProductInfo(long productId, String name, int price, List<ProductLine> lines) {
+    }
+
+    /** 商品の構成の 1 行（単品と数量）。 */
+    public record ProductLine(long itemId, int quantity) {
+    }
+
+    /** 商品の属性と構成を読む。登録されていなければ空。 */
+    @Transactional(readOnly = true)
+    public java.util.Optional<ProductInfo> findProductInfo(long productId) {
+        return products.findAll().stream().filter(p -> p.id().value() == productId).findFirst()
+                .map(CatalogService::toInfo);
+    }
+
+    /** すべての商品の属性と構成を、商品 ID の順に読む。 */
+    @Transactional(readOnly = true)
+    public List<ProductInfo> listProductInfos() {
+        return products.findAll().stream().map(CatalogService::toInfo).toList();
+    }
+
+    private static ProductInfo toInfo(Product product) {
+        return new ProductInfo(product.id().value(), product.name().value(), product.price().value(),
+                product.composition().stream().map(l -> new ProductLine(l.itemId().value(), l.quantity())).toList());
+    }
+
     /** 他の Unit が読む、仕入先の属性（読み取り専用の契約）。 */
     public record SupplierInfo(long supplierId, String name) {
     }

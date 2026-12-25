@@ -1,0 +1,150 @@
+package com.example.bouquet.order.domain.model.order;
+
+import com.example.bouquet.order.domain.model.DomainViolation;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class OrderTest {
+
+    private static final OrderingWindow WINDOW = new OrderingWindow(LocalTime.of(12, 0));
+    private static final LocalDateTime MORNING = LocalDateTime.of(2026, 6, 1, 10, 0);
+    private static final Destination DESTINATION = new Destination("山田花子", "東京都千代田区 1-1", "03-0000-0000");
+    private static final List<OrderedLine> LINES = List.of(new OrderedLine(1L, 3));
+
+    private Order place(LocalDate delivery, LocalDateTime at) {
+        return Order.place(10L, "key-1", 5L, "バラの花束", 5000, LINES, DESTINATION, delivery, "おめでとう", at, WINDOW);
+    }
+
+    @Test
+    void 受注済で登録され_受注時の商品と構成と届け先を複写して持つ() {
+        Order order = place(LocalDate.of(2026, 6, 10), MORNING);
+
+        assertThat(order.status()).isEqualTo(OrderStatus.ORDERED);
+        assertThat(order.customerId()).isEqualTo(5L);
+        assertThat(order.productId()).isEqualTo(10L);
+        assertThat(order.productName()).isEqualTo("バラの花束");
+        assertThat(order.price()).isEqualTo(5000);
+        assertThat(order.lines()).containsExactly(new OrderedLine(1L, 3));
+        assertThat(order.destination()).isEqualTo(DESTINATION);
+        assertThat(order.message()).isEqualTo("おめでとう");
+        assertThat(order.changeCount()).isZero();
+        assertThat(order.orderedAt()).isEqualTo(MORNING);
+    }
+
+    @Test
+    void 出荷日は届け日の前日である() {
+        assertThat(place(LocalDate.of(2026, 6, 10), MORNING).shipDate()).isEqualTo(LocalDate.of(2026, 6, 9));
+        assertThat(place(LocalDate.of(2026, 7, 1), MORNING).shipDate()).isEqualTo(LocalDate.of(2026, 6, 30));
+    }
+
+    @Test
+    void 締め時刻の前なら出荷日が当日の注文を受け付ける() {
+        Order order = place(LocalDate.of(2026, 6, 2), LocalDateTime.of(2026, 6, 1, 11, 59));
+        assertThat(order.shipDate()).isEqualTo(LocalDate.of(2026, 6, 1));
+    }
+
+    @Test
+    void 締め時刻ちょうどから出荷日が当日の注文を受け付けない() {
+        assertThatThrownBy(() -> place(LocalDate.of(2026, 6, 2), LocalDateTime.of(2026, 6, 1, 12, 0)))
+                .isInstanceOf(DomainViolation.class).extracting("field").isEqualTo("deliveryDate");
+    }
+
+    @Test
+    void 締め時刻の後は翌日出荷の注文を受け付ける() {
+        Order order = place(LocalDate.of(2026, 6, 3), LocalDateTime.of(2026, 6, 1, 18, 0));
+        assertThat(order.shipDate()).isEqualTo(LocalDate.of(2026, 6, 2));
+    }
+
+    @Test
+    void 過去や当日の届け日は受け付けない() {
+        assertThatThrownBy(() -> place(LocalDate.of(2026, 6, 1), MORNING)).isInstanceOf(DomainViolation.class);
+        assertThatThrownBy(() -> place(LocalDate.of(2026, 5, 20), MORNING)).isInstanceOf(DomainViolation.class);
+    }
+
+    @Test
+    void 拒否の理由に最短の届け日が含まれる() {
+        assertThatThrownBy(() -> place(LocalDate.of(2026, 6, 1), MORNING))
+                .hasMessageContaining("2026-06-02");
+        assertThatThrownBy(() -> place(LocalDate.of(2026, 6, 2), LocalDateTime.of(2026, 6, 1, 13, 0)))
+                .hasMessageContaining("2026-06-03");
+    }
+
+    @Test
+    void 届け日が未入力なら受け付けない() {
+        assertThatThrownBy(() -> place(null, MORNING)).isInstanceOf(DomainViolation.class)
+                .extracting("field").isEqualTo("deliveryDate");
+    }
+
+    @Test
+    void 届け先の氏名_住所_電話番号は必須() {
+        assertThatThrownBy(() -> new Destination("", "住所", "03")).extracting("field").isEqualTo("destinationName");
+        assertThatThrownBy(() -> new Destination("氏名", " ", "03")).extracting("field").isEqualTo("destinationAddress");
+        assertThatThrownBy(() -> new Destination("氏名", "住所", null)).extracting("field").isEqualTo("destinationPhone");
+    }
+
+    @Test
+    void 届け先の長さの上限は氏名100_住所300_電話30() {
+        assertThat(new Destination("あ".repeat(100), "あ".repeat(300), "1".repeat(30))).isNotNull();
+        assertThatThrownBy(() -> new Destination("あ".repeat(101), "住所", "03")).isInstanceOf(DomainViolation.class);
+        assertThatThrownBy(() -> new Destination("氏名", "あ".repeat(301), "03")).isInstanceOf(DomainViolation.class);
+        assertThatThrownBy(() -> new Destination("氏名", "住所", "1".repeat(31))).isInstanceOf(DomainViolation.class);
+    }
+
+    @Test
+    void お届けメッセージは任意で500文字まで() {
+        LocalDate delivery = LocalDate.of(2026, 6, 10);
+        assertThat(Order.place(10L, "k", 5L, "商品", 100, LINES, DESTINATION, delivery, null, MORNING, WINDOW)
+                .message()).isNull();
+        assertThat(Order.place(10L, "k", 5L, "商品", 100, LINES, DESTINATION, delivery, "  ", MORNING, WINDOW)
+                .message()).isNull();
+        assertThat(Order.place(10L, "k", 5L, "商品", 100, LINES, DESTINATION, delivery, "あ".repeat(500), MORNING,
+                WINDOW).message()).hasSize(500);
+        assertThatThrownBy(() -> Order.place(10L, "k", 5L, "商品", 100, LINES, DESTINATION, delivery,
+                "あ".repeat(501), MORNING, WINDOW)).isInstanceOf(DomainViolation.class)
+                .extracting("field").isEqualTo("message");
+    }
+
+    @Test
+    void 商品の構成が空なら受け付けない() {
+        assertThatThrownBy(() -> Order.place(10L, "k", 5L, "商品", 100, List.of(), DESTINATION,
+                LocalDate.of(2026, 6, 10), null, MORNING, WINDOW)).isInstanceOf(DomainViolation.class);
+    }
+
+    @Test
+    void 注文キーは必須で40文字まで() {
+        LocalDate delivery = LocalDate.of(2026, 6, 10);
+        assertThatThrownBy(() -> Order.place(10L, " ", 5L, "商品", 100, LINES, DESTINATION, delivery, null, MORNING,
+                WINDOW)).isInstanceOf(DomainViolation.class).extracting("field").isEqualTo("orderKey");
+        assertThatThrownBy(() -> Order.place(10L, "k".repeat(41), 5L, "商品", 100, LINES, DESTINATION, delivery, null,
+                MORNING, WINDOW)).isInstanceOf(DomainViolation.class);
+        assertThat(Order.place(10L, "k".repeat(40), 5L, "商品", 100, LINES, DESTINATION, delivery, null, MORNING,
+                WINDOW)).isNotNull();
+    }
+
+    @Test
+    void 受注時の構成の行は数量が1以上() {
+        assertThatThrownBy(() -> new OrderedLine(1L, 0)).isInstanceOf(DomainViolation.class);
+        assertThat(new OrderedLine(1L, 1).quantity()).isEqualTo(1);
+    }
+
+    @Test
+    void 採番された受注IDを付けられる() {
+        Order order = place(LocalDate.of(2026, 6, 10), MORNING);
+        assertThat(order.id()).isNull();
+        assertThat(order.withId(new OrderId(7L)).id()).isEqualTo(new OrderId(7L));
+    }
+
+    @Test
+    void 受注の氏名や住所をtoStringに出さない() {
+        assertThat(place(LocalDate.of(2026, 6, 10), MORNING).toString()).doesNotContain("山田花子")
+                .doesNotContain("千代田区");
+        assertThat(DESTINATION.toString()).doesNotContain("山田花子").doesNotContain("03-0000-0000");
+    }
+}
