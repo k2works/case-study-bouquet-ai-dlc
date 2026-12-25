@@ -49,6 +49,8 @@ jobs:
 
       - name: Add generated documents to the site
         run: |
+          # site/ は docs:build（Docker）が root で作るため、権限を付けてから置く
+          sudo chown -R "$(id -u):$(id -g)" site
           mkdir -p site/jig site/schemaspy
           cp -r apps/bouquet/build/jig/. site/jig/
           cp -r apps/bouquet/build/schemaspy/. site/schemaspy/
