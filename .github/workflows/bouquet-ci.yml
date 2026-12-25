@@ -29,9 +29,14 @@ jobs:
           java-version: '25'
           cache: gradle
 
-      # テスト（ユニット、結合、Web 層、ArchUnit、Cucumber）と JaCoCo
+      # テスト（ユニット、結合、Web 層、ArchUnit、Cucumber、PostgreSQL の並行テスト）と JaCoCo
+      # 並行テストは Testcontainers で PostgreSQL を起動する（ランナーの Docker を使う）
       - name: Build
         run: ./gradlew build --no-daemon
+
+      # 変異テスト: 各 Unit のドメインの業務ルールが、テストで守られているかを確かめる
+      - name: 変異テスト（PIT）
+        run: ./gradlew pitest --no-daemon
 
       # 生きたドキュメント: JIG（用語集・ドメインモデル・入出力）
       - name: JIG
@@ -49,6 +54,7 @@ jobs:
           path: |
             apps/bouquet/build/reports/tests
             apps/bouquet/build/reports/jacoco
+            apps/bouquet/build/reports/pitest
             apps/bouquet/build/test-results
           if-no-files-found: warn
 

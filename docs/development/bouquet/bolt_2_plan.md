@@ -292,7 +292,7 @@ po --> one : 在庫推移を見る
 
 - [x] 15. ArchUnit を更新する: stock・procurement のドメインがアダプターに依存しない、Unit をまたぐ依存は application の契約だけ（DAG: catalog → stock → procurement。逆行しない）、自動発注のコードが無い（`@Scheduled` を使わない。P9）
 - [x] 16. 変異テスト（PIT）を stock・procurement のドメインに実行し、変異スコア **80% 以上**にする。生き残った変異は、テストを足すか、理由を記録する（結果: 対象を各 Unit の domain に絞り、144 件を生成し 124 件を検出、変異スコア 86%、行カバレッジ 93%。生き残った 20 件の内訳は `build/reports/pitest/` の HTML にある。個別の対応は Bolt の終わりのレビューで要否を判断する）
-- [ ] 17. `./gradlew build jigReports schemaspy` を実行し、JIG の認識（日本語名・用語集・入出力）と ER 図（`stk_`・`prc_` の表の説明）を確かめる。CI に、PostgreSQL の並行テストと PIT を足す（既存のワークフローへの追加。**push の後に実行を確かめる**）
+- [x] 17. `./gradlew build jigReports schemaspy` を実行し、JIG の認識（日本語名・用語集・入出力）と ER 図（`stk_`・`prc_` の表の説明）を確かめる。CI に、PostgreSQL の並行テストと PIT を足す（既存のワークフローへの追加。**push の後に実行を確かめる**）（実施: ローカルで build・jigReports・schemaspy 成功。ER 図に `stk_`・`prc_` の 7 表と説明、JIG の用語集に在庫の日本語名。CI は PIT の手順を追加。並行テストは `build` に含まれる。**CI の実行は push 後に確かめる = 未確認**）
 - [ ] 18. 検証: ビルド、JaCoCo（ドメイン 90% 以上）、画面の手動確認（発注 → 入荷 → 在庫推移 → 廃棄）。**（ゲート）Bolt の終わりのレビュー**（`developing-review`。結果を `docs/review/bouquet/` に記録）
 
 ### ふりかえり
