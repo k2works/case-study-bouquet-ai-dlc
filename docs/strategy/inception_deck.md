@@ -3,11 +3,13 @@ type: Strategy
 title: "インセプションデッキ"
 description: "フレール・メモワール WEB ショップ開発の目的、ビジョン、スコープ、リスク、ロードマップを 10 の問いで整理したインセプションデッキ。"
 tags: [strategy]
-status: stable
-generated: { by: human:k2works, at: 2026-12-18T03:49:31Z }
+status: draft
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T15:00:00Z }
 ---
 
 # インセプションデッキ
+
+> **改訂（2026-12-25、k2works の指示）**: 4 章・8 章・10 章のフェーズ分けとスケジュールを、[ADR-0001](../adr/bouquet/0001-mvp-vertical-slice.md)（MVP を在庫が一周する縦切りにする）に合わせて改訂した。人のレビューまでは `draft`。
 
 ## 1. なぜやるのか？
 
@@ -63,6 +65,8 @@ generated: { by: human:k2works, at: 2026-12-18T03:49:31Z }
 | 高 | 届け日変更対応 | 顧客要望への迅速な対応 |
 | 高 | 届け先コピー機能 | リピーター体験の向上 |
 | 高 | 得意先管理 | リピーターの履歴管理 |
+
+> 注: 発注管理・入荷管理・出荷管理は、ADR-0001 によりフェーズ 1（MVP）に含める。届け日変更・届け先コピー・得意先管理はフェーズ 3。
 
 ### スコープ外（OUT）
 
@@ -166,9 +170,9 @@ purchase_mgmt --> supplier : 発注
 
 | フェーズ | 主な作業 | 規模感 |
 | :--- | :--- | :--- |
-| フェーズ 1（MVP） | 商品マスタ、受注、在庫推移表示 | 小〜中 |
-| フェーズ 2 | 仕入管理、入荷管理、出荷管理 | 中 |
-| フェーズ 3 | 届け先コピー、届け日変更、顧客管理 | 小〜中 |
+| フェーズ 1（MVP） | 商品マスタ、受注（得意先の最小の識別を含む）、在庫推移表示、発注・入荷、出荷（在庫が一周する縦切り。ADR-0001） | 中〜大 |
+| フェーズ 2 | 単品・商品の更新、受注の絞り込み、不足・廃棄の区別表示 | 小 |
+| フェーズ 3 | 届け先コピー、届け日変更、得意先管理 | 小〜中 |
 
 ### チーム構成の仮定
 
@@ -224,30 +228,30 @@ printscale weekly
 [Analysis] as [A1] lasts 2 weeks
 [A1] is colored in Yellow
 
--- フェーズ 1: MVP --
-[ProductMaster] as [P1] lasts 1 weeks
+-- フェーズ 1: MVP（在庫が一周する縦切り） --
+[Catalog] as [P1] lasts 1 weeks
 [P1] starts after [A1]'s end
-[Order] as [P2] lasts 2 weeks
+[Stock and Purchase] as [P2] lasts 2 weeks
 [P2] starts after [P1]'s end
-[StockView] as [P3] lasts 2 weeks
-[P3] starts after [P1]'s end
+[Order] as [P3] lasts 2 weeks
+[P3] starts after [P2]'s end
+[Shipping] as [P4] lasts 1 weeks
+[P4] starts after [P3]'s end
 [MVP Release] as [M1] lasts 0 days
-[M1] starts after [P3]'s end
+[M1] starts after [P4]'s end
 [M1] is colored in LimeGreen
 
 -- フェーズ 2 --
-[Purchase] as [P4] lasts 2 weeks
-[P4] starts after [M1]'s end
-[Shipping] as [P5] lasts 1 weeks
-[P5] starts after [P4]'s end
+[Update and Search] as [P5] lasts 2 weeks
+[P5] starts after [M1]'s end
 [Phase2 Release] as [M2] lasts 0 days
 [M2] starts after [P5]'s end
 [M2] is colored in LimeGreen
 
 -- フェーズ 3 --
-[Customer] as [P6] lasts 2 weeks
+[Customer] as [P6] lasts 1 weeks
 [P6] starts after [M2]'s end
-[DateChange] as [P7] lasts 1 weeks
+[DateChange] as [P7] lasts 2 weeks
 [P7] starts after [P6]'s end
 [Full Release] as [M3] lasts 0 days
 [M3] starts after [P7]'s end
@@ -260,8 +264,8 @@ printscale weekly
 
 | マイルストーン | 内容 | 目標時期 |
 | :--- | :--- | :--- |
-| MVP リリース | 商品マスタ・受注・在庫推移表示 | 分析完了後 5 週間 |
-| フェーズ 2 リリース | 仕入・入荷・出荷管理 | MVP 後 3 週間 |
-| 全機能リリース | 顧客管理・届け先コピー・届け日変更 | フェーズ 2 後 3 週間 |
+| MVP リリース | 商品マスタ・受注・在庫推移表示・発注・入荷・出荷（在庫が一周する縦切り） | 分析完了後 6 週間（見込み。Bolt 1 の実績の後に確定） |
+| フェーズ 2 リリース | 更新・受注の絞り込み・不足と廃棄の区別表示 | MVP 後 2 週間 |
+| 全機能リリース | 得意先管理・届け先コピー・届け日変更 | フェーズ 2 後 3 週間 |
 
 **注記**: 上記のスケジュールは現時点での見込みであり、プロジェクトの進行に伴い調整される。XP のプラクティスに従い、イテレーションごとにフィードバックを反映して計画を更新する。

@@ -229,9 +229,9 @@ stop
 
 | # | 判断 |
 | :--- | :--- |
-| 1 | この開発戦略の承認（局面の割り当て、BDD と Living Documentation の採用） |
+| 1 | **承認済み（2026-12-25、k2works）**: 局面の割り当て、BDD と Living Documentation の採用 |
 | 2 | 序盤（Bolt 1）の実績を見て、中盤以降のゲート密度（各ステップ／自律実行）を決める |
-| 3 | E2E（Playwright）と axe の導入時期（Bolt 4 を提案） |
+| 3 | **承認済み（2026-12-25）**: E2E（Playwright）と axe の導入は Bolt 4 |
 | 4 | ドキュメントサイトへの生成物の公開（CI の設計のときに決める。承認が要る） |
 
 ## 更新履歴
@@ -240,3 +240,4 @@ stop
 | :--- | :--- |
 | 2026-12-25 | 初版。Bolt 1〜6 を 3 つの局面に割り当て（claude-code/claude-sonnet-5-5） |
 | 2026-12-25 | 設計整合性の検証（`validating-design`）の適用を明記。Bolt 1 の検証結果を反映（claude-code/claude-sonnet-5-5） |
+| 2026-12-25 | 局面の割り当て・BDD・Living Documentation・E2E の導入時期を k2works が承認 |

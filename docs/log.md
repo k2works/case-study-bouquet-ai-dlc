@@ -3,6 +3,8 @@
 ## 2026-12-25
 * **Creation**: [ADR-0001](/adr/bouquet/0001-mvp-vertical-slice.md)・[ADR-0002](/adr/bouquet/0002-customer-identification.md)・[ADR-0003](/adr/bouquet/0003-stock-availability-rule.md)・[ADR-0004](/adr/bouquet/0004-modular-monolith-and-ports-adapters.md) を作成。Unit 定義の論点 1・2 を決定し（k2works の指示）、論点 6 の判定式と例、アーキテクチャ方針を提案（claude-code/claude-sonnet-5-5）
 * **Revision**: ADR-0003・ADR-0004 を承認済みに更新（k2works の指示。ADR-0003 の確認 1〜3 も起案した案のとおり）。参照箇所を整合（claude-code/claude-sonnet-5-5）
+* **Update**: [インセプションデッキ](/strategy/inception_deck.md) の 4・8・10 章を ADR-0001 に合わせて改訂（claude-code/claude-sonnet-5-5、k2works の指示。人のレビューまで draft）
+* **Update**: Bolt 1 計画・開発戦略・Unit 定義の論点 3〜5・7〜10 に、k2works の承認を記録（2026-12-25）
 * **Creation**: [開発戦略](/development/bouquet/development_strategy.md) を初稿として作成（Bolt を 3 局面に割り当て、BDD・Living Documentation の採用。claude-code/claude-sonnet-5-5）
 * **Creation**: [UI 設計](/design/bouquet/ui_design.md) を初稿として作成（画面一覧、遷移、主要画面の salt、共通の振る舞い。claude-code/claude-sonnet-5-5）
 * **Creation**: [ドメインモデル](/design/bouquet/domain-model.md) と [データモデル](/design/bouquet/data-model.md) を初稿として作成。DDL は H2 と PostgreSQL 18 で通ることを確認（claude-code/claude-sonnet-5-5）
