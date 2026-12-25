@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>入荷を登録する</title></head>
+<body>
+<main>
+  <h2>入荷を登録する</h2>
+  <p>発注 <span th:text="${orderId}">1</span>：単品「<strong th:text="${itemName}">バラ</strong>」、
+    発注の数量 <strong th:text="${order.quantity()}">20</strong>、
+    入荷予定日 <span th:text="${order.expectedDate()}">2026-06-04</span></p>
+  <form th:action="@{/admin/purchase-orders/{id}/arrival(id=${orderId})}" th:object="${form}" method="post" novalidate>
+    <div th:replace="~{fragments/messages :: errors}"></div>
+
+    <label for="arrivalDate">入荷日（必須。発注日以降、今日以前。yyyy-MM-dd）</label>
+    <input type="text" id="arrivalDate" inputmode="numeric" th:field="*{arrivalDate}">
+    <span class="error" th:errors="*{arrivalDate}"></span>
+
+    <label for="quantity">受取数量（必須。1 以上。発注の数量と違ってもよい）</label>
+    <input type="text" id="quantity" inputmode="numeric" th:field="*{quantity}">
+    <span class="error" th:errors="*{quantity}"></span>
+    <p>差異（受取数量 − 発注の数量）は、登録時に記録されます。</p>
+
+    <label for="note">備考（差異の理由など）</label>
+    <input type="text" id="note" th:field="*{note}">
+    <span class="error" th:errors="*{note}"></span>
+
+    <div><button type="submit">入荷を登録</button> <a th:href="@{/admin/purchase-orders}">発注一覧へ戻る</a></div>
+  </form>
+</main>
+</body>
+</html>

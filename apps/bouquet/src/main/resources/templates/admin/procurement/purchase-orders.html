@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>発注</title></head>
+<body>
+<main>
+  <h2>発注</h2>
+  <div th:replace="~{fragments/messages :: flash}"></div>
+  <div th:if="${error}" class="errors" role="alert" th:text="${error}">誤り</div>
+
+  <table>
+    <thead>
+    <tr><th>発注</th><th>単品</th><th>仕入先</th><th>数量</th><th>発注日</th><th>入荷予定日</th><th>状態</th><th></th></tr>
+    </thead>
+    <tbody>
+    <tr th:each="row : ${rows}">
+      <td th:text="${row.order().id().value()}">1</td>
+      <td th:text="${row.itemName()}">バラ</td>
+      <td th:text="${row.supplierName()}">花市場</td>
+      <td th:text="${row.order().quantity()}">20</td>
+      <td th:text="${row.order().orderedDate()}">2026-06-01</td>
+      <td>
+        <span th:text="${row.order().expectedDate()}">2026-06-04</span>
+        <strong th:if="${row.overdue()}">▲ 入荷予定日を過ぎています</strong>
+      </td>
+      <td>
+        <span th:text="${row.order().status().label()}">発注済</span>
+        <span th:if="${row.order().arrival().isPresent()}"
+              th:text="'（受取 ' + ${row.order().arrival().get().quantity()} + '、差異 ' + ${row.order().arrival().get().difference()} + '）'"></span>
+      </td>
+      <td>
+        <a th:if="${row.order().status().name() == 'ORDERED'}"
+           th:href="@{/admin/purchase-orders/{id}/arrival(id=${row.order().id().value()})}">入荷を登録</a>
+      </td>
+    </tr>
+    </tbody>
+  </table>
+  <p th:if="${#lists.isEmpty(rows)}">発注はまだありません。</p>
+
+  <h3>発注を登録する</h3>
+  <p>発注は、在庫推移を見て、人が判断して登録します。自動では登録されません。</p>
+  <form th:action="@{/admin/purchase-orders}" th:object="${form}" method="post" novalidate>
+    <div th:replace="~{fragments/messages :: errors}"></div>
+
+    <label for="itemId">単品（必須。発注先は、単品の仕入先になります）</label>
+    <select id="itemId" th:field="*{itemId}">
+      <option value="">選択してください</option>
+      <option th:each="o : ${itemOptions}" th:value="${o.id()}" th:text="${o.label()}">バラ（花市場）</option>
+    </select>
+    <span class="error" th:errors="*{itemId}"></span>
+
+    <label for="quantity">数量（必須。単品の購入単位の倍数）</label>
+    <input type="text" id="quantity" inputmode="numeric" th:field="*{quantity}">
+    <span class="error" th:errors="*{quantity}"></span>
+
+    <label for="expectedDate">入荷予定日（必須。発注日 + リードタイム以降。yyyy-MM-dd）</label>
+    <input type="text" id="expectedDate" inputmode="numeric" placeholder="2026-06-05" th:field="*{expectedDate}">
+    <span class="error" th:errors="*{expectedDate}"></span>
+
+    <div><button type="submit">発注を登録する</button> <a th:href="@{/admin/stock}">在庫推移を見る</a></div>
+  </form>
+</main>
+</body>
+</html>
