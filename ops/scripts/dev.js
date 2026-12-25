@@ -16,7 +16,19 @@ export default function (gulp) {
     const gradlew = isWindows ? 'gradlew.bat' : './gradlew';
     console.log('Starting bouquet (http://localhost:8080/admin/items) ...');
     const child = spawn(gradlew, ['bootRun'], { cwd: APP_DIR, stdio: 'inherit', shell: isWindows });
+    // Ctrl+C（またはプロセスの終了要求）で止めたときは、正常な停止として扱う
+    let stopping = false;
+    for (const signal of ['SIGINT', 'SIGTERM']) {
+      process.on(signal, () => { stopping = true; });
+    }
     child.on('error', done);
-    child.on('exit', (code) => (code === 0 || code === null ? done() : done(new Error(`bootRun exited with ${code}`))));
+    child.on('exit', (code) => {
+      if (code === 0 || code === null || stopping) {
+        console.log('Stopped bouquet.');
+        done();
+      } else {
+        done(new Error(`bootRun exited with ${code}`));
+      }
+    });
   });
 }
