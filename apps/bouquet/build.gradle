@@ -33,7 +33,9 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-flyway'
     implementation 'org.flywaydb:flyway-database-postgresql'
 
-    runtimeOnly 'com.h2database:h2'
+    // H2 は本番の jar に入れない。開発（bootRun）とテストでは使い、デモ環境では copyDemoLibs で写して足す
+    developmentOnly 'com.h2database:h2'
+    testRuntimeOnly 'com.h2database:h2'
     runtimeOnly 'org.postgresql:postgresql'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
@@ -127,4 +129,16 @@ tasks.register('schemaspy') {
             run(compose + ['rm', '-fsv', 'postgres'])
         }
     }
+}
+
+// デモ環境用: 本番の jar に入れない H2 を build/demo-lib に写す（Dockerfile の demo ステージで使う）
+configurations {
+    demoLib
+}
+dependencies {
+    demoLib 'com.h2database:h2'
+}
+tasks.register('copyDemoLibs', Copy) {
+    from configurations.demoLib
+    into layout.buildDirectory.dir('demo-lib')
 }
