@@ -33,6 +33,7 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T06:00:00Z }
 
 | カテゴリ | 技術 | バージョン | 用途 | 備考 |
 | :--- | :--- | :--- | :--- | :--- |
+| 認証・認可 | Spring Security（`spring-boot-starter-security`） | 4.2.1（Spring Boot の依存管理に従う） | パスワード認証と OTP の二段階認証、ロールによる認可、CSRF・セッション | k2works の指示（[ADR-0007](../../adr/bouquet/0007-authentication.md)。2026-12-25）。導入は Bolt 3。OTP のライブラリは別に承認を得る |
 | テンプレートエンジン | Thymeleaf（`spring-boot-starter-thymeleaf`） | 4.2.1（Spring Boot に同梱） | 顧客向け・管理画面のサーバー側描画 | k2works の指示。SPA は採らない |
 
 ### テスト・品質

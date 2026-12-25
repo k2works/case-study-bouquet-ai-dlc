@@ -314,7 +314,7 @@ Unit をまたぐ参照（外部キーなし。方針 2）:
 | :--- | :--- | :--- | :--- |
 | customer_id | BIGINT | PK、自動採番 | 得意先 ID |
 | name | VARCHAR(100) | NOT NULL | 氏名 |
-| contact | VARCHAR(200) | NULL 可 | 連絡先。認証の属性（メール、パスワードのハッシュなど）は、認証方式（未確定事項 6）の決定後に追加する |
+| contact | VARCHAR(200) | NULL 可 | 連絡先。認証の属性（パスワードのハッシュ、OTP のシークレットなど）は、認証方式の決定（ADR-0007）にもとづき、Bolt 3 で `acc_` の表として設計する（[Bolt 3 計画](../../development/bouquet/bolt_3_plan.md)の ER 図の提案） |
 
 フェーズ 3 で、届け先の履歴の表（`cus_destination`）を追加する（US-15）。
 

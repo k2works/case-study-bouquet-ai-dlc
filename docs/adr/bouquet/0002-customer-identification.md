@@ -15,7 +15,7 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T04:00:00Z }
 
 ## ステータス
 
-承認済み（方針。2026-12-25、k2works の指示「推奨で進める」による）。認証方式の詳細は未決（未確定事項 6）
+承認済み（方針。2026-12-25、k2works の指示「推奨で進める」による）。認証方式は [ADR-0007](./0007-authentication.md) で決定（Spring Security のパスワードと OTP の二段階認証）
 
 ## コンテキスト
 

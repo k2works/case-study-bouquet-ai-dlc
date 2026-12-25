@@ -141,6 +141,6 @@ Unit 間の矢印は、[Unit 定義](../../requirements/bouquet/unit_definition.
 - 技術は [技術スタック](./tech_stack.md) と ADR-0005 で決定済み（Java 25、Spring Boot 4、MyBatis、PostgreSQL、H2）。
 - JIG が認識できるよう、パッケージは `com.example.bouquet.<unit>.domain.model.…`、サービスは `@Service`、出力は `@Repository`・`@Mapper` とする（[技術スタック](./tech_stack.md) のドキュメント生成の運用）。
 - 確保の排他は PostgreSQL で検証する（H2 では検証しない）。
-- 認証の方式は未確定事項 6 の決定後に設計する（ADR-0002）。
+- 認証は、Spring Security によるパスワード認証と OTP の二段階認証とする（[ADR-0007](../../adr/bouquet/0007-authentication.md)）。実装と、認証を置く Unit の設計は Bolt 3 で行う（[Bolt 3 計画](../../development/bouquet/bolt_3_plan.md)）。
 - 仕入先への連絡の手段は未確定事項 8 の決定後に、ポート（外部連絡）の実装を決める。
 - データモデルとドメインモデルは、Unit ごとに Construction で詳細化する。
