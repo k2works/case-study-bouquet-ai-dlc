@@ -39,6 +39,8 @@ class OrderServiceTest {
     @Autowired
     CatalogService catalog;
     @Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Autowired
     ProcurementService procurement;
     @Autowired
     CustomerService customers;
@@ -187,6 +189,11 @@ class OrderServiceTest {
     void 注文の受付後に商品の構成が変わっても_受注の構成は変わらない() {
         stockUp(10);
         long orderId = ((PlaceResult.Placed) orders.place(command("k1", customerId, d(10)))).orderId();
+
+        // 商品の構成を変える（数量 3 → 5）。商品の更新の契約はまだないため、表を直接書き換える
+        jdbc.update("UPDATE cat_product_composition SET quantity = 5 WHERE product_id = ?", productId);
+        assertThat(catalog.findProductInfo(productId).orElseThrow().lines())
+                .extracting(CatalogService.ProductLine::quantity).containsExactly(5);
 
         assertThat(orders.findById(orderId).orElseThrow().lines()).extracting(OrderService.LineView::quantity)
                 .containsExactly(3);

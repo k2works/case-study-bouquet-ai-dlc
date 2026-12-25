@@ -124,8 +124,15 @@ class AccountTest {
         for (int i = 0; i < 4; i++) {
             account.verifyPassword("wrong-password-9", hasher, NOW);
         }
-        account.verifyOtp(otpAt(NOW), NOW);
+        // 登録で使った時間枠の OTP は再利用になるため、次の枠の OTP を使う
+        Instant next = NOW.plusSeconds(30);
+        assertThat(account.verifyOtp(otpAt(next), next)).isEqualTo(Account.OtpResult.OK);
         assertThat(account.failedCount()).isZero();
+        // 回数が戻っているので、続けて 4 回失敗してもロックされない
+        for (int i = 0; i < 4; i++) {
+            account.verifyPassword("wrong-password-9", hasher, next);
+        }
+        assertThat(account.isLocked(next)).isFalse();
     }
 
     // ---- OTP ----

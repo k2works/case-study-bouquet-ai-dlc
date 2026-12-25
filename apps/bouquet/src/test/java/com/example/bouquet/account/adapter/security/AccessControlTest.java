@@ -95,6 +95,36 @@ class AccessControlTest {
         assertThat(reachable(path, role)).isEqualTo("入れる".equals(expectation));
     }
 
+    private boolean postReachable(String path, String role) throws Exception {
+        MvcResult result = mvc.perform(post(path).with(csrf()).with(user(CUSTOMER_LOGIN_ID).roles(role))).andReturn();
+        int status = result.getResponse().getStatus();
+        return status != 403 && !(status == 302 && result.getResponse().getHeader("Location").endsWith("/login"));
+    }
+
+    @ParameterizedTest(name = "POST {0} は {1} {2}")
+    @CsvSource({
+            "/admin/accounts,              OWNER,             入れる",
+            "/admin/accounts,              ORDER_STAFF,       入れない",
+            "/admin/accounts,              CUSTOMER,          入れない",
+            "/admin/accounts/1/unlock,     PROCUREMENT_STAFF, 入れない",
+            "/admin/accounts/1/unlock,     CUSTOMER,          入れない",
+            "/admin/accounts/1/reset-otp,  ORDER_STAFF,       入れない",
+            "/admin/accounts/1/reset-otp,  CUSTOMER,          入れない",
+            "/admin/orders,                ORDER_STAFF,       入れる",
+            "/admin/orders,                CUSTOMER,          入れない",
+            "/admin/orders,                FLORIST,           入れない",
+            "/shop/orders,                 CUSTOMER,          入れる",
+            "/shop/orders,                 ORDER_STAFF,       入れない",
+            "/shop/orders,                 OWNER,             入れない",
+            "/admin/purchase-orders,       FLORIST,           入れない",
+            "/admin/purchase-orders,       CUSTOMER,          入れない",
+            "/admin/items,                 ORDER_STAFF,       入れない",
+            "/admin/items,                 CUSTOMER,          入れない"
+    })
+    void 状態を変える操作も_ロールごとに許可が決まっている(String path, String role, String expectation) throws Exception {
+        assertThat(postReachable(path, role)).isEqualTo("入れる".equals(expectation));
+    }
+
     @ParameterizedTest
     @CsvSource({"/admin/items", "/admin/products", "/admin/suppliers", "/admin/stock", "/admin/stock/1",
             "/admin/purchase-orders", "/admin/purchase-orders/1/arrival", "/admin/orders", "/admin/accounts",

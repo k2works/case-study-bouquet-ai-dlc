@@ -6,6 +6,7 @@ import com.example.bouquet.catalog.domain.model.product.CompositionLine;
 import com.example.bouquet.order.application.OrderService.PlaceCommand;
 import com.example.bouquet.order.application.OrderService.PlaceResult;
 import com.example.bouquet.stock.application.StockService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,6 +65,20 @@ abstract class ConcurrentOrderScenarios {
         stock.receive(itemId, itemId, LocalDate.of(2026, 6, 1), stockQuantity);
         productId = catalog.registerProduct("並行注文の商品" + suffix, 3000,
                 List.of(new CompositionLine(new ItemId(itemId), 1))).id().value();
+    }
+
+    @AfterEach
+    void cleanUp() {
+        // 固定名の H2 は JVM 内で共有される。コミットしたデータは、他のテストの件数の検証を狂わせるため消す
+        jdbc.update("DELETE FROM stk_reservation WHERE item_id = ?", itemId);
+        jdbc.update("DELETE FROM ord_order_line WHERE order_id IN (SELECT order_id FROM ord_order WHERE product_id = ?)",
+                productId);
+        jdbc.update("DELETE FROM ord_order WHERE product_id = ?", productId);
+        jdbc.update("DELETE FROM stk_lot WHERE item_id = ?", itemId);
+        jdbc.update("DELETE FROM stk_item_stock WHERE item_id = ?", itemId);
+        jdbc.update("DELETE FROM cat_product_composition WHERE product_id = ?", productId);
+        jdbc.update("DELETE FROM cat_product WHERE product_id = ?", productId);
+        jdbc.update("DELETE FROM cat_item WHERE item_id = ?", itemId);
     }
 
     private PlaceCommand command(String orderKey) {
