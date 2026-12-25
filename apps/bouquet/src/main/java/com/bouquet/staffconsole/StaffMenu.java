@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Configuration;
 class StaffMenu {
 
   static final String ORDERS = "/staff/orders";
+  static final String PHONE_ORDER = ORDERS + "/phone";
   static final String ITEMS = "/staff/items";
   static final String NEW_ITEM = "/staff/items/new";
   static final String BOUQUETS = "/staff/bouquets";
@@ -33,6 +34,8 @@ class StaffMenu {
           new ReturnAddresses.Row("GET " + ORDER_DETAIL, ORDER_DETAIL),
           new ReturnAddresses.Row("GET " + ORDER_DETAIL + "/cancel", ORDER_DETAIL),
           new ReturnAddresses.Row("POST " + ORDER_DETAIL + "/cancel", ORDER_DETAIL),
+          new ReturnAddresses.Row("GET " + PHONE_ORDER, PHONE_ORDER),
+          new ReturnAddresses.Row("POST " + PHONE_ORDER, PHONE_ORDER),
           new ReturnAddresses.Row("GET " + ITEMS, ITEMS),
           new ReturnAddresses.Row("GET " + NEW_ITEM, NEW_ITEM),
           new ReturnAddresses.Row("POST " + ITEMS, NEW_ITEM),
@@ -88,6 +91,8 @@ class StaffMenu {
         "POST /staff/login",
         "POST /staff/logout",
         "GET /staff/orders",
+        "GET /staff/orders/phone",
+        "POST /staff/orders/phone",
         "GET /staff/orders/{orderNumber}",
         "GET /staff/orders/{orderNumber}/cancel",
         "POST /staff/orders/{orderNumber}/cancel",

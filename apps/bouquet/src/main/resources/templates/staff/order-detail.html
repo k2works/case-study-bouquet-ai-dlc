@@ -19,6 +19,10 @@
       >
         <p>この受注を取り消しました。</p>
       </div>
+      <!--/* 電話注文を送り直したときの知らせ。一度だけ出します（BR38.6） */-->
+      <div th:if="${alreadyPlaced}" class="note warn" role="status" tabindex="-1" autofocus data-testid="already-placed">
+        <p>この注文は、先に登録済みです。送り直した内容は保存されていません。内容を直すときは、この注文を取り消して、登録し直してください。</p>
+      </div>
       <dl class="sum order">
         <dt>注文番号</dt>
         <dd><b class="order-number" th:text="${order.orderNumber.display()}" data-testid="order-number"></b></dd>

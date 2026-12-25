@@ -321,6 +321,13 @@ class PermissionTableTest extends DatabaseTest {
                 Map.entry(
                     "GET /staff/orders", new Address(EnumSet.of(ORDER_CLERK), "/staff/orders")),
                 Map.entry(
+                    "GET /staff/orders/phone",
+                    new Address(EnumSet.of(ORDER_CLERK), "/staff/orders/phone")),
+                Map.entry(
+                    "POST /staff/orders/phone",
+                    new Address(
+                        EnumSet.of(ORDER_CLERK), "/staff/orders/phone", "submissionKey", "でたらめ")),
+                Map.entry(
                     "GET /staff/orders/{orderNumber}",
                     new Address(EnumSet.of(ORDER_CLERK), "/staff/orders/00999")),
                 Map.entry(

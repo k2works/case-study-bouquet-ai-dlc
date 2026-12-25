@@ -10,7 +10,10 @@ import com.bouquet.shared.Result;
 import com.bouquet.shared.SessionToken;
 import com.bouquet.web.Alert;
 import com.bouquet.web.FormInput;
+import com.bouquet.web.OneTimeNotice;
 import com.bouquet.web.OpenedScreen;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.MultiValueMap;
@@ -32,9 +35,12 @@ class OrdersController {
   private final StaffPages pages;
   private final OrderingScreen ordering;
 
-  OrdersController(StaffPages pages, OrderingScreen ordering) {
+  private final OneTimeNotice notices;
+
+  OrdersController(StaffPages pages, OrderingScreen ordering, OneTimeNotice notices) {
     this.pages = pages;
     this.ordering = ordering;
+    this.notices = notices;
   }
 
   @GetMapping(StaffMenu.ORDERS)
@@ -62,7 +68,11 @@ class OrdersController {
   }
 
   @GetMapping(DETAIL)
-  ModelAndView detail(SessionToken token, @PathVariable String orderNumber) {
+  ModelAndView detail(
+      SessionToken token,
+      @PathVariable String orderNumber,
+      HttpServletRequest request,
+      HttpServletResponse response) {
     return pages.open(
         token,
         StaffMenu.ORDERS,
@@ -73,7 +83,14 @@ class OrdersController {
                 order ->
                     pages
                         .page(DETAIL_TEMPLATE, StaffMenu.ORDERS, opened)
-                        .addObject("order", order)));
+                        .addObject("order", order)
+                        .addObject(
+                            "alreadyPlaced",
+                            notices.take(
+                                request,
+                                response,
+                                StaffMenu.ORDERS,
+                                StaffNotices.ALREADY_PLACED + order.orderNumber().display()))));
   }
 
   /** JavaScript が動かないときに開く、取り消しの確認の画面です。取り消せないときは、詳細に理由を出します。 */

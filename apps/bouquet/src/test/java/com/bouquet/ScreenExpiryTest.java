@@ -44,6 +44,11 @@ class ScreenExpiryTest extends DatabaseTest {
           "/error",
           "/assets/**");
 
+  /** 電話注文の画面（S-12）は、開くたびに確定用の番号を発行するので、期限の延長のほかに、古い番号の整理と番号の書き込みが付く（BR38.5）。 */
+  private static final String PHONE_ORDER = "/staff/orders/phone";
+
+  private static final int PHONE_ORDER_WRITES = 3;
+
   private static final Map<String, String> CUSTOMER_SCREENS =
       Map.of(
           "/", "/",
@@ -53,6 +58,7 @@ class ScreenExpiryTest extends DatabaseTest {
   private static final Map<String, String> STAFF_SCREENS =
       Map.ofEntries(
           Map.entry("/staff/orders", "/staff/orders"),
+          Map.entry(PHONE_ORDER, PHONE_ORDER),
           Map.entry("/staff/orders/{orderNumber}", "/staff/orders/00001"),
           Map.entry("/staff/orders/{orderNumber}/cancel", "/staff/orders/1/cancel"),
           Map.entry("/staff/items", "/staff/items"),
@@ -163,7 +169,7 @@ class ScreenExpiryTest extends DatabaseTest {
                   .as(path)
                   .isEqualTo(status));
       assertThat(lastActivity()).as(path).isEqualTo(now);
-      assertThat(writes).as(path).hasSize(1);
+      assertThat(writes).as(path).hasSize(path.equals(PHONE_ORDER) ? PHONE_ORDER_WRITES : 1);
     }
     testClock.set(START);
   }

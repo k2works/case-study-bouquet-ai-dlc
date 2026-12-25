@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html
+  lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{staff/frame :: page('電話注文を登録する', ~{:: #content})}"
+>
+  <!-- S-12 電話注文の代行登録。文字はすべて th:text で出します。個人情報はアドレスに入れません -->
+  <body>
+    <th:block id="content">
+      <p><a th:href="@{/staff/orders}" data-testid="back-to-orders">受注一覧へ戻る</a></p>
+      <h1>電話注文を登録する</h1>
+      <th:block th:if="${noBouquets}">
+        <p data-testid="no-bouquets">販売中の花束がありません。花束を販売中にしてから、登録してください。</p>
+      </th:block>
+      <!--/* 販売を停止した花束を選んでいたときは、選び直しへ案内します（AC3.4.4） */-->
+      <p th:if="${stopped}">
+        <a class="btn primary" th:href="@{/staff/orders/phone}" data-testid="choose-again">花束を選び直す</a>
+      </p>
+      <form
+        th:unless="${noBouquets}"
+        method="post"
+        th:action="@{/staff/orders/phone}"
+        class="form"
+        novalidate
+        data-busy="登録しています…"
+      >
+        <input type="hidden" name="submissionKey" th:value="${submissionKey}" />
+        <h2>注文した人</h2>
+        <th:block th:replace="~{web/parts :: field('orderer.name', 'お名前', 'text', null, 'off')}"></th:block>
+        <th:block th:replace="~{web/parts :: field('orderer.phone', '電話番号', 'tel', null, 'off')}"></th:block>
+        <h2>注文の内容</h2>
+        <div class="field" th:with="error=${fieldErrors != null ? fieldErrors.get('bouquetId') : null}">
+          <label for="bouquetId">花束<span class="need">必須</span></label>
+          <p class="hint" id="bouquetId-hint">販売中の花束だけが出ます。</p>
+          <select
+            id="bouquetId"
+            name="bouquetId"
+            required
+            th:aria-describedby="${error != null ? 'bouquetId-hint bouquetId-error' : 'bouquetId-hint'}"
+            th:aria-invalid="${error != null ? 'true' : null}"
+            th:autofocus="${error != null and fieldErrors.isFirst('bouquetId')}"
+            data-testid="bouquetId"
+          >
+            <option value="">選んでください</option>
+            <option
+              th:if="${keepChoice}"
+              th:value="${form.get('bouquetId')}"
+              selected
+              th:text="'選んだ花束（もう一度、送ってください）'"
+            ></option>
+            <option
+              th:each="bouquet : ${bouquets}"
+              th:value="${bouquet.bouquetId}"
+              th:selected="${form.get('bouquetId') == #strings.toString(bouquet.bouquetId)}"
+              th:text="${bouquet.name + '　' + @displayText.amount(bouquet.price) + '（税込み）'}"
+            ></option>
+          </select>
+          <p th:if="${error != null}" class="err" id="bouquetId-error" th:text="${error}" data-testid="bouquetId-error"></p>
+        </div>
+        <th:block
+          th:replace="~{web/parts :: field('deliveryDate', '届け日', 'date', '花束を選んでから登録すると、届けられる最短の日と最長の日が分かります', null)}"
+        ></th:block>
+        <h2>届け先</h2>
+        <th:block th:replace="~{web/parts :: field('recipientName', 'お名前', 'text', null, 'off')}"></th:block>
+        <th:block th:replace="~{web/parts :: field('recipientAddress', '住所', 'text', null, 'off')}"></th:block>
+        <th:block th:replace="~{web/parts :: field('recipientPhone', '電話番号', 'tel', null, 'off')}"></th:block>
+        <div class="field" th:with="error=${fieldErrors != null ? fieldErrors.get('message') : null}">
+          <label for="message">お届けメッセージ<span class="opt">任意</span></label>
+          <p class="hint" id="message-hint">200 文字までです。</p>
+          <textarea
+            id="message"
+            name="message"
+            rows="3"
+            th:text="${form.get('message')}"
+            th:aria-describedby="${error != null ? 'message-hint message-error' : 'message-hint'}"
+            th:aria-invalid="${error != null ? 'true' : null}"
+            th:autofocus="${error != null and fieldErrors.isFirst('message')}"
+            data-testid="message"
+          ></textarea>
+          <p th:if="${error != null}" class="err" id="message-error" th:text="${error}" data-testid="message-error"></p>
+        </div>
+        <p
+          th:if="${fieldErrors != null and fieldErrors.get('submissionKey') != null}"
+          class="err"
+          th:text="${fieldErrors.get('submissionKey')}"
+          data-testid="submissionKey-error"
+        ></p>
+        <div class="actions">
+          <a class="btn" th:href="@{/staff/orders}" data-testid="cancel">やめる</a>
+          <button type="submit" class="primary" data-testid="register">登録する</button>
+        </div>
+      </form>
+    </th:block>
+  </body>
+</html>
