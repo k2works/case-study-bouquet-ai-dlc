@@ -97,6 +97,7 @@ nav:
       - bouquet:
           - 概要: development/bouquet/index.md
           - リリース計画: development/bouquet/release_plan.md
+          - Bolt 1 計画: development/bouquet/bolt_1_plan.md
   - 運用:
       - 概要: operation/index.md
       - bouquet:
