@@ -105,6 +105,7 @@ nav:
           - Bolt 2 計画: development/bouquet/bolt_2_plan.md
   - 運用:
       - 概要: operation/index.md
+      - デモ環境手順書: operation/bouquet/demo_environment.md
       - bouquet:
           - 概要: operation/bouquet/index.md
   - レビュー:

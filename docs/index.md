@@ -24,6 +24,12 @@ okf_version: "0.2"
 
 公開サイトでのみ表示されます（ローカルの `mkdocs serve` では、生成物を `site/` に置いたときのみ）。
 
+## デモ環境
+
+実装済みの管理画面を、ブラウザで触って確かめられます。認証なしで公開しており、データは再起動で初期状態に戻ります。実データは入れないでください。手順は [デモ環境手順書](./operation/bouquet/demo_environment.md) にあります。
+
+- [デモ環境（単品一覧）](https://bouquet-demo-2ecb835da2ba.herokuapp.com/admin/items){ target=_blank rel="noopener" } - Heroku の Eco dyno。スリープ明けの最初のアクセスは遅くなります。
+
 ## ドキュメント構成
 
 | カテゴリ | 概要                                  | 状況 |
