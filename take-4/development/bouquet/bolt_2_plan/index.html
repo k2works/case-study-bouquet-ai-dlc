@@ -2879,6 +2879,41 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../adr/bouquet/0006-jmolecules-annotations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0006 jMolecules のアノテーション
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -5826,22 +5861,22 @@
 <tr>
 <td style="text-align: left;">P1</td>
 <td style="text-align: left;"><strong>入荷の差異（論点 3 (b)）</strong>: 入荷の数量は<strong>実際の受取数量</strong>で登録し、発注の数量との差異を記録する。発注は「入荷済」になる（数量が違っても）。受取が <strong>0 の欠品は範囲外</strong>（入荷の数量は 1 以上。欠品の運用は後の論点）。<strong>発注より多い受取は登録できる</strong>とする。US-12 の受入条件「数量が違う納品は登録されない」を、この決定に合わせて書き直す</td>
-<td style="text-align: left;"><strong>要確認</strong>（決定済みの論点 3 を、条件に落とした案）</td>
+<td style="text-align: left;"><strong>承認済み（2026-12-25）</strong></td>
 </tr>
 <tr>
 <td style="text-align: left;">P2</td>
 <td style="text-align: left;"><strong>差異で確保が成り立たなくなる場合</strong>: 受取が予定より少なく、受け付け済みの確保が不足に転じても、<strong>入荷の登録は拒否しない</strong>（現実を記録する）。不足は在庫推移に出る。是正（確保の取り消し、届け日変更の依頼）は Bolt 4 以降の運用</td>
-<td style="text-align: left;"><strong>要確認</strong>（届け日厳守とのトレードオフ。ADR-0003 確認 2 の延長）</td>
+<td style="text-align: left;"><strong>承認済み（2026-12-25）</strong></td>
 </tr>
 <tr>
 <td style="text-align: left;">P3</td>
 <td style="text-align: left;"><strong>廃棄の登録（論点 7 (a)）</strong>: 新しいユースケース UC-13「廃棄を登録する」と、ストーリー US-19 を追加する。<strong>ロットを選んで</strong>、数量と<strong>理由</strong>（期限切れ／傷み／棚卸の差異（減る方向）／その他）を登録する。ロットの残りの数量が減り、廃棄の記録が残る。廃棄率の測定の材料になる。GitHub の Issue は、承認後に同期する</td>
-<td style="text-align: left;"><strong>要確認</strong>（理由の選択肢、ロットを選ぶ方式）</td>
+<td style="text-align: left;"><strong>承認済み（2026-12-25）</strong></td>
 </tr>
 <tr>
 <td style="text-align: left;">P4</td>
 <td style="text-align: left;"><strong>在庫計画の行の作成</strong>: データモデル 第 4 章は「単品が登録されたときに行を作る」だが、unit-catalog に手を入れず、unit-stock が<strong>最初に必要になったときに作る</strong>（なければ作ってからロックする）。unit-catalog への依存を増やさないため。データモデルの記述を直す</td>
-<td style="text-align: left;"><strong>要確認</strong>（設計の変更）</td>
+<td style="text-align: left;"><strong>承認済み（2026-12-25）</strong></td>
 </tr>
 <tr>
 <td style="text-align: left;">P5</td>
@@ -5856,7 +5891,7 @@
 <tr>
 <td style="text-align: left;">P7</td>
 <td style="text-align: left;"><strong>画面 A-06</strong>: 単品を指定しないとき、すべての単品を表示する（US-09 の条件 3）。URL は <code>/admin/stock</code>（全単品）と <code>/admin/stock/{itemId}</code>（1 単品）。UI 設計で A-12（<code>/admin/stock</code>。フェーズ 2）としていた URL を、<strong>A-06 が先に使う</strong>。A-12 は、Bolt 5 で、不足の区別を足した一覧にする。<strong>不足の強調（色・記号）は US-10 のため Bolt 5</strong>。Bolt 2 は数値と廃棄予定の列まで</td>
-<td style="text-align: left;"><strong>要確認</strong>（UI 設計の変更）</td>
+<td style="text-align: left;"><strong>承認済み（2026-12-25）</strong></td>
 </tr>
 <tr>
 <td style="text-align: left;">P8</td>
@@ -5959,7 +5994,7 @@
 <p>状態記号: <code>[ ]</code> 未着手、<code>[-]</code> 進行中、<code>[?]</code> 承認待ち、<code>[R]</code> 修正中、<code>[x]</code> 完了、<code>[S]</code> スキップ。<strong>ゲート（人の検証）は、ステップに（ゲート）と書いたものだけ</strong>。ほかのステップは、AI が自律的に進め、各ステップの終わりに、テストとビルドの成功を確かめてコミットする。</p>
 <h3 id="_1">計画と設計<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 1. <strong>（ゲート）この計画の Plan Approval。</strong> 前提 P1〜P4・P7 の判断（要確認の 5 件）を確認する</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 1. <strong>（ゲート）この計画の Plan Approval。</strong> 前提 P1〜P4・P7 の判断（要確認の 5 件）を確認する（2026-12-25、k2works が 5 件とも案どおり承認。P5・P6・P8〜P12 は異論なし）</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 2. 要件の更新を起案する: US-12 の受入条件を P1・P2 に合わせて書き直し、UC-13・US-19（廃棄の登録）を追加する（<a href="../../../requirements/bouquet/user_story/">ユーザーストーリー</a>、<a href="../../../requirements/bouquet/system_usecase/">システムユースケース</a>、<a href="../../../requirements/bouquet/unit_definition/">Unit 定義</a> のトレーサビリティ）。GitHub の Issue は、同期を指示された後に更新する</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 3. 設計ドキュメントを更新する: <a href="../../../design/bouquet/domain-model/">ドメインモデル</a>（<code>Disposal</code>、受取数量と差異、P4 の行の作成）、<a href="../../../design/bouquet/data-model/">データモデル</a>（<code>stk_disposal</code>、<code>prc_arrival.note</code>、P4）、<a href="../../../design/bouquet/ui_design/">UI 設計</a>（A-18、A-06 の URL、サイドナビ）。更新後、<code>validating-design</code> を実行する</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 4. <strong>（ゲート）受入シナリオの承認。</strong> 日本語 Gherkin を起案する: <code>features/stock/在庫推移.feature</code>（US-09 の 5 条件）、<code>features/procurement/発注.feature</code>（US-11 の 5 条件）、<code>入荷.feature</code>（US-12 の書き直した条件）、<code>features/stock/廃棄.feature</code>（US-19）、<code>features/stock/確保の判定.feature</code>（ADR-0003 の例 1〜10。確保を直接呼ぶ。画面なし）。<code>@wip</code> を付けて起案する</li>
