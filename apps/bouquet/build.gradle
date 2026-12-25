@@ -75,7 +75,8 @@ jacocoTestReport {
 
 pitest {
     junit5PluginVersion = '1.2.3'
-    targetClasses = ['com.example.bouquet.*']
+    // 変異テストの対象は、業務ルールを持つドメイン（各 Unit の domain）。画面・永続化は結合テストと BDD で守る
+    targetClasses = ['com.example.bouquet.*.domain.*']
     outputFormats = ['HTML']
     timestampedReports = false
 }
