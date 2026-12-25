@@ -4,7 +4,7 @@ import com.bouquet.shared.DeliveryWindow;
 import com.bouquet.shared.Result;
 import com.bouquet.shared.SessionToken;
 
-/** 受注の画面用の入口です（契約 C4）。受注の一覧、詳細、取り消しは受注スタッフ、ほかは得意先だけが使えます（BR23.3）。 */
+/** 受注の画面用の入口です（契約 C4）。電話注文、受注の一覧、詳細、取り消しは受注スタッフ、ほかは得意先だけが使えます（BR23.3、BR38.1）。 */
 public interface OrderingScreen {
 
   /**
@@ -28,6 +28,17 @@ public interface OrderingScreen {
    * @param submissionKey 画面から送られた確定用の番号
    */
   Result<PlacedOrder> placeWebOrder(SessionToken token, String submissionKey, OrderEntry entry);
+
+  /** 受注スタッフに、電話注文の確定用の番号を発行します。電話注文の画面を開くたびに呼びます（BR38.1、BR38.5）。 */
+  Result<SubmissionKey> issuePhoneSubmissionKey(SessionToken token);
+
+  /**
+   * 電話で受けた注文を、受注スタッフが代わりに登録します（BR38）。確かめる順番は、WEB の注文の確定と同じです。
+   *
+   * <p>同じ確定用の番号の電話の受注がすでにあれば、新しく作らず、最初の注文番号を返します。
+   */
+  Result<PlacedOrder> placePhoneOrder(
+      SessionToken token, String submissionKey, PhoneOrderEntry entry);
 
   /** 自分の注文を読みます。ほかの得意先の注文は、ないものとして断ります（BR23.2）。 */
   Result<OwnOrder> ownOrder(SessionToken token, OrderNumber orderNumber);

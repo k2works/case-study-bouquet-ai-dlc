@@ -21,6 +21,7 @@ import com.bouquet.ordering.screen.OrderEntry;
 import com.bouquet.ordering.screen.OrderListFilter;
 import com.bouquet.ordering.screen.OrderNumber;
 import com.bouquet.ordering.screen.OrderingScreen;
+import com.bouquet.ordering.screen.PhoneOrderEntry;
 import com.bouquet.projection.screen.ProjectionScreen;
 import com.bouquet.shared.RefusalReason;
 import com.bouquet.shared.Result;
@@ -246,6 +247,17 @@ class PermissionTableTest extends DatabaseTest {
                 EnumSet.of(CUSTOMER),
                 false,
                 token -> ordering.placeWebOrder(token, "でたらめ", entry))),
+        Map.entry(
+            "OrderingScreen.issuePhoneSubmissionKey",
+            new Operation(EnumSet.of(ORDER_CLERK), true, ordering::issuePhoneSubmissionKey)),
+        Map.entry(
+            "OrderingScreen.placePhoneOrder",
+            new Operation(
+                EnumSet.of(ORDER_CLERK),
+                true,
+                token ->
+                    ordering.placePhoneOrder(
+                        token, "でたらめ", new PhoneOrderEntry("例 電話子", "000", entry)))),
         Map.entry(
             "OrderingScreen.ownOrder",
             new Operation(

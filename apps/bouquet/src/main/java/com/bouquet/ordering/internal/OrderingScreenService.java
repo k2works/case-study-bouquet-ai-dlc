@@ -15,6 +15,7 @@ import com.bouquet.ordering.screen.OrderListPage;
 import com.bouquet.ordering.screen.OrderNumber;
 import com.bouquet.ordering.screen.OrderingScreen;
 import com.bouquet.ordering.screen.OwnOrder;
+import com.bouquet.ordering.screen.PhoneOrderEntry;
 import com.bouquet.ordering.screen.PlacedOrder;
 import com.bouquet.ordering.screen.SubmissionKey;
 import com.bouquet.shared.DeliveryWindow;
@@ -122,7 +123,44 @@ class OrderingScreenService implements OrderingScreen {
               return placement.place(webIntake, customer, submissionKey, entry, clock.now());
             });
     if (result instanceof Result.Ok<PlacedOrder>(PlacedOrder placed)) {
-      logPlaced(who.get(), placed);
+      logPlaced(who.get(), OrderChannel.WEB, placed);
+    }
+    return result;
+  }
+
+  @Override
+  public Result<SubmissionKey> issuePhoneSubmissionKey(SessionToken token) {
+    AtomicInteger purged = new AtomicInteger();
+    Result<SubmissionKey> result =
+        entrance.run(
+            "ordering.issuePhoneSubmissionKey",
+            () -> clerk(token),
+            clerk -> Result.ok(issueKeyTo(clerk, purged)));
+    if (purged.get() > 0 && result instanceof Result.Ok<SubmissionKey>) {
+      EventLog.submissionsPurged(purged.get());
+    }
+    return result;
+  }
+
+  @Override
+  public Result<PlacedOrder> placePhoneOrder(
+      SessionToken token, String submissionKey, PhoneOrderEntry entry) {
+    AtomicReference<Operator> who = new AtomicReference<>();
+    Result<PlacedOrder> result =
+        entrance.run(
+            "ordering.placePhoneOrder",
+            () -> clerk(token),
+            clerk -> {
+              who.set(clerk);
+              return placement.place(
+                  new PhoneIntake(entry.ordererName(), entry.ordererPhone()),
+                  clerk,
+                  submissionKey,
+                  entry.order(),
+                  clock.now());
+            });
+    if (result instanceof Result.Ok<PlacedOrder>(PlacedOrder placed)) {
+      logPlaced(who.get(), OrderChannel.PHONE, placed);
     }
     return result;
   }
@@ -174,11 +212,11 @@ class OrderingScreenService implements OrderingScreen {
   }
 
   /** 新しい番号を発行する前に、24 時間を過ぎた記録を消します（BR18.1）。 */
-  private SubmissionKey issueKeyTo(Operator customer, AtomicInteger purged) {
+  private SubmissionKey issueKeyTo(Operator operator, AtomicInteger purged) {
     OffsetDateTime now = clock.now();
     purged.set(submissions.purgeIssuedBefore(now.minusHours(Limits.SUBMISSION_KEY_HOURS)));
     SubmissionKey key = new SubmissionKey(UnguessableValue.next());
-    submissions.add(new OrderSubmission(key.value(), customer.kind(), customer.id(), now));
+    submissions.add(new OrderSubmission(key.value(), operator.kind(), operator.id(), now));
     return key;
   }
 
@@ -202,12 +240,14 @@ class OrderingScreenService implements OrderingScreen {
     return DeliveryWindow.of(found.materialsArriveOn(), today);
   }
 
-  private static void logPlaced(Operator customer, PlacedOrder placed) {
+  /** 受付方法が WEB の 2 回目の行は、今までの形のままです。電話の行にだけ、受付方法を付けます（NFR10.30）。 */
+  private static void logPlaced(Operator operator, OrderChannel channel, PlacedOrder placed) {
     if (placed.created()) {
-      EventLog.orderPlaced(
-          placed.orderNumber().value(), OrderChannel.WEB, customer.kind(), customer.id());
-    } else {
+      EventLog.orderPlaced(placed.orderNumber().value(), channel, operator.kind(), operator.id());
+    } else if (channel == OrderChannel.WEB) {
       EventLog.orderReplayed(placed.orderNumber().value());
+    } else {
+      EventLog.orderReplayed(placed.orderNumber().value(), channel);
     }
   }
 }

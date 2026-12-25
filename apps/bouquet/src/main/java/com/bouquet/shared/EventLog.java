@@ -95,6 +95,14 @@ public final class EventLog {
     LOG.info("kind=change operation=ordering.order.replayed target=order:{}", orderNumber);
   }
 
+  /** 電話注文の 2 回目以降を、受付方法を付けて残します（NFR10.30）。WEB の行は、受付方法を付けない形のままです。 */
+  public static void orderReplayed(long orderNumber, Enum<?> channel) {
+    LOG.info(
+        "kind=change operation=ordering.order.replayed target=order:{} channel={}",
+        orderNumber,
+        channel.name());
+  }
+
   /** 古い確定用の番号を消したことを、件数だけで残します。0 件のときは呼びません（NFR10.15）。 */
   public static void submissionsPurged(int count) {
     LOG.info("kind=change operation=ordering.submission.purged count={}", count);
