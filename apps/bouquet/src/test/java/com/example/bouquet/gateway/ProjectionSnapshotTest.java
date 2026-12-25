@@ -2,6 +2,7 @@ package com.example.bouquet.gateway;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.bouquet.inventory.application.ArrivalPlanView;
 import com.example.bouquet.inventory.application.Inventory;
 import com.example.bouquet.inventory.application.LotInput;
 import com.example.bouquet.inventory.application.StockSaveResult;
@@ -9,6 +10,7 @@ import com.example.bouquet.inventory.application.StockView;
 import com.example.bouquet.inventoryprojection.application.InventoryProjection;
 import com.example.bouquet.inventoryprojection.application.MaterialProjection;
 import com.example.bouquet.inventoryprojection.application.MaterialProjection.DayFigure;
+import com.example.bouquet.inventoryprojection.application.Projections;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -17,11 +19,8 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.TransactionManager;
-import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
-import org.springframework.transaction.interceptor.TransactionInterceptor;
 
 /** 在庫推移を読んでいる途中で保存が入っても、前と後の値が混ざらないことを、本物の保存先で確かめる（PD2）。 */
 @Tag("u1")
@@ -52,14 +51,15 @@ class ProjectionSnapshotTest extends EntryTestApp {
               saveStock(materialId, "100", 1);
               placeOrder(bouquetId, SHIPPING_DATE, NOW);
             }));
-    MaterialProjection after = of(materialId, projection.getProjection(7, NOW));
+    MaterialProjection after = of(materialId, projection.getProjection(7, false, NOW).materials());
 
+    // 12/18 に入荷した分は 12/23 まで使え、残りは 12/24 に廃棄になる
     assertThat(during.days())
         .extracting(day -> day.available().orElseThrow())
-        .containsExactly(30L, 30L, 25L, 25L, 25L, 25L, 25L);
+        .containsExactly(30L, 30L, 25L, 25L, 25L, 0L, 0L);
     assertThat(after.days())
         .extracting(day -> day.available().orElseThrow())
-        .containsExactly(100L, 100L, 90L, 90L, 90L, 90L, 90L);
+        .containsExactly(100L, 100L, 90L, 90L, 90L, 0L, 0L);
     assertThat(after.days()).extracting(DayFigure::demand).startsWith(0L, 0L, 10L);
   }
 
@@ -73,12 +73,15 @@ class ProjectionSnapshotTest extends EntryTestApp {
             CompletableFuture.runAsync(savesOfOthers).orTimeout(5, TimeUnit.SECONDS).join();
             return stocks;
           }
+
+          @Override
+          public List<ArrivalPlanView> listArrivalPlans() {
+            return inventory.listArrivalPlans();
+          }
         };
-    ProxyFactory factory =
-        new ProxyFactory(new InventoryProjection(catalog, interrupted, ordering));
-    factory.addAdvice(
-        new TransactionInterceptor(transactionManager, new AnnotationTransactionAttributeSource()));
-    return ((InventoryProjection) factory.getProxy()).getProjection(7, NOW);
+    return Projections.transactional(catalog, interrupted, ordering, transactionManager)
+        .getProjection(7, false, NOW)
+        .materials();
   }
 
   private static MaterialProjection of(String materialId, List<MaterialProjection> projections) {

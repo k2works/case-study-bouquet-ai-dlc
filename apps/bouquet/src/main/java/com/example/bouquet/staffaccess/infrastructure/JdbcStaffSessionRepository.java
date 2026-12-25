@@ -75,4 +75,20 @@ public class JdbcStaffSessionRepository implements StaffSessionRepository {
   public void deleteAll() {
     client.sql("DELETE FROM staff_session").update();
   }
+
+  @Override
+  public int deleteOlderThan(OffsetDateTime threshold) {
+    return client
+        .sql("DELETE FROM staff_session WHERE last_operated_at <= :threshold")
+        .param("threshold", threshold)
+        .update();
+  }
+
+  @Override
+  public int deleteByLoginName(String loginName) {
+    return client
+        .sql("DELETE FROM staff_session WHERE login_name = :loginName")
+        .param("loginName", loginName)
+        .update();
+  }
 }

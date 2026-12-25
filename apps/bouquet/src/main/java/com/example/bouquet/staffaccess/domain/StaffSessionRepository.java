@@ -20,4 +20,10 @@ public interface StaffSessionRepository {
 
   /** 全員のログイン中の状態を消す。 */
   void deleteAll();
+
+  /** 最後に操作した日時が threshold 以前の状態を、すべて消す。消した数を返す。 */
+  int deleteOlderThan(OffsetDateTime threshold);
+
+  /** そのスタッフのログイン中の状態を、すべて消す。消した数を返す。 */
+  int deleteByLoginName(String loginName);
 }

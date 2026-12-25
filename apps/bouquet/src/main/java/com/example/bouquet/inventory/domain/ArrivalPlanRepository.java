@@ -23,4 +23,7 @@ public interface ArrivalPlanRepository {
    * @return 置き換えたら true。先に変更があれば、何も変えずに false
    */
   boolean replace(ArrivalPlan next);
+
+  /** 花材の入荷予定を、予定の行と一緒に消す。花材を消すときだけ使う（BR21.5）。 */
+  void remove(String materialId);
 }

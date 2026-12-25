@@ -25,6 +25,16 @@ final class DeliveryDates {
         .toList();
   }
 
+  /** 届いた文字の日が、選べる範囲の中か。読めない日は、範囲の外とする。 */
+  static boolean isChoosable(DeliveryRange range, String text) {
+    try {
+      LocalDate date = LocalDate.parse(text);
+      return !date.isBefore(range.firstDate()) && !date.isAfter(range.lastDate());
+    } catch (DateTimeParseException unreadable) {
+      return false;
+    }
+  }
+
   /** 「12/22 から 1/18 までの日」。 */
   static String period(DeliveryRange range) {
     return SHORT.format(range.firstDate()) + " から " + SHORT.format(range.lastDate()) + " までの日";

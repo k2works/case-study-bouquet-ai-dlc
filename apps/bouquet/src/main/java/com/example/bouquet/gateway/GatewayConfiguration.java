@@ -4,6 +4,7 @@ import com.example.bouquet.shared.JapanClock;
 import com.example.bouquet.shared.operationlog.OperationLog;
 import com.example.bouquet.shared.operationlog.OperationLog.Reason;
 import com.example.bouquet.staffaccess.application.StaffAccess;
+import com.example.bouquet.staffui.EndedSessions;
 import com.example.bouquet.staffui.StaffCookies;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
@@ -67,6 +68,7 @@ class GatewayConfiguration {
       PublicAddresses publicAddresses,
       StaffAccess staffAccess,
       StaffCookies cookies,
+      EndedSessions endedSessions,
       JapanClock clock,
       CsrfTokenRepository csrfTokenRepository,
       OperationLog operationLog) {
@@ -89,7 +91,8 @@ class GatewayConfiguration {
             }))
         .addFilterBefore(new RequestSizeFilter(operationLog), CsrfFilter.class)
         .addFilterBefore(
-            new StaffGateFilter(publicAddresses, staffAccess, cookies, clock), CsrfFilter.class)
+            new StaffGateFilter(publicAddresses, staffAccess, cookies, endedSessions, clock),
+            CsrfFilter.class)
         .build();
   }
 }

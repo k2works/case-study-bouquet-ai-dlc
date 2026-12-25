@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
 
 @Tag("u1")
+@Tag("u3")
 @DisplayName("S5 花材と S6 花束の受け付け")
 class CatalogScreensTest extends EntryTestApp {
 
@@ -32,13 +33,13 @@ class CatalogScreensTest extends EntryTestApp {
   }
 
   @Test
-  @DisplayName("花材の入力の枠は、「花材を足す」を押すまで出さない。上のメニューに花材と花束がある")
+  @DisplayName("花材の入力の枠は、「花材を足す」か「直す」を押すまで出さない。上のメニューに花材と花束がある")
   void showsMaterialFormOnlyWhenAdding() {
     String list = client.get(MATERIALS).body();
 
     assertThat(list)
         .contains("花材を足す", "href=\"/staff/materials\"", "href=\"/staff/bouquets\"")
-        .doesNotContain("name=\"shelfLifeDays\"", "直す</", "消す</", "保存しました");
+        .doesNotContain("name=\"shelfLifeDays\"", "この花材を消す", "保存しました");
     assertThat(client.get(BOUQUETS).body()).doesNotContain("name=\"price\"", "保存しました");
     assertThat(client.get(ADD_MATERIAL).body())
         .contains("name=\"shelfLifeDays\"", "入荷した日の翌日を 1 日目と数えます。直すと、すでに入荷した分も新しい日数で計算し直します");
@@ -82,20 +83,20 @@ class CatalogScreensTest extends EntryTestApp {
   }
 
   @Test
-  @DisplayName("花材の形に合わない値は、入力を残して断り、故障と別の種類で、欄の名前だけを記録する（BR1.4）")
+  @DisplayName("花材の形に合わない値は、入力を残して欄の誤りとして示し、値を記録しない（BR1.4、U3 の BR18.3 で欄の誤りに変えた）")
   void refusesMalformedMaterial() {
     int before = catalog.listMaterials().size();
 
     HttpResponse<String> response =
         client.submit(ADD_MATERIAL, MATERIALS, "name", "目印の花", "shelfLifeDays", "目印五日\"><script>");
 
-    assertThat(response.statusCode()).isEqualTo(400);
+    assertThat(response.statusCode()).isEqualTo(200);
     assertThat(response.body())
-        .contains(NOT_SAVED, "value=\"目印の花\"", "value=\"目印五日&quot;&gt;&lt;script&gt;\"");
+        .contains(
+            "品質維持日数は 1 以上の整数で入力してください", "value=\"目印の花\"", "value=\"目印五日&quot;&gt;&lt;script&gt;\"")
+        .doesNotContain(NOT_SAVED);
     assertThat(catalog.listMaterials()).hasSize(before);
-    assertThat(log())
-        .containsPattern("WARN id=[0-9a-z]{8} op=registerMaterial kind=malformed fields=shelfLife")
-        .doesNotContain("目印の花", "目印五日", "cause=MalformedInput");
+    assertThat(log()).doesNotContain("目印の花", "目印五日", "op=registerMaterial kind=malformed");
   }
 
   @Test
@@ -202,7 +203,7 @@ class CatalogScreensTest extends EntryTestApp {
   }
 
   @Test
-  @DisplayName("花束の形に合わない値は、入力を残して断り、欄の名前だけを記録する（BR1.4）")
+  @DisplayName("花束の形に合わない値は、入力を残して欄の誤りとして示し、値を記録しない（BR1.4、U3 の BR19 で欄の誤りに変えた）")
   void refusesMalformedBouquet() {
     String rose = registerMaterial("形に合わない花束の花材");
     int before = catalog.listBouquets().size();
@@ -226,13 +227,18 @@ class CatalogScreensTest extends EntryTestApp {
             "quantity",
             "目印三");
 
-    assertThat(response.statusCode()).isEqualTo(400);
-    assertThat(response.body()).contains(NOT_SAVED, "value=\"目印の花束\"", "value=\"目印三\"");
-    assertThat(catalog.listBouquets()).hasSize(before);
-    assertThat(log())
+    assertThat(response.statusCode()).isEqualTo(200);
+    assertThat(response.body())
         .contains(
-            "op=registerBouquet kind=malformed fields=price,recipe.materialId,recipe.quantity")
-        .doesNotContain("目印の花束", "ない目印", "目印三");
+            "価格は 1 以上の整数で入力してください",
+            // 一覧にない花材は、ほかの人が消したものとして伝える（BR22.2）
+            "構成の 2 行目：この花材は、ほかの人が消しました。別の花材を選んでください",
+            "構成の 2 行目：本数は 1 以上の整数で入力してください",
+            "value=\"目印の花束\"",
+            "value=\"目印三\"")
+        .doesNotContain(NOT_SAVED);
+    assertThat(catalog.listBouquets()).hasSize(before);
+    assertThat(log()).doesNotContain("目印の花束", "ない目印", "目印三", "op=registerBouquet kind=malformed");
   }
 
   @Test

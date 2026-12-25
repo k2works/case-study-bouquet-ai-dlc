@@ -41,8 +41,10 @@ class OrderPlacementTest extends EntryTestApp {
 
       List<PlacementResult.Placed> results = placeTogether(input, key, key);
 
-      assertThat(results.get(0)).isEqualTo(results.get(1));
-      assertThat(results.get(0).differsFromAccepted()).isFalse();
+      assertThat(results.get(0).orderNumber()).isEqualTo(results.get(1).orderNumber());
+      assertThat(results).allSatisfy(placed -> assertThat(placed.differsFromAccepted()).isFalse());
+      // U4 から、あとから着いたほうに送り直しの印が付く（CT4 の placed.resent）
+      assertThat(results).filteredOn(PlacementResult.Placed::resent).hasSize(1);
       assertThat(orders()).isEqualTo(before + time);
     }
   }

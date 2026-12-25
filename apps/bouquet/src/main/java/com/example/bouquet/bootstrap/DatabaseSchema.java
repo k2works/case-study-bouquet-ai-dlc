@@ -7,7 +7,39 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 public final class DatabaseSchema {
 
   /** このアプリが使う、表の形の番号。 */
-  static final int VERSION = 5;
+  static final int VERSION = 6;
+
+  /** 形が合わないときに示す文。 */
+  static final String MISMATCH =
+      "データの表の形が、このアプリと合いません。データを作り直してください。"
+          + "作り直すには、リポジトリの最上位で npx gulp bouquet:reset を動かします（今のデータは消えます）。";
+
+  /** 最後に変えた日時の列。U3 で花材と花束に足した（RD29）。 */
+  static final String CHANGED_AT = "changed_at TIMESTAMP(0) WITH TIME ZONE";
+
+  /** 送り直しの印の列。空を許す（RD27、RD29）。 */
+  static final String SUBMISSION_KEY = "submission_key VARCHAR";
+
+  /** 同じ名前の花材を断る制約（RD26）。 */
+  static final String MATERIAL_NAME_UNIQUE = "CONSTRAINT material_name_unique UNIQUE (name)";
+
+  /** 同じ送り直しの印の花束を断る制約。空はいくつあってもよい（RD27）。 */
+  static final String SUBMISSION_KEY_UNIQUE =
+      "CONSTRAINT bouquet_submission_key_unique UNIQUE (submission_key)";
+
+  /** 写真の表。花束ごとに 0 か 1 行。同じ部品の中なので、花束の表を指す制約を付ける（RD29、SC10）。 */
+  static final String PHOTO_TABLE =
+      """
+      CREATE TABLE bouquet_photo (
+        bouquet_id  VARCHAR PRIMARY KEY REFERENCES bouquet (bouquet_id),
+        format      VARCHAR NOT NULL,
+        bytes       BLOB NOT NULL,
+        byte_size   INT NOT NULL,
+        width       INT NOT NULL,
+        height      INT NOT NULL,
+        description VARCHAR NOT NULL
+      )
+      """;
 
   /** 表と、はじめから要る行を作る順番。 */
   private static final List<String> TABLES =
@@ -33,9 +65,12 @@ public final class DatabaseSchema {
             name             VARCHAR NOT NULL,
             shelf_life_days  INT NOT NULL,
             registered_order BIGINT GENERATED ALWAYS AS IDENTITY UNIQUE,
-            version          INT NOT NULL
+            %s,
+            version          INT NOT NULL,
+            %s
           )
-          """,
+          """
+              .formatted(CHANGED_AT, MATERIAL_NAME_UNIQUE),
           """
           CREATE TABLE bouquet (
             bouquet_id       VARCHAR PRIMARY KEY,
@@ -43,9 +78,14 @@ public final class DatabaseSchema {
             price            INT NOT NULL,
             listed           BOOLEAN NOT NULL,
             registered_order BIGINT GENERATED ALWAYS AS IDENTITY UNIQUE,
-            version          INT NOT NULL
+            %s,
+            %s,
+            version          INT NOT NULL,
+            %s
           )
-          """,
+          """
+              .formatted(CHANGED_AT, SUBMISSION_KEY, SUBMISSION_KEY_UNIQUE),
+          PHOTO_TABLE,
           """
           CREATE TABLE recipe_line (
             bouquet_id  VARCHAR NOT NULL REFERENCES bouquet (bouquet_id),
@@ -144,9 +184,7 @@ public final class DatabaseSchema {
     if (tables.isEmpty()) {
       rebuild(() -> {});
     } else if (!tables.contains(VERSION_TABLE) || !versions().equals(List.of(VERSION))) {
-      throw new StartupProblem(
-          "データの表の形が、このアプリと合いません。データを作り直してください。"
-              + "作り直すには、リポジトリの最上位で npx gulp bouquet:reset を動かします（今のデータは消えます）。");
+      throw new StartupProblem(MISMATCH);
     }
   }
 

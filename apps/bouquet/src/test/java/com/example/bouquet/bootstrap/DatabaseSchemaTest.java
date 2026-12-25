@@ -12,6 +12,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 @Tag("u1")
@@ -78,6 +80,7 @@ class DatabaseSchemaTest {
 
   @Test
   @Tag("u2")
+  @Tag("u3")
   @DisplayName("表が 1 つもなければ、計画にある表と列だけを作り、形の番号を書く")
   void createsPlannedTablesOnEmptyDatabase() {
     schema.prepare();
@@ -95,13 +98,23 @@ class DatabaseSchemaTest {
             "material.name",
             "material.shelf_life_days",
             "material.registered_order",
+            "material.changed_at",
             "material.version",
             "bouquet.bouquet_id",
             "bouquet.name",
             "bouquet.price",
             "bouquet.listed",
             "bouquet.registered_order",
+            "bouquet.changed_at",
+            "bouquet.submission_key",
             "bouquet.version",
+            "bouquet_photo.bouquet_id",
+            "bouquet_photo.format",
+            "bouquet_photo.bytes",
+            "bouquet_photo.byte_size",
+            "bouquet_photo.width",
+            "bouquet_photo.height",
+            "bouquet_photo.description",
             "recipe_line.bouquet_id",
             "recipe_line.line_no",
             "recipe_line.material_id",
@@ -146,6 +159,67 @@ class DatabaseSchemaTest {
             "schema_version.version");
     assertThat(client.sql("SELECT version FROM schema_version").query(Integer.class).list())
         .containsExactly(DatabaseSchema.VERSION);
+  }
+
+  @Test
+  @Tag("u3")
+  @DisplayName("形の番号は 6 で、同じ名前の花材を 2 つ入れると、保存先が断る（RD26、RD29）")
+  void refusesSameMaterialName() {
+    schema.prepare();
+    insertMaterial("m1");
+
+    assertThat(DatabaseSchema.VERSION).isEqualTo(6);
+    assertThatThrownBy(() -> insertMaterial("m2"))
+        .isInstanceOf(DuplicateKeyException.class)
+        .hasMessageContaining("MATERIAL_NAME_UNIQUE");
+    assertThat(client.sql("SELECT COUNT(*) FROM material").query(Integer.class).single())
+        .isEqualTo(1);
+  }
+
+  @Test
+  @Tag("u3")
+  @DisplayName("送り直しの印は、空なら何件でも入り、同じ印は断る。写真は、ある花束だけを指せる（RD27、RD29）")
+  void guardsSubmissionKeysAndPhotos() {
+    schema.prepare();
+    insertBouquet("b1", null);
+    insertBouquet("b2", null);
+    insertBouquet("b3", "key-1");
+
+    assertThatThrownBy(() -> insertBouquet("b4", "key-1"))
+        .isInstanceOf(DuplicateKeyException.class)
+        .hasMessageContaining("BOUQUET_SUBMISSION_KEY_UNIQUE");
+    assertThatThrownBy(() ->
+            client
+                .sql(
+                    """
+                    INSERT INTO bouquet_photo
+                    VALUES ('none', 'png', X'00', 1, 1, 1, '架空の説明')
+                    """)
+                .update())
+        .isInstanceOf(DataIntegrityViolationException.class);
+  }
+
+  private void insertMaterial(String materialId) {
+    client
+        .sql(
+            """
+            INSERT INTO material (material_id, name, shelf_life_days, version)
+            VALUES (:id, 'バラ（赤）', 5, 1)
+            """)
+        .param("id", materialId)
+        .update();
+  }
+
+  private void insertBouquet(String bouquetId, String submissionKey) {
+    client
+        .sql(
+            """
+            INSERT INTO bouquet (bouquet_id, name, price, listed, version, submission_key)
+            VALUES (:id, '架空の花束', 1000, TRUE, 1, :key)
+            """)
+        .param("id", bouquetId)
+        .param("key", submissionKey)
+        .update();
   }
 
   @Test

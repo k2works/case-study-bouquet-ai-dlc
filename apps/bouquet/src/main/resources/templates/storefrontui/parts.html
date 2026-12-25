@@ -5,22 +5,78 @@
 
   <header th:fragment="bar" class="bar"><span class="brand">フレール・メモワール</span></header>
 
-  <!-- 1 行の欄。id は送る名前と同じ。任意の欄は optional を true にする -->
-  <div th:fragment="textField(id, testId, label, type, value, error, autocomplete, optional)" class="field">
+  <!--
+    1 行の欄。id は送る名前と同じ。任意の欄は optional を true にする。
+    誤り（errors）、誤りの種類（errorKinds）、決まり（rules）は、画面の値から id で引く（BR28.1）。
+    SpEL の rules[id] は "id" という文字の鍵で引くので、get(id) で引く
+  -->
+  <div th:fragment="textField(id, testId, label, type, value, autocomplete, optional)" class="field">
     <label th:for="${id}"><th:block th:text="${label}">お名前</th:block><span th:if="${optional}" class="hint">（任意）</span></label>
     <input th:id="${id}" th:name="${id}" th:type="${type}" th:value="${value}" th:autocomplete="${autocomplete}"
-           th:required="${!optional}" th:aria-invalid="${error != null ? 'true' : null}"
-           th:aria-describedby="${error != null ? id + '-error' : null}" th:data-testid="${testId}">
-    <th:block th:replace="~{storefrontui/parts :: fieldError(${id}, ${error})}"></th:block>
+           th:required="${!optional}" th:aria-invalid="${errors.get(id) != null ? 'true' : null}"
+           th:aria-describedby="${errors.get(id) != null ? id + '-error' : null}" th:data-testid="${testId}"
+           th:data-rule-required="${rules.get(id).required}" th:data-rule-max-length="${rules.get(id).maxLength}"
+           th:data-rule-max-code-points="${rules.get(id).maxCodePoints}" th:data-rule-format="${rules.get(id).format}"
+           th:data-rule-multiline="${rules.get(id).multiline}" th:data-rule-digits="${rules.get(id).digits}"
+           th:data-message-required="${rules.get(id).messageRequired}" th:data-message-too-long="${rules.get(id).messageTooLong}"
+           th:data-message-bad-format="${rules.get(id).messageBadFormat}">
+    <th:block th:replace="~{storefrontui/parts :: fieldError(${id})}"></th:block>
   </div>
 
-  <!-- 欄のすぐ下の直し方。誤りの一覧と同じ文を示す -->
-  <p th:fragment="fieldError(id, error)" th:if="${error != null}" class="field-error" th:id="|${id}-error|" th:text="|誤り：${error}|">誤り</p>
+  <!-- 改行を受け付ける欄。住所とお届けメッセージ -->
+  <div th:fragment="textArea(id, testId, label, rows, value, optional)" class="field">
+    <label th:for="${id}"><th:block th:text="${label}">住所</th:block><span th:if="${optional}" class="hint">（任意）</span></label>
+    <textarea th:id="${id}" th:name="${id}" th:rows="${rows}" autocomplete="off" th:required="${!optional}"
+              th:aria-invalid="${errors.get(id) != null ? 'true' : null}"
+              th:aria-describedby="${errors.get(id) != null ? id + '-error' : null}" th:data-testid="${testId}"
+              th:data-rule-required="${rules.get(id).required}" th:data-rule-max-length="${rules.get(id).maxLength}"
+              th:data-rule-max-code-points="${rules.get(id).maxCodePoints}" th:data-rule-format="${rules.get(id).format}"
+              th:data-rule-multiline="${rules.get(id).multiline}" th:data-rule-digits="${rules.get(id).digits}"
+              th:data-message-required="${rules.get(id).messageRequired}" th:data-message-too-long="${rules.get(id).messageTooLong}"
+              th:data-message-bad-format="${rules.get(id).messageBadFormat}" th:text="${value}"></textarea>
+    <th:block th:replace="~{storefrontui/parts :: fieldError(${id})}"></th:block>
+  </div>
+
+  <!-- 欄のすぐ下の直し方。誤りの一覧と同じ文を示す。data-error-kind は、画面の確かめと受け取る側で同じ種類の名前（SD24） -->
+  <p th:fragment="fieldError(id)" th:if="${errors.get(id) != null}" class="field-error" th:id="|${id}-error|" th:data-error-kind="${errorKinds.get(id)}" th:text="|誤り：${errors.get(id)}|">誤り</p>
+
+  <!--
+    C2 の誤りの一覧。focused が true のときだけ、操作の場所の印を付ける。
+    「届け日を選び直す」で開いた C2 では、印を届け日の欄に付けるので、一覧には付けない（RD37、Q10）。
+    common/parts の errorList はスタッフの画面が使うので変えない
+  -->
+  <div th:fragment="errorList(errors, focused)" th:unless="${#maps.isEmpty(errors)}"
+       class="notice error" tabindex="-1" th:data-focus-on-load="${focused ? 'true' : null}" data-testid="error-list">
+    <h2 th:text="|${#maps.size(errors)} か所を直してください|">直すところ</h2>
+    <ul>
+      <li th:each="error : ${errors}"><a th:href="|#${error.key}|" th:text="${error.value}">直し方</a></li>
+    </ul>
+  </div>
 
   <!-- 届いた注文の入力。見えない欄に置き、次の操作で送り直す -->
   <th:block th:fragment="hiddenOrder(form)">
     <input type="hidden" name="submissionKey" th:value="${form.submissionKey}" autocomplete="off">
     <input type="hidden" name="bouquetId" th:value="${form.order.bouquetId}" autocomplete="off">
+  </th:block>
+
+  <!-- C3 の見えない欄。確定と戻る操作の 2 つのフォームが、同じ入力と示した花束の内容を送る -->
+  <th:block th:fragment="hiddenEntered(form, quote)">
+    <th:block th:replace="~{storefrontui/parts :: hiddenOrder(${form})}"></th:block>
+    <input type="hidden" name="deliveryDate" th:value="${form.order.deliveryDate}" autocomplete="off">
+    <input type="hidden" name="recipientName" th:value="${form.order.recipient.name}" autocomplete="off">
+    <input type="hidden" name="recipientAddress" th:value="${form.order.recipient.address}" autocomplete="off">
+    <input type="hidden" name="recipientPhone" th:value="${form.order.recipient.phone}" autocomplete="off">
+    <input type="hidden" name="message" th:value="${form.order.message}" autocomplete="off">
+    <input type="hidden" name="customerName" th:value="${form.order.customer.name}" autocomplete="off">
+    <input type="hidden" name="customerPhone" th:value="${form.order.customer.phone}" autocomplete="off">
+    <input type="hidden" name="customerEmail" th:value="${form.order.customer.email}" autocomplete="off">
+    <input type="hidden" name="bouquetName" th:value="${quote.bouquetName}" autocomplete="off">
+    <input type="hidden" name="price" th:value="${quote.price}" autocomplete="off">
+    <th:block th:each="material : ${quote.materials}">
+      <input type="hidden" name="materialId" th:value="${material.materialId}" autocomplete="off">
+      <input type="hidden" name="materialName" th:value="${material.materialName}" autocomplete="off">
+      <input type="hidden" name="quantity" th:value="${material.quantity}" autocomplete="off">
+    </th:block>
   </th:block>
 
 </body>

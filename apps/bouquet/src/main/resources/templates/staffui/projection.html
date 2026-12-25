@@ -6,37 +6,123 @@
   <main id="main" class="page stack" tabindex="-1">
     <div class="page-head">
       <h1>在庫推移</h1>
-      <a th:unless="${rows.isEmpty()}" class="button" th:href="@{/staff/stock}" data-testid="projection-stock">在庫と入荷予定を入力する</a>
+      <a th:if="${anyMaterial}" class="button" th:href="@{/staff/stock}" data-testid="projection-stock">在庫と入荷予定を入力する</a>
     </div>
-    <th:block th:if="${rows.isEmpty()}">
+    <!-- 花材が 1 つもなければ、絞り込みに関係なく、花材の登録へ進める（W16 の 6） -->
+    <th:block th:unless="${anyMaterial}">
       <p th:replace="~{common/parts :: notice('info', '花材がまだありません')}"></p>
       <p><a class="button primary" th:href="@{/staff/materials}" data-testid="go-to-materials">花材を登録する</a></p>
     </th:block>
-    <th:block th:unless="${rows.isEmpty()}">
-      <p data-testid="projection-limits">廃棄と入荷予定は、まだ計算していません</p>
-      <div class="table-frame" role="region" aria-label="花材ごとの見込み" tabindex="0" data-testid="projection-table">
-        <table>
-          <caption>1 日の終わりの見込み（本）</caption>
-          <thead>
-            <tr>
-              <th scope="col">花材名</th>
-              <th th:each="date, position : ${dates}" scope="col" class="number" data-testid="projection-date"><th:block th:text="${date}">12/19（土）</th:block><th:block th:if="${position.first}"><br>今日</th:block></th>
-              <th scope="col">最後の入力</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr th:each="row : ${rows}" data-testid="projection-row">
-              <th scope="row" th:text="${row.name}">花材名</th>
-              <td th:each="figure : ${row.figures}" class="number" data-testid="projection-figure"><span th:if="${figure.lacking}" class="tag" th:text="|不足 ${figure.quantity}|">不足 4</span><th:block th:unless="${figure.lacking}" th:text="${figure.quantity}">30</th:block></td>
-              <td th:unless="${row.stockEntered}" th:colspan="${dates.size()}">
-                <span class="tag">在庫が未入力</span>
-                <span th:text="|見込みは計算できません。出庫予定：${row.demand}|">見込みは計算できません。出庫予定：12/20 に 5 本</span>
-                <a th:href="@{/staff/stock(materialId=${row.materialId})}" th:aria-label="|在庫を入力する：${row.name}|" data-testid="projection-enter-stock">在庫を入力する</a>
-              </td>
-              <td th:text="${row.countedAt}">12/19 08:50</td>
-            </tr>
-          </tbody>
-        </table>
+    <th:block th:if="${anyMaterial}">
+      <!-- 期間と絞り込み。選ぶと、結果の部分だけを入れ替える（RD19）。この部分は入れ替えない -->
+      <form id="projection-choice" class="choices" method="get" th:action="@{/staff/projection}" data-replaces-part="projection-result">
+        <fieldset>
+          <legend>期間</legend>
+          <label class="choice"><input type="radio" name="days" value="7" autocomplete="off" th:checked="${!choice.month}" data-testid="projection-days-7">7 日間</label>
+          <label class="choice"><input type="radio" name="days" value="30" autocomplete="off" th:checked="${choice.month}" data-testid="projection-days-30">30 日間</label>
+        </fieldset>
+        <label class="choice"><input id="projection-only-box" type="checkbox" name="only" value="problems" autocomplete="off" th:checked="${choice.onlyProblems}" data-testid="projection-only">不足か廃棄のある花材だけ</label>
+        <noscript><button type="submit" class="button" data-testid="projection-show">表示する</button></noscript>
+        <p class="choices-count" role="status" data-part-status="projection-result" data-testid="projection-count" th:text="|${rows.size()} 種類を示しています|">5 種類を示しています</p>
+      </form>
+      <p class="notice info" hidden data-part-loading="projection-result" data-testid="projection-loading">読み込んでいます</p>
+      <p class="notice error" role="alert" tabindex="-1" hidden data-part-failed="projection-result" data-testid="projection-failed">表示を変えられませんでした。もう一度お試しください</p>
+
+      <!-- 結果の部分。見えない欄もこの中に置き、入れ替えたときに新しい値にする -->
+      <div id="projection-result" class="stack" data-part="projection-result" th:data-part-address="${address}" data-testid="projection-result">
+        <form id="projection-pick" method="get" th:action="@{/staff/projection}" data-replaces-part="projection-result">
+          <input th:if="${choice.month}" type="hidden" name="days" value="30">
+          <input th:if="${choice.onlyProblems}" type="hidden" name="only" value="problems">
+        </form>
+        <input th:if="${detail != null}" type="hidden" name="material" th:value="${detail.materialId}" form="projection-choice">
+        <p th:if="${unentered > 0}" class="notice info" data-testid="projection-unentered" th:text="|ほかに、在庫が未入力で出庫予定のある花材が ${unentered} 種類あります|">ほかに、在庫が未入力で出庫予定のある花材が 1 種類あります</p>
+        <th:block th:if="${rows.isEmpty()}">
+          <p class="notice info" data-testid="projection-none">不足も廃棄もありません</p>
+          <p><a th:href="${choice.month} ? @{/staff/projection(days=30)} : @{/staff/projection}" data-replaces-part="projection-result" data-focus-after="projection-only-box" data-testid="projection-unfilter">絞り込みを解く</a></p>
+        </th:block>
+        <div th:unless="${rows.isEmpty()}" class="table-frame projection-frame" role="region" aria-label="花材ごとの見込み" tabindex="0" data-testid="projection-table">
+          <table class="projection" th:classappend="${choice.month} ? 'month'">
+            <caption>1 日の終わりの見込み（本）</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="pinned">花材名</th>
+                <th th:each="date, position : ${dates}" scope="col" class="number" data-testid="projection-date"><th:block th:text="${date}">12/19（土）</th:block><th:block th:if="${position.first}"><br>今日</th:block></th>
+                <th scope="col">最後の入力</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="row : ${rows}" data-testid="projection-row">
+                <th scope="row" class="pinned">
+                  <button type="submit" class="link-button" name="material" th:value="${row.materialId == openId ? '' : row.materialId}" form="projection-pick" th:aria-expanded="${row.materialId == openId}" aria-controls="projection-detail" th:data-part-key="${row.materialId}" data-testid="projection-material" th:text="${row.name}">花材名</button>
+                  <a th:each="arrival : ${row.unconfirmed}" class="mark" th:href="@{/staff/stock(materialId=${row.materialId})}" th:aria-label="|${arrival}：${row.name}|" data-testid="projection-unconfirmed" th:text="${arrival}">入荷の確認待ち 15 本（12/18）</a>
+                  <span th:if="${row.expired.isPresent()}" class="mark tag" data-testid="projection-expired" th:text="${row.expired.get()}">期限切れ 8 本</span>
+                </th>
+                <td th:each="figure : ${row.figures}" class="number" data-testid="projection-figure"><span th:if="${figure.lacking}" class="tag" th:text="|不足 ${figure.quantity}|">不足 4</span><th:block th:unless="${figure.lacking}" th:text="${figure.quantity}">30</th:block><span th:if="${figure.discard > 0}" class="mark tag" data-testid="projection-discard" th:text="|廃棄 ${figure.discard}|">廃棄 10</span></td>
+                <td th:unless="${row.stockEntered}" th:colspan="${dates.size()}">
+                  <span class="tag">在庫が未入力</span>
+                  <span th:text="|見込みは計算できません。出庫予定：${row.demand}|">見込みは計算できません。出庫予定：12/20 に 5 本</span>
+                  <a th:href="@{/staff/stock(materialId=${row.materialId})}" th:aria-label="|在庫を入力する：${row.name}|" data-testid="projection-enter-stock">在庫を入力する</a>
+                </td>
+                <td><th:block th:text="${row.countedAt}">12/19 08:50</th:block><span th:if="${row.stale}" class="mark tag" data-testid="projection-stale">入力が古い</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 選んだ花材の内訳（W19）。一度に 1 つの花材だけを示す -->
+        <section th:if="${detail != null}" id="projection-detail" class="stack" aria-labelledby="projection-detail-heading" data-testid="projection-detail">
+          <h2 id="projection-detail-heading" tabindex="-1" data-focus-after-part data-testid="projection-detail-heading" th:text="|${detail.name}の内訳|">バラ（赤）の内訳</h2>
+          <p th:if="${detail.expired.isPresent()}" class="tag" data-testid="projection-detail-expired" th:text="${detail.expired.get()}">期限切れ 8 本</p>
+          <div class="table-frame" role="region" aria-label="日ごとの本数" tabindex="0">
+          <table class="detail">
+            <caption>日ごとの廃棄予定、入荷予定、出庫予定、見込み（本）</caption>
+            <thead>
+              <tr>
+                <th scope="col">日付</th>
+                <th scope="col" class="number">廃棄予定</th>
+                <th scope="col" class="number">入荷予定</th>
+                <th scope="col" class="number">出庫予定</th>
+                <th scope="col" class="number">見込み</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="day : ${detail.days}" data-testid="projection-detail-day">
+                <th scope="row" th:text="${day.date}">12/19（土）</th>
+                <td class="number" th:text="${day.discard}">0</td>
+                <td class="number" th:text="${day.arrival}">0</td>
+                <td class="number" th:text="${day.demand}">10</td>
+                <td class="number" th:text="${day.available}">20</td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+          <th:block th:if="${detail.stockEntered}">
+            <div th:unless="${detail.lots.isEmpty()}" class="table-frame" role="region" aria-label="入荷分ごとの本数" tabindex="0">
+            <table class="detail">
+              <caption>入荷分ごとの本数</caption>
+              <thead>
+                <tr>
+                  <th scope="col">入荷日</th>
+                  <th scope="col">種類</th>
+                  <th scope="col" class="number">本数</th>
+                  <th scope="col">使える最後の日</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr th:each="lot : ${detail.lots}" data-testid="projection-detail-lot">
+                  <th scope="row" th:text="${lot.arrivedOn}">12/17</th>
+                  <td th:text="${lot.kind}">現在の在庫</td>
+                  <td class="number" th:text="|${lot.quantity} 本|">30 本</td>
+                  <td><th:block th:text="${lot.lastUsable}">12/22 まで</th:block><span th:if="${lot.discardToday}" class="mark tag">今日廃棄</span></td>
+                </tr>
+              </tbody>
+            </table>
+            </div>
+            <p th:if="${detail.lots.isEmpty()}" class="notice info">残っている入荷分も、入荷予定もありません</p>
+            <p class="hint">「現在の在庫」は、今日の朝の時点で残っているはずの本数です</p>
+          </th:block>
+          <p th:unless="${detail.stockEntered}"><a class="button" th:href="@{/staff/stock(materialId=${detail.materialId})}" th:aria-label="|在庫を入力する：${detail.name}|" data-testid="projection-detail-enter-stock">在庫を入力する</a></p>
+        </section>
       </div>
     </th:block>
   </main>

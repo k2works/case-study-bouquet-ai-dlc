@@ -1,6 +1,7 @@
 package com.example.bouquet.bootstrap;
 
 import com.example.bouquet.shared.JapanClock;
+import com.example.bouquet.shared.MonotonicClock;
 import com.example.bouquet.shared.operationlog.OperationLog;
 import com.zaxxer.hikari.HikariDataSource;
 import java.nio.file.Path;
@@ -27,6 +28,12 @@ class StorageConfiguration {
   @Bean
   JapanClock japanClock() {
     return new JapanClock(Clock.systemUTC());
+  }
+
+  /** かかった時間を測る単調な時刻。確定と受け付けの部品は、時計を直に読まずにこれを使う（OD10、RD64）。 */
+  @Bean
+  MonotonicClock monotonicClock() {
+    return new MonotonicClock(System::nanoTime);
   }
 
   @Bean

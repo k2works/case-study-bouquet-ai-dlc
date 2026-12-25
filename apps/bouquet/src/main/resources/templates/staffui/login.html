@@ -6,6 +6,8 @@
   <main class="page">
     <form class="login stack" method="post" th:action="@{/staff/login}" data-testid="login-form">
       <h1>ログイン</h1>
+      <p th:if="${expired}" class="notice" tabindex="-1" data-focus-on-load data-testid="login-expired">30 分操作がなかったため、ログアウトしました。もう一度ログインしてください</p>
+      <p th:if="${problem == 'suspended'}" class="notice error" tabindex="-1" data-focus-on-load data-testid="login-suspended">続けて誤ったため、しばらくログインできません</p>
       <p th:if="${problem == 'rejected'}" class="notice error" tabindex="-1" data-focus-on-load data-testid="login-problem">ログイン名かパスワードが違います</p>
       <div th:if="${problem == 'fault'}" class="notice error" tabindex="-1" data-focus-on-load data-testid="login-problem">
         <p>ログインできませんでした。もう一度お試しください</p>

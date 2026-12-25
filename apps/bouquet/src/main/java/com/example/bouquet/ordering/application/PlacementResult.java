@@ -14,12 +14,17 @@ public sealed interface PlacementResult {
    * @param bouquetName 受け付けた花束の名前
    * @param deliveryDate 受け付けた届け日
    * @param differsFromAccepted 送り直した内容が、受け付けた内容と違うか（BR4.2）
+   * @param resent 同じ submissionKey の受注を見つけて返したか。U4 で足した（CT4 の placed.resent）
    */
   record Placed(
-      String orderNumber, String bouquetName, LocalDate deliveryDate, boolean differsFromAccepted)
+      String orderNumber,
+      String bouquetName,
+      LocalDate deliveryDate,
+      boolean differsFromAccepted,
+      boolean resent)
       implements PlacementResult {}
 
-  /** 必須の欄が空。 */
+  /** 入力の値が決まりに合わない。届け日の範囲の外は入れない（BR24.1）。 */
   record InvalidInput(List<FieldError> errors) implements PlacementResult {}
 
   /** 花束が「出さない」か、ない。 */

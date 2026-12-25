@@ -1,0 +1,21 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u4-web-order",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11", "NFR12", "NFR13", "NFR14"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.13, NFR1.14, NFR1.15, NFR1.16" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.12, NFR2.13, NFR2.14" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.16, NFR3.17, NFR3.18" },
+    { "id": "NFR4", "status": "N/A", "target": "U4 の画面は、だれかと同じものを直す操作を持たない。得意先の確定とスタッフの花束の変更の重なりは、確定の確かめ直しとして NFR3.17 で扱う。U1 から U3 の NFR4.1 から NFR4.7 が続く" },
+    { "id": "NFR5", "status": "N/A", "target": "U4 は新しい秘密を扱わない。U1 の NFR5.1 から NFR5.4 が続く" },
+    { "id": "NFR6", "status": "N/A", "target": "U4 は新しい待ち受けを開かない。戻る操作のアドレスも U1 の NFR6.1 と NFR6.2 の待ち受けで受け付ける" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.19, NFR7.20, NFR7.21, NFR7.22, NFR7.23, NFR7.24, NFR7.25" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.7, NFR8.8, NFR8.9" },
+    { "id": "NFR9", "status": "OK", "target": "NFR9.13, NFR9.14, NFR9.15, NFR9.16" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.6, NFR10.7" },
+    { "id": "NFR11", "status": "OK", "target": "NFR11.17, NFR11.18, NFR11.19, NFR11.20, NFR11.21" },
+    { "id": "NFR12", "status": "OK", "target": "NFR12.11, NFR12.12, NFR12.13" },
+    { "id": "NFR13", "status": "OK", "target": "NFR13.9" },
+    { "id": "NFR14", "status": "OK", "target": "NFR14.9" }
+  ]
+}

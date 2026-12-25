@@ -3,12 +3,14 @@
 <head th:replace="~{common/parts :: head('花材｜フレール・メモワール スタッフ用')}"></head>
 <body>
   <th:block th:replace="~{common/parts :: staffBar('materials')}"></th:block>
-  <main id="main" class="page stack" tabindex="-1">
+  <main id="main" class="page stack" tabindex="-1" data-confirms-leaving="unsaved-dialog">
     <div class="page-head">
-      <h1>花材</h1>
+      <h1 tabindex="-1" th:data-focus-on-load="${removed != null ? 'true' : null}">花材</h1>
       <a class="button primary" th:href="@{/staff/materials?add}" data-testid="material-add">花材を足す</a>
     </div>
     <th:block th:if="${saved}"><p th:replace="~{common/parts :: notice('success', '保存しました')}"></p></th:block>
+    <th:block th:if="${removed != null}"><p th:replace="~{common/parts :: notice('success', |「${removed}」を消しました|)}"></p></th:block>
+    <th:block th:if="${gone != null}"><p th:replace="~{common/parts :: notice('error', ${gone})}"></p></th:block>
     <div th:classappend="${form != null ? 'two' : ''}">
       <th:block th:if="${materials.isEmpty()}"><p th:replace="~{common/parts :: notice('info', '花材がまだありません。最初の花材を足してください')}"></p></th:block>
       <div th:unless="${materials.isEmpty()}" class="table-frame" role="region" aria-label="花材の一覧" tabindex="0">
@@ -18,32 +20,68 @@
             <tr th:each="material : ${materials}" data-testid="material-row">
               <th scope="row" th:text="${material.name}">花材名</th>
               <td class="number" th:text="|${material.shelfLifeDays} 日|">5 日</td>
-              <td><a th:href="@{/staff/stock(materialId=${material.materialId})}" th:aria-label="|在庫を入力する：${material.name}|" data-testid="material-stock">在庫を入力する</a></td>
+              <td class="actions">
+                <a th:href="@{/staff/materials(edit=${material.materialId})}" th:aria-label="|直す：${material.name}|" data-testid="material-edit">直す</a>
+                <a th:href="@{/staff/stock(materialId=${material.materialId})}" th:aria-label="|在庫を入力する：${material.name}|" data-testid="material-stock">在庫を入力する</a>
+              </td>
             </tr>
           </tbody>
         </table>
       </div>
-      <section th:if="${form != null}" class="panel stack" aria-labelledby="form-heading">
-        <h2 id="form-heading">花材を足す</h2>
+      <section th:if="${form != null}" class="panel stack" aria-labelledby="form-heading" data-input-pane th:data-always-unsaved="${form.conflicted ? 'true' : null}" data-testid="material-pane">
+        <h2 id="form-heading" th:text="${form.isNew() ? '花材を足す' : '花材を直す'}">花材を足す</h2>
+        <div th:if="${blocked != null}" class="notice error" tabindex="-1" data-focus-on-load data-testid="material-blocked">
+          <p><strong th:text="${blocked}">バラ（赤）は消せません</strong></p>
+          <ul><li th:each="use : ${uses}" th:text="${use}">使っている花束</li></ul>
+        </div>
+        <th:block th:if="${form.conflicted}">
+          <div th:replace="~{common/parts :: conflictNotice('material', ${changedAt}, ${current}, '', true)}"></div>
+          <h3>自分の入力</h3>
+        </th:block>
         <th:block th:replace="~{common/parts :: errorList(${errors})}"></th:block>
         <th:block th:replace="~{common/parts :: saveProblem(${problem}, ${inquiryNumber})}"></th:block>
         <form class="stack" method="post" th:action="@{/staff/materials}" novalidate>
-          <div class="field">
+          <input type="hidden" name="materialId" th:value="${form.materialId}" autocomplete="off">
+          <input type="hidden" name="version" th:value="${form.version}" autocomplete="off">
+          <input type="hidden" name="openedName" th:value="${form.opened[0]}" autocomplete="off" data-opened-value>
+          <input type="hidden" name="openedShelfLifeDays" th:value="${form.opened[1]}" autocomplete="off" data-opened-value>
+          <div class="field" th:with="failed=${errors != null and errors.containsKey('name')}">
             <label for="name">花材名</label>
-            <input id="name" name="name" type="text" autocomplete="off" data-focus-on-load th:value="${form.name}" data-testid="material-name">
+            <input id="name" name="name" type="text" autocomplete="off" th:data-focus-on-load="${errors == null and problem == null and blocked == null and confirmsRemoval == null and !form.conflicted ? 'true' : null}" th:value="${form.name}" data-input-value data-testid="material-name"
+                   th:aria-invalid="${failed ? 'true' : null}" th:aria-describedby="${failed ? 'error-name' : null}">
+            <th:block th:replace="~{common/parts :: fieldError('name')}"></th:block>
           </div>
-          <div class="field">
+          <div class="field" th:with="failed=${errors != null and errors.containsKey('shelfLifeDays')}">
             <label for="shelfLifeDays">品質維持日数（日）</label>
-            <input id="shelfLifeDays" name="shelfLifeDays" type="text" inputmode="numeric" autocomplete="off" class="number" aria-describedby="shelfLifeDays-hint" th:value="${form.shelfLifeDays}" data-testid="material-shelf-life">
+            <input id="shelfLifeDays" name="shelfLifeDays" type="text" inputmode="numeric" autocomplete="off" class="number" th:value="${form.shelfLifeDays}" data-input-value data-testid="material-shelf-life"
+                   th:aria-invalid="${failed ? 'true' : null}" th:aria-describedby="${failed ? 'error-shelfLifeDays shelfLifeDays-hint' : 'shelfLifeDays-hint'}">
             <p id="shelfLifeDays-hint" class="hint">入荷した日の翌日を 1 日目と数えます。直すと、すでに入荷した分も新しい日数で計算し直します</p>
+            <th:block th:replace="~{common/parts :: fieldError('shelfLifeDays')}"></th:block>
           </div>
-          <div class="actions">
+          <div th:if="${!form.conflicted}" class="actions">
             <button type="submit" class="button primary" data-testid="material-save" data-sending="保存しています…">保存する</button>
             <a class="button" th:href="@{/staff/materials}" data-testid="material-cancel">やめる</a>
+            <button th:unless="${form.isNew()}" type="submit" id="material-remove" class="button danger" th:formaction="@{/staff/materials/remove-check}" data-testid="material-remove" data-sending="確かめています…">この花材を消す</button>
           </div>
+          <div th:if="${form.conflicted}" class="actions">
+            <a class="button" th:href="@{/staff/materials(edit=${form.materialId})}" data-testid="material-reload">今の内容を読み込む</a>
+            <button type="submit" class="button primary" data-testid="material-save" data-sending="保存しています…">自分の入力で保存し直す</button>
+          </div>
+          <!-- 消せるときだけ開く確認の窓。スクリプトが動かないときも、開いたまま示す -->
+          <dialog th:if="${confirmsRemoval != null}" class="dialog" id="remove-dialog" open aria-labelledby="remove-dialog-heading" aria-describedby="remove-dialog-text" data-opens-now data-returns-focus-to="material-remove" data-testid="remove-dialog">
+            <h2 id="remove-dialog-heading">花材を消しますか</h2>
+            <p id="remove-dialog-text"><strong th:text="${confirmsRemoval}">バラ（赤）</strong><br>消すと、元に戻せません</p>
+            <div class="actions">
+              <button type="button" class="button" autofocus data-closes-dialog data-testid="remove-back">消さずに戻る</button>
+              <button type="submit" class="button danger-fill" th:formaction="@{/staff/materials/remove}" data-testid="remove-proceed" data-sending="消しています…">はい、消す</button>
+            </div>
+          </dialog>
         </form>
       </section>
     </div>
+    <dialog th:replace="~{common/parts :: confirmDialog('unsaved-dialog', '保存していない入力があります', '移ると、入力した内容は消えます', 'この画面に残る', ~{:: proceed})}">
+      <button type="button" class="button danger-fill" data-leaves-screen data-testid="dialog-proceed" th:fragment="proceed">保存せずに移る</button>
+    </dialog>
   </main>
 </body>
 </html>

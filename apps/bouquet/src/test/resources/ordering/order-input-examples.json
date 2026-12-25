@@ -1,0 +1,380 @@
+{
+  "comment": "注文の入力の例の表（SD24）。画面の試験、StorefrontUI の試験、Ordering の試験が、この 1 つの表を使う。値は文字か部品の並び。部品は文字か { \"repeat\": 文字, \"count\": 回数 }。届け日は { \"daysAhead\": 今日から何日後 } か文字。messages の {period} は、選べる届け日の範囲の書き方に置き換える。データはすべて架空。",
+  "base": {
+    "deliveryDate": { "daysAhead": 3 },
+    "recipient.name": "見本 一郎",
+    "recipient.address": "架空県見本市 1-2-3",
+    "recipient.phone": "000-0000-0000",
+    "message": "",
+    "customer.name": "見本 花子",
+    "customer.phone": "000-0000-0001",
+    "customer.email": ""
+  },
+  "rows": [
+    {
+      "id": "ok-base",
+      "scope": "both",
+      "note": "誤りのない入力。メッセージとメールアドレスは空でよい",
+      "input": {},
+      "expected": [],
+      "messages": {}
+    },
+    {
+      "id": "ok-last-day",
+      "scope": "both",
+      "note": "選べる最後の日",
+      "input": { "deliveryDate": { "daysAhead": 30 } },
+      "expected": [],
+      "messages": {}
+    },
+    {
+      "id": "ok-name-50",
+      "scope": "both",
+      "note": "名前の上限ちょうど（W29）",
+      "input": {
+        "recipient.name": [{ "repeat": "あ", "count": 50 }],
+        "customer.name": [{ "repeat": "あ", "count": 50 }]
+      },
+      "expected": [],
+      "messages": {}
+    },
+    {
+      "id": "ok-name-heavy-50",
+      "scope": "both",
+      "note": "結合する記号を 3 つ重ねた文字を 50 個。見た目の文字数も符号の数も上限ちょうど",
+      "input": {
+        "recipient.name": [{ "repeat": "e\u0301\u0301\u0301", "count": 50 }],
+        "customer.name": [{ "repeat": "e\u0301\u0301\u0301", "count": 50 }]
+      },
+      "expected": [],
+      "messages": {}
+    },
+    {
+      "id": "ok-name-zero-width-and-emoji",
+      "scope": "both",
+      "note": "幅のない文字と、絵文字の合わせ字と国旗を含む名前",
+      "input": {
+        "recipient.name": "見本\u200b花子\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67",
+        "customer.name": "見本\u200d一郎\ud83c\uddef\ud83c\uddf5\ufeff"
+      },
+      "expected": [],
+      "messages": {}
+    },
+    {
+      "id": "ok-address-message-200-with-breaks",
+      "scope": "both",
+      "note": "改行を 2 つ含む 200 文字の住所とメッセージ。改行も 1 文字と数える（W29）",
+      "input": {
+        "recipient.address": [{ "repeat": "あ", "count": 66 }, "\n", { "repeat": "あ", "count": 66 }, "\n", { "repeat": "あ", "count": 66 }],
+        "message": [{ "repeat": "あ", "count": 66 }, "\n", { "repeat": "あ", "count": 66 }, "\n", { "repeat": "あ", "count": 66 }]
+      },
+      "expected": [],
+      "messages": {}
+    },
+    {
+      "id": "ok-message-heavy-200",
+      "scope": "both",
+      "note": "結合する記号を重ねた 200 文字のメッセージ。符号の数は上限ちょうどの 800",
+      "input": { "message": [{ "repeat": "e\u0301\u0301\u0301", "count": 200 }] },
+      "expected": [],
+      "messages": {}
+    },
+    {
+      "id": "ok-phone-10-digits",
+      "scope": "both",
+      "note": "数字 10 個の電話番号。ハイフンの位置と数は見ない（W29）",
+      "input": { "recipient.phone": "03-1234-5678", "customer.phone": "0-3-1-2-3-4-5-6-7-8" },
+      "expected": [],
+      "messages": {}
+    },
+    {
+      "id": "ok-phone-11-digits-20-chars",
+      "scope": "both",
+      "note": "数字 11 個の電話番号と、数字 11 個とハイフン 9 個の 20 文字の電話番号",
+      "input": { "recipient.phone": "0-9-0-1-2-3-4-5-6-78", "customer.phone": "09012345678" },
+      "expected": [],
+      "messages": {}
+    },
+    {
+      "id": "ok-spaces-around",
+      "scope": "both",
+      "note": "前後の全角の空白と NBSP は除いてから確かめる（BR23.6）",
+      "input": {
+        "recipient.phone": "\u3000 03-1234-5678\u00a0",
+        "customer.email": "\u00a0mihon@example.com\u3000"
+      },
+      "expected": [],
+      "messages": {}
+    },
+    {
+      "id": "ok-email-254",
+      "scope": "both",
+      "note": "正しい形の 254 文字のメールアドレス（W29）",
+      "input": { "customer.email": [{ "repeat": "a", "count": 242 }, "@example.com"] },
+      "expected": [],
+      "messages": {}
+    },
+    {
+      "id": "required-all",
+      "scope": "both",
+      "note": "必須の欄がすべて空",
+      "input": {
+        "deliveryDate": "",
+        "recipient.name": "",
+        "recipient.address": "",
+        "recipient.phone": "",
+        "customer.name": "",
+        "customer.phone": ""
+      },
+      "expected": [
+        { "field": "deliveryDate", "kind": "required" },
+        { "field": "recipient.name", "kind": "required" },
+        { "field": "recipient.address", "kind": "required" },
+        { "field": "recipient.phone", "kind": "required" },
+        { "field": "customer.name", "kind": "required" },
+        { "field": "customer.phone", "kind": "required" }
+      ],
+      "messages": {
+        "deliveryDate": "届け日を選んでください",
+        "recipient.name": "届け先のお名前を入力してください",
+        "recipient.address": "届け先の住所を入力してください",
+        "recipient.phone": "届け先の電話番号を入力してください",
+        "customer.name": "ご注文者のお名前を入力してください",
+        "customer.phone": "ご注文者の電話番号を入力してください"
+      }
+    },
+    {
+      "id": "required-spaces-only",
+      "scope": "both",
+      "note": "全角の空白と NBSP だけの名前は空とみなす（W29、BR23.6）",
+      "input": { "recipient.name": "\u3000\u00a0", "customer.name": "\u3000\u00a0" },
+      "expected": [
+        { "field": "recipient.name", "kind": "required" },
+        { "field": "customer.name", "kind": "required" }
+      ],
+      "messages": {
+        "recipient.name": "届け先のお名前を入力してください",
+        "customer.name": "ご注文者のお名前を入力してください"
+      }
+    },
+    {
+      "id": "name-51",
+      "scope": "both",
+      "note": "名前の上限を 1 文字超える（W29）",
+      "input": {
+        "recipient.name": [{ "repeat": "あ", "count": 51 }],
+        "customer.name": [{ "repeat": "あ", "count": 51 }]
+      },
+      "expected": [
+        { "field": "recipient.name", "kind": "tooLong" },
+        { "field": "customer.name", "kind": "tooLong" }
+      ],
+      "messages": {
+        "recipient.name": "届け先のお名前は 50 文字までです",
+        "customer.name": "ご注文者のお名前は 50 文字までです"
+      }
+    },
+    {
+      "id": "name-code-points-201",
+      "scope": "both",
+      "note": "見た目は 50 文字で、符号の数が上限の 200 を 1 つ超える",
+      "input": { "recipient.name": [{ "repeat": "e\u0301\u0301\u0301", "count": 49 }, "e\u0301\u0301\u0301\u0301"] },
+      "expected": [{ "field": "recipient.name", "kind": "tooLong" }],
+      "messages": { "recipient.name": "届け先のお名前は 50 文字までです" }
+    },
+    {
+      "id": "address-message-201",
+      "scope": "both",
+      "note": "住所とメッセージの上限を 1 文字超える",
+      "input": {
+        "recipient.address": [{ "repeat": "あ", "count": 201 }],
+        "message": [{ "repeat": "あ", "count": 201 }]
+      },
+      "expected": [
+        { "field": "recipient.address", "kind": "tooLong" },
+        { "field": "message", "kind": "tooLong" }
+      ],
+      "messages": {
+        "recipient.address": "届け先の住所は 200 文字までです",
+        "message": "お届けメッセージは 200 文字までです"
+      }
+    },
+    {
+      "id": "name-control",
+      "scope": "both",
+      "note": "タブと制御の文字を含む名前（W29、BR23.4）",
+      "input": { "recipient.name": "見本\t一郎", "customer.name": "見本\u0001花子" },
+      "expected": [
+        { "field": "recipient.name", "kind": "badFormat" },
+        { "field": "customer.name", "kind": "badFormat" }
+      ],
+      "messages": {
+        "recipient.name": "届け先のお名前に使えない文字が入っています",
+        "customer.name": "ご注文者のお名前に使えない文字が入っています"
+      }
+    },
+    {
+      "id": "address-message-control",
+      "scope": "both",
+      "note": "住所のタブと、メッセージの行の区切り（U+2028）。改行のほかは受け付けない",
+      "input": { "recipient.address": "架空県\t見本市", "message": "おめでとう\u2028ございます" },
+      "expected": [
+        { "field": "recipient.address", "kind": "badFormat" },
+        { "field": "message", "kind": "badFormat" }
+      ],
+      "messages": {
+        "recipient.address": "届け先の住所に使えない文字が入っています",
+        "message": "お届けメッセージに使えない文字が入っています"
+      }
+    },
+    {
+      "id": "phone-12-digits",
+      "scope": "both",
+      "note": "数字が 12 個（W29）と、9 個の電話番号",
+      "input": { "recipient.phone": "090-1234-56789", "customer.phone": "03-1234-567" },
+      "expected": [
+        { "field": "recipient.phone", "kind": "badFormat" },
+        { "field": "customer.phone", "kind": "badFormat" }
+      ],
+      "messages": {
+        "recipient.phone": "届け先の電話番号は、半角の数字とハイフンで、10 桁か 11 桁の番号を入力してください（例：000-0000-0000）",
+        "customer.phone": "ご注文者の電話番号は、半角の数字とハイフンで、10 桁か 11 桁の番号を入力してください（例：000-0000-0000）"
+      }
+    },
+    {
+      "id": "phone-full-width-and-21-chars",
+      "scope": "both",
+      "note": "全角の数字の電話番号（W29）と、数字 11 個とハイフン 10 個の 21 文字の電話番号（W29。tooLong にしない）",
+      "input": { "recipient.phone": "０３-１２３４-５６７８", "customer.phone": "0-9-0-1-2-3-4-5-6-7-8" },
+      "expected": [
+        { "field": "recipient.phone", "kind": "badFormat" },
+        { "field": "customer.phone", "kind": "badFormat" }
+      ],
+      "messages": {
+        "recipient.phone": "届け先の電話番号は、半角の数字とハイフンで、10 桁か 11 桁の番号を入力してください（例：000-0000-0000）",
+        "customer.phone": "ご注文者の電話番号は、半角の数字とハイフンで、10 桁か 11 桁の番号を入力してください（例：000-0000-0000）"
+      }
+    },
+    {
+      "id": "email-255",
+      "scope": "both",
+      "note": "メールアドレスの上限を 1 文字超える",
+      "input": { "customer.email": [{ "repeat": "a", "count": 243 }, "@example.com"] },
+      "expected": [{ "field": "customer.email", "kind": "tooLong" }],
+      "messages": { "customer.email": "メールアドレスは 254 文字までです" }
+    },
+    {
+      "id": "email-double-at",
+      "scope": "both",
+      "note": "@ が 2 つ（W29）",
+      "input": { "customer.email": "mihon@@example.com" },
+      "expected": [{ "field": "customer.email", "kind": "badFormat" }],
+      "messages": { "customer.email": "メールアドレスの形を確かめてください（例：mihon@example.com）" }
+    },
+    {
+      "id": "email-space",
+      "scope": "both",
+      "note": "あいだに空白を含むメールアドレス",
+      "input": { "customer.email": "mihon@exa mple.com" },
+      "expected": [{ "field": "customer.email", "kind": "badFormat" }],
+      "messages": { "customer.email": "メールアドレスの形を確かめてください（例：mihon@example.com）" }
+    },
+    {
+      "id": "every-field",
+      "scope": "both",
+      "note": "8 つの欄すべての誤りを、CT4 の欄の順に返す（BR23.5）",
+      "input": {
+        "deliveryDate": "",
+        "recipient.name": [{ "repeat": "あ", "count": 51 }],
+        "recipient.address": "架空県\t見本市",
+        "recipient.phone": "03-1234-567",
+        "message": [{ "repeat": "あ", "count": 201 }],
+        "customer.name": "",
+        "customer.phone": "０３-１２３４-５６７８",
+        "customer.email": "@example.com"
+      },
+      "expected": [
+        { "field": "deliveryDate", "kind": "required" },
+        { "field": "recipient.name", "kind": "tooLong" },
+        { "field": "recipient.address", "kind": "badFormat" },
+        { "field": "recipient.phone", "kind": "badFormat" },
+        { "field": "message", "kind": "tooLong" },
+        { "field": "customer.name", "kind": "required" },
+        { "field": "customer.phone", "kind": "badFormat" },
+        { "field": "customer.email", "kind": "badFormat" }
+      ],
+      "messages": {
+        "deliveryDate": "届け日を選んでください",
+        "recipient.name": "届け先のお名前は 50 文字までです",
+        "recipient.address": "届け先の住所に使えない文字が入っています",
+        "recipient.phone": "届け先の電話番号は、半角の数字とハイフンで、10 桁か 11 桁の番号を入力してください（例：000-0000-0000）",
+        "message": "お届けメッセージは 200 文字までです",
+        "customer.name": "ご注文者のお名前を入力してください",
+        "customer.phone": "ご注文者の電話番号は、半角の数字とハイフンで、10 桁か 11 桁の番号を入力してください（例：000-0000-0000）",
+        "customer.email": "メールアドレスの形を確かめてください（例：mihon@example.com）"
+      }
+    },
+    {
+      "id": "date-too-early",
+      "scope": "serverOnly",
+      "note": "範囲の前の日。画面の選択欄には選べる日しかないので、画面からは送れない",
+      "input": { "deliveryDate": { "daysAhead": 2 } },
+      "expected": [{ "field": "deliveryDate", "kind": "outOfRange" }],
+      "messages": { "deliveryDate": "届け日は、{period}を選んでください" }
+    },
+    {
+      "id": "date-too-late-with-other-error",
+      "scope": "serverOnly",
+      "note": "範囲のあとの日と、ほかの欄の誤り。画面の選択欄には選べる日しかないので、画面からは送れない。確定では invalidInput に範囲の外を入れない（Q9）",
+      "input": { "deliveryDate": { "daysAhead": 31 }, "recipient.address": "" },
+      "expected": [
+        { "field": "deliveryDate", "kind": "outOfRange" },
+        { "field": "recipient.address", "kind": "required" }
+      ],
+      "messages": {
+        "deliveryDate": "届け日は、{period}を選んでください",
+        "recipient.address": "届け先の住所を入力してください"
+      }
+    },
+    {
+      "id": "date-unreadable",
+      "scope": "serverOnly",
+      "note": "日付として読めない届け日。画面の選択欄にない値なので、画面からは送れない。空と同じに扱う",
+      "input": { "deliveryDate": "あさって" },
+      "expected": [{ "field": "deliveryDate", "kind": "required" }],
+      "messages": { "deliveryDate": "届け日を選んでください" }
+    },
+    {
+      "id": "name-line-break",
+      "scope": "serverOnly",
+      "note": "改行を含む名前。1 行の入力欄はブラウザーが改行を除くので、画面からは送れない",
+      "input": { "recipient.name": "見本\n一郎", "customer.name": "見本\r花子" },
+      "expected": [
+        { "field": "recipient.name", "kind": "badFormat" },
+        { "field": "customer.name", "kind": "badFormat" }
+      ],
+      "messages": {
+        "recipient.name": "届け先のお名前に使えない文字が入っています",
+        "customer.name": "ご注文者のお名前に使えない文字が入っています"
+      }
+    },
+    {
+      "id": "phone-line-break",
+      "scope": "serverOnly",
+      "note": "改行を含む電話番号。1 行の入力欄はブラウザーが改行を除くので、画面からは送れない",
+      "input": { "recipient.phone": "03-1234-\n5678" },
+      "expected": [{ "field": "recipient.phone", "kind": "badFormat" }],
+      "messages": {
+        "recipient.phone": "届け先の電話番号は、半角の数字とハイフンで、10 桁か 11 桁の番号を入力してください（例：000-0000-0000）"
+      }
+    },
+    {
+      "id": "address-cr-only",
+      "scope": "serverOnly",
+      "note": "CR だけの改行の住所。ブラウザーは送るときに改行を CRLF にそろえるので、画面からは届かない。LF にそろえてから数える",
+      "input": { "recipient.address": "架空県見本市 1-2-3\r見本ビル 4 階" },
+      "expected": [],
+      "messages": {}
+    }
+  ]
+}

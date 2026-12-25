@@ -43,28 +43,31 @@ public record OrderRequest(
         customer);
   }
 
-  /** 空になっている必須の欄を、画面の順にすべて返す（BR3.1）。 */
-  public List<FieldError> missingFields() {
-    Map<String, Boolean> missing = new LinkedHashMap<>();
-    missing.put(DELIVERY_DATE, deliveryDate.isEmpty());
-    missing.put("recipient.name", recipient.name().isEmpty());
-    missing.put("recipient.address", recipient.address().isEmpty());
-    missing.put("recipient.phone", recipient.phone().isEmpty());
-    missing.put("customer.name", customer.name().isEmpty());
-    missing.put("customer.phone", customer.phone().isEmpty());
-    return missing.entrySet().stream()
-        .filter(Map.Entry::getValue)
-        .map(field -> FieldError.required(field.getKey()))
-        .toList();
+  /** 届け日の範囲のほかの、入力の値の誤りを、CT4 の欄の順にすべて返す。1 つの欄には 1 つだけ（BR3.1、BR23.5）。確定のときの確かめ（BR24.1）にも使う。 */
+  public List<FieldError> inputErrors() {
+    Map<String, String> values = new LinkedHashMap<>();
+    values.put("recipient.name", recipient.name());
+    values.put("recipient.address", recipient.address());
+    values.put("recipient.phone", recipient.phone());
+    values.put("message", message);
+    values.put("customer.name", customer.name());
+    values.put("customer.phone", customer.phone());
+    values.put("customer.email", customer.email());
+    List<FieldError> errors = new ArrayList<>();
+    if (deliveryDate.isEmpty()) {
+      errors.add(FieldError.required(DELIVERY_DATE));
+    }
+    values.forEach((field, value) -> OrderInputRules.check(field, value).ifPresent(errors::add));
+    return List.copyOf(errors);
   }
 
-  /** 内容の確認に進むときの誤りを、すべて返す（BR3.1、BR3.2）。 */
+  /** 内容の確認に進むときの誤りを、すべて返す。届け日が範囲の外なら、届け日の誤りとして先頭に置く（BR3.2、BR23.5）。 */
   public List<FieldError> errors(DeliveryPeriod period) {
     List<FieldError> errors = new ArrayList<>();
     if (isOutOf(period)) {
       errors.add(FieldError.outOfRange(DELIVERY_DATE));
     }
-    errors.addAll(missingFields());
+    errors.addAll(inputErrors());
     return List.copyOf(errors);
   }
 

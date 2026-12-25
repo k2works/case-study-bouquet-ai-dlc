@@ -1,0 +1,21 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u3-catalog",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11", "NFR12", "NFR13", "NFR14"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.9, NFR1.10, NFR1.11, NFR1.12" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.8, NFR2.9, NFR2.10, NFR2.11" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.12, NFR3.13, NFR3.14, NFR3.15" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.6, NFR4.7" },
+    { "id": "NFR5", "status": "N/A", "target": "U3 は新しい秘密を扱わない。U1 の NFR5.1 から NFR5.4 が続く" },
+    { "id": "NFR6", "status": "N/A", "target": "U3 は新しい待ち受けを開かない。写真のアドレスも U1 の NFR6.1 と NFR6.2 の待ち受けで受け付ける" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.13, NFR7.14, NFR7.15, NFR7.16, NFR7.17, NFR7.18" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.5, NFR8.6" },
+    { "id": "NFR9", "status": "OK", "target": "NFR9.9, NFR9.10, NFR9.11, NFR9.12" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.5" },
+    { "id": "NFR11", "status": "OK", "target": "NFR11.12, NFR11.13, NFR11.14, NFR11.15, NFR11.16" },
+    { "id": "NFR12", "status": "OK", "target": "NFR12.9, NFR12.10" },
+    { "id": "NFR13", "status": "OK", "target": "NFR13.7, NFR13.8" },
+    { "id": "NFR14", "status": "OK", "target": "NFR14.8" }
+  ]
+}

@@ -6,6 +6,7 @@ import com.example.bouquet.shared.WholeNumber;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -17,6 +18,9 @@ import java.util.Set;
  * @param listed 商品一覧に出すか
  */
 public record BouquetRegistration(String name, String price, List<Line> recipe, boolean listed) {
+
+  /** 花束名の文字数の上限（BR19.1）。 */
+  public static final int NAME_LIMIT = 50;
 
   private static final String MATERIAL_ID = "materialId";
   private static final String QUANTITY = "quantity";
@@ -43,45 +47,50 @@ public record BouquetRegistration(String name, String price, List<Line> recipe, 
     recipe = List.copyOf(recipe);
   }
 
-  /** 欠けている欄を、すべて返す（BR2.1）。 */
-  public List<FieldError> errors() {
+  /** 名前、価格、構成の誤りを、すべて返す（BR19.1 から BR19.3、BR18.4）。 */
+  public List<FieldError> validate(Set<String> registeredMaterialIds) {
     List<FieldError> errors = new ArrayList<>();
-    if (name.isEmpty()) {
-      errors.add(FieldError.required("name"));
-    }
-    if (price.isEmpty()) {
-      errors.add(FieldError.required("price"));
-    }
+    InputRules.text("name", name, NAME_LIMIT).ifPresent(errors::add);
+    InputRules.positive("price", price).ifPresent(errors::add);
     if (recipe.isEmpty()) {
-      errors.add(FieldError.required("recipe"));
+      errors.add(FieldError.emptyRecipe("recipe"));
     }
+    Set<String> used = new HashSet<>();
     for (int row = 0; row < recipe.size(); row++) {
-      if (recipe.get(row).materialId().isEmpty()) {
-        errors.add(FieldError.inRow(row, MATERIAL_ID, FieldError.Kind.REQUIRED));
+      Line line = recipe.get(row);
+      Optional<FieldError.Kind> material =
+          materialError(line.materialId(), used, registeredMaterialIds);
+      if (material.isPresent()) {
+        errors.add(FieldError.inRow(row, MATERIAL_ID, material.get()));
       }
-      if (recipe.get(row).quantity().isEmpty()) {
-        errors.add(FieldError.inRow(row, QUANTITY, FieldError.Kind.REQUIRED));
+      Optional<FieldError.Kind> quantity = quantityError(line.quantity());
+      if (quantity.isPresent()) {
+        errors.add(FieldError.inRow(row, QUANTITY, quantity.get()));
       }
     }
     return List.copyOf(errors);
   }
 
-  /** 入っているが、決まった形に合わない欄の名前を返す（BR1.4）。 */
-  public List<String> malformedFields(Set<String> registeredMaterialIds) {
-    List<String> fields = new ArrayList<>();
-    if (!WholeNumber.isPositive(price)) {
-      fields.add("price");
+  private static Optional<FieldError.Kind> materialError(
+      String materialId, Set<String> used, Set<String> registeredMaterialIds) {
+    if (materialId.isEmpty()) {
+      return Optional.of(FieldError.Kind.REQUIRED);
     }
-    Set<String> used = new HashSet<>();
-    if (!recipe.stream()
-        .map(Line::materialId)
-        .allMatch(id -> used.add(id) && registeredMaterialIds.contains(id))) {
-      fields.add("recipe." + MATERIAL_ID);
+    if (!used.add(materialId)) {
+      return Optional.of(FieldError.Kind.DUPLICATE_MATERIAL);
     }
-    if (!recipe.stream().map(Line::quantity).allMatch(WholeNumber::isPositive)) {
-      fields.add("recipe." + QUANTITY);
+    return registeredMaterialIds.contains(materialId)
+        ? Optional.empty()
+        : Optional.of(FieldError.Kind.UNKNOWN_MATERIAL);
+  }
+
+  private static Optional<FieldError.Kind> quantityError(String quantity) {
+    if (quantity.isEmpty()) {
+      return Optional.of(FieldError.Kind.REQUIRED);
     }
-    return List.copyOf(fields);
+    return WholeNumber.isPositive(quantity)
+        ? Optional.empty()
+        : Optional.of(FieldError.Kind.NOT_POSITIVE_INTEGER);
   }
 
   /** 誤りがないときの花束。 */

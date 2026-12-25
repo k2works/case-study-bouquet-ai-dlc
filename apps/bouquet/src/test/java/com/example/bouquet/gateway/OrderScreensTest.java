@@ -55,7 +55,8 @@ class OrderScreensTest extends EntryTestApp {
     assertThat(response.body())
         .contains("花束を読み込めませんでした。もう一度お試しください")
         .containsPattern("問い合わせの番号：[0-9a-z]{8}");
-    assertThat(log()).contains("op=showBouquets kind=fault");
+    // U4 の OD8 で、記録の操作の名前を listBouquets にした
+    assertThat(log()).contains("op=listBouquets kind=fault");
   }
 
   @Test
@@ -117,7 +118,8 @@ class OrderScreensTest extends EntryTestApp {
             "目印の住所</textarea>",
             "value=\"目印の注文者\"",
             key)
-        .doesNotContain("届け先の住所を入力してください");
+        // U4 から、誤りの文は欄の属性（data-message-required）にも書き出すので、誤りの一覧と欄の下の文がないことで確かめる
+        .doesNotContain("href=\"#recipientAddress\"", "id=\"recipientAddress-error\"");
   }
 
   @Test
@@ -244,15 +246,18 @@ class OrderScreensTest extends EntryTestApp {
 
     assertRefused(price.place(), "確認している間に、花束の内容が変わりました");
     assertRefused(hidden.place(), NOT_ORDERABLE);
-    assertRefused(date.place(), "選んだ届け日は、いまは選べません");
-    assertRefused(blank.place(), "必ず入れる欄が空です");
+    assertRefused(date.place(), "届け日を選び直してください");
+    // 入力の誤りは、誤りを示した C2 で答える（U4 の BR24.6）
+    assertRefused(blank.place(), "1 か所を直してください");
     assertThat(orders()).isEqualTo(before);
   }
 
   @Test
+  @Tag("u3")
   @DisplayName("確定の途中で故障したら、入力と印を残して示し、もう一度押せば受注が 1 件できる（NFR11）")
   void keepsConfirmationOnFault() {
-    Visit visit = new Visit(registerBouquet("故障する花束", "13"));
+    // 花材の名前は重ねられないので（RD26）、ほかの試験の花材と違う名前にする
+    Visit visit = new Visit(registerBouquet("確定で故障する花束", "13"));
     visit.confirm();
     final long before = orders();
 
@@ -260,7 +265,7 @@ class OrderScreensTest extends EntryTestApp {
 
     assertThat(response.statusCode()).isEqualTo(500);
     assertThat(response.body())
-        .contains("注文は完了していません。もう一度お試しください", "目印の届け先", "この内容で注文する")
+        .contains(NOT_COMPLETED, "もう一度お試しください", "目印の届け先", "この内容で注文する")
         .containsPattern("問い合わせの番号：[0-9a-z]{8}");
     assertThat(log()).contains("op=placeOrder kind=fault").doesNotContain("目印");
     visit.take(response);
@@ -301,9 +306,8 @@ class OrderScreensTest extends EntryTestApp {
 
   private static void assertRefused(HttpResponse<String> response, String reason) {
     assertThat(response.statusCode()).as(reason).isEqualTo(409);
-    assertThat(response.body())
-        .contains(NOT_COMPLETED, reason, "花束を選び直す", "目印の届け先")
-        .doesNotContain("この内容で注文する", "ご注文を受け付けました");
+    assertThat(response.body()).contains(reason, "目印の届け先").doesNotContain("ご注文を受け付けました");
+    // 答えごとの画面と置く操作は、U4 の PlacementAnswersTest で確かめる
   }
 
   private void hide(String bouquetId) {

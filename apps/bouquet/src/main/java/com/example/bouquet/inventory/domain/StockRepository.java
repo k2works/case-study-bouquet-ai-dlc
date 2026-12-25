@@ -21,4 +21,7 @@ public interface StockRepository {
    * @return 入れ替えたら true。先に変更があれば、何も変えずに false
    */
   boolean replace(Stock next);
+
+  /** 花材の在庫を、入荷分と一緒に消す。花材を消すときだけ使う（BR21.5）。 */
+  void remove(String materialId);
 }

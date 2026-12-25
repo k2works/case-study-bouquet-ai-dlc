@@ -26,6 +26,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 @DisplayName("C1 から C4 の画面")
 class OrderScreenIT {
 
+  /** 架空のデータの受注の続きの番号。 */
+  private static final String FIRST_NUMBER = "A-%04d".formatted(StaffSeed.SAMPLE_ORDERS + 1);
+
+  private static final String SECOND_NUMBER = "A-%04d".formatted(StaffSeed.SAMPLE_ORDERS + 2);
+
   private static final String PLACE = "**/order/place";
   private static final String UNKNOWN = "結果を確かめられませんでした。もう一度「この内容で注文する」を押してください。注文が重なることはありません";
 
@@ -67,13 +72,13 @@ class OrderScreenIT {
       assertUsable(page, "内容を確認する");
 
       page.getByTestId("order-place").click();
-      assertThat(page.getByTestId("order-number")).hasText("A-0005");
+      assertThat(page.getByTestId("order-number")).hasText(FIRST_NUMBER);
       assertThat(page.getByTestId("order-contents")).containsText("000-0000-0000");
       assertThat(page).hasTitle("ご注文を受け付けました｜フレール・メモワール");
       assertThat(page.evaluate("document.activeElement === document.querySelector('h1')"))
           .isEqualTo(true);
       assertUsable(page, "ご注文を受け付けました");
-      assertThat(page.url()).doesNotContain("A-0005", "?");
+      assertThat(page.url()).doesNotContain(FIRST_NUMBER, "?");
 
       // 見た目と動きが、安全の設定（CSP）で止められていない
       assertThat(problems).isEmpty();
@@ -125,20 +130,20 @@ class OrderScreenIT {
       page.unroute(PLACE);
 
       place.click();
-      assertThat(page.getByTestId("order-number")).hasText("A-0005");
+      assertThat(page.getByTestId("order-number")).hasText(FIRST_NUMBER);
 
       page.goBack();
       assertThat(page.locator("h1")).hasText("内容を確認する");
       assertThat(page).hasTitle("注文の内容の確認｜フレール・メモワール");
       assertThat(page.getByTestId("order-unknown")).isHidden();
       place.click();
-      assertThat(page.getByTestId("order-number")).hasText("A-0005");
+      assertThat(page.getByTestId("order-number")).hasText(FIRST_NUMBER);
       assertThat(page.getByTestId("order-differs")).hasCount(0);
 
       page.getByTestId("back-to-bouquets").click();
       goToConfirmation(page);
       place.click();
-      assertThat(page.getByTestId("order-number")).hasText("A-0006");
+      assertThat(page.getByTestId("order-number")).hasText(SECOND_NUMBER);
     }
   }
 
@@ -155,25 +160,26 @@ class OrderScreenIT {
 
       tabTo(page, "delivery-date");
       page.keyboard().press("ArrowDown");
-      for (String field :
+      // U4 から、電話番号とメールアドレスの形を確かめる（BR23.2、BR23.3）
+      for (List<String> field :
           List.of(
-              "recipient-name",
-              "recipient-address",
-              "recipient-phone",
-              "message",
-              "customer-name",
-              "customer-phone",
-              "customer-email")) {
+              List.of("recipient-name", "000"),
+              List.of("recipient-address", "000"),
+              List.of("recipient-phone", "000-0000-0000"),
+              List.of("message", "000"),
+              List.of("customer-name", "000"),
+              List.of("customer-phone", "000-0000-0001"),
+              List.of("customer-email", "mihon@example.com"))) {
         page.keyboard().press("Tab");
-        assertThat(Browsers.focused(page)).isEqualTo(field);
-        page.keyboard().type("000");
+        assertThat(Browsers.focused(page)).isEqualTo(field.getFirst());
+        page.keyboard().type(field.getLast());
       }
       page.keyboard().press("Enter");
       assertThat(page.locator("h1")).hasText("内容を確認する");
 
       tabTo(page, "order-place");
       page.keyboard().press("Enter");
-      assertThat(page.getByTestId("order-number")).hasText("A-0005");
+      assertThat(page.getByTestId("order-number")).hasText(FIRST_NUMBER);
       assertThat(problems).isEmpty();
     }
   }
@@ -187,7 +193,7 @@ class OrderScreenIT {
       Page page = open(browsers);
       goToConfirmation(page);
       page.getByTestId("order-place").click();
-      assertThat(page.getByTestId("order-number")).hasText("A-0005");
+      assertThat(page.getByTestId("order-number")).hasText(FIRST_NUMBER);
 
       Page other = browsers.newPage(375);
       other.navigate(page.url());
@@ -195,7 +201,7 @@ class OrderScreenIT {
 
       for (Page opened : List.of(other, page)) {
         assertThat(opened.locator("h1")).hasText("花束を選ぶ");
-        assertThat(opened.content()).doesNotContain("A-0005", "目印");
+        assertThat(opened.content()).doesNotContain(FIRST_NUMBER, "目印");
       }
     }
   }

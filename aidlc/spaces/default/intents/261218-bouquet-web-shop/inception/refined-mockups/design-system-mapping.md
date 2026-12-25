@@ -63,7 +63,7 @@
 | 表 | `table`、`caption`、`th` と `scope` | S2、S3、S5、S6 |
 | 目印 | 文字の入った `span` | S2、S3、S4、S6 |
 | 知らせの枠 | 左に太い線のある枠。成功、案内、誤りの 3 種類 | 全画面 |
-| 窓 | `dialog` | S2、S4、S5、S6 |
+| 窓 | `dialog` | S2、S4、S5、S6。知らせの窓（`role="alertdialog"`、「まもなくログアウトします」）は S2 から S6（U7） |
 | メニュー | `nav` の中の `a`。今いる場所に `aria-current` | S2 から S7 |
 
 部品の動きは [interaction-spec.md](interaction-spec.md) に書きます。

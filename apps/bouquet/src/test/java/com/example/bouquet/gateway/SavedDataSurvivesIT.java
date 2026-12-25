@@ -8,7 +8,9 @@ import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
@@ -122,8 +124,8 @@ class SavedDataSurvivesIT {
 
     for (int time = 1; time <= TIMES; time++) {
       Map<String, String> order = new LinkedHashMap<>();
-      // 架空のデータの受注が 4 件あるので、5 から始まる。消えていれば番号が戻り、重なっていれば進みすぎる
-      String expected = "A-%04d".formatted(4 + time);
+      // 架空のデータの受注の続きから始まる。消えていれば番号が戻り、重なっていれば進みすぎる
+      String expected = "A-%04d".formatted(StaffSeed.SAMPLE_ORDERS + time);
 
       String placed =
           whileRunningForCustomer(() -> {
@@ -135,6 +137,109 @@ class SavedDataSurvivesIT {
       String again = whileRunningForCustomer(() -> placeOrder(order));
       assertThat(again).contains(expected).doesNotContain("先に送った内容");
     }
+  }
+
+  @Test
+  @Tag("u8")
+  @DisplayName("電話の受注を受け付けた直後に強制で終わらせても、起動し直すと、S2 に「電話」の目印付きで載り、S3 の出庫予定も残る（RD57、NFR3.25）")
+  void keepsPhoneOrderAfterForcedStop() {
+    StaffSeed.insertSampleData(varDir);
+    password = StaffSeed.register(varDir, "hanako", "架空 花子");
+    String expected = "A-%04d".formatted(StaffSeed.SAMPLE_ORDERS + 1);
+    List<String> before = new ArrayList<>();
+
+    String moved =
+        whileRunning(() -> {
+          before.add(tulipRow(client.get("/staff/projection").body()));
+          return placePhoneOrder();
+        });
+    assertThat(moved).contains("order=" + expected + "&phoneOrder=placed");
+
+    String desk = whileRunning(() -> client.get("/staff/orders?order=" + expected).body());
+    assertThat(desk)
+        .containsPattern("<dt>目印</dt><dd><span class=\"channel-mark\"[^>]*>電話</span></dd>");
+    String after = whileRunning(() -> tulipRow(client.get("/staff/projection").body()));
+    assertThat(after).as("チューリップの見込みか出庫予定が、受け付けた分だけ変わっている").isNotEqualTo(before.get(0));
+  }
+
+  @Test
+  @Tag("u9")
+  @DisplayName(
+      "受注を取り消したと答えた直後に強制で終わらせても、起動し直すと、S2 に「取り消し」の目印と取り消した日時付きで載り、S3 の出庫予定から外れている（RD65、NFR3.29）")
+  void keepsCancelAfterForcedStop() {
+    StaffSeed.insertSampleData(varDir);
+    password = StaffSeed.register(varDir, "hanako", "架空 花子");
+    String number = "A-%04d".formatted(StaffSeed.SAMPLE_ORDERS + 1);
+    List<String> before = new ArrayList<>();
+    whileRunning(() -> {
+      before.add(tulipRow(client.get("/staff/projection").body()));
+      return placePhoneOrder();
+    });
+
+    HttpResponse<String> cancelled =
+        whileRunning(() ->
+            client.submit(
+                "/staff/orders?order=" + number,
+                "/staff/orders/cancel",
+                "order",
+                number,
+                "scope",
+                "upcoming",
+                "deliveryDate",
+                "",
+                "shippingDate",
+                "",
+                "page",
+                "1"));
+    assertThat(cancelled.statusCode()).isEqualTo(303);
+    assertThat(cancelled.headers().firstValue("Location").orElse(""))
+        .contains("order=" + number + "&cancel=done");
+
+    String desk = whileRunning(() -> client.get("/staff/orders?order=" + number).body());
+    assertThat(desk)
+        .containsPattern(
+            "<dt>目印</dt><dd><span class=\"channel-mark\"[^>]*>電話</span>、<span class=\"status-mark\"[^>]*>取り消し</span></dd>")
+        .containsPattern("data-testid=\"order-cancelled-at\">\\d{1,2}/\\d{1,2} \\d{2}:\\d{2}<")
+        .doesNotContain("data-testid=\"order-cancel\"");
+    String after = whileRunning(() -> tulipRow(client.get("/staff/projection").body()));
+    assertThat(after).as("取り消した受注の出庫予定が外れ、受け付ける前と同じ").isEqualTo(before.get(0));
+  }
+
+  /** S3 の、チューリップの行。 */
+  private static String tulipRow(String page) {
+    Matcher row =
+        Pattern.compile(
+                "<tr[^>]*data-testid=\"projection-row\"[^>]*>(?:(?!</tr>).)*?チューリップ(?:(?!</tr>).)*</tr>",
+                Pattern.DOTALL)
+            .matcher(page);
+    assertThat(row.find()).as("S3 にチューリップの行がある").isTrue();
+    return row.group();
+  }
+
+  /** S7 で、架空のデータの「チューリップの花束」を 5 日後に届ける注文を受け付け、移る先のアドレスを返す。 */
+  private String placePhoneOrder() {
+    String entry = "/staff/phone-orders/new";
+    String page = client.get(entry).body();
+    Matcher bouquet =
+        Pattern.compile("<option value=\"([0-9a-f-]+)\"[^>]*>チューリップの花束（").matcher(page);
+    assertThat(bouquet.find()).isTrue();
+    Map<String, String> fields = EntryClient.hiddenFields(page);
+    fields.put("_csrf", client.csrf(entry));
+    fields.put("bouquetId", bouquet.group(1));
+    fields.put("deliveryDate", LocalDate.parse(today).plusDays(5).toString());
+    fields.put("recipientName", "見本 電話");
+    fields.put("recipientAddress", "架空県見本市見本町 4-5-6");
+    fields.put("recipientPhone", "000-0000-0002");
+    fields.put("message", "");
+    fields.put("customerName", "見本 受付");
+    fields.put("customerPhone", "000-0000-0003");
+    fields.put("customerEmail", "");
+    Map<String, String> order =
+        EntryClient.hiddenFields(client.post("/staff/phone-orders/check", fields).body());
+    order.put("_csrf", fields.get("_csrf"));
+    HttpResponse<String> response = client.post("/staff/phone-orders/place", order);
+    assertThat(response.statusCode()).isEqualTo(303);
+    return response.headers().firstValue("Location").orElse("");
   }
 
   /** 起動し、ログインせずに操作の答えを受け取ったら、すぐに強制で終わらせる。 */

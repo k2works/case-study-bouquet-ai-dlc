@@ -1,6 +1,6 @@
 package com.example.bouquet.staffui;
 
-import com.example.bouquet.productcatalog.application.MalformedInput;
+import com.example.bouquet.productcatalog.application.CatalogSaveResult;
 import com.example.bouquet.shared.operationlog.OperationLog;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -16,10 +16,16 @@ class SaveProblems {
     this.operationLog = operationLog;
   }
 
-  /** 決まった形に合わない値が届いた。 */
-  ModelAndView malformed(ModelAndView screen, String operation, MalformedInput malformed) {
-    operationLog.malformed(operation, malformed.fields());
-    return refused(screen, HttpStatus.BAD_REQUEST, "保存できませんでした。入力した内容を確かめてください");
+  /** 混み合っていて保存できなかった（SC7、RD23）。理由だけを記録する（OD7）。 */
+  ModelAndView busy(ModelAndView screen, String operation, CatalogSaveResult<?> result) {
+    OperationLog.Reason reason =
+        result instanceof CatalogSaveResult.Busy<?> busy
+                && busy.reason() == CatalogSaveResult.BusyReason.PHOTO
+            ? OperationLog.Reason.PHOTO_BUSY
+            : OperationLog.Reason.ROW_BUSY;
+    operationLog.busy(operation, reason);
+    return refused(
+        screen, HttpStatus.SERVICE_UNAVAILABLE, "混み合っているため、保存できませんでした。もう一度「保存する」を押してください");
   }
 
   /** 保存先などが故障した。 */

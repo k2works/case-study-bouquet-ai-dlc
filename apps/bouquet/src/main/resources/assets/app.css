@@ -168,6 +168,55 @@ th.number, td.number { text-align: right; font-variant-numeric: tabular-nums; wh
   font-weight: bold;
 }
 
+/* 本数や名前の下に足す目印。「廃棄 10」「入力が古い」など、文字で示す（BR17.1） */
+.mark { display: block; width: fit-content; margin-top: 4px; }
+td.number .mark { margin-left: auto; }
+
+/* 選ぶとすぐ表が変わる部品の並び（RD19） */
+.choices { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
+.choices fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
+.choices legend { float: left; margin-right: 8px; }
+.choices-count { color: var(--sub); }
+.field-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+
+/* ページの移動。表の上と下に置く（BR29.5） */
+.pages { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+
+/* 文字のように見せるボタン。表の花材名に使う */
+.link-button {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  color: var(--green);
+  background: none;
+  font: inherit;
+  font-weight: bold;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.link-button[aria-expanded="true"] { text-decoration-thickness: 3px; }
+
+/* 行の見出しの列を止め、表の中だけを横に動かす。止めた列の幅だけ、動かしたときの余白をとる（RD20） */
+.projection-frame { scroll-padding-left: 176px; }
+table.projection th.pinned {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 176px;
+  min-width: 176px;
+  max-width: 176px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: #fff;
+}
+table.projection thead th.pinned { z-index: 2; background: #f5f7f5; }
+table.projection th.number, table.projection td.number { min-width: 88px; }
+
+/* 内訳の表は、30 日間でも横に動かさずに読めるように、日付を行にする */
+table.detail { width: auto; min-width: min(100%, 560px); }
+table.detail th, table.detail td { min-width: 0; }
+
 a.button { display: inline-flex; align-items: center; text-decoration: none; }
 .button {
   min-height: 44px;
@@ -206,6 +255,30 @@ a.button { display: inline-flex; align-items: center; text-decoration: none; }
 .notice a { color: inherit; }
 .notice ul { margin: 4px 0 0; padding-left: 24px; }
 
+/* 受注の目印の札。色だけで見分けさせず、文字で「電話」と示す（BR41.2）。在庫推移の .mark とは別 */
+.channel-mark {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px solid #1d4f7c;
+  border-radius: 4px;
+  color: #1d4f7c;
+  background: #e8f1f9;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+/* 取り消した受注の目印の札。控えめな色で、文字で「取り消し」と示す（BR45.7） */
+.status-mark {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px solid #3d4842;
+  border-radius: 4px;
+  color: #3d4842;
+  background: #e4e8e5;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
 /* 確認の窓 */
 .dialog {
   width: 480px;
@@ -228,7 +301,38 @@ a.button { display: inline-flex; align-items: center; text-decoration: none; }
 .contents dt { color: var(--sub); font-size: 14px; }
 .contents dd { margin: 0; }
 .lines { white-space: pre-line; }
+/* 確定を断ったときの、価格と構成の前と今。1 つの変わったことを 1 行にする（BR24.3） */
+[data-testid="order-changes"] { margin: 8px 0; padding-left: 1.25em; }
 .order-number { font-size: 28px; font-weight: bold; }
+
+/* 花束の写真。大きさは枠で決め、はみ出す分は切る。読み込む前から場所を取る */
+.card-photo {
+  display: block;
+  width: calc(100% + 32px);
+  max-width: none;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  margin: -16px -16px 0;
+  border-radius: 8px 8px 0 0;
+  object-fit: cover;
+}
+.no-photo {
+  display: grid;
+  place-items: center;
+  margin-bottom: 0;
+  color: var(--sub);
+  background: var(--line);
+}
+.photo-thumb:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.photo-thumb img {
+  width: 160px;
+  height: 120px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  object-fit: cover;
+}
+.file-choice:not([hidden]) { display: flex; flex-direction: column; gap: 4px; font-weight: bold; }
+.file-choice input { min-height: 44px; font: inherit; font-weight: normal; }
 
 /* S1 ログイン */
 .login { width: 420px; max-width: 100%; margin: 32px auto; }

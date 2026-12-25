@@ -31,6 +31,16 @@ class ScreenScriptsTest {
   private static final Pattern STOCK_SCREEN =
       Pattern.compile("stock|arriv|\\blots?\\b|在庫|入荷", Pattern.CASE_INSENSITIVE);
 
+  /** S3 だけの名前、アドレス、文。 */
+  private static final Pattern PROJECTION_SCREEN =
+      Pattern.compile(
+          "projection|material|problems|days|推移|見込|内訳|絞り込|不足|廃棄|花材|種類を示|表示を変え",
+          Pattern.CASE_INSENSITIVE);
+
+  /** S7 だけの名前、アドレス、文。「電話番号」は C2 と S7 に共通の欄の名前なので除く。 */
+  private static final Pattern PHONE_ORDER_SCREEN =
+      Pattern.compile("phone-order|phoneOrder|電話(?!番号)", Pattern.CASE_INSENSITIVE);
+
   @Test
   @DisplayName("文字をそのまま HTML にする書き方が、どのファイルにもない（SD10）")
   void hasNoRawHtml() throws IOException {
@@ -49,6 +59,60 @@ class ScreenScriptsTest {
   @DisplayName("全画面で使うファイルに、S4 の名前、アドレス、文がない（NFR12.6）")
   void sharedScriptDoesNotKnowStockScreen() throws IOException {
     assertThat(linesWith(STOCK_SCREEN, Files.readString(ASSETS.resolve("app.js")))).isEmpty();
+  }
+
+  @Test
+  @Tag("u6")
+  @DisplayName("全画面で使うファイルに、S3 在庫推移の名前、アドレス、文がない（RD19）")
+  void sharedScriptDoesNotKnowProjectionScreen() throws IOException {
+    assertThat(linesWith(PROJECTION_SCREEN, Files.readString(ASSETS.resolve("app.js")))).isEmpty();
+  }
+
+  @ParameterizedTest
+  @Tag("u6")
+  @ValueSource(
+      strings = {
+        "fetch('/staff/projection?days=30');",
+        "const material = button.value;",
+        "status.textContent = '5 種類を示しています';",
+        "notice.textContent = '表示を変えられませんでした';",
+        "heading.textContent = 'バラ（赤）の内訳';",
+        "const onlyProblems = true;",
+        "label.textContent = '不足';",
+        "label.textContent = '廃棄';"
+      })
+  @DisplayName("S3 の名前、アドレス、文を見つける")
+  void findsProjectionScreenWords(String line) {
+    assertThat(linesWith(PROJECTION_SCREEN, "'use strict';\n" + line)).containsExactly(line);
+  }
+
+  @Test
+  @Tag("u8")
+  @DisplayName("全画面で使うファイルに、S7 電話の注文の名前、アドレス、文がない（BR38.5）")
+  void sharedScriptDoesNotKnowPhoneOrderScreen() throws IOException {
+    assertThat(linesWith(PHONE_ORDER_SCREEN, Files.readString(ASSETS.resolve("app.js")))).isEmpty();
+  }
+
+  @ParameterizedTest
+  @Tag("u8")
+  @ValueSource(
+      strings = {
+        "fetch('/staff/phone-orders/new');",
+        "const drop = url.searchParams.get('phoneOrder');",
+        "notice.textContent = '電話の注文を受け付けました';",
+        "mark.textContent = '電話';",
+        "// 電話番号と電話の目印"
+      })
+  @DisplayName("S7 の名前、アドレス、文を見つける")
+  void findsPhoneOrderScreenWords(String line) {
+    assertThat(linesWith(PHONE_ORDER_SCREEN, "'use strict';\n" + line)).containsExactly(line);
+  }
+
+  @Test
+  @Tag("u8")
+  @DisplayName("C2 と S7 に共通の「電話番号」だけの行は、S7 の文とみなさない")
+  void ignoresSharedPhoneNumberWord() {
+    assertThat(linesWith(PHONE_ORDER_SCREEN, "'use strict';\n// 形の電話番号を確かめる")).isEmpty();
   }
 
   @ParameterizedTest

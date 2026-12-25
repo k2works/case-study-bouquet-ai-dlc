@@ -38,16 +38,19 @@ public record StaffRegistration(String loginName, String displayName, SecretText
     if (displayName.isEmpty()) {
       errors.add(FieldError.required("displayName"));
     }
-    if (password.reveal().isEmpty()) {
-      errors.add(FieldError.required("password"));
-    } else if (passwordLength() < PASSWORD_MIN_LENGTH) {
-      errors.add(FieldError.tooShort("password", PASSWORD_MIN_LENGTH));
-    }
+    errors.addAll(passwordErrors(password));
     return List.copyOf(errors);
   }
 
-  private int passwordLength() {
+  /** パスワードだけの誤りを返す。登録と再設定で、同じ確かめ方を使う（BR8.6、BR36.2）。 */
+  public static List<FieldError> passwordErrors(SecretText password) {
     String text = password.reveal();
-    return text.codePointCount(0, text.length());
+    if (text.isEmpty()) {
+      return List.of(FieldError.required("password"));
+    }
+    if (text.codePointCount(0, text.length()) < PASSWORD_MIN_LENGTH) {
+      return List.of(FieldError.tooShort("password", PASSWORD_MIN_LENGTH));
+    }
+    return List.of();
   }
 }

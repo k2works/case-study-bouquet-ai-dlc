@@ -5,6 +5,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${title}">題名</title>
+  <!--/* ログイン中の画面だけ、残りの時間（ミリ秒）を入れる。画面の時計が読む（SD38）。得意先の画面に出さないよう、書き出さない書き方の注にする */-->
+  <meta th:if="${sessionRemaining != null}" name="bouquet-session-remaining" th:content="${sessionRemaining}">
   <link rel="icon" type="image/svg+xml" th:href="@{/assets/icon.svg}">
   <link rel="stylesheet" th:href="@{/assets/app.css}">
   <script defer th:src="@{/assets/app.js}"></script>
@@ -23,10 +25,21 @@
         <a th:href="@{/staff/bouquets}" th:aria-current="${current == 'bouquets' ? 'page' : null}" data-testid="menu-bouquets">花束</a>
       </nav>
       <span class="staff-name" data-testid="staff-name" th:text="${staffName}">名前</span>
-      <form method="post" th:action="@{/staff/logout}">
+      <form method="post" th:action="@{/staff/logout}" data-logs-out>
         <button type="submit" class="button" data-testid="logout" data-sending="ログアウトしています…">ログアウト</button>
       </form>
     </header>
+    <!-- 終わる 2 分前の知らせの窓（BR34.4、RD52）。JavaScript が動くときだけ、全画面用の動きのファイルが開く -->
+    <dialog class="dialog" id="session-warning" role="alertdialog" aria-labelledby="session-warning-heading"
+            aria-describedby="session-warning-text" data-testid="session-warning">
+      <h2 id="session-warning-heading">まもなくログアウトします</h2>
+      <p id="session-warning-text">操作がないため、あと 2 分でログアウトします。続けて使うときは「続けて使う」を押してください</p>
+      <p class="field-error small" tabindex="-1" hidden data-session-failed data-testid="session-failed">続けて使えませんでした。もう一度お試しください</p>
+      <form method="post" th:action="@{/staff/logout}" class="actions" data-logs-out>
+        <button type="button" class="button" data-continues-session data-testid="session-continue">続けて使う</button>
+        <button type="submit" class="button" data-leaves-now data-testid="session-logout">ログアウトする</button>
+      </form>
+    </dialog>
   </th:block>
 
   <!-- 誤りの一覧。errors は、欄の id と直し方の組を、画面の上からの順に並べたもの -->

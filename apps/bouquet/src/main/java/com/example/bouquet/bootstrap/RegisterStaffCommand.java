@@ -45,7 +45,7 @@ final class RegisterStaffCommand {
       return report(result, loginName);
     } catch (RuntimeException fault) {
       operationLog.fault(OPERATION, fault);
-      terminal.show("登録できませんでした。何も変わっていません。同じログイン名がすでにあれば、別の名前にしてください。問い合わせの番号：" + operationId);
+      terminal.show("登録できませんでした。何も変わっていません。もう一度動かしてください。問い合わせの番号：" + operationId);
       return false;
     } finally {
       operationLog.end();
@@ -60,14 +60,21 @@ final class RegisterStaffCommand {
         yield true;
       }
       case RegistrationResult.InvalidInput invalid -> {
+        operationLog.commandRefused(OPERATION, OperationLog.CommandRefusal.INVALID_INPUT);
         terminal.show("登録しませんでした。次の点を直して、もう一度動かしてください。");
         invalid.errors().forEach(error -> terminal.show("- " + describe(error)));
+        yield false;
+      }
+      case RegistrationResult.AlreadyExists _ -> {
+        operationLog.commandRefused(OPERATION, OperationLog.CommandRefusal.ALREADY_EXISTS);
+        terminal.show("同じログイン名のスタッフがすでにいます。何も変わっていません。別の名前にしてください。");
         yield false;
       }
     };
   }
 
-  private static String describe(FieldError error) {
+  /** 入力の誤りを、直し方の文にする。再設定のコマンドとも同じ文を使う。 */
+  static String describe(FieldError error) {
     String name = FIELD_NAMES.get(error.field());
     return switch (error.kind()) {
       case REQUIRED -> name + "を入力してください";

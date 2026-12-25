@@ -64,6 +64,42 @@ final class EntryClient {
     return send(form(address, BodyPublishers.ofInputStream(() -> new ByteArrayInputStream(body))));
   }
 
+  /** 中身のバイトだけを本文にして送る。頭は名前と値を交互に並べる（BR20.8）。 */
+  HttpResponse<String> postBytes(String address, byte[] body, String... headers) {
+    HttpRequest.Builder request =
+        request(address)
+            .header("Content-Type", "application/octet-stream")
+            .POST(BodyPublishers.ofByteArray(body));
+    for (int i = 0; i < headers.length; i += 2) {
+      request.header(headers[i], headers[i + 1]);
+    }
+    return send(request);
+  }
+
+  /** 長さを示さずに、中身のバイトだけを送る。 */
+  HttpResponse<String> postBytesWithoutLength(String address, byte[] body, String... headers) {
+    HttpRequest.Builder request =
+        request(address)
+            .header("Content-Type", "application/octet-stream")
+            .POST(BodyPublishers.ofInputStream(() -> new ByteArrayInputStream(body)));
+    for (int i = 0; i < headers.length; i += 2) {
+      request.header(headers[i], headers[i + 1]);
+    }
+    return send(request);
+  }
+
+  /** 写真のように、バイトのまま受け取る。 */
+  HttpResponse<byte[]> getBytes(String address) {
+    try {
+      return http.send(request(address).GET().build(), BodyHandlers.ofByteArray());
+    } catch (IOException e) {
+      throw new AssertionError("答えを受け取れませんでした", e);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new AssertionError(e);
+    }
+  }
+
   HttpResponse<String> send(String method, String address) {
     return send(request(address).method(method, BodyPublishers.noBody()));
   }

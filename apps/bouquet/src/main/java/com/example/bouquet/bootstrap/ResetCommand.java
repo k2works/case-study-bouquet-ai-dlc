@@ -2,8 +2,11 @@ package com.example.bouquet.bootstrap;
 
 import com.example.bouquet.shared.JapanClock;
 import com.example.bouquet.shared.operationlog.OperationLog;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.function.Consumer;
 
 /** 架空のデータから作り直す、管理用のコマンド（W9）。 */
@@ -16,6 +19,7 @@ final class ResetCommand {
   private final Path file;
   private final DatabaseSchema schema;
   private final Consumer<OffsetDateTime> sampleData;
+  private final DatabaseCompaction compaction;
   private final JapanClock clock;
   private final OperationLog operationLog;
 
@@ -24,12 +28,14 @@ final class ResetCommand {
       Path file,
       DatabaseSchema schema,
       Consumer<OffsetDateTime> sampleData,
+      DatabaseCompaction compaction,
       JapanClock clock,
       OperationLog operationLog) {
     this.terminal = terminal;
     this.file = file;
     this.schema = schema;
     this.sampleData = sampleData;
+    this.compaction = compaction;
     this.clock = clock;
     this.operationLog = operationLog;
   }
@@ -57,13 +63,33 @@ final class ResetCommand {
       terminal.show("作り直しませんでした。何も変わっていません。");
       return true;
     }
-    return rebuild();
+    return removeMigrationBackups() && rebuild();
+  }
+
+  /**
+   * 移し替えの控えと書きかけを消す。作り直したデータが、古い控えで戻されないようにする（RD29）。
+   *
+   * <p>移し替えが途中で壊れたときは、控えが唯一の元のデータなので、「はい」と答えたあとにだけ消す。
+   */
+  private boolean removeMigrationBackups() {
+    Path backup = Path.of(file + ".mv.db.migrating");
+    for (Path leftover : List.of(Path.of(backup + ".part"), backup)) {
+      try {
+        Files.deleteIfExists(leftover);
+      } catch (IOException failure) {
+        terminal.show("移し替えの控え " + leftover + " を消せません。このファイルを消してから、もう一度動かしてください。何も変わっていません。");
+        return false;
+      }
+    }
+    return true;
   }
 
   private boolean rebuild() {
     String operationId = operationLog.begin();
     try {
       schema.rebuild(() -> sampleData.accept(clock.now()));
+      // 表を消して作り直すと、古い写真の場所が残るので、形の番号を書いたあとで詰める（SC10）
+      compaction.compact();
       operationLog.done(OPERATION);
       terminal.show("架空のデータから作り直しました（" + counts() + "）。");
       terminal.show("スタッフも消えました。npx gulp bouquet:staff で登録してください。");

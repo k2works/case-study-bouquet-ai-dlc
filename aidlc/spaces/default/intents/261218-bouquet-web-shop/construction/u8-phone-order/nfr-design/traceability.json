@@ -1,0 +1,224 @@
+{
+  "stage": "nfr-design",
+  "unit": "u8-phone-order",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR1.2",
+    "NFR1.13",
+    "NFR1.16",
+    "NFR1.25",
+    "NFR1.26",
+    "NFR1.27",
+    "NFR1.28",
+    "NFR1.29",
+    "NFR1.12",
+    "NFR11.30",
+    "NFR8.15",
+    "NFR7.36",
+    "NFR7.38",
+    "NFR7.39",
+    "NFR7.35",
+    "NFR7.37",
+    "NFR8.16",
+    "NFR11.31",
+    "NFR3.26",
+    "NFR6.1",
+    "NFR2.22",
+    "NFR2.19",
+    "NFR2.23",
+    "NFR3.25",
+    "NFR3.27",
+    "NFR3.28",
+    "NFR9.23",
+    "NFR9.24",
+    "NFR10.12",
+    "NFR10.13",
+    "NFR12.17",
+    "NFR13.12",
+    "NFR14.12",
+    "NFR11.28",
+    "NFR11.29"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "N/A",
+      "target": "U1 の要件への参照（測るデータの花材 100 種類）。PD36 で同じデータを使う"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "N/A",
+      "target": "U1 の要件への参照（確定の時間）。PD34 で確定の区間を U4 のまま読む"
+    },
+    {
+      "id": "NFR1.13",
+      "status": "N/A",
+      "target": "U4 の要件への参照（C1 と C2 の速さ）。PD33 で S7 も同じ道を通す"
+    },
+    {
+      "id": "NFR1.16",
+      "status": "N/A",
+      "target": "U4 の要件への参照（画面での確かめ）。PD35 で S7 も同じ手順を使う"
+    },
+    {
+      "id": "NFR1.25",
+      "status": "OK",
+      "target": "PD32、PD33、PD36"
+    },
+    {
+      "id": "NFR1.26",
+      "status": "OK",
+      "target": "PD34、PD36、RD60（S2 を 2 回読まない）"
+    },
+    {
+      "id": "NFR1.27",
+      "status": "OK",
+      "target": "PD33、PD36、RD61"
+    },
+    {
+      "id": "NFR1.28",
+      "status": "OK",
+      "target": "PD36、RD59、RD61（押す前に切り替える。Q14）"
+    },
+    {
+      "id": "NFR1.29",
+      "status": "OK",
+      "target": "PD35、PD36"
+    },
+    {
+      "id": "NFR1.12",
+      "status": "N/A",
+      "target": "U3 の要件への参照（花束 50 種類のデータ）。PD36 で同じデータを使う"
+    },
+    {
+      "id": "NFR11.30",
+      "status": "OK",
+      "target": "OD19、RD61"
+    },
+    {
+      "id": "NFR8.15",
+      "status": "OK",
+      "target": "SD48、RD60"
+    },
+    {
+      "id": "NFR7.36",
+      "status": "OK",
+      "target": "SD44"
+    },
+    {
+      "id": "NFR7.38",
+      "status": "OK",
+      "target": "SD47"
+    },
+    {
+      "id": "NFR7.39",
+      "status": "OK",
+      "target": "SD48"
+    },
+    {
+      "id": "NFR7.35",
+      "status": "OK",
+      "target": "SD45、PD35"
+    },
+    {
+      "id": "NFR7.37",
+      "status": "OK",
+      "target": "SD46（OrderNumber.parse と同じ決まり。Q13）"
+    },
+    {
+      "id": "NFR8.16",
+      "status": "OK",
+      "target": "SD49、OD18"
+    },
+    {
+      "id": "NFR11.31",
+      "status": "OK",
+      "target": "OD18、SD49"
+    },
+    {
+      "id": "NFR3.26",
+      "status": "OK",
+      "target": "RD58、RD60、SD44"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "N/A",
+      "target": "U1 の要件への参照（PC の中からの接続）。S7 も今の待ち受けのまま（SD48）"
+    },
+    {
+      "id": "NFR2.22",
+      "status": "OK",
+      "target": "SC19（待ちすぎは故障として数える。Q12）、PD36"
+    },
+    {
+      "id": "NFR2.19",
+      "status": "N/A",
+      "target": "U7 の要件への参照（同時の利用の測り方）。SC19 で同じ測り方を使う"
+    },
+    {
+      "id": "NFR2.23",
+      "status": "OK",
+      "target": "SC20、PD36"
+    },
+    {
+      "id": "NFR3.25",
+      "status": "OK",
+      "target": "RD57"
+    },
+    {
+      "id": "NFR3.27",
+      "status": "OK",
+      "target": "RD59、SD46"
+    },
+    {
+      "id": "NFR3.28",
+      "status": "OK",
+      "target": "RD60（history.state を保つ replaceState、screenshown で選び方を覚え直す）"
+    },
+    {
+      "id": "NFR9.23",
+      "status": "OK",
+      "target": "RD62"
+    },
+    {
+      "id": "NFR9.24",
+      "status": "OK",
+      "target": "RD62、RD59"
+    },
+    {
+      "id": "NFR10.12",
+      "status": "OK",
+      "target": "RD62"
+    },
+    {
+      "id": "NFR10.13",
+      "status": "OK",
+      "target": "RD60、RD62"
+    },
+    {
+      "id": "NFR12.17",
+      "status": "OK",
+      "target": "RD64"
+    },
+    {
+      "id": "NFR13.12",
+      "status": "OK",
+      "target": "RD64、SC20"
+    },
+    {
+      "id": "NFR14.12",
+      "status": "OK",
+      "target": "RD63"
+    },
+    {
+      "id": "NFR11.28",
+      "status": "OK",
+      "target": "OD17（受け付けに busy の道はなく、待ちすぎは fault の行。Q12）"
+    },
+    {
+      "id": "NFR11.29",
+      "status": "OK",
+      "target": "OD17、SD44"
+    }
+  ]
+}

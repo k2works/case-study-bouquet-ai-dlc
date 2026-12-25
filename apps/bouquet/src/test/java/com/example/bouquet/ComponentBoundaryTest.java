@@ -1,10 +1,15 @@
 package com.example.bouquet;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.tngtech.archunit.core.domain.AccessTarget;
 import com.tngtech.archunit.core.domain.AccessTarget.CodeUnitCallTarget;
 import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaCodeUnit;
+import com.tngtech.archunit.core.domain.JavaField;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchCondition;
@@ -12,6 +17,7 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
 import java.time.Clock;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -23,6 +29,7 @@ import org.junit.jupiter.api.Test;
 
 /** 部品の境目（LC2 の 6 つの決まり）を確かめる。 */
 @Tag("u1")
+@Tag("u3")
 @DisplayName("部品の境目")
 class ComponentBoundaryTest {
 
@@ -30,18 +37,27 @@ class ComponentBoundaryTest {
 
   /** 部品ごとの、呼んでよい相手（LC1 の矢印）。shared は、どこからでも使える。 */
   private static final Map<String, Set<String>> ALLOWED =
-      Map.of(
-          "staffaccess", Set.of(),
-          "productcatalog", Set.of(),
-          "inventory", Set.of("productcatalog"),
-          "ordering", Set.of("productcatalog"),
-          "inventoryprojection", Set.of("productcatalog", "inventory", "ordering"),
-          "staffui",
+      Map.ofEntries(
+          Map.entry("staffaccess", Set.of()),
+          Map.entry("productcatalog", Set.of()),
+          Map.entry("inventory", Set.of("productcatalog")),
+          Map.entry("ordering", Set.of("productcatalog")),
+          Map.entry("inventoryprojection", Set.of("productcatalog", "inventory", "ordering")),
+          // 削除だけが、3 つの部品に尋ねてから消す（LC12）
+          Map.entry("catalogremoval", Set.of("productcatalog", "inventory", "ordering")),
+          Map.entry(
+              "staffui",
               Set.of(
-                  "staffaccess", "productcatalog", "inventory", "ordering", "inventoryprojection"),
-          "storefrontui", Set.of("productcatalog", "ordering"),
-          "gateway", Set.of("staffui", "staffaccess", "storefrontui"),
-          "bootstrap",
+                  "staffaccess",
+                  "productcatalog",
+                  "inventory",
+                  "ordering",
+                  "inventoryprojection",
+                  "catalogremoval")),
+          Map.entry("storefrontui", Set.of("productcatalog", "ordering")),
+          Map.entry("gateway", Set.of("staffui", "staffaccess", "storefrontui")),
+          Map.entry(
+              "bootstrap",
               Set.of(
                   "staffaccess",
                   "productcatalog",
@@ -49,12 +65,18 @@ class ComponentBoundaryTest {
                   "ordering",
                   "staffui",
                   "storefrontui",
-                  "gateway"),
-          "shared", Set.of());
+                  "gateway")),
+          Map.entry("shared", Set.of()));
 
   /** 業務の部品。ほかの部品には application だけを見せる。 */
   private static final Set<String> BUSINESS =
-      Set.of("staffaccess", "productcatalog", "inventory", "ordering", "inventoryprojection");
+      Set.of(
+          "staffaccess",
+          "productcatalog",
+          "inventory",
+          "ordering",
+          "inventoryprojection",
+          "catalogremoval");
 
   private static final Set<String> CLOCK_READERS =
       Set.of("staffui", "storefrontui", "gateway", "bootstrap");
@@ -64,6 +86,22 @@ class ComponentBoundaryTest {
           "java.lang.System.currentTimeMillis",
           "java.lang.System.nanoTime",
           "java.util.Date.<init>");
+
+  /** 得意先の画面の部品は、受注の取り消しを、呼び出しでもメソッド参照でも使わない（BR46.1、SD53）。 */
+  private static final ArchCondition<JavaClass> STOREFRONT_DOES_NOT_CANCEL =
+      new ArchCondition<>("得意先の画面は受注を取り消さない") {
+        @Override
+        public void check(JavaClass origin, ConditionEvents events) {
+          if (!componentOf(origin).equals("storefrontui")) {
+            return;
+          }
+          // 呼び出しとメソッド参照の両方を含む
+          origin.getCodeUnitAccessesFromSelf().stream()
+              .filter(access -> cancelsOrder(access.getTarget()))
+              .forEach(access ->
+                  events.add(SimpleConditionEvent.violated(access, access.getDescription())));
+        }
+      };
 
   private static JavaClasses classes;
 
@@ -173,6 +211,72 @@ class ComponentBoundaryTest {
               }
             })
         .check(classes);
+  }
+
+  @Test
+  @Tag("u6")
+  @DisplayName("8. 在庫推移が受注から受け取るのは、花材の番号、出荷日、本数だけ（SD15、NFR8.4）")
+  void projectionSeesNoPersonalData() {
+    check(
+        "在庫推移は Ordering の窓口と Demand だけを使う",
+        dependency ->
+            !componentOf(dependency.getOriginClass()).equals("inventoryprojection")
+                || !componentOf(dependency.getTargetClass()).equals("ordering")
+                || Set.of("Ordering", "Demand")
+                    .contains(dependency.getTargetClass().getSimpleName()));
+    assertThat(classes.get(ROOT + "ordering.application.Demand").getFields())
+        .extracting(JavaField::getName)
+        .containsExactlyInAnyOrder("materialId", "shippingDate", "quantity");
+  }
+
+  @Test
+  @Tag("u6")
+  @DisplayName("9. 在庫推移の読み取り役は、同じまとまりの中からだけ見える（LC9）")
+  void projectionReaderIsHidden() {
+    JavaClass reader = classes.get(ROOT + "inventoryprojection.application.ProjectionReader");
+
+    assertThat(reader.getModifiers()).doesNotContain(JavaModifier.PUBLIC);
+    assertThat(reader.getDirectDependenciesToSelf())
+        .isNotEmpty()
+        .allMatch(dependency ->
+            dependency.getOriginClass().getPackageName().equals(reader.getPackageName()));
+  }
+
+  @Test
+  @Tag("u9")
+  @DisplayName("10. 得意先の画面の部品は、受注の取り消しを使わない（BR46.1、SD53）")
+  void storefrontDoesNotCancel() {
+    ArchRuleDefinition.classes().should(STOREFRONT_DOES_NOT_CANCEL).check(classes);
+  }
+
+  @Test
+  @Tag("u9")
+  @DisplayName("11. 取り消しを直接呼ぶ違反の部品を、決まりが 1 つの違反として見分ける")
+  void findsCancelCall() throws ClassNotFoundException {
+    assertThat(violationsIn("CancelCallProbe")).hasSize(1);
+  }
+
+  @Test
+  @Tag("u9")
+  @DisplayName("12. 取り消しをメソッド参照で持つ違反の部品を、決まりが 1 つの違反として見分ける")
+  void findsCancelReference() throws ClassNotFoundException {
+    assertThat(violationsIn("CancelReferenceProbe")).hasSize(1);
+  }
+
+  /** 試験の中にある違反の部品 1 つだけを読み込んで、取り消しの決まりに当てたときの違反。 */
+  private static List<String> violationsIn(String probe) throws ClassNotFoundException {
+    JavaClasses probes =
+        new ClassFileImporter().importClasses(Class.forName(ROOT + "storefrontui." + probe));
+    return ArchRuleDefinition.classes()
+        .should(STOREFRONT_DOES_NOT_CANCEL)
+        .evaluate(probes)
+        .getFailureReport()
+        .getDetails();
+  }
+
+  private static boolean cancelsOrder(AccessTarget target) {
+    return target.getOwner().getName().equals(ROOT + "ordering.application.Ordering")
+        && target.getName().equals("cancelOrder");
   }
 
   private static void check(String description, Predicate<Dependency> allowed) {

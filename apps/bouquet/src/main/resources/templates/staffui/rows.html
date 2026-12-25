@@ -11,7 +11,7 @@
     <p class="row-number" data-testid="row-number"><span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目</p>
     <label>
       <span class="unseen"><span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目の</span>花材
-      <select name="materialId" th:id="${index == null ? null : 'materialId-' + index}" data-testid="recipe-material">
+      <select name="materialId" th:id="${index == null ? null : 'materialId-' + index}" data-input-value data-testid="recipe-material">
         <option value="">選んでください</option>
         <option th:if="${line.materialId != '' and !materialNames.containsKey(line.materialId)}" th:value="${line.materialId}" selected>一覧にない花材</option>
         <option th:each="material : ${materials}" th:value="${material.materialId}" th:selected="${material.materialId == line.materialId}" th:text="${material.name}">花材</option>
@@ -19,7 +19,7 @@
     </label>
     <label>
       <span class="unseen"><span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目の</span>本数
-      <input name="quantity" type="text" inputmode="numeric" autocomplete="off" class="number" th:id="${index == null ? null : 'quantity-' + index}" th:value="${line.quantity}" data-testid="recipe-quantity">
+      <input name="quantity" type="text" inputmode="numeric" autocomplete="off" class="number" th:id="${index == null ? null : 'quantity-' + index}" th:value="${line.quantity}" data-input-value data-testid="recipe-quantity">
     </label>
     <button type="button" class="button" data-removes-row data-testid="recipe-remove">行を除く<span class="unseen">（<span th:replace="~{staffui/rows :: number(${index})}">1</span> 行目）</span></button>
   </div>

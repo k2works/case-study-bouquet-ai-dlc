@@ -16,8 +16,10 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,6 +36,8 @@ class ScreenSpeedPerf {
   private static final int MAX_SENT_BYTES = 100 * 1024;
 
   private static final String STOCK_HEADING = "在庫と入荷予定を入力する";
+
+  private static final String OLD_STOCK = "S3 30 日間を開く（入力日が 365 日前）";
 
   /** 花材の選択肢のうち、行の多い花材だけに合う形。 */
   private static final Pattern CROWDED_OPTION =
@@ -72,7 +76,7 @@ class ScreenSpeedPerf {
                   "navigator.userAgentData.brands.map(b => b.brand + ' ' + b.version).join(', ')"));
     }
     report.note(
-        "データ：花材 %d 種類、受注 %d 件（うち 7 日間に %d 件）、在庫の 3 分の 1 は 30 日前の入力"
+        "データ：花材 %d 種類、上限いっぱいの入力の受注 %d 件（うち 7 日間に %d 件。U4 の NFR2.13）、在庫の 3 分の 1 は 30 日前の入力"
             .formatted(PerfSeed.MATERIALS, PerfSeed.ORDERS, PerfSeed.ORDERS_IN_SEVEN_DAYS));
     report.note(
         "入荷予定：花材ごとに %d 行。行の多い花材は、在庫 %d 行と入荷予定 %d 行"
@@ -89,6 +93,170 @@ class ScreenSpeedPerf {
     assertThat(mostSentBytes).isPositive().isLessThanOrEqualTo(MAX_SENT_BYTES);
     assertThat(report.times().values()).allMatch(times -> times.size() == ROUNDS - 1);
     assertThat(report.slowerThan(REQUIRED_RATIO)).isEmpty();
+  }
+
+  @Test
+  @DisplayName(
+      "花材 100 種類のすべてを 30 日前に入力したデータで、S3 の 7 日間と 30 日間の表示、切り替え、絞り込み、内訳が、20 回中 19 回以上 2 秒以内に見える。365 日前の入力でも、30 日間を 2 秒以内に開ける（NFR1.6 から NFR1.8、PD12）")
+  void showsProjectionWithinTwoSeconds() {
+    PerfSeed.insertForProjection(varDir, 30);
+    String password = StaffSeed.register(varDir, "hanako", "架空 花子");
+    try (RunningApp app = RunningApp.start(varDir, RunningApp.freePort());
+        Browsers browsers = Browsers.open("chrome")) {
+      Page page = browsers.newPage(1280);
+      signIn(app, page, password);
+      for (int round = 0; round < ROUNDS; round++) {
+        useProjection(app, page);
+      }
+    }
+    Path oldStock = varDir.resolve("old-stock");
+    PerfSeed.insertForProjection(oldStock, 365);
+    String oldStockPassword = StaffSeed.register(oldStock, "hanako", "架空 花子");
+    try (RunningApp app = RunningApp.start(oldStock, RunningApp.freePort());
+        Browsers browsers = Browsers.open("chrome")) {
+      Page page = browsers.newPage(1280);
+      signIn(app, page, oldStockPassword);
+      for (int round = 0; round < 2; round++) {
+        open(app, page, OLD_STOCK, "/staff/projection?days=30", "在庫推移", "projection-row");
+      }
+    }
+    report.note(
+        "データ：花材 %d 種類（すべて 30 日前に入力）、受注 %d 件（うち 7 日間に %d 件）、入荷予定 %d 行、在庫は花材ごとに %d 行で、%s だけ %d 行"
+            .formatted(
+                PerfSeed.MATERIALS,
+                PerfSeed.ORDERS,
+                PerfSeed.PROJECTION_ORDERS_IN_SEVEN_DAYS,
+                PerfSeed.MATERIALS * PerfSeed.ARRIVALS_PER_MATERIAL,
+                PerfSeed.PROJECTION_LOTS,
+                PerfSeed.CROWDED_MATERIAL,
+                PerfSeed.CROWDED_LOTS));
+    report.note("「" + OLD_STOCK + "」は、同じ量で、入力日を 365 日前にしたデータで 1 回だけ数える");
+    report.write("projection.md", "在庫推移の速さ（NFR1.6、NFR1.7、NFR1.8）");
+
+    // 7 日間、30 日間、切り替え、絞り込み、内訳の 5 つと、365 日前の 1 つ
+    assertThat(report.times()).hasSize(6);
+    assertThat(report.times().get(OLD_STOCK)).hasSize(1);
+    assertThat(report.times().entrySet())
+        .filteredOn(entry -> !entry.getKey().equals(OLD_STOCK))
+        .allMatch(entry -> entry.getValue().size() == ROUNDS - 1);
+    assertThat(report.slowerThan(REQUIRED_RATIO)).isEmpty();
+  }
+
+  @Test
+  @Tag("u7")
+  @DisplayName(
+      "ログインの結果（成功、パスワードだけが違う、登録のない名前、利用を止めた人、止めている名前）が、20 回中 19 回以上 2 秒以内に見える（NFR1.21、PD31、Q12）")
+  void showsLoginResultsWithinTwoSeconds() {
+    StaffSeed.insertSampleData(varDir);
+    // 名前の選び方は Q11 と同じ。登録のある名前は 1 人 1 回、登録のない名前は回ごとに違う名前
+    Map<String, String> succeeding = StaffSeed.registerMany(varDir, "ok", ROUNDS);
+    Map<String, String> mistyped = StaffSeed.registerMany(varDir, "typo", ROUNDS);
+    Map<String, String> disabled = StaffSeed.registerMany(varDir, "gone", ROUNDS);
+    disabled.keySet().forEach(loginName -> StaffSeed.disable(varDir, loginName));
+    String suspended = StaffSeed.register(varDir, "held", "架空 止め");
+    try (RunningApp app = RunningApp.start(varDir, RunningApp.freePort());
+        Browsers browsers = Browsers.open("chrome")) {
+      Page page = browsers.newPage(1280);
+      for (int attempt = 0; attempt < 5; attempt++) {
+        submitLogin(app, page, "held", TestPasswords.random(16));
+      }
+      List<String> succeedingNames = List.copyOf(succeeding.keySet());
+      List<String> mistypedNames = List.copyOf(mistyped.keySet());
+      List<String> disabledNames = List.copyOf(disabled.keySet());
+      for (int round = 0; round < ROUNDS; round++) {
+        String ok = succeedingNames.get(round);
+        measureLogin(app, page, "成功（S2 が開くまで）", ok, succeeding.get(ok), "order-row");
+        logOut(page);
+        measureLogin(
+            app,
+            page,
+            "パスワードだけが違う",
+            mistypedNames.get(round),
+            TestPasswords.random(16),
+            "login-problem");
+        measureLogin(
+            app, page, "登録のない名前", "nobody-" + round, TestPasswords.random(16), "login-problem");
+        String gone = disabledNames.get(round);
+        measureLogin(app, page, "利用を止めた人（正しいパスワード）", gone, disabled.get(gone), "login-problem");
+        measureLogin(app, page, "止めている名前（正しいパスワード）", "held", suspended, "login-suspended");
+      }
+    }
+    report.note("登録のある名前は 1 人 1 回ずつ使い、誤りの回数が 5 回に届かないようにした。止めている名前は、先に 5 回誤って止めた");
+    report.write("login-results.md", "ログインの結果の速さ（NFR1.21）");
+
+    assertThat(report.times()).hasSize(5);
+    assertThat(report.times().values()).allMatch(times -> times.size() == ROUNDS - 1);
+    assertThat(report.slowerThan(REQUIRED_RATIO)).isEmpty();
+  }
+
+  /** S1 を開いて名前とパスワードを入れ、送ってから結果が見えるまでを測る。 */
+  private void measureLogin(
+      RunningApp app,
+      Page page,
+      String operation,
+      String loginName,
+      String password,
+      String shown) {
+    page.navigate(app.url("/staff/login"));
+    ready(page, "ログイン", page.getByTestId("login-submit"));
+    page.getByTestId("login-name").fill(loginName);
+    page.getByTestId("login-password").fill(password);
+    report.measureAfterFirst(
+        operation,
+        () -> {
+          page.getByTestId("login-submit").click();
+          page.getByTestId(shown).last().waitFor();
+        });
+  }
+
+  /** 測らずに送る。5 回目からは止める文が出るので、どちらかの文を待つ。 */
+  private static void submitLogin(RunningApp app, Page page, String loginName, String password) {
+    page.navigate(app.url("/staff/login"));
+    page.getByTestId("login-name").fill(loginName);
+    page.getByTestId("login-password").fill(password);
+    page.getByTestId("login-submit").click();
+    page.locator("[data-testid=login-problem], [data-testid=login-suspended]").waitFor();
+  }
+
+  private void useProjection(RunningApp app, Page page) {
+    open(app, page, "S3 7 日間を開く", "/staff/projection", "在庫推移", "projection-row");
+    open(app, page, "S3 30 日間を開く", "/staff/projection?days=30", "在庫推移", "projection-row");
+    page.navigate(app.url("/staff/projection"));
+    ready(page, "在庫推移", page.getByTestId("projection-row").last());
+    measureChoice(page, "S3 7 日間から 30 日間への切り替え", "projection-days-30", "?days=30");
+    measureChoice(page, "S3 絞り込み（30 日間）", "projection-only", "?days=30&only=problems");
+    page.getByTestId("projection-only").uncheck();
+    waitForPart(page, "?days=30");
+    Locator crowded =
+        page.getByTestId("projection-material")
+            .filter(new Locator.FilterOptions().setHasText(CROWDED_OPTION));
+    report.measureAfterFirst(
+        "S3 内訳（30 日間、" + PerfSeed.CROWDED_MATERIAL + "）",
+        () -> {
+          crowded.click();
+          page.getByTestId("projection-detail-day").nth(29).waitFor();
+          page.waitForFunction("() => !document.querySelector('[data-part][aria-busy]')");
+        });
+  }
+
+  /** 選んでから、新しい表と、示している花材の数が見えるまでを測る（PD12）。 */
+  private void measureChoice(Page page, String operation, String control, String query) {
+    report.measureAfterFirst(
+        operation,
+        () -> {
+          page.getByTestId(control).check();
+          waitForPart(page, query);
+          page.getByTestId("projection-count").waitFor();
+          page.getByTestId("projection-row").last().waitFor();
+        });
+  }
+
+  /** 結果の部分が、選んだ組み合わせのものに入れ替わり、待っている印が消えるまで待つ。 */
+  private static void waitForPart(Page page, String query) {
+    page.waitForFunction(
+        "query => { const part = document.querySelector('[data-part]');"
+            + " return part.dataset.partAddress.endsWith(query) && !part.hasAttribute('aria-busy'); }",
+        query);
   }
 
   private void orderBouquet(RunningApp app, Page page) {
@@ -122,6 +290,15 @@ class ScreenSpeedPerf {
           page.getByTestId("order-place").click();
           ready(page, "ご注文を受け付けました", page.getByTestId("back-to-bouquets"));
         });
+  }
+
+  /** 時間を測らずにログインする。在庫推移の速さだけを数えるときに使う。 */
+  private static void signIn(RunningApp app, Page page, String password) {
+    page.navigate(app.url("/staff/login"));
+    page.getByTestId("login-name").fill("hanako");
+    page.getByTestId("login-password").fill(password);
+    page.getByTestId("login-submit").click();
+    page.getByTestId("order-row").last().waitFor();
   }
 
   private void logIn(RunningApp app, Page page, String password) {

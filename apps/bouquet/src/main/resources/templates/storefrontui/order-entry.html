@@ -3,46 +3,44 @@
 <head th:replace="~{common/parts :: head('注文の内容の入力｜フレール・メモワール')}"></head>
 <body>
   <header th:replace="~{storefrontui/parts :: bar}"></header>
-  <main class="page stack narrow">
+  <!-- 確定の invalidInput で返す C2 は、確定の答えの画面として入れ替える（RD35） -->
+  <main class="page stack narrow" th:data-answer-screen="${answerScreen != null ? 'true' : null}">
     <p><a th:href="@{/}" data-testid="back-to-bouquets">花束を選び直す</a></p>
     <h1>注文の内容を入力する</h1>
     <th:block th:replace="~{common/parts :: saveProblem(${problem}, ${inquiryNumber})}"></th:block>
     <th:block th:if="${form != null}">
       <p th:if="${bouquet != null}" data-testid="order-bouquet"><span th:text="${bouquet.name}">春のバラの花束</span>　<strong th:text="|${#numbers.formatInteger(bouquet.price, 1, 'COMMA')} 円（税込）|">5,500 円（税込）</strong></p>
-      <th:block th:replace="~{common/parts :: errorList(${errors})}"></th:block>
-      <p class="hint">「（任意）」と書いていない欄は、必ず入れてください</p>
-      <form class="stack" method="post" th:action="@{/order/confirm}" novalidate>
+      <th:block th:replace="~{storefrontui/parts :: errorList(${errors}, ${!focusDeliveryDate})}"></th:block>
+      <p class="hint" data-entry-hint>「（任意）」と書いていない欄は、必ず入れてください</p>
+      <!-- 送る前に、画面でも同じ決まりで確かめる。決まりと文は、欄の data-rule-* と data-message-* から読む（BR28.1、SD24） -->
+      <form class="stack" method="post" th:action="@{/order/confirm}" novalidate data-checks-entry>
         <th:block th:replace="~{storefrontui/parts :: hiddenOrder(${form})}"></th:block>
         <h2>1. 届け日</h2>
         <div class="field">
           <label for="deliveryDate">届け日</label>
-          <select id="deliveryDate" name="deliveryDate" autocomplete="off" required th:aria-invalid="${errors['deliveryDate'] != null ? 'true' : null}" th:aria-describedby="${errors['deliveryDate'] != null ? 'deliveryDate-hint deliveryDate-error' : 'deliveryDate-hint'}" data-testid="delivery-date">
+          <select id="deliveryDate" name="deliveryDate" autocomplete="off" required th:aria-invalid="${errors['deliveryDate'] != null ? 'true' : null}" th:aria-describedby="${errors['deliveryDate'] != null ? 'deliveryDate-hint deliveryDate-error' : 'deliveryDate-hint'}" data-testid="delivery-date"
+                  th:data-rule-required="${rules['deliveryDate'].required}" th:data-rule-format="${rules['deliveryDate'].format}"
+                  th:data-rule-multiline="${rules['deliveryDate'].multiline}" th:data-message-required="${rules['deliveryDate'].messageRequired}"
+                  th:data-focus-on-load="${focusDeliveryDate ? 'true' : null}">
             <option value="">選んでください</option>
             <option th:each="date : ${deliveryDates}" th:value="${date.value}" th:selected="${date.value == form.order.deliveryDate}" th:text="${date.label}">2026/12/22（火）</option>
           </select>
           <p id="deliveryDate-hint" class="hint" th:text="|${deliveryPeriod}を選べます|">12/22 から 1/18 までの日を選べます</p>
-          <th:block th:replace="~{storefrontui/parts :: fieldError('deliveryDate', ${errors['deliveryDate']})}"></th:block>
+          <th:block th:replace="~{storefrontui/parts :: fieldError('deliveryDate')}"></th:block>
         </div>
         <fieldset class="stack">
           <legend><h2>2. 届け先</h2></legend>
-          <th:block th:replace="~{storefrontui/parts :: textField('recipientName', 'recipient-name', 'お名前', 'text', ${form.order.recipient.name}, ${errors['recipientName']}, 'off', false)}"></th:block>
-          <div class="field">
-            <label for="recipientAddress">住所</label>
-            <textarea id="recipientAddress" name="recipientAddress" rows="2" autocomplete="off" required th:aria-invalid="${errors['recipientAddress'] != null ? 'true' : null}" th:aria-describedby="${errors['recipientAddress'] != null ? 'recipientAddress-error' : null}" th:text="${form.order.recipient.address}" data-testid="recipient-address"></textarea>
-            <th:block th:replace="~{storefrontui/parts :: fieldError('recipientAddress', ${errors['recipientAddress']})}"></th:block>
-          </div>
-          <th:block th:replace="~{storefrontui/parts :: textField('recipientPhone', 'recipient-phone', '電話番号', 'tel', ${form.order.recipient.phone}, ${errors['recipientPhone']}, 'off', false)}"></th:block>
+          <th:block th:replace="~{storefrontui/parts :: textField('recipientName', 'recipient-name', 'お名前', 'text', ${form.order.recipient.name}, 'off', false)}"></th:block>
+          <th:block th:replace="~{storefrontui/parts :: textArea('recipientAddress', 'recipient-address', '住所', 2, ${form.order.recipient.address}, false)}"></th:block>
+          <th:block th:replace="~{storefrontui/parts :: textField('recipientPhone', 'recipient-phone', '電話番号', 'tel', ${form.order.recipient.phone}, 'off', false)}"></th:block>
         </fieldset>
         <h2>3. お届けメッセージ</h2>
-        <div class="field">
-          <label for="message">メッセージ<span class="hint">（任意）</span></label>
-          <textarea id="message" name="message" rows="3" autocomplete="off" th:text="${form.order.message}" data-testid="message"></textarea>
-        </div>
+        <th:block th:replace="~{storefrontui/parts :: textArea('message', 'message', 'メッセージ', 3, ${form.order.message}, true)}"></th:block>
         <fieldset class="stack">
           <legend><h2>4. ご注文者の連絡先</h2></legend>
-          <th:block th:replace="~{storefrontui/parts :: textField('customerName', 'customer-name', 'お名前', 'text', ${form.order.customer.name}, ${errors['customerName']}, 'name', false)}"></th:block>
-          <th:block th:replace="~{storefrontui/parts :: textField('customerPhone', 'customer-phone', '電話番号', 'tel', ${form.order.customer.phone}, ${errors['customerPhone']}, 'tel', false)}"></th:block>
-          <th:block th:replace="~{storefrontui/parts :: textField('customerEmail', 'customer-email', 'メールアドレス', 'email', ${form.order.customer.email}, null, 'email', true)}"></th:block>
+          <th:block th:replace="~{storefrontui/parts :: textField('customerName', 'customer-name', 'お名前', 'text', ${form.order.customer.name}, 'name', false)}"></th:block>
+          <th:block th:replace="~{storefrontui/parts :: textField('customerPhone', 'customer-phone', '電話番号', 'tel', ${form.order.customer.phone}, 'tel', false)}"></th:block>
+          <th:block th:replace="~{storefrontui/parts :: textField('customerEmail', 'customer-email', 'メールアドレス', 'email', ${form.order.customer.email}, 'email', true)}"></th:block>
         </fieldset>
         <p class="notice info">お支払い方法は店からご案内します。</p>
         <div class="actions">

@@ -12,6 +12,9 @@
     <p th:if="${bouquets != null and bouquets.isEmpty()}" data-testid="no-bouquets">いま注文できる花束はありません</p>
     <ul th:if="${bouquets != null and !bouquets.isEmpty()}" class="cards">
       <li th:each="bouquet : ${bouquets}" class="card stack" data-testid="bouquet-card">
+        <!-- 写真の大きさは枠で決め、はみ出す分は切る。説明を写真の代わりの文にする（BR20.7） -->
+        <img th:if="${bouquet.photoDescription.isPresent()}" class="card-photo" th:src="@{/bouquets/{id}/photo(id=${bouquet.bouquetId})}" th:alt="${bouquet.photoDescription.get()}" width="640" height="480" loading="lazy" data-testid="bouquet-photo">
+        <p th:unless="${bouquet.photoDescription.isPresent()}" class="card-photo no-photo" data-testid="bouquet-no-photo">写真はありません</p>
         <h2 th:text="${bouquet.name}">春のバラの花束</h2>
         <p th:text="|${#numbers.formatInteger(bouquet.price, 1, 'COMMA')} 円（税込）|">5,500 円（税込）</p>
         <p><a class="button primary" th:href="@{/order(bouquetId=${bouquet.bouquetId})}" th:aria-label="|この花束を注文する：${bouquet.name}|" data-testid="bouquet-order">この花束を注文する</a></p>

@@ -40,6 +40,14 @@ record OrderForm(String submissionKey, OrderInput order) {
                 value(sent, "customerEmail"))));
   }
 
+  /** 届け日を選ばれていない状態にした入力。ほかの欄は残す（BR24.5）。 */
+  OrderForm withoutDeliveryDate() {
+    return new OrderForm(
+        submissionKey,
+        new OrderInput(
+            order.bouquetId(), "", order.recipient(), order.message(), order.customer()));
+  }
+
   static String value(MultiValueMap<String, String> sent, String name) {
     return Objects.requireNonNullElse(sent.getFirst(name), "");
   }

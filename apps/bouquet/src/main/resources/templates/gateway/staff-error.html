@@ -7,7 +7,7 @@
     <h1>表示できませんでした</h1>
     <div class="notice error">
       <p th:text="${message}">次にすること</p>
-      <p th:if="${inquiryNumber}" class="small" th:text="|問い合わせの番号：${inquiryNumber}|">番号</p>
+      <p th:if="${inquiryNumber}" class="small" data-inquiry-number th:text="|問い合わせの番号：${inquiryNumber}|">番号</p>
     </div>
     <p><a th:href="@{/staff/orders}" data-testid="back-to-orders">スタッフ用の最初の画面を開く</a></p>
   </main>

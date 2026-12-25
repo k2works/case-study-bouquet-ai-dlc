@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!-- S6 の写真の欄（W23）。写真を預けた答えも、この部分だけを返し、app.js が入れ替える。
+       説明の欄は、入れ替えで消えないように、この部分の外に置く -->
+  <div th:fragment="field" class="photo-field stack" data-photo-field data-testid="photo-field">
+    <input type="hidden" name="photoChange" th:value="${photo.change}" autocomplete="off" data-photo-change data-saved-value="keep">
+    <input type="hidden" name="pendingPhotoId" th:value="${photo.pendingId}" autocomplete="off" data-pending-id>
+    <!-- 登録済みの写真と、除く印の知らせ。写真を選んだときや除いたときも、取り消せば戻せるように残して隠す -->
+    <div th:if="${photo.current.isPresent()}" class="photo-thumb" th:hidden="${photo.change != 'keep'}" data-current-photo data-testid="photo-current">
+      <img th:src="${photo.current.get().address}" th:width="${photo.current.get().width}" th:height="${photo.current.get().height}" loading="lazy" alt="登録済みの写真">
+      <button type="button" class="button" data-removes-photo data-testid="photo-remove">写真を除く</button>
+    </div>
+    <p th:if="${photo.current.isPresent()}" class="small" th:hidden="${photo.change != 'remove'}" data-photo-removed data-testid="photo-removed">保存すると、写真と説明を除きます</p>
+    <div th:if="${photo.pending.isPresent()}" class="photo-thumb" data-pending-photo data-testid="photo-pending">
+      <img th:src="${photo.pending.get().address}" th:width="${photo.pending.get().width}" th:height="${photo.pending.get().height}" loading="lazy" alt="選んだ写真">
+    </div>
+    <p th:if="${photo.error.isPresent()}" id="error-photo" class="field-error small" tabindex="-1" th:text="${photo.error.get()}" data-photo-error data-testid="photo-error">理由</p>
+    <button type="button" class="button" th:hidden="${photo.change == 'keep'}" data-cancels-photo data-testid="photo-cancel">選んだ写真を取り消す</button>
+  </div>
+</body>
+</html>

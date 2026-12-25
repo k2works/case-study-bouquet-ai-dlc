@@ -6,6 +6,8 @@
 - 使う技術に依らない形で書きます。技術を決めたあと、コードの型に写します
 - 呼び出す側は、その場で答えを待ちます。待ち時間の上限と自動のやり直しは置きません（ADR-007）
 
+2026-12-23 依頼者の指示で変更：測った値 プログレッシブの JPEG 5,000 万画素 173.5 MB、1,200 万画素 61.4 MB、2,000 万画素 80.5 MB。CT3 の写真の確かめの深さに、プログレッシブの JPEG の画素数の上限 12,000,000 を足した。
+
 ## Contracts
 
 | # | 受け渡し | Provider Unit | Consumer | Mechanism | Owner |
@@ -130,6 +132,7 @@ rules:
   - 得意先用の画面が構成を受け取るのは、CT4 の Quote だけ
   - 花材の品質維持日数は、いつも今の値を返す
   - 花材と花束の並びは、登録した順に返す
+  - 得意先用の画面は、listListedBouquets にある花束の写真だけを getPhoto で読む。「出さない」の花束や、ない花束の写真を求められたら、写真がないときと同じに断る。U3 で足した
 ```
 
 ## CT3 商品を登録する、直す、消す
@@ -174,6 +177,29 @@ operations:
       invalidInput: list of FieldError
       conflict: Conflict
       notFound: 先に消されていた
+  checkPhoto:
+    since: U3
+    input: [bytes]
+    outcomes:
+      ok: [format, width, height]。format は jpeg か png か webp
+      invalidInput: list of FieldError
+    errorKinds: [photoFormat, photoTooLarge, photoUnreadable]
+  checkMaterialRemoval:
+    provider: CatalogRemoval
+    since: U3
+    input: [materialId]
+    outcomes:
+      removable: なし
+      inUse: removeMaterial の inUse と同じ形
+      notFound: 先に消されていた
+  checkBouquetRemoval:
+    provider: CatalogRemoval
+    since: U3
+    input: [bouquetId]
+    outcomes:
+      removable: なし
+      inUse: removeBouquet の inUse と同じ形
+      notFound: 先に消されていた
   removeMaterial:
     provider: CatalogRemoval
     since: U3
@@ -203,6 +229,39 @@ rules:
   - 確かめと削除の間に、注文、花束の変更、在庫の入力が入っても、使われているものは消えない
   - 花材を消すと、0 本の在庫の記録と、0 本の入荷予定の行も一緒に消える
   - 画面が CatalogRemoval を通さずに削除する道は作らない
+  - 以下は U3 で足した決まり
+  - updateMaterial と updateBouquet の errorKinds は、registerMaterial と registerBouquet と同じ
+  - updateMaterial と updateBouquet は、notFound、invalidInput、conflict の順に確かめる。どれでもなければ version を 1 増やし、最後に変えた日時を now にする
+  - 写真の形式は、ファイルの名前ではなく中身の先頭の印で決める。5,000,000 バイトちょうどは受け付ける。registerBouquet と updateBouquet も、checkPhoto と同じ確かめをもう一度行う
+  - 写真の説明は 100 文字まで。長いときは photo.description の tooLong を返す
+  - checkMaterialRemoval と checkBouquetRemoval は何も変えない。確認の窓を開く前に呼ぶ。removeMaterial と removeBouquet は、同じ確かめをもう一度行ってから消す
+  - 削除と、同じ花材か花束を指す操作（花束の登録と変更、在庫と入荷予定の保存、receiveArrival、placeOrder）は、その花材か花束ごとに 1 つずつ順に行う。削除が先なら後の操作は unknownMaterial、notFound、materialNotFound、notOrderable のどれかを返し、後の操作が先なら削除は inUse を返す
+  - 写真を預けるアドレスだけは、1 回に 5,102,400 バイトまで受け付ける。花束の保存を含むほかのアドレスは 100 KB のまま
+  - 以下は U3 の機能の設計の見直しで足した決まり
+  - checkPhoto、registerBouquet、updateBouquet の確かめる深さ。JPEG と PNG は、幅と高さを掛けた画素数が上限（プログレッシブの JPEG は 12,000,000、それ以外は 50,000,000）以下であることを確かめてから、画像の全体を読み解く。WebP は、RIFF の長さとファイルの大きさ、中の区切りの長さ、幅と高さを確かめる。画素数が上限を超えれば photoTooLarge（limit にその上限。12,000,000 か 50,000,000）、読み解けなければ photoUnreadable
+  - PhotoInput の change が replace で、写真が使えないときは、ほかの欄の誤りと一緒に invalidInput を返し、何も保存しない。写真なしで保存することはしない
+  - 画面は、写真の欄の最後の操作（写真を選ぶ、写真を除く、選んだ写真を取り消す）だけを PhotoInput の change にする。後の操作が勝つ
+  - 同時に同じ名前の花材を登録するか直しても、保存されるのは 1 件だけで、もう 1 件は name の duplicateName を返す。同じ version からの updateMaterial と updateBouquet は、1 件だけが通り、もう 1 件は conflict を返す
+  - 削除と順に行う操作には updateMaterial も入る。花束の登録と変更は、直す前と直したあとの構成のすべての花材を押さえる。placeOrder は、花束と、その花束の今の構成のすべての花材を押さえる
+  - 写真を預けるときは、ファイルの中身をそのまま本文にして送る。multipart は使わない。操作の確かめの値は頭（ヘッダー）で送る
+  - 写真を示すアドレスは、どれも同じ場所のアドレスにする。預かった写真は預けたログイン中の状態にだけ、登録済みの写真は「出さない」の花束も含めてスタッフに返す。得意先用の写真のアドレスは、ログインなしで開けるアドレスの一覧に足す
+  - 以下は U3 の機能の設計の 2 回目の見直しで足した決まり
+  - PhotoInput に、省略できる screenUnreadable（真偽、since U3）を足す。replace で screenUnreadable が真なら、BR20.1 の結果に関わらず photo の photoUnreadable を、ほかの欄の誤りと一緒に返し、何も保存しない
+  - JPEG と PNG を読み解く途中で警告が出たものも、photoUnreadable とする
+  - 写真を預けるときのファイルの名前は、パーセントの形にして別の頭で送る。アドレスと記録には出さない
+  - 以下は U3 の NFR Requirements で足した決まり
+  - checkPhoto、registerBouquet、updateBouquet に、答えの種類 busy（since U3）を足す。写真を読み解く数が埋まっていて 5 秒待っても空かないときに返す。入力の誤りでも故障でもない。busy のときは何も預からず、何も保存しない
+  - PNG は、区切りの確かめの値（CRC）が合わなければ photoUnreadable とする
+  - 以下は U3 の NFR Design で足した決まり
+  - ProductCatalog に lockMaterials（since U3。input [materialIds]、答えは今ある花材の番号の集まり）と lockBouquet（since U3。input [bouquetId]、答えは花束の今の内容かなし。写真の中身は含まない）を足す。どちらも呼んだ側のひとまとまりの中でだけ動き、なければ誤りにする
+  - registerBouquet の BouquetInput に、省略できる submissionKey（since U3。送り直しの印）を足す。同じ印の花束がすでにあれば、新しく作らずに、その花束を saved で返す
+  - registerBouquet は、submissionKey を、写真と欄の確かめより先に調べる。同じ印の花束があれば、何も確かめずにその花束を saved で返す。印の重なりの制約に当たったときも、1 回目が終わるのを待って読み直し、その花束を saved で返す
+  - updateBouquet は、写真の扱いが中身なしの replace で、version が今と違うときに限り、invalidInput より先に conflict を返す
+  - lockMaterials と lockBouquet は、省略できる deadline を受け取る。渡されたときは、締め切りまでの残りだけ行を待ち、過ぎたら呼んだ側に待ちきれないことを返す
+  - registerBouquet と updateBouquet は、写真の確かめ直しの席を 1.5 秒、ひとまとまりの中で行を待つのを合わせて 2 秒まで待ち、過ぎたら何も保存せずに busy を返す
+  - 行を押さえる順番は、注文の番号の行、花束、花材（番号の小さい順に 1 行ずつ）、在庫、入荷予定とする。Inventory の replaceStock、replaceArrivalPlan、receiveArrival、clearMaterial は始めに lockMaterials を呼び、花材があるかを押さえたあとに確かめる。placeOrder は番号の行のあとに lockBouquet と、その構成の lockMaterials を呼ぶ
+  - 以下は U3 の Code Generation で直した決まり（2026-12-23 依頼者の指示）
+  - プログレッシブの JPEG（頭の部分の区切りが SOF2、SOF6、SOF10、SOF14）の画素数の上限を 12,000,000 にする。超えれば photoTooLarge（limit 12,000,000）を返す。項目と errorKinds は変えない
 ```
 
 ## CT4 注文を確かめる、確定する
@@ -273,6 +332,27 @@ rules:
   - checkOrder は何も保存しない
   - orderNumber は、取り消した受注を含めて重ならない
   - 住所、電話番号、名前、メールアドレス、メッセージを、アドレスと記録に出さない
+  - 以下は U4 の機能の設計で足した決まり
+  - placeOrder の invalidInput も、checkOrder と同じ決まりで required、tooLong、badFormat を返す。届け日の範囲の外は、今のとおり deliveryDateOutOfRange だけで返し、outOfRange は返さない
+  - placeOrder は、同じ submissionKey の受注を探したあとで、入力の値の決まりをすべて確かめ直す。順は、送り直し、入力の値、届け日、花束、価格と構成
+  - recipient.phone と customer.phone は、前後の空白を除いて、半角の数字とハイフンだけでできていて、数字が 10 個か 11 個のもの。ハイフンの位置と数は見ない。違えば badFormat。入力されたとおり保存する
+  - customer.email は、入力があるときだけ確かめる。limits を超えれば tooLong、@ が 1 つでない、@ の前か後が空、空白を含むときは badFormat
+  - limits の文字数は、前後の空白を除き、改行の形をそろえたあとの、見た目の 1 文字を 1 と数える。改行も 1 文字と数える
+  - 改行は recipient.address と message だけで受け付ける。ほかの欄の改行と、改行のほかの制御の文字は badFormat
+  - 1 つの欄には誤りを 1 つだけ返す（required、tooLong、badFormat の順で最初のもの）。並びは、deliveryDate、recipient.name、recipient.address、recipient.phone、message、customer.name、customer.phone、customer.email の順
+  - この決まりは Ordering の 1 か所に置き、U8 の電話注文も同じ決まりを使う
+  - 以下は U4 の機能の設計の見直しで足した決まり
+  - getInputRules（since U4）は、読むだけの操作。input はなく、outcomes の ok は FieldRule の一覧と phone の決まり。何も保存せず、時刻に左右されない
+  - FieldRule は、field（deliveryDate、recipient.name、recipient.address、recipient.phone、message、customer.name、customer.phone、customer.email のどれか。この順に並べる）、required、maxLength（見た目の文字数。上限がなければ省く）、maxCodePoints（符号の数。maxLength の 4 倍）、format（none、phone、email のどれか）、multiline（LF を受け付けるか。recipient.address と message だけ「はい」）
+  - phone の決まりは、digits（10 と 11）と maxLength（20）。format は値の名前で渡し、正規表現は渡さない
+  - StorefrontUI は getInputRules の答えを画面での確かめに使うだけで、受け取る側の確かめ（checkOrder、placeOrder）を省かない
+  - 前後から除く文字と空白とみなす文字は、Unicode の White_Space の性質を持つ文字。U+FEFF と U+200B は含まない
+  - 制御の文字は、Unicode の分類 Cc と、Zl（U+2028）、Zp（U+2029）。recipient.address と message の LF だけを受け付け、ほかは badFormat
+  - recipient.phone と customer.phone は、全体が 21 文字以上なら badFormat
+  - 文字の欄の符号の数が maxCodePoints を超えれば、見た目の文字数が limits の中でも tooLong
+  - 以下は U4 の非機能の設計の見直しで足した決まり
+  - placed に任意の項目 resent（since U4）を足す。同じ submissionKey の受注を見つけて、新しい受注を作らずに返したとき「はい」。新しい受注のときは付けない。differsFromAccepted は、resent が「はい」のときだけ付く
+  - 使う側は、resent を記録の送り直しの印にだけ使う。画面の表示は、今のとおり differsFromAccepted で決める
 ```
 
 ## CT5 受注を見る、取り消す
@@ -316,8 +396,8 @@ operations:
     since: U9
     input: [orderNumber, now]
     outcomes:
-      cancelled: OrderDetail
-      alreadyCancelled: OrderDetail
+      cancelled: なし。受注番号だけを返す。内容は移った先の S2 が getOrder で読む（BR43.5）
+      alreadyCancelled: なし。受注番号だけを返す。内容は移った先の S2 が getOrder で読む（BR43.5）
       tooLate: 出荷日の当日か、過ぎている
       notFound: なし
   countOrdersUsing:
@@ -334,6 +414,13 @@ rules:
   - channel と status は U1 から返す。U1 で作る受注は web と accepted だけ
   - 個人情報の扱いは CT4 と同じ
   - 得意先用の画面は、この受け渡しを使わない
+  # 以下は U5 の機能の設計で足した決まり
+  - listOrders の ok に、任意の項目 page（実際に返したページの番号）を足す。page を受け取ったときだけ返す。since U5
+  - page は整数。0 以下なら 1 ページ目、最後のページより大きければ最後のページを返す。受注が 0 件なら 1 ページ目。page を省くと全件を返す決まりは変えない。S2 からは、StaffUI が page を必ず渡す（省いたときと読めない値は 1 にする）
+  - deliveryDate は、出荷日が deliveryDate の前日の受注として探す。deliveryDate も shippingDate も、範囲に入るかは出荷日で判定し（deliveryDate はその前日）、範囲に入らない日は、指定がないものとして扱う
+  - listOrders の ok に、任意の項目 appliedDeliveryDate と appliedShippingDate（実際に使った絞り込みの日）を足す。指定がないものとして扱ったときは返さない。since U5
+  - selectableDeliveryDates と selectableShippingDates は、範囲だけで決め、もう一方の絞り込みには左右されない。受注がある日だけを入れ、選んだ日を足すのは使う側
+  - getOrder は、受注番号の形に合わない値を、保存先を読まずに notFound で返す。requiredMaterials は、materialName の文字の順、同じなら materialId の順に並べる
 ```
 
 ## CT6 日ごとの出庫予定
@@ -483,7 +570,7 @@ types:
     since: U6
     source: stock か planned
     arrivedOn: Date
-    quantity: stock は、今日の出庫を引く前に残っている本数。planned は、入荷する本数
+    quantity: stock は、今日の朝の時点で残っているはずの本数。期限切れは除き、今日の廃棄と今日の出庫は、まだ引かない。planned は、その日に入荷する本数の合計
     lastUsableDate: Date
   MaterialProjection:
     materialId: Id
@@ -502,10 +589,18 @@ operations:
       onlyProblems: はい か いいえ。不足か廃棄のある花材だけにする。since U6
       now: DateTime
     outcomes:
-      ok: list of MaterialProjection
+      ok:
+        materials: list of MaterialProjection
+        unenteredWithDemand: 整数。在庫が未入力で、期間の中に出庫予定がある花材の数。since U6
+        anyMaterial: はい か いいえ。絞り込みによらず、登録した花材が 1 つでもあるか。since U6
 rules:
   - 計算の手順は requirements の FR4 のとおり。計算の例 1 から例 3 と一致する
   - stockEntered が「いいえ」のとき、days には date と demand だけが入り、ほかの本数は入れない。0 で埋めない
+  - stockEntered が「いいえ」のとき、expired は入れず、lots は空、stale は「いいえ」とする。unconfirmedArrivals は入れる
+  - unconfirmedArrivals と lots に、0 本のものは入れない。planned は、示している期間に届く分だけを、同じ日は 1 つに合わせて入れる
+  - unenteredWithDemand は、onlyProblems がどちらでも同じ値を返す
+  - anyMaterial は、onlyProblems がどちらでも同じ値を返す。花材がないときに「花材がまだありません」を示すために使う
+  - 花材の一覧だけの形だった答えを、U6 で materials と unenteredWithDemand の組に変えた。使う側は在庫推移の画面だけ
   - U1 では arrival、discard、expired、unconfirmedArrivals、lots、stale を入れない。画面は、ない項目を 0 と示さない
   - U6 から、不足、廃棄、そのほかの順に並べ、同じまとまりの中は登録した順にする。U1 では登録した順だけで並べる。期間は days で決める
   - 結果は保存しない。呼ばれるたびに計算する
@@ -534,6 +629,13 @@ operations:
     outcomes:
       active: Session
       expired: 30 分操作がなかった。since U7
+      notLoggedIn: なし
+  checkExpiry:
+    since: U7
+    input: [sessionId, now]
+    outcomes:
+      active: 使えなくなるまでの長さ。最後に操作した日時は変えない
+      ended: 30 分の時間切れか利用の停止で、ログイン中の状態を終わらせた。どちらかは示さない
       notLoggedIn: なし
   logout:
     input: [sessionId]
@@ -566,6 +668,7 @@ rules:
   - active のとき、最後に操作した日時を now に進め、進めたあとの expiresAt を返す
   - 2 分前の知らせは、画面が手元の expiresAt だけを見て出す。知らせるために checkSession を呼ばない
   - 知らせの窓の「続けて使う」は checkSession を呼ぶ。active なら、新しい expiresAt から数え直す
+  - 画面の時計が終わる時刻に着いたとき、ほかのタブから「終わった」を受けたときは、checkExpiry を呼ぶ。延ばさない（since U7）
   - パスワードは 12 文字以上。短いときは tooShort を返す
   - suspended は、登録のないログイン名でも同じように返す
   - U1 の registerStaff は、同じログイン名があれば何も変えず、故障として知らせる。U7 で alreadyExists に変える
@@ -598,8 +701,13 @@ rules:
 
 | Contract | Question | Blocks |
 | :--- | :--- | :--- |
-| CT1 | 花材と花束の「最後に変えた日時」。在庫は U1、入荷予定は U2 から持つと決めた。残りは、変更を作る単位で足す | U3 |
+| CT1 | 花材と花束の「最後に変えた日時」。在庫は U1、入荷予定は U2 から持つと決めた。残りは、変更を作る単位で足す。U3 の機能の設計で、花材と花束に足した（解決済み） | U3 |
 | CT3、CT4、CT7 | いくつかの保存をひとまとまりにする方法。Functional Design と NFR Design で決める | U1、U2、U3 |
-| CT8 | `lots` の stock の本数を「今日の出庫を引く前に残っている本数」とした読み方でよいか。画面の見本には、どの時点の本数かが書かれていない | U6 |
 | CT9 | 利用を停止したスタッフがログイン中のとき、`checkSession` が何を返すか。要件に書かれていない | U7 |
 | CT9 | ログインを止める 15 分の終わりの境目（ストーリーのレビューの R-10） | U7 |
+
+## 変更の記録
+
+| 日付 | 変えたこと | 理由 |
+| :--- | :--- | :--- |
+| 2026-12-24 | CT5 の `cancelOrder` の `cancelled` と `alreadyCancelled` から OrderDetail を除き、受注番号だけを返すことにした（減らす変更。U9 で初めて作る操作で、使う側の部品はまだない） | U9 の機能の設計の BR43.5、NFR Design の Q12。承認は依頼者の指示（d7787c0d）で進め、U9 のコードの最後の承認で依頼者に見てもらう |

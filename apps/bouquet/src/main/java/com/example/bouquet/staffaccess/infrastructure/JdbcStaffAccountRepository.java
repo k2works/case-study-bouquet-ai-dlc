@@ -50,4 +50,21 @@ public class JdbcStaffAccountRepository implements StaffAccountRepository {
         .param("active", account.active())
         .update();
   }
+
+  @Override
+  public int updatePassword(String loginName, String passwordHash) {
+    return client
+        .sql("UPDATE staff_account SET password_hash = :passwordHash WHERE login_name = :loginName")
+        .param("passwordHash", passwordHash)
+        .param("loginName", loginName)
+        .update();
+  }
+
+  @Override
+  public int deactivate(String loginName) {
+    return client
+        .sql("UPDATE staff_account SET active = FALSE WHERE login_name = :loginName")
+        .param("loginName", loginName)
+        .update();
+  }
 }

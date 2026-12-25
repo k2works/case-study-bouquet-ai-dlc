@@ -1,55 +1,27 @@
 package com.example.bouquet.staffui;
 
-import com.example.bouquet.ordering.application.OrderList;
-import com.example.bouquet.ordering.application.OrderScope;
-import com.example.bouquet.ordering.application.OrderSummary;
-import com.example.bouquet.ordering.application.Ordering;
 import java.time.OffsetDateTime;
 import org.springframework.stereotype.Controller;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
-/** S2 受注一覧（W7）。ログインしたあとに最初に開く。 */
+/** S2 受注一覧（W7、W34 から W37）。ログインしたあとに最初に開く。組み立ては OrderDeskScreen が行う（LC27）。 */
 @Controller
 class OrdersController {
 
-  private final Ordering ordering;
+  private final OrderDeskScreen screen;
 
-  OrdersController(Ordering ordering) {
-    this.ordering = ordering;
+  OrdersController(OrderDeskScreen screen) {
+    this.screen = screen;
   }
 
   @GetMapping(StaffAddresses.ORDERS)
-  ModelAndView listOrders(@RequestAttribute(StaffScreenAdvice.NOW) OffsetDateTime now) {
-    OrderList found = ordering.listOrders(OrderScope.UPCOMING, now);
-    return new ModelAndView("staffui/orders")
-        .addObject("orders", found.orders().stream().map(Row::of).toList())
-        .addObject("totalCount", found.totalCount());
-  }
-
-  /** 表の 1 行。届け先の名前を含むので、文字にしたときは受注番号だけを出す（BR9.1）。 */
-  record Row(
-      String orderNumber,
-      String orderedAt,
-      String bouquetName,
-      String shippingDate,
-      String deliveryDate,
-      String recipientName) {
-
-    private static Row of(OrderSummary order) {
-      return new Row(
-          order.orderNumber(),
-          DateTexts.time(order.orderedAt()),
-          order.bouquetName(),
-          DateTexts.dateWithDay(order.shippingDate()),
-          DateTexts.dateWithDay(order.deliveryDate()),
-          order.recipientName());
-    }
-
-    @Override
-    public String toString() {
-      return "Row[" + orderNumber + "]";
-    }
+  ModelAndView listOrders(
+      @RequestAttribute(StaffScreenAdvice.NOW) OffsetDateTime now,
+      @RequestParam MultiValueMap<String, String> query) {
+    return screen.show(now, query);
   }
 }

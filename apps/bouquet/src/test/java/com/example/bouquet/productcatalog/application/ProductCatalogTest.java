@@ -1,15 +1,16 @@
 package com.example.bouquet.productcatalog.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.bouquet.productcatalog.domain.Bouquet;
 import com.example.bouquet.productcatalog.domain.BouquetRepository;
 import com.example.bouquet.productcatalog.domain.Material;
 import com.example.bouquet.productcatalog.domain.MaterialRepository;
 import com.example.bouquet.shared.FieldError;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @Tag("u1")
+@Tag("u3")
 @DisplayName("花材と花束の登録の決まり")
 class ProductCatalogTest {
 
@@ -54,21 +56,20 @@ class ProductCatalogTest {
   void returnsEveryMissingMaterialField() {
     assertThat(errors(catalog.registerMaterial(" 　", null)))
         .containsExactly(FieldError.required("name"), FieldError.required("shelfLifeDays"));
+    // U3 から、欠けている欄と形に合わない欄を、一緒に返す（BR18.4）
     assertThat(errors(catalog.registerMaterial("", "0")))
-        .containsExactly(FieldError.required("name"));
+        .containsExactly(
+            FieldError.required("name"), FieldError.notPositiveInteger("shelfLifeDays"));
 
     assertThat(materials.items).isEmpty();
   }
 
   @ParameterizedTest
   @ValueSource(strings = {"0", "-1", "1.5", "５", "五日", "99999999999"})
-  @DisplayName("品質維持日数が 1 以上の整数でなければ、欄の名前だけを知らせ、登録しない（BR1.4）")
+  @DisplayName("品質維持日数が 1 以上の整数でなければ、欄の誤りにし、登録しない（BR1.4、U3 の BR18.3 で欄の誤りに変えた）")
   void refusesMalformedShelfLife(String shelfLifeDays) {
-    assertThatThrownBy(() -> catalog.registerMaterial("バラ（赤）", shelfLifeDays))
-        .isInstanceOfSatisfying(
-            MalformedInput.class,
-            malformed -> assertThat(malformed.fields()).containsExactly("shelfLifeDays"))
-        .hasMessageNotContaining(shelfLifeDays);
+    assertThat(errors(catalog.registerMaterial("バラ（赤）", shelfLifeDays)))
+        .containsExactly(FieldError.notPositiveInteger("shelfLifeDays"));
 
     assertThat(materials.items).isEmpty();
   }
@@ -122,13 +123,16 @@ class ProductCatalogTest {
         .containsExactly(
             FieldError.required("name"),
             FieldError.required("price"),
-            FieldError.required("recipe"));
+            FieldError.emptyRecipe("recipe"));
+    String rose = registerMaterial("バラ（赤）", "5").materialId();
     assertThat(
             errors(
                 catalog.registerBouquet(
-                    input("花束", "0", line("", "1"), line("m", "1"), line("m", " "), line("", "")))))
+                    input(
+                        "花束", "1", line("", "1"), line(rose, "1"), line(rose, " "), line("", "")))))
         .containsExactly(
             FieldError.inRow(0, "materialId", FieldError.Kind.REQUIRED),
+            FieldError.inRow(2, "materialId", FieldError.Kind.DUPLICATE_MATERIAL),
             FieldError.inRow(2, "quantity", FieldError.Kind.REQUIRED),
             FieldError.inRow(3, "materialId", FieldError.Kind.REQUIRED),
             FieldError.inRow(3, "quantity", FieldError.Kind.REQUIRED));
@@ -137,27 +141,24 @@ class ProductCatalogTest {
   }
 
   @Test
-  @DisplayName("価格、本数、花材の重なり、登録のない花材が形に合わなければ、登録しない（BR1.4）")
+  @DisplayName("価格、本数、花材の重なり、登録のない花材が形に合わなければ、欄の誤りにし、登録しない（BR1.4、U3 の BR19 で欄の誤りに変えた）")
   void refusesMalformedBouquet() {
     String rose = registerMaterial("バラ（赤）", "5").materialId();
 
-    assertMalformed(input("花束", "0", line(rose, "1")), "price");
-    assertMalformed(input("花束", "5,500", line(rose, "1")), "price");
-    assertMalformed(input("花束", "100", line(rose, "0")), "recipe.quantity");
-    assertMalformed(input("花束", "100", line(rose, "1"), line(rose, "2")), "recipe.materialId");
-    assertMalformed(input("花束", "100", line("ない花材", "1")), "recipe.materialId");
-    assertMalformed(
-        input("花束", "-5", line("ない花材", "x")), "price", "recipe.materialId", "recipe.quantity");
+    assertThat(errors(catalog.registerBouquet(input("花束", "5,500", line(rose, "1")))))
+        .containsExactly(FieldError.notPositiveInteger("price"));
+    assertThat(errors(catalog.registerBouquet(input("花束", "100", line(rose, "0")))))
+        .containsExactly(FieldError.inRow(0, "quantity", FieldError.Kind.NOT_POSITIVE_INTEGER));
+    assertThat(
+            errors(catalog.registerBouquet(input("花束", "100", line(rose, "1"), line(rose, "2")))))
+        .containsExactly(FieldError.inRow(1, "materialId", FieldError.Kind.DUPLICATE_MATERIAL));
+    assertThat(errors(catalog.registerBouquet(input("花束", "-5", line("ない花材", "x")))))
+        .containsExactly(
+            FieldError.notPositiveInteger("price"),
+            FieldError.inRow(0, "materialId", FieldError.Kind.UNKNOWN_MATERIAL),
+            FieldError.inRow(0, "quantity", FieldError.Kind.NOT_POSITIVE_INTEGER));
 
     assertThat(bouquets.items).isEmpty();
-  }
-
-  private void assertMalformed(BouquetInput input, String... fields) {
-    assertThatThrownBy(() -> catalog.registerBouquet(input))
-        .as(input.toString())
-        .isInstanceOfSatisfying(
-            MalformedInput.class,
-            malformed -> assertThat(malformed.fields()).containsExactly(fields));
   }
 
   private MaterialView registerMaterial(String name, String shelfLifeDays) {
@@ -192,8 +193,37 @@ class ProductCatalogTest {
     }
 
     @Override
-    public void add(Material material) {
+    public Optional<Material> find(String materialId) {
+      return items.stream().filter(item -> item.materialId().equals(materialId)).findFirst();
+    }
+
+    @Override
+    public boolean add(Material material) {
       items.add(material);
+      return true;
+    }
+
+    @Override
+    public Optional<Material> lock(String materialId, Optional<Duration> wait) {
+      return find(materialId);
+    }
+
+    @Override
+    public boolean update(Material material) {
+      items.replaceAll(item -> item.materialId().equals(material.materialId()) ? material : item);
+      return true;
+    }
+
+    @Override
+    public void remove(String materialId) {
+      items.removeIf(item -> item.materialId().equals(materialId));
+    }
+
+    @Override
+    public boolean nameTaken(String name, String exceptMaterialId) {
+      return items.stream()
+          .anyMatch(
+              item -> item.name().equals(name) && !item.materialId().equals(exceptMaterialId));
     }
   }
 
@@ -207,8 +237,44 @@ class ProductCatalogTest {
     }
 
     @Override
-    public void add(Bouquet bouquet) {
+    public Optional<Bouquet> find(String bouquetId) {
+      return items.stream().filter(item -> item.bouquetId().equals(bouquetId)).findFirst();
+    }
+
+    @Override
+    public boolean add(Bouquet bouquet, Optional<byte[]> photoBytes, String submissionKey) {
       items.add(bouquet);
+      return true;
+    }
+
+    @Override
+    public Optional<Bouquet> findBySubmissionKey(String submissionKey) {
+      return Optional.empty();
+    }
+
+    @Override
+    public Optional<Bouquet> lock(String bouquetId, Optional<Duration> wait) {
+      return find(bouquetId);
+    }
+
+    @Override
+    public void update(Bouquet bouquet, Optional<byte[]> photoBytes) {
+      items.replaceAll(item -> item.bouquetId().equals(bouquet.bouquetId()) ? bouquet : item);
+    }
+
+    @Override
+    public void remove(String bouquetId) {
+      items.removeIf(item -> item.bouquetId().equals(bouquetId));
+    }
+
+    @Override
+    public Optional<byte[]> photoBytes(String bouquetId) {
+      return Optional.empty();
+    }
+
+    @Override
+    public List<String> namesUsing(String materialId) {
+      return List.of();
     }
   }
 }

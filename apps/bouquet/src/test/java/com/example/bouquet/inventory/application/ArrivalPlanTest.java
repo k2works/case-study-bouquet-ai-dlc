@@ -17,10 +17,13 @@ import com.example.bouquet.productcatalog.application.ProductCatalog;
 import com.example.bouquet.shared.FieldError;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -29,6 +32,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @Tag("u2")
+@Tag("u3")
 @DisplayName("入荷予定の決まり")
 class ArrivalPlanTest {
 
@@ -317,6 +321,14 @@ class ArrivalPlanTest {
       return List.of(
           new MaterialView(ROSE, "バラ（赤）", 5, 1), new MaterialView(TULIP, "チューリップ", 5, 1));
     }
+
+    @Override
+    public Set<String> lockMaterials(Collection<String> materialIds) {
+      return listMaterials().stream()
+          .map(MaterialView::materialId)
+          .filter(materialIds::contains)
+          .collect(Collectors.toSet());
+    }
   }
 
   /** 入荷予定の保存先の代わり。 */
@@ -352,6 +364,11 @@ class ArrivalPlanTest {
       items.put(next.materialId(), next);
       return true;
     }
+
+    @Override
+    public void remove(String materialId) {
+      items.remove(materialId);
+    }
   }
 
   /** 在庫の保存先の代わり。バラだけ入力してあり、書き換えられたかを覚える。 */
@@ -380,6 +397,11 @@ class ArrivalPlanTest {
     public boolean replace(Stock next) {
       replaced = true;
       return true;
+    }
+
+    @Override
+    public void remove(String materialId) {
+      replaced = true;
     }
   }
 }

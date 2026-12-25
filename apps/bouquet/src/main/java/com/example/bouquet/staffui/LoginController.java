@@ -25,21 +25,41 @@ class LoginController {
   private final StaffCookies cookies;
   private final JapanClock clock;
   private final OperationLog operationLog;
+  private final PendingPhotos pendingPhotos;
 
   LoginController(
-      StaffAccess staffAccess, StaffCookies cookies, JapanClock clock, OperationLog operationLog) {
+      StaffAccess staffAccess,
+      StaffCookies cookies,
+      JapanClock clock,
+      OperationLog operationLog,
+      PendingPhotos pendingPhotos) {
     this.staffAccess = staffAccess;
     this.cookies = cookies;
     this.clock = clock;
     this.operationLog = operationLog;
+    this.pendingPhotos = pendingPhotos;
   }
 
+  /**
+   * ログイン中なら S2 に移る。終わっていて印が届いていれば、クッキーと預かった写真を片付ける（RD47）。30 分の文は、時間切れを受けたときか、理由の値がちょうど expired
+   * のときだけ示す。値そのものは画面に渡さない（SD35、BR34.8）。
+   */
   @GetMapping(StaffAddresses.LOGIN)
-  ModelAndView showLogin(HttpServletRequest request) {
-    SessionCheck check = staffAccess.checkSession(cookies.sessionId(request), clock.now());
-    return check instanceof SessionCheck.Active
-        ? SeeOther.to(StaffAddresses.ORDERS)
-        : new ModelAndView(VIEW);
+  ModelAndView showLogin(
+      @RequestParam(required = false) String reason,
+      HttpServletRequest request,
+      HttpServletResponse response) {
+    String sessionId = cookies.sessionId(request);
+    SessionCheck check = staffAccess.checkSession(sessionId, clock.now());
+    if (check instanceof SessionCheck.Active) {
+      return SeeOther.to(StaffAddresses.ORDERS);
+    }
+    if (sessionId != null) {
+      cookies.end(request, response);
+      pendingPhotos.drop(sessionId);
+    }
+    boolean expired = check instanceof SessionCheck.Expired || "expired".equals(reason);
+    return new ModelAndView(VIEW).addObject("expired", expired);
   }
 
   @PostMapping(StaffAddresses.LOGIN)
@@ -60,6 +80,8 @@ class LoginController {
     }
     return switch (result) {
       case LoginResult.LoggedIn loggedIn -> {
+        // 同じスタッフの、前のログイン中の状態で預かった写真を捨てる（SC9）
+        pendingPhotos.dropStaff(loggedIn.session().loginName());
         cookies.start(loggedIn.session().sessionId(), request, response);
         operationLog.done("login");
         yield SeeOther.to(StaffAddresses.ORDERS);
@@ -68,12 +90,18 @@ class LoginController {
         operationLog.rejectedLogin("login");
         yield loginAgain(loginName, "rejected");
       }
+      // 止めていることの記録は StaffAccess が書く。残りの時間は示さない（SD35）
+      case LoginResult.Suspended _ -> loginAgain(loginName, "suspended");
     };
   }
 
   @PostMapping(StaffAddresses.LOGOUT)
   ModelAndView logout(HttpServletRequest request, HttpServletResponse response) {
-    staffAccess.logout(cookies.sessionId(request));
+    String sessionId = cookies.sessionId(request);
+    staffAccess.logout(sessionId);
+    if (sessionId != null) {
+      pendingPhotos.drop(sessionId);
+    }
     cookies.end(request, response);
     operationLog.done("logout");
     return SeeOther.to(StaffAddresses.LOGIN);

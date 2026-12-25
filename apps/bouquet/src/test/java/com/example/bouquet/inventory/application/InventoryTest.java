@@ -13,15 +13,18 @@ import com.example.bouquet.productcatalog.application.MaterialView;
 import com.example.bouquet.productcatalog.application.ProductCatalog;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 @Tag("u1")
+@Tag("u3")
 @DisplayName("現在の在庫の決まり")
 class InventoryTest {
 
@@ -195,6 +198,11 @@ class InventoryTest {
     public List<MaterialView> listMaterials() {
       return List.of(new MaterialView(ROSE, "バラ（赤）", 5, 1));
     }
+
+    @Override
+    public Set<String> lockMaterials(Collection<String> materialIds) {
+      return materialIds.contains(ROSE) ? Set.of(ROSE) : Set.of();
+    }
   }
 
   private static final class MemoryStocks implements StockRepository {
@@ -224,6 +232,11 @@ class InventoryTest {
       }
       items.put(next.materialId(), next);
       return true;
+    }
+
+    @Override
+    public void remove(String materialId) {
+      items.remove(materialId);
     }
   }
 }

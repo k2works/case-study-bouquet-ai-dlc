@@ -102,13 +102,14 @@ class OrderListScreenTest extends EntryTestApp {
   }
 
   @Test
-  @DisplayName("保存先から読めなければ、0 件とは示さず、表示できなかったことと番号を示す（NFR11）")
+  @Tag("u5")
+  @DisplayName("保存先から読めなければ、0 件とは示さず、受注を読み込めなかったことと番号を示す（NFR11、BR32.1）")
   void doesNotPretendToBeEmpty() {
     HttpResponse<String> response = whileMissing("orders", () -> client.get(ORDERS));
 
     assertThat(response.statusCode()).isEqualTo(500);
     assertThat(response.body())
-        .contains("表示できませんでした")
+        .contains("受注を読み込めませんでした。もう一度お試しください")
         .containsPattern("問い合わせの番号：[0-9a-z]{8}")
         .doesNotContain("今日以降の受注はありません", "0 件");
     assertThat(log()).contains("op=listOrders kind=fault");

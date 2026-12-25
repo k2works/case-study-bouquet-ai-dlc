@@ -1,5 +1,6 @@
 package com.example.bouquet.staffui;
 
+import com.example.bouquet.ordering.application.DeliveryRange;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
@@ -23,6 +24,11 @@ final class DateTexts {
   /** 「12/19（土）」の形。 */
   static String dateWithDay(LocalDate date) {
     return DATE_WITH_DAY.format(date);
+  }
+
+  /** 届け日の選べる範囲の「12/22 から 1/18 までの日」の形（BR38.4。C2 と同じ形）。 */
+  static String period(DeliveryRange range) {
+    return date(range.firstDate()) + " から " + date(range.lastDate()) + " までの日";
   }
 
   /** 「12/19 08:50」の形。 */

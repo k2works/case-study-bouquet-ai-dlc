@@ -1,6 +1,8 @@
 package com.example.bouquet.ordering.application;
 
+import com.example.bouquet.ordering.domain.FoundOrder;
 import com.example.bouquet.ordering.domain.ListedOrder;
+import com.example.bouquet.ordering.domain.Order;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
@@ -25,6 +27,19 @@ public record OrderSummary(
     String recipientName,
     OrderChannel channel,
     OrderStatus status) {
+
+  static OrderSummary of(FoundOrder found) {
+    Order order = found.order();
+    return new OrderSummary(
+        order.number().text(),
+        order.orderedAt(),
+        order.bouquet().name(),
+        order.shippingDate(),
+        order.deliveryDate(),
+        order.recipient().name(),
+        OrderChannel.of(order.channel()),
+        OrderStatus.of(found.status()));
+  }
 
   static OrderSummary of(ListedOrder order) {
     return new OrderSummary(

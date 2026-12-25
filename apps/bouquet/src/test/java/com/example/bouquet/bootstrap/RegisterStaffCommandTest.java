@@ -80,7 +80,8 @@ class RegisterStaffCommandTest {
   }
 
   @Test
-  @DisplayName("同じログイン名があれば、前のスタッフを変えず、登録できなかったと示す")
+  @Tag("u7")
+  @DisplayName("同じログイン名があれば、前のスタッフを変えず、すでにいると決まった文で示す。問い合わせの番号は示さない")
   void keepsExistingStaff() {
     run(new FakeTerminal(true, "hanako", "架空 花子", password));
     String another = TestPasswords.random(12);
@@ -88,12 +89,8 @@ class RegisterStaffCommandTest {
 
     assertThat(run(terminal)).isFalse();
 
-    assertThat(terminal.shown)
-        .singleElement()
-        .asString()
-        .startsWith("登録できませんでした。何も変わっていません。同じログイン名がすでにあれば、別の名前にしてください。")
-        .containsPattern("問い合わせの番号：[0-9a-z]{8}$")
-        .doesNotContain(another, "Exception");
+    assertThat(terminal.shown).containsExactly("同じログイン名のスタッフがすでにいます。何も変わっていません。別の名前にしてください。");
+    assertThat(String.join("\n", terminal.shown)).doesNotContain(another, "問い合わせの番号");
     assertThat(canLogIn("hanako", password)).isTrue();
     assertThat(canLogIn("hanako", another)).isFalse();
   }

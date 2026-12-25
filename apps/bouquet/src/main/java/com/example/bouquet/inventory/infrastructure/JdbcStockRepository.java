@@ -108,6 +108,18 @@ public class JdbcStockRepository implements StockRepository {
     return replaced;
   }
 
+  @Override
+  public void remove(String materialId) {
+    client
+        .sql("DELETE FROM lot WHERE material_id = :materialId")
+        .param("materialId", materialId)
+        .update();
+    client
+        .sql("DELETE FROM stock WHERE material_id = :materialId")
+        .param("materialId", materialId)
+        .update();
+  }
+
   /** 初めての記録を足す。ほかの人が先に足していれば、重なりの誤りになる。 */
   private boolean addFirst(Stock first) {
     try {

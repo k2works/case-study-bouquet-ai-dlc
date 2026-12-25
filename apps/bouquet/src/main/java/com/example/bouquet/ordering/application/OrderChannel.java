@@ -5,7 +5,10 @@ import java.util.Arrays;
 /** 注文を受け付けた道筋（CT4）。 */
 public enum OrderChannel {
   /** 得意先が画面から送った注文。 */
-  WEB("web");
+  WEB("web"),
+
+  /** スタッフが電話で聞いて、S7 から受け付けた注文（BR40.1）。 */
+  PHONE("phone");
 
   private final String code;
 
@@ -13,7 +16,8 @@ public enum OrderChannel {
     this.code = code;
   }
 
-  String code() {
+  /** 保存と記録に書く文字（{@code web}、{@code phone}）。 */
+  public String code() {
     return code;
   }
 

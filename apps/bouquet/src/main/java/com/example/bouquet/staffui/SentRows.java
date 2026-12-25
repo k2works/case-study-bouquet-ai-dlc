@@ -34,6 +34,12 @@ final class SentRows {
     return List.copyOf(rows);
   }
 
+  /** 同じ名前の欄が何度か届いたときは、後の値を使う。画面の動きが隠れた欄を書き換えたときも、後のものが今の値になる。 */
+  static String last(MultiValueMap<String, String> sent, String name) {
+    List<String> values = sent.getOrDefault(name, List.of());
+    return values.isEmpty() ? "" : values.getLast();
+  }
+
   private static List<String> valuesAt(Stream<List<String>> columns, int row) {
     return columns.map(values -> row < values.size() ? values.get(row) : "").toList();
   }

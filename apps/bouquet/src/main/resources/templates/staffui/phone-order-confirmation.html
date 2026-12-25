@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{common/parts :: head('電話の注文の確認｜フレール・メモワール スタッフ用')}"></head>
+<body>
+  <th:block th:replace="~{common/parts :: staffBar('orders')}"></th:block>
+  <!-- 確認の画面からほかの画面へ移るときは、いつも保存していない入力の確認の窓を出す（RD62） -->
+  <main id="main" class="page stack narrow" tabindex="-1" data-answer-screen data-confirms-leaving="unsaved-dialog">
+    <h1>電話の注文の内容を確かめる</h1>
+    <th:block th:replace="~{common/parts :: saveProblem(${problem}, ${inquiryNumber})}"></th:block>
+    <div th:if="${refusal != null}" class="notice error" tabindex="-1" data-focus-on-load data-testid="phone-order-refusal">
+      <p><strong>受け付けは完了していません</strong></p>
+      <p th:text="${refusal}">理由</p>
+      <!-- 変わった価格と構成の前と今。花束と花材の名前も文字として示す（BR39.5） -->
+      <ul th:if="${changes != null}" data-testid="phone-order-changes">
+        <li th:each="change : ${changes}" th:text="${change}">価格：5,500 円 から 6,000 円</li>
+      </ul>
+      <p th:if="${nextStep != null}" th:text="${nextStep}">新しい内容を確かめて、もう一度受け付けてください</p>
+    </div>
+    <!-- C3 と同じ項目。空の任意の欄は「なし」と示す（BR39.1） -->
+    <dl class="contents" data-testid="phone-order-contents">
+      <div><dt>花束</dt><dd th:text="${quote.bouquetName}">春のバラの花束</dd></div>
+      <div><dt>価格</dt><dd th:text="|${#numbers.formatInteger(quote.price, 1, 'COMMA')} 円（税込）|">5,500 円（税込）</dd></div>
+      <div><dt>届け日</dt><dd th:text="${deliveryDate}">12/22（火）</dd></div>
+      <div>
+        <dt>届け先</dt>
+        <dd><p th:text="|${form.order.recipient.name} 様|">見本 花子 様</p><p class="lines" th:text="${form.order.recipient.address}">見本市見本町 1-2-3</p><p th:text="${form.order.recipient.phone}">000-0000-0000</p></dd>
+      </div>
+      <div><dt>メッセージ</dt><dd class="lines" th:text="${form.order.message.isBlank() ? 'なし' : form.order.message}">お誕生日おめでとう</dd></div>
+      <div>
+        <dt>ご注文者</dt>
+        <dd><p th:text="|${form.order.customer.name} 様|">見本 太郎 様</p><p th:text="${form.order.customer.phone}">000-0000-0000</p><p th:text="|メールアドレス：${form.order.customer.email.isBlank() ? 'なし' : form.order.customer.email}|">メールアドレス：なし</p></dd>
+      </div>
+    </dl>
+    <!-- 届け日が範囲の外になったときは「届け日を選び直す」だけを置く（BR39.5） -->
+    <!-- 受け付けと戻る操作は入力の枠の中に置き、押しても確認の窓を出さない。値が同じでも保存していないとみなす -->
+    <div data-input-pane data-always-unsaved th:with="chooseDate=${actions == 'chooseDate'}">
+    <form th:unless="${chooseDate}" class="stack" method="post" th:action="@{/staff/phone-orders/place}" data-replaces-screen data-sending-group="phone-order">
+      <th:block th:replace="~{staffui/phone-order-parts :: hiddenEntered(${form}, ${quote})}"></th:block>
+      <p>お支払い方法は、電話でご案内ください</p>
+      <p class="notice error" tabindex="-1" hidden data-answer-unknown data-testid="phone-order-unknown">結果を確かめられませんでした。もう一度「この内容で受け付ける」を押してください。受注が重なることはありません</p>
+      <p class="unseen" role="status" data-sending-status data-testid="phone-order-status"></p>
+      <div class="actions">
+        <button type="submit" class="button primary" data-testid="phone-order-place" data-sending="送信しています…">この内容で受け付ける</button>
+      </div>
+    </form>
+    <!-- 戻る操作は、横取りしないふつうのフォームで送り、画面全体を送り替える（BR39.1） -->
+    <form class="stack" method="post" th:action="@{/staff/phone-orders/edit}" data-sending-group="phone-order">
+      <th:block th:replace="~{staffui/phone-order-parts :: hiddenEntered(${form}, ${quote})}"></th:block>
+      <div class="actions">
+        <button th:unless="${chooseDate}" type="submit" class="button" name="purpose" value="edit" data-testid="phone-order-edit" data-sending="入力の画面を開いています…">入力に戻って直す</button>
+        <button th:if="${chooseDate}" type="submit" class="button primary" name="purpose" value="chooseDeliveryDate" data-testid="phone-order-choose-date" data-sending="入力の画面を開いています…">届け日を選び直す</button>
+      </div>
+    </form>
+    </div>
+    <dialog th:replace="~{common/parts :: confirmDialog('unsaved-dialog', '保存していない入力があります', '移ると、入力した内容は消えます', 'この画面に残る', ~{:: proceed})}">
+      <button type="button" class="button danger-fill" data-leaves-screen data-testid="dialog-proceed" th:fragment="proceed">保存せずに移る</button>
+    </dialog>
+  </main>
+</body>
+</html>

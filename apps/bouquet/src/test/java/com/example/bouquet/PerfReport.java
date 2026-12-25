@@ -48,6 +48,13 @@ public final class PerfReport {
     }
   }
 
+  /** ほかの方法で測った時間（ブラウザーの要求の時刻など）を足す。操作ごとに 1 回目は数えず、参考として残す（PD5）。 */
+  public void recordAfterFirst(String operation, Duration time) {
+    if (firstTimes.putIfAbsent(operation, time) != null) {
+      add(operation, time);
+    }
+  }
+
   /** 結果に添える文を足す。 */
   public void note(String text) {
     notes.add(text);
@@ -65,6 +72,12 @@ public final class PerfReport {
     return sorted.size() % 2 == 1
         ? sorted.get(half)
         : sorted.get(half - 1).plus(sorted.get(half)).dividedBy(2);
+  }
+
+  /** 短い順に並べて 95% にあたる値。20 回なら 19 番目。 */
+  public Duration percentile95(String operation) {
+    List<Duration> sorted = times.get(operation).stream().sorted().toList();
+    return sorted.get((int) Math.ceil(sorted.size() * 0.95) - 1);
   }
 
   /** 2 秒以内だった割合が、決めた値に届かない操作。 */
@@ -87,16 +100,17 @@ public final class PerfReport {
     lines.add("- Java：" + Runtime.version());
     notes.forEach(note -> lines.add("- " + note));
     lines.add("");
-    lines.add("| 操作 | 数えた回数 | 2 秒以内 | 真ん中 (ms) | 最大 (ms) | 参考：1 回目 (ms) |");
-    lines.add("| :--- | ---: | ---: | ---: | ---: | ---: |");
+    lines.add("| 操作 | 数えた回数 | 2 秒以内 | 真ん中 (ms) | 95% (ms) | 最大 (ms) | 参考：1 回目 (ms) |");
+    lines.add("| :--- | ---: | ---: | ---: | ---: | ---: | ---: |");
     times.forEach((operation, measured) ->
         lines.add(
-            "| %s | %d | %d | %d | %d | %s |"
+            "| %s | %d | %d | %d | %d | %d | %s |"
                 .formatted(
                     operation,
                     measured.size(),
                     withinLimit(measured),
                     median(operation).toMillis(),
+                    percentile95(operation).toMillis(),
                     Collections.max(measured).toMillis(),
                     firstTimes.containsKey(operation)
                         ? firstTimes.get(operation).toMillis()

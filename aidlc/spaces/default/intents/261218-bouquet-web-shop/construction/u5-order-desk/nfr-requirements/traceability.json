@@ -1,0 +1,21 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u5-order-desk",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11", "NFR12", "NFR13", "NFR14"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.17, NFR1.18, NFR1.19, NFR1.20" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.15, NFR2.16, NFR2.17, NFR2.18" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.19, NFR3.20" },
+    { "id": "NFR4", "status": "N/A", "target": "U5 の画面は、何も直さない。取り消し（U9）は U9 で扱う。U1 から U3 の NFR4.1 から NFR4.7 が続く" },
+    { "id": "NFR5", "status": "N/A", "target": "U5 は新しい秘密を扱わない。U1 の NFR5.1 から NFR5.4 が続く" },
+    { "id": "NFR6", "status": "N/A", "target": "U5 は新しい待ち受けを開かない。S2 も U1 の NFR6.1 と NFR6.2 の待ち受けで受け付ける" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.26, NFR7.27, NFR7.28" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.10, NFR8.11, NFR8.12" },
+    { "id": "NFR9", "status": "OK", "target": "NFR9.17, NFR9.18, NFR9.19, NFR9.20" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.8, NFR10.9" },
+    { "id": "NFR11", "status": "OK", "target": "NFR11.22, NFR11.23, NFR11.24" },
+    { "id": "NFR12", "status": "OK", "target": "NFR12.14, NFR12.15" },
+    { "id": "NFR13", "status": "OK", "target": "NFR13.10" },
+    { "id": "NFR14", "status": "OK", "target": "NFR14.10" }
+  ]
+}

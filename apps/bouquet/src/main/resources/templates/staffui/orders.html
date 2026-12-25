@@ -3,26 +3,155 @@
 <head th:replace="~{common/parts :: head('受注一覧｜フレール・メモワール スタッフ用')}"></head>
 <body>
   <th:block th:replace="~{common/parts :: staffBar('orders')}"></th:block>
-  <main id="main" class="page stack" tabindex="-1">
+  <!-- 電話の注文を受け付けた答えとして開いたときは、答えの画面と、「戻る」で確認の画面に戻せる印を付ける（BR39.4） -->
+  <main id="main" class="page stack" tabindex="-1" th:data-answer-screen="${phoneNotice != null ? 'true' : null}" th:data-adds-history="${phoneNotice != null ? 'true' : null}">
     <h1>受注一覧</h1>
-    <th:block th:if="${orders.isEmpty()}"><p th:replace="~{common/parts :: notice('info', '今日以降の受注はありません')}"></p></th:block>
-    <th:block th:unless="${orders.isEmpty()}">
-      <p data-testid="order-count" th:text="|今日以降に出荷する受注：${totalCount} 件|">今日以降に出荷する受注：1 件</p>
-      <div class="table-frame" role="region" aria-label="受注の一覧" tabindex="0">
-        <table>
-          <thead><tr><th scope="col">受注番号</th><th scope="col">受注日時</th><th scope="col">花束</th><th scope="col">出荷日</th><th scope="col">届け日</th><th scope="col">届け先</th></tr></thead>
-          <tbody>
-            <tr th:each="order : ${orders}" data-testid="order-row">
-              <th scope="row" th:text="${order.orderNumber}">A-0001</th>
-              <td th:text="${order.orderedAt}">12/17 11:30</td>
-              <td th:text="${order.bouquetName}">花束</td>
-              <td th:text="${order.shippingDate}">12/19（土）</td>
-              <td th:text="${order.deliveryDate}">12/20（日）</td>
-              <td th:text="${order.recipientName}">届け先の名前</td>
-            </tr>
-          </tbody>
-        </table>
+    <p><a class="button" th:href="@{/staff/phone-orders/new}" data-testid="phone-order-new">電話の注文を入力する</a></p>
+    <!-- 一覧を読めないときは、電話の注文の知らせを故障の文の前に置く（Q7） -->
+    <th:block th:if="${listFailed and phoneNotice != null}"><div th:replace="~{:: phoneOrderNotice}"></div></th:block>
+    <!-- 取り消しの知らせも、一覧を読めないときは故障の文の前に置く（BR45.5） -->
+    <th:block th:if="${listFailed and cancelNotice != null}"><div th:replace="~{:: cancelOrderNotice}"></div></th:block>
+    <!-- 一覧を読めないときは、見出しと文と番号だけ。選ぶ部品も入れ替える部分も置かない（BR32.1） -->
+    <div th:if="${listFailed}" class="notice error" role="alert" tabindex="-1" th:data-focus-on-load="${focusTarget == 'listFailed' ? 'true' : null}" data-testid="orders-failed">
+      <p>受注を読み込めませんでした。もう一度お試しください</p>
+      <p class="small" th:text="|問い合わせの番号：${inquiryNumber}|">問い合わせの番号：abcd1234</p>
+    </div>
+    <th:block th:unless="${listFailed}">
+      <!-- 範囲と絞り込み。選ぶと、入れ替える部分だけを入れ替える（BR30.1）。この部分は入れ替えない -->
+      <form id="order-choice" class="choices" method="get" th:action="@{/staff/orders}" data-replaces-part="orders">
+        <fieldset data-testid="order-scope">
+          <legend>表示する範囲</legend>
+          <label class="choice"><input type="radio" name="scope" value="upcoming" autocomplete="off" th:checked="${!shown.past}">今日以降</label>
+          <label class="choice"><input type="radio" name="scope" value="past" autocomplete="off" th:checked="${shown.past}">過去</label>
+        </fieldset>
+        <div class="field-inline">
+          <label for="delivery-date">届け日</label>
+          <select id="delivery-date" name="deliveryDate" autocomplete="off" data-testid="delivery-date-filter">
+            <option value="" th:selected="${shown.deliveryValue().isEmpty()}">すべて</option>
+            <option th:each="option : ${deliveryOptions}" th:value="${option.value}" th:selected="${option.selected}" th:text="${option.text}">12/22（火）</option>
+          </select>
+        </div>
+        <div class="field-inline">
+          <label for="shipping-date">出荷日</label>
+          <select id="shipping-date" name="shippingDate" autocomplete="off" data-testid="shipping-date-filter">
+            <option value="" th:selected="${shown.shippingValue().isEmpty()}">すべて</option>
+            <option th:each="option : ${shippingOptions}" th:value="${option.value}" th:selected="${option.selected}" th:text="${option.text}">12/21（月）</option>
+          </select>
+        </div>
+        <noscript><button type="submit" class="button" data-testid="order-show">表示する</button></noscript>
+        <p class="choices-count" role="status" data-part-status="orders" data-testid="order-count" th:text="${shown.statusText()}">今日以降に出荷する受注：4 件</p>
+      </form>
+      <p class="notice info" hidden data-part-loading="orders" data-testid="orders-loading">読み込んでいます</p>
+      <p class="notice error" role="alert" tabindex="-1" hidden data-part-failed="orders" data-testid="orders-replace-failed">表示を変えられませんでした。もう一度お試しください</p>
+
+      <!-- 入れ替える部分。一覧の表、ページの移動、0 件の文、受注 1 件の内容を置く -->
+      <div id="orders" class="stack" data-part="orders" th:data-part-address="${address}" data-testid="orders">
+        <!-- 電話の注文の知らせ。一部の入れ替えの答えには値がないので、入れ替えると消える（Q7） -->
+        <th:block th:if="${phoneNotice != null}"><div th:replace="~{:: phoneOrderNotice}"></div></th:block>
+        <!-- 取り消しの知らせ。電話の知らせの下に置く。一部の入れ替えの答えには値がないので、入れ替えると消える（BR45.5） -->
+        <th:block th:if="${cancelNotice != null}"><div th:replace="~{:: cancelOrderNotice}"></div></th:block>
+        <th:block th:if="${rows.isEmpty()}">
+          <p th:replace="~{common/parts :: notice('info', ${shown.emptyText()})}"></p>
+          <p th:if="${shown.filtered()}"><a th:href="${shown.clearAddress()}" data-replaces-part="orders" data-focus-after="delivery-date" data-testid="filter-clear">絞り込みを解く</a></p>
+        </th:block>
+        <th:block th:unless="${rows.isEmpty()}">
+          <th:block th:if="${pages != null}"><nav th:replace="~{:: orderPages('ページの移動（表の上）')}"></nav></th:block>
+          <div id="orders-table" class="table-frame" role="region" aria-label="受注の一覧" tabindex="0" data-testid="orders-table">
+            <table>
+              <thead><tr><th scope="col">受注番号</th><th scope="col">受注日時</th><th scope="col">花束</th><th scope="col">出荷日</th><th scope="col">届け日</th><th scope="col">届け先</th><th scope="col">目印</th></tr></thead>
+              <tbody>
+                <tr th:each="row : ${rows}" data-testid="order-row">
+                  <th scope="row"><a th:href="${row.address}" th:aria-current="${row.current ? 'true' : null}" data-replaces-part="orders" data-focus-after="order-detail-heading" th:text="${row.orderNumber}">A-0001</a></th>
+                  <td th:text="${row.orderedAt}">12/17 11:30</td>
+                  <td th:text="${row.bouquetName}">花束</td>
+                  <td th:text="${row.shippingDate}">12/19（土）</td>
+                  <td th:text="${row.deliveryDate}">12/20（日）</td>
+                  <td th:text="${row.recipientName}">届け先の名前</td>
+                  <td data-testid="order-mark"><th:block th:replace="~{:: marks(${row.marks})}"></th:block></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <th:block th:if="${pages != null}"><nav th:replace="~{:: orderPages('ページの移動（表の下）')}"></nav></th:block>
+        </th:block>
+
+        <!-- 選んだ受注の内容（W37）。見つからないときと読めないときも、同じ場所に文を示す -->
+        <section th:if="${detailState == 'shown'}" id="order-detail" class="stack" aria-labelledby="order-detail-heading" data-testid="order-detail">
+          <h2 id="order-detail-heading" tabindex="-1" data-testid="order-detail-heading" th:text="|受注 ${detail.orderNumber} の内容|">受注 A-0001 の内容</h2>
+          <!-- 取り消せる受注だけに、危ない操作の形のボタンを置く。受注番号と一覧の選び方は見えない欄で送り、アドレスに入れない（BR45.1、BR45.2） -->
+          <form th:if="${detail.cancellable()}" class="actions" method="post" th:action="@{/staff/orders/cancel-check}" data-testid="order-cancel-form">
+            <input type="hidden" name="order" th:value="${detail.orderNumber}" autocomplete="off">
+            <input type="hidden" name="scope" th:value="${shown.past ? 'past' : 'upcoming'}" autocomplete="off">
+            <input type="hidden" name="deliveryDate" th:value="${shown.deliveryValue()}" autocomplete="off">
+            <input type="hidden" name="shippingDate" th:value="${shown.shippingValue()}" autocomplete="off">
+            <input type="hidden" name="page" th:value="${shown.page}" autocomplete="off">
+            <button type="submit" id="order-cancel" class="button danger" data-testid="order-cancel" data-sending="確かめています…">この受注を取り消す</button>
+            <!-- 取り消せると確かめたときだけ開く確認の窓（U3 の「消す」と同じ作り）。スクリプトが動かないときも、開いたまま示す（BR45.3） -->
+            <dialog th:if="${cancelDialog != null}" class="dialog" id="cancel-dialog" open aria-labelledby="cancel-dialog-heading" aria-describedby="cancel-dialog-text" data-opens-now data-returns-focus-to="order-cancel" data-testid="cancel-dialog">
+              <h2 id="cancel-dialog-heading">受注を取り消しますか</h2>
+              <p id="cancel-dialog-text"><strong th:text="${cancelDialog}">A-0001　花束（出荷日 12/21（月））</strong><br>取り消すと、元に戻せません。在庫推移の出庫予定からも除かれます</p>
+              <div class="actions">
+                <button type="button" class="button" autofocus data-closes-dialog data-testid="cancel-back">取り消さずに戻る</button>
+                <button type="submit" class="button danger-fill" th:formaction="@{/staff/orders/cancel}" data-testid="cancel-confirm" data-sending="取り消しています…">はい、取り消す</button>
+              </div>
+            </dialog>
+          </form>
+          <p th:unless="${detail.cancellable()}" id="order-cancel-state" tabindex="-1" class="small" th:data-focus-on-load="${focusTarget == 'cancelState' ? 'true' : null}" data-testid="order-cancel-state" th:text="${detail.cancelState()}">この受注は取り消しました</p>
+          <h3>受注</h3>
+          <dl class="contents">
+            <div><dt>受注番号</dt><dd th:text="${detail.orderNumber}">A-0001</dd></div>
+            <div><dt>花束</dt><dd th:text="${detail.bouquetName}">春のバラの花束</dd></div>
+            <div><dt>受注日時</dt><dd th:text="${detail.orderedAt}">12/17 11:30</dd></div>
+            <div><dt>届け日</dt><dd th:text="${detail.deliveryDate}">12/20（日）</dd></div>
+            <div><dt>出荷日</dt><dd th:text="${detail.shippingDate}">12/19（土）</dd></div>
+            <div><dt>目印</dt><dd><th:block th:replace="~{:: marks(${detail.marks})}"></th:block></dd></div>
+            <div th:unless="${detail.cancelledAt.isEmpty()}"><dt>取り消した日時</dt><dd data-testid="order-cancelled-at" th:text="${detail.cancelledAt}">12/20 15:30</dd></div>
+          </dl>
+          <h3>届け先</h3>
+          <dl class="contents">
+            <div><dt>名前</dt><dd th:text="${detail.recipientName}">見本 花子</dd></div>
+            <div><dt>住所</dt><dd class="lines" th:text="${detail.recipientAddress}">見本市見本町 1-2-3</dd></div>
+            <div><dt>電話番号</dt><dd th:text="${detail.recipientPhone}">000-0000-0000</dd></div>
+          </dl>
+          <h3>お届けメッセージ</h3>
+          <dl class="contents">
+            <div><dt>お届けメッセージ</dt><dd class="lines" th:text="${detail.message}">なし</dd></div>
+          </dl>
+          <h3>ご注文者</h3>
+          <dl class="contents">
+            <div><dt>名前</dt><dd th:text="${detail.customerName}">見本 太郎</dd></div>
+            <div><dt>電話番号</dt><dd th:text="${detail.customerPhone}">000-0000-0000</dd></div>
+            <div><dt>メールアドレス</dt><dd th:text="${detail.email}">なし</dd></div>
+          </dl>
+          <h3>価格（注文時）</h3>
+          <p th:text="|${detail.price}（税込）|">5,500 円（税込）</p>
+          <h3>必要な花材（注文時）</h3>
+          <ul>
+            <li th:each="material : ${detail.materials}" th:text="${material}">バラ（赤） 5 本</li>
+          </ul>
+        </section>
+        <p th:if="${detailState == 'notFound'}" id="order-detail-heading" tabindex="-1" class="notice info" role="status" th:data-focus-on-load="${focusTarget == 'notFound' or focusTarget == 'cancelNotFound' ? 'true' : null}" th:data-drop-address-values="${focusTarget == 'cancelNotFound' ? 'cancel' : null}" data-testid="order-not-found">この受注は見つかりません</p>
+        <div th:if="${detailState == 'failed'}" id="order-detail-heading" tabindex="-1" class="notice error" role="alert" th:data-focus-on-load="${focusTarget == 'detailFailed' ? 'true' : null}" data-testid="order-detail-failed">
+          <p>受注の内容を読み込めませんでした。もう一度お試しください</p>
+          <p class="small" th:text="|問い合わせの番号：${inquiryNumber}|">問い合わせの番号：abcd1234</p>
+        </div>
       </div>
+    </th:block>
+
+    <!-- ページの移動。表の上と下に同じものを置く（BR29.5） -->
+    <th:block th:if="false">
+      <!-- 電話の注文の知らせ（BR39.4、BR39.8）。操作の場所を移す先に選ばれたときだけ印を付け（RD75）、アドレスから知らせの値を除く印を付ける -->
+      <div th:fragment="phoneOrderNotice" th:class="|notice ${phoneNotice.tone()}|" tabindex="-1" th:data-focus-on-load="${focusTarget == 'phoneNotice' ? 'true' : null}" data-drop-address-values="phoneOrder differs" th:role="${phoneNotice.role()}" data-testid="phone-order-notice"><p th:each="text : ${phoneNotice.texts}" th:text="${text}">電話の注文 A-0001 を受け付けました</p></div>
+      <!-- 取り消しの知らせ（BR45.5、BR45.6、BR45.9、SD51）。文はここに持ち、受注番号と問い合わせの番号だけを入れる。移った先の S2 の知らせだけが、アドレスから cancel を除く印を持つ -->
+      <div th:fragment="cancelOrderNotice" th:class="|notice ${cancelNotice.tone()}|" tabindex="-1" th:data-focus-on-load="${focusTarget == 'cancelNotice' ? 'true' : null}" th:data-drop-address-values="${cancelNotice.dropsAddressValue() ? 'cancel' : null}" th:role="${cancelNotice.role()}" data-testid="cancel-notice" th:switch="${cancelNotice.kind().name()}"><p th:case="'DONE'" th:text="|受注 ${cancelNotice.orderNumber} を取り消しました。在庫推移の出庫予定からも除きました|">受注 A-0012 を取り消しました。在庫推移の出庫予定からも除きました</p><p th:case="'ALREADY'" th:text="|受注 ${cancelNotice.orderNumber} は、すでに取り消されています|">受注 A-0012 は、すでに取り消されています</p><p th:case="'TOO_LATE'" th:text="|出荷日の前日を過ぎたため、受注 ${cancelNotice.orderNumber} を取り消せませんでした|">出荷日の前日を過ぎたため、受注 A-0012 を取り消せませんでした</p><p th:case="'SETTLED_UNREADABLE'" th:text="|受注 ${cancelNotice.orderNumber} の取り消しは済んでいます。受注を読み込めないため、内容を示せません。もう一度取り消す必要はありません|">受注 A-0012 の取り消しは済んでいます。</p><p th:case="'KEPT_UNREADABLE'" th:text="|受注 ${cancelNotice.orderNumber} は取り消していません。出荷日の前日を過ぎていました。受注を読み込めないため、内容を示せません|">受注 A-0012 は取り消していません。</p><p th:case="'UNREADABLE_NUMBER'">この受注は見つかりません。一覧から受注を選び直してください</p><th:block th:case="'FAULT'"><p>受注を取り消せませんでした。もう一度お試しください</p><p class="small" th:text="|問い合わせの番号：${cancelNotice.inquiryNumber}|">問い合わせの番号：abcd1234</p></th:block></div>
+      <!-- 目印の並び。文字で示し、2 つあるときは読点でつなぐ（BR44.4、BR45.7） -->
+      <th:block th:fragment="marks(list)"><th:block th:each="mark, at : ${list}"><th:block th:unless="${at.first}">、</th:block><span th:class="${mark.kind}" th:text="${mark.text}">電話</span></th:block></th:block>
+      <!-- 2 つの nav を読み上げで区別できるように、名前を変える（axe の landmark-unique） -->
+      <nav th:fragment="orderPages(label)" class="pages" th:aria-label="${label}" data-testid="order-pages">
+        <a th:if="${!pages.previous.isEmpty()}" th:href="${pages.previous}" data-replaces-part="orders" data-focus-after="orders-table" data-testid="order-page-link">前の 50 件</a>
+        <span data-testid="order-page-range" th:text="${pages.range}">51 から 100 件 / 全 230 件</span>
+        <a th:if="${!pages.next.isEmpty()}" th:href="${pages.next}" data-replaces-part="orders" data-focus-after="orders-table" data-testid="order-page-link">次の 50 件</a>
+      </nav>
     </th:block>
   </main>
 </body>

@@ -3,12 +3,14 @@
 <head th:replace="~{common/parts :: head('花束｜フレール・メモワール スタッフ用')}"></head>
 <body>
   <th:block th:replace="~{common/parts :: staffBar('bouquets')}"></th:block>
-  <main id="main" class="page stack" tabindex="-1">
+  <main id="main" class="page stack" tabindex="-1" data-confirms-leaving="unsaved-dialog">
     <div class="page-head">
-      <h1>花束</h1>
+      <h1 tabindex="-1" th:data-focus-on-load="${removed != null ? 'true' : null}">花束</h1>
       <a th:unless="${materials.isEmpty()}" class="button primary" th:href="@{/staff/bouquets?add}" data-testid="bouquet-add">花束を足す</a>
     </div>
     <th:block th:if="${saved}"><p th:replace="~{common/parts :: notice('success', '保存しました')}"></p></th:block>
+    <th:block th:if="${removed != null}"><p th:replace="~{common/parts :: notice('success', |「${removed}」を消しました|)}"></p></th:block>
+    <th:block th:if="${gone != null}"><p th:replace="~{common/parts :: notice('error', ${gone})}"></p></th:block>
     <th:block th:if="${materials.isEmpty()}">
       <p th:replace="~{common/parts :: notice('info', '先に花材を登録してください')}"></p>
       <p><a th:href="@{/staff/materials}" data-testid="go-to-materials">花材の画面へ進む</a></p>
@@ -16,38 +18,76 @@
     <th:block th:if="${bouquets.isEmpty() and !materials.isEmpty()}"><p th:replace="~{common/parts :: notice('info', '花束がまだありません')}"></p></th:block>
     <div th:unless="${bouquets.isEmpty()}" class="table-frame" role="region" aria-label="花束の一覧" tabindex="0">
       <table>
-        <thead><tr><th scope="col">花束名</th><th scope="col" class="number">価格（税込）</th><th scope="col">構成</th><th scope="col">商品一覧</th></tr></thead>
+        <thead><tr><th scope="col">花束名</th><th scope="col" class="number">価格（税込）</th><th scope="col">構成</th><th scope="col">商品一覧</th><th scope="col">操作</th></tr></thead>
         <tbody>
           <tr th:each="bouquet : ${bouquets}" data-testid="bouquet-row">
             <th scope="row" th:text="${bouquet.name}">花束名</th>
             <td class="number" th:text="|${#numbers.formatInteger(bouquet.price, 1, 'COMMA')} 円|">5,500 円</td>
             <td th:text="${bouquet.recipe}">バラ（赤） 5 本</td>
             <td><span th:classappend="${bouquet.listed ? '' : 'tag'}" th:text="${bouquet.listed ? '出す' : '出さない'}">出す</span></td>
+            <td><a th:href="@{/staff/bouquets(edit=${bouquet.bouquetId})}" th:aria-label="|直す：${bouquet.name}|" data-testid="bouquet-edit">直す</a></td>
           </tr>
         </tbody>
       </table>
     </div>
-    <section th:if="${form != null and !materials.isEmpty()}" class="panel stack" aria-labelledby="form-heading">
-      <h2 id="form-heading">花束を足す</h2>
+    <section th:if="${form != null and !materials.isEmpty()}" class="panel stack" aria-labelledby="form-heading" data-input-pane
+             th:data-always-unsaved="${form.conflicted or form.photoChange != 'keep' ? 'true' : null}" data-testid="bouquet-pane">
+      <h2 id="form-heading" th:text="${form.isNew() ? '花束を足す' : '花束を直す'}">花束を足す</h2>
+      <div th:if="${blocked != null}" class="notice error" tabindex="-1" data-focus-on-load data-testid="bouquet-blocked">
+        <p><strong th:text="${blocked}">春のバラの花束は、受注があるため消せません。商品一覧に「出さない」にできます</strong></p>
+      </div>
+      <th:block th:if="${form.conflicted}">
+        <div th:replace="~{common/parts :: conflictNotice('bouquet', ${changedAt}, ${current}, '', true)}"></div>
+        <div th:if="${photo.current.isPresent()}" class="photo-thumb" data-testid="bouquet-current-photo">
+          <img th:src="${photo.current.get().address}" th:width="${photo.current.get().width}" th:height="${photo.current.get().height}" loading="lazy" alt="今の写真">
+        </div>
+        <h3>自分の入力</h3>
+      </th:block>
       <th:block th:replace="~{common/parts :: errorList(${errors})}"></th:block>
       <th:block th:replace="~{common/parts :: saveProblem(${problem}, ${inquiryNumber})}"></th:block>
-      <form method="post" th:action="@{/staff/bouquets}" novalidate>
+      <form method="post" th:action="@{/staff/bouquets}" novalidate data-bouquet-form>
+        <input type="hidden" name="bouquetId" th:value="${form.bouquetId}" autocomplete="off">
+        <input type="hidden" name="version" th:value="${form.version}" autocomplete="off">
+        <input type="hidden" name="submissionKey" th:value="${form.submissionKey}" autocomplete="off">
+        <th:block th:each="value : ${form.opened}"><input type="hidden" name="opened" th:value="${value}" autocomplete="off" data-opened-value></th:block>
         <div class="two">
           <div class="stack">
-            <div class="field">
+            <div class="field" th:with="failed=${errors != null and errors.containsKey('name')}">
               <label for="name">花束名</label>
-              <input id="name" name="name" type="text" autocomplete="off" data-focus-on-load th:value="${form.name}" data-testid="bouquet-name">
+              <input id="name" name="name" type="text" autocomplete="off" th:data-focus-on-load="${errors == null and problem == null and blocked == null and confirmsRemoval == null and !form.conflicted ? 'true' : null}" th:value="${form.name}" data-input-value data-testid="bouquet-name"
+                     th:aria-invalid="${failed ? 'true' : null}" th:aria-describedby="${failed ? 'error-name' : null}">
+              <th:block th:replace="~{common/parts :: fieldError('name')}"></th:block>
             </div>
-            <div class="field">
+            <div class="field" th:with="failed=${errors != null and errors.containsKey('price')}">
               <label for="price">価格（円、税込）</label>
-              <input id="price" name="price" type="text" inputmode="numeric" autocomplete="off" class="number" th:value="${form.price}" data-testid="bouquet-price">
+              <input id="price" name="price" type="text" inputmode="numeric" autocomplete="off" class="number" th:value="${form.price}" data-input-value data-testid="bouquet-price"
+                     th:aria-invalid="${failed ? 'true' : null}" th:aria-describedby="${failed ? 'error-price' : null}">
+              <th:block th:replace="~{common/parts :: fieldError('price')}"></th:block>
             </div>
+            <fieldset class="stack" aria-describedby="photo-hint" th:data-upload-address="@{/staff/bouquets/photos}" data-photo-area data-testid="photo-area">
+              <legend>写真</legend>
+              <p id="photo-hint" class="hint">JPEG、PNG、WebP のどれかで、5 MB までの写真を選べます</p>
+              <div th:replace="~{staffui/photo :: field}"></div>
+              <p class="unseen" role="status" data-photo-status data-testid="photo-status"></p>
+              <label class="file-choice" hidden data-photo-chooser>
+                <span>写真を選ぶ</span>
+                <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-hint" data-photo-input data-testid="photo-input">
+              </label>
+              <noscript><p class="hint" data-testid="photo-no-script">写真を付けるには、ブラウザーのスクリプトを有効にしてください</p></noscript>
+              <div class="field" th:hidden="${!photo.hasPhoto()}" data-photo-description th:with="failed=${errors != null and errors.containsKey('photoDescription')}">
+                <label for="photoDescription">写真の説明</label>
+                <input id="photoDescription" name="photoDescription" type="text" autocomplete="off" th:value="${form.photoDescription}" data-input-value data-testid="photo-description"
+                       th:aria-invalid="${failed ? 'true' : null}" th:aria-describedby="${failed ? 'error-photoDescription photoDescription-hint' : 'photoDescription-hint'}">
+                <p id="photoDescription-hint" class="hint">写真が見えない人にも伝わるように、写っているものを書いてください。100 文字までです</p>
+                <th:block th:replace="~{common/parts :: fieldError('photoDescription')}"></th:block>
+              </div>
+            </fieldset>
           </div>
           <div class="stack">
             <fieldset data-rows>
               <legend>構成</legend>
               <div data-row-list>
-                <th:block th:each="line, position : ${form.recipe}">
+                <th:block th:each="line, position : ${form.shownRecipe()}">
                   <div th:replace="~{staffui/rows :: recipeLine(${line}, ${position.index})}"></div>
                 </th:block>
               </div>
@@ -61,12 +101,29 @@
             </fieldset>
           </div>
         </div>
-        <div class="actions">
+        <div th:if="${!form.conflicted}" class="actions">
           <button type="submit" class="button primary" data-testid="bouquet-save" data-sending="保存しています…">保存する</button>
           <a class="button" th:href="@{/staff/bouquets}" data-testid="bouquet-cancel">やめる</a>
+          <button th:unless="${form.isNew()}" type="submit" id="bouquet-remove" class="button danger" th:formaction="@{/staff/bouquets/remove-check}" data-testid="bouquet-remove" data-sending="確かめています…">この花束を消す</button>
         </div>
+        <div th:if="${form.conflicted}" class="actions">
+          <a class="button" th:href="@{/staff/bouquets(edit=${form.bouquetId})}" data-testid="bouquet-reload">今の内容を読み込む</a>
+          <button type="submit" class="button primary" data-testid="bouquet-save" data-sending="保存しています…">自分の入力で保存し直す</button>
+        </div>
+        <!-- 消せるときだけ開く確認の窓。スクリプトが動かないときも、開いたまま示す -->
+        <dialog th:if="${confirmsRemoval != null}" class="dialog" id="remove-dialog" open aria-labelledby="remove-dialog-heading" aria-describedby="remove-dialog-text" data-opens-now data-returns-focus-to="bouquet-remove" data-testid="remove-dialog">
+          <h2 id="remove-dialog-heading">花束を消しますか</h2>
+          <p id="remove-dialog-text"><strong th:text="${confirmsRemoval}">春のバラの花束</strong><br>消すと、元に戻せません。写真も一緒に消えます</p>
+          <div class="actions">
+            <button type="button" class="button" autofocus data-closes-dialog data-testid="remove-back">消さずに戻る</button>
+            <button type="submit" class="button danger-fill" th:formaction="@{/staff/bouquets/remove}" data-testid="remove-proceed" data-sending="消しています…">はい、消す</button>
+          </div>
+        </dialog>
       </form>
     </section>
+    <dialog th:replace="~{common/parts :: confirmDialog('unsaved-dialog', '保存していない入力があります', '移ると、入力した内容と選んだ写真は消えます', 'この画面に残る', ~{:: proceed})}">
+      <button type="button" class="button danger-fill" data-leaves-screen data-testid="dialog-proceed" th:fragment="proceed">保存せずに移る</button>
+    </dialog>
   </main>
 </body>
 </html>

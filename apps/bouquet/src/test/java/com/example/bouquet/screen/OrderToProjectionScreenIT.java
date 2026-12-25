@@ -13,7 +13,6 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.AfterEach;
@@ -44,7 +43,9 @@ class OrderToProjectionScreenIT {
 
   @ParameterizedTest
   @ValueSource(strings = {"chrome", "msedge"})
-  @DisplayName("何もない状態から、花材、花束、在庫を登録し、得意先が注文すると、受注が一覧に載り、出荷日からの見込みが減る（US3.1、US4.4）")
+  @Tag("u6")
+  @DisplayName(
+      "何もない状態から、花材、花束、在庫を登録し、得意先が注文すると、受注が一覧に載り、出荷日からの見込みが減り、日持ちを過ぎる日に残りが廃棄になる（US3.1、US4.4、AC4.4.2）")
   void connectsOrderToProjection(String channel) {
     String password = StaffSeed.register(varDir, "hanako", "架空 花子");
     app = RunningApp.start(varDir, RunningApp.freePort());
@@ -56,6 +57,10 @@ class OrderToProjectionScreenIT {
       staff.getByTestId("menu-projection").click();
       assertThat(staff.getByTestId("notice-info")).hasText("花材がまだありません");
       assertUsable(staff, "在庫推移");
+      // 絞り込みが残ったアドレスで開いても、絞り込みに関係なく、花材がないことを示す（W16 の 6）
+      staff.navigate(app.url("/staff/projection?only=problems"));
+      assertThat(staff.getByTestId("notice-info")).hasText("花材がまだありません");
+      assertThat(staff.getByTestId("projection-none")).hasCount(0);
       staff.getByTestId("go-to-materials").click();
       registerMaterial(staff);
       registerBouquet(staff);
@@ -66,7 +71,8 @@ class OrderToProjectionScreenIT {
       staff.getByTestId("projection-enter-stock").click();
       enterStock(staff);
       staff.getByTestId("go-to-projection").click();
-      assertThat(figures(staff)).isEqualTo(Collections.nCopies(7, "30"));
+      // 今日入荷した 30 本は、日持ち 5 日なので 5 日後まで使え、6 日後に廃棄になる
+      assertThat(figures(staff)).containsExactly("30", "30", "30", "30", "30", "30", "0 廃棄 30");
 
       LocalDate shippingDate = placeOrder(browsers);
 
@@ -78,12 +84,14 @@ class OrderToProjectionScreenIT {
       assertUsable(staff, "受注一覧");
 
       staff.getByTestId("menu-projection").click();
-      assertThat(figures(staff))
-          .isEqualTo(
+      List<String> expected =
+          new ArrayList<>(
               today()
-                  .datesUntil(today().plusDays(7))
+                  .datesUntil(today().plusDays(6))
                   .map(date -> date.isBefore(shippingDate) ? "30" : "25")
                   .toList());
+      expected.add("0 廃棄 25");
+      assertThat(figures(staff)).isEqualTo(expected);
       assertUsable(staff, "在庫推移");
       // 幅 1,280 では、表の中も横に動かさずに、7 日間をすべて見られる
       assertThat(
@@ -98,7 +106,10 @@ class OrderToProjectionScreenIT {
 
   @ParameterizedTest
   @ValueSource(strings = {"chrome", "msedge"})
-  @DisplayName("架空のデータの受注と在庫推移を、キーボードだけで見て、在庫の入力へ進める")
+  @Tag("u6")
+  @Tag("u3")
+  @DisplayName(
+      "架空のデータの受注と在庫推移を、キーボードだけで見て、在庫の入力へ進める。目印のある表も、幅 1,280 で横に動かさずに見られ、確認待ちの目印から在庫の入力へ進める")
   void worksWithKeyboardOnly(String channel) {
     StaffSeed.insertSampleData(varDir);
     String password = StaffSeed.register(varDir, "hanako", "架空 花子");
@@ -111,15 +122,46 @@ class OrderToProjectionScreenIT {
 
       page.getByTestId("menu-projection").focus();
       page.keyboard().press("Enter");
-      assertThat(page.getByTestId("projection-row")).hasCount(5);
+      // 架空のデータの花材は 6 種類。U3 で足した、どこにも使わない花材を含む
+      assertThat(page.getByTestId("projection-row")).hasCount(6);
       assertThat(page.getByTestId("menu-projection")).hasAttribute("aria-current", "page");
       assertUsable(page, "在庫推移");
+      for (String mark :
+          List.of(
+              "projection-discard",
+              "projection-expired",
+              "projection-stale",
+              "projection-unconfirmed",
+              "projection-enter-stock")) {
+        assertThat(page.getByTestId(mark).first()).isVisible();
+      }
+      assertThat(page.getByTestId("projection-row").first()).containsText("不足");
+      assertThat(
+              page.getByTestId("projection-table")
+                  .evaluate("frame => frame.scrollWidth <= frame.clientWidth"))
+          .isEqualTo(true);
 
       page.getByTestId("logout").focus();
       page.keyboard().press("Tab");
       assertThat(Browsers.focused(page)).isEqualTo("projection-stock");
+      // U6 で、期間と絞り込みの部品と、内訳を開く花材名のボタンが、表の前と各行の初めに入った
+      for (String next : List.of("projection-days-7", "projection-only", "projection-table")) {
+        page.keyboard().press("Tab");
+        assertThat(Browsers.focused(page)).isEqualTo(next);
+      }
+      // 不足のカスミソウ、廃棄のバラ（赤）とチューリップの順に並び、チューリップの名前の下に確認待ちがある
+      for (String name : List.of("カスミソウ", "バラ（赤）", "チューリップ")) {
+        page.keyboard().press("Tab");
+        assertThat(Browsers.focused(page)).isEqualTo("projection-material");
+        assertThat(page.locator(":focus")).hasText(name);
+      }
       page.keyboard().press("Tab");
-      assertThat(Browsers.focused(page)).isEqualTo("projection-table");
+      assertThat(Browsers.focused(page)).isEqualTo("projection-unconfirmed");
+      page.keyboard().press("Enter");
+      assertThat(page.locator("h1")).hasText("在庫と入荷予定を入力する");
+      assertThat(page.getByTestId("stock-material").locator("option:checked")).hasText("チューリップ");
+
+      page.goBack();
       page.getByTestId("projection-stock").focus();
       page.keyboard().press("Enter");
       assertThat(page.locator("h1")).hasText("在庫と入荷予定を入力する");
@@ -130,7 +172,9 @@ class OrderToProjectionScreenIT {
   @ParameterizedTest
   @ValueSource(strings = {"chrome", "msedge"})
   @Tag("u2")
-  @DisplayName("入荷予定を入れて保存し、届いた本数を直して「入荷した」を押すと、予定が消え、今日からの見込みが増える（US4.2、US4.3、AC4.3.1）")
+  @Tag("u6")
+  @DisplayName(
+      "入荷予定を入れて保存すると、予定の日からの見込みが増える。届いた本数を直して「入荷した」を押すと、予定が消え、今日からの見込みが増える（US4.2、US4.3、AC4.3.1）")
   void connectsArrivalToProjection(String channel) {
     String password = StaffSeed.register(varDir, "hanako", "架空 花子");
     app = RunningApp.start(varDir, RunningApp.freePort());
@@ -148,8 +192,8 @@ class OrderToProjectionScreenIT {
       staff.getByTestId("arrivals-save").click();
       assertThat(staff.getByTestId("notice-success")).hasText("入荷予定を保存しました");
       staff.getByTestId("go-to-projection").click();
-      // 予定のままの分を見込みに足すのは、後の Unit（U6）
-      assertThat(figures(staff).subList(0, 4)).containsExactly("30", "30", "30", "30");
+      // 予定のままの 20 本も、予定の日から見込みに足す
+      assertThat(figures(staff).subList(0, 4)).containsExactly("30", "30", "50", "50");
 
       // 2 日早く、15 本だけ届いた。在庫は今日入力したので、もう数えたかを尋ねられる
       staff.getByTestId("projection-stock").click();
@@ -230,11 +274,13 @@ class OrderToProjectionScreenIT {
     return deliveryDate.minusDays(1);
   }
 
-  /** 花材が 1 つだけのときの、7 日間の見込み。 */
+  /** 花材が 1 つだけのときの、7 日間の見込み。本数の下の「廃棄 10」は、空白 1 つでつなぐ。 */
   private static List<String> figures(Page page) {
     Locator figures = page.getByTestId("projection-figure");
     assertThat(figures).hasCount(7);
-    return figures.allInnerTexts();
+    return figures.allInnerTexts().stream()
+        .map(text -> text.strip().replaceAll("\\s+", " "))
+        .toList();
   }
 
   private static LocalDate today() {

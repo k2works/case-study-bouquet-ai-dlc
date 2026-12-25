@@ -15,6 +15,15 @@ public class StaffScreenAdvice {
   /** 入り口が、ログインを確かめたときに読んだ日時を渡すときの名前。画面は時計を読み直さない（BR9.3）。 */
   public static final String NOW = "com.example.bouquet.staffNow";
 
+  /** 入り口が、残りの時間（ミリ秒）を渡すときの名前（SD38）。 */
+  public static final String REMAINING = "com.example.bouquet.staffRemaining";
+
+  /** 共通の head に入れる残りの時間（ミリ秒）。ログインの画面では null で、入れない。 */
+  @ModelAttribute("sessionRemaining")
+  Long sessionRemaining(@RequestAttribute(name = REMAINING, required = false) Long remaining) {
+    return remaining;
+  }
+
   /** 上のメニューに示す名前。ログインの画面では空。 */
   @ModelAttribute("staffName")
   String staffName(@RequestAttribute(name = SESSION, required = false) Session session) {

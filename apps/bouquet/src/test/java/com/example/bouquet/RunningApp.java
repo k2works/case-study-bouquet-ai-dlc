@@ -1,5 +1,9 @@
 package com.example.bouquet;
 
+import com.sun.tools.attach.AgentInitializationException;
+import com.sun.tools.attach.AgentLoadException;
+import com.sun.tools.attach.AttachNotSupportedException;
+import com.sun.tools.attach.VirtualMachine;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.ServerSocket;
@@ -61,6 +65,8 @@ public final class RunningApp implements AutoCloseable {
               List.of(
                   Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                   "-Djdk.net.unixdomain.tmpdir=" + target,
+                  // 穏やかに止める道具（StopAgent）を、動いているアプリに警告なしで読み込ませる（Q35）
+                  "-XX:+EnableDynamicAgentLoading",
                   "-jar",
                   System.getProperty("bouquet.test.jar")));
       command.addAll(List.of(arguments));
@@ -108,6 +114,32 @@ public final class RunningApp implements AutoCloseable {
       Thread.currentThread().interrupt();
       throw new AssertionError(e);
     }
+  }
+
+  /**
+   * 強制で止める前に、アプリを普通に終わらせる（Q35）。終わりの手順でデータのファイルが閉じるので、止めたあとすぐに開き直せる。
+   * 終わるのを待ち、使っていたファイルが手放されてから、終わり方の番号を返す。
+   */
+  public int stop() {
+    try {
+      VirtualMachine machine = VirtualMachine.attach(String.valueOf(process.pid()));
+      try {
+        machine.loadAgent(StopAgent.jar().toString());
+      } finally {
+        machine.detach();
+      }
+    } catch (IOException e) {
+      // アプリが終わり始めると、読み込みの答えを返す前につながりが切れることがある。終わり方の番号で確かめる
+      if (!process.isAlive() && process.exitValue() != 0) {
+        throw new AssertionError("穏やかに止められませんでした:\n" + output(), e);
+      }
+    } catch (AttachNotSupportedException | AgentLoadException | AgentInitializationException e) {
+      close();
+      throw new AssertionError("穏やかに止められませんでした:\n" + output(), e);
+    }
+    int exitValue = waitForExit();
+    close();
+    return exitValue;
   }
 
   /** 端末に出した文。 */

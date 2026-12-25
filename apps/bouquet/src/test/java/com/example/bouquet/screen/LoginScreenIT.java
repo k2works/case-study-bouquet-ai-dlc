@@ -70,7 +70,8 @@ class LoginScreenIT {
               "menu-materials",
               "menu-bouquets",
               "logout",
-              "");
+              // U8 で、見出しのすぐあとに「電話の注文を入力する」を置いた（BR38.1）
+              "phone-order-new");
       page.getByTestId("logout").focus();
       page.keyboard().press("Enter");
 

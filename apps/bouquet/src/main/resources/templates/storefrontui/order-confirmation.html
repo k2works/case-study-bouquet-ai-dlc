@@ -9,6 +9,11 @@
     <div th:if="${refusal != null}" class="notice error" tabindex="-1" data-focus-on-load data-testid="order-refusal">
       <p><strong>注文は完了していません</strong></p>
       <p th:text="${refusal}">理由</p>
+      <!-- 変わった価格と構成の前と今。花束と花材の名前も文字として示す（SD26） -->
+      <ul th:if="${changes != null}" data-testid="order-changes">
+        <li th:each="change : ${changes}" th:text="${change}">価格：5,500 円 から 6,000 円</li>
+      </ul>
+      <p th:if="${nextStep != null}" th:text="${nextStep}">新しい内容を確かめて、もう一度注文してください</p>
     </div>
     <dl class="contents" data-testid="order-contents">
       <div><dt>花束</dt><dd th:text="${quote.bouquetName}">春のバラの花束</dd></div>
@@ -24,24 +29,11 @@
         <dd><p th:text="|${form.order.customer.name} 様|">見本 太郎 様</p><p th:text="${form.order.customer.phone}">000-0000-0000</p><p th:text="|メールアドレス：${form.order.customer.email.isBlank() ? 'なし' : form.order.customer.email}|">メールアドレス：なし</p></dd>
       </div>
     </dl>
-    <p th:if="${refusal != null}"><a class="button" th:href="@{/}" data-testid="back-to-bouquets">花束を選び直す</a></p>
-    <form th:if="${refusal == null}" class="stack" method="post" th:action="@{/order/place}" data-replaces-screen>
-      <th:block th:replace="~{storefrontui/parts :: hiddenOrder(${form})}"></th:block>
-      <input type="hidden" name="deliveryDate" th:value="${form.order.deliveryDate}" autocomplete="off">
-      <input type="hidden" name="recipientName" th:value="${form.order.recipient.name}" autocomplete="off">
-      <input type="hidden" name="recipientAddress" th:value="${form.order.recipient.address}" autocomplete="off">
-      <input type="hidden" name="recipientPhone" th:value="${form.order.recipient.phone}" autocomplete="off">
-      <input type="hidden" name="message" th:value="${form.order.message}" autocomplete="off">
-      <input type="hidden" name="customerName" th:value="${form.order.customer.name}" autocomplete="off">
-      <input type="hidden" name="customerPhone" th:value="${form.order.customer.phone}" autocomplete="off">
-      <input type="hidden" name="customerEmail" th:value="${form.order.customer.email}" autocomplete="off">
-      <input type="hidden" name="bouquetName" th:value="${quote.bouquetName}" autocomplete="off">
-      <input type="hidden" name="price" th:value="${quote.price}" autocomplete="off">
-      <th:block th:each="material : ${quote.materials}">
-        <input type="hidden" name="materialId" th:value="${material.materialId}" autocomplete="off">
-        <input type="hidden" name="materialName" th:value="${material.materialName}" autocomplete="off">
-        <input type="hidden" name="quantity" th:value="${material.quantity}" autocomplete="off">
-      </th:block>
+    <!-- 置く操作。ふつうと quoteChanged は 2 つ、届け日の断りは「届け日を選び直す」だけ、notOrderable は C1 へ進む操作だけ（BR24.3 から BR24.5） -->
+    <th:block th:with="actions=${actions == null ? 'place' : actions}">
+    <p th:if="${actions == 'bouquets'}"><a class="button" th:href="@{/}" data-testid="back-to-bouquets">花束を選び直す</a></p>
+    <form th:if="${actions == 'place'}" class="stack" method="post" th:action="@{/order/place}" data-replaces-screen data-sending-group="order">
+      <th:block th:replace="~{storefrontui/parts :: hiddenEntered(${form}, ${quote})}"></th:block>
       <p>お支払い方法は店からご案内します。</p>
       <p class="notice error" tabindex="-1" hidden data-answer-unknown data-testid="order-unknown">結果を確かめられませんでした。もう一度「この内容で注文する」を押してください。注文が重なることはありません</p>
       <p class="unseen" role="status" data-sending-status data-testid="order-status"></p>
@@ -49,6 +41,15 @@
         <button type="submit" class="button primary" data-testid="order-place" data-sending="送信しています…">この内容で注文する</button>
       </div>
     </form>
+    <!-- 戻る操作は、横取りしないふつうのフォームで送り、画面全体を送り替える（BR25.1、Q8） -->
+    <form th:if="${actions == 'place' or actions == 'chooseDate'}" class="stack" method="post" th:action="@{/order/edit}" data-sending-group="order">
+      <th:block th:replace="~{storefrontui/parts :: hiddenEntered(${form}, ${quote})}"></th:block>
+      <div class="actions">
+        <button th:if="${actions == 'place'}" type="submit" class="button" name="purpose" value="edit" data-testid="order-edit" data-sending="入力の画面を開いています…">入力に戻って直す</button>
+        <button th:if="${actions == 'chooseDate'}" type="submit" class="button primary" name="purpose" value="chooseDeliveryDate" data-testid="order-choose-date" data-sending="入力の画面を開いています…">届け日を選び直す</button>
+      </div>
+    </form>
+    </th:block>
   </main>
 </body>
 </html>

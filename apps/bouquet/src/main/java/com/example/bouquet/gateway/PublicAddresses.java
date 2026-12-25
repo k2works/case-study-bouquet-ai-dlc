@@ -15,7 +15,13 @@ public final class PublicAddresses {
   public static final List<String> ALL =
       Stream.concat(
               StorefrontAddresses.ALL.stream(),
-              Stream.of(StaffAddresses.LOGIN, ErrorScreenController.ADDRESS, "/assets/**"))
+              Stream.of(
+                  StaffAddresses.LOGIN,
+                  // ただ 1 つの例外。入り口を通すとログイン中の状態が延びてしまうので、
+                  // 延ばさない確かめは S1 と同じに staffui が自分で確かめる（SD37）
+                  StaffAddresses.SESSION_EXPIRY,
+                  ErrorScreenController.ADDRESS,
+                  "/assets/**"))
           .toList();
 
   private final List<RequestMatcher> matchers;

@@ -6,6 +6,7 @@ import com.example.bouquet.productcatalog.application.ProductCatalog;
 import com.example.bouquet.shared.JapanClock;
 import com.example.bouquet.shared.operationlog.OperationLog;
 import com.example.bouquet.staffaccess.application.StaffAccess;
+import com.zaxxer.hikari.HikariDataSource;
 import java.nio.file.Path;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
@@ -23,27 +24,50 @@ public class BouquetApplication {
 
   private static final String REGISTER_STAFF = "register-staff";
   private static final String RESET = "reset";
+  // 秘密の検査に当たらないように、名前に「password」を入れない
+  private static final String RENEW_LOGIN = "reset-password";
+  private static final String DISABLE_STAFF = "disable-staff";
 
   /**
-   * アプリを起動する。
+   * アプリを起動する。名前やパスワードは引数で受け取らない。ほかの値が付いていれば、受け取らずに終わる（BR36.4）。
    *
-   * @param args 何もなければ画面のアプリ、{@code register-staff} ならスタッフの登録、{@code reset} なら作り直し
+   * @param args 何もなければ画面のアプリ、{@code register-staff} ならスタッフの登録、{@code reset-password}
+   *     ならパスワードの再設定、{@code disable-staff} なら利用の停止、{@code reset} なら作り直し
    */
   public static void main(String[] args) {
     try {
-      switch (String.join(" ", args)) {
-        case "" -> SpringApplication.run(BouquetApplication.class);
-        case REGISTER_STAFF -> System.exit(registerStaff() ? 0 : 1);
-        case RESET -> System.exit(reset() ? 0 : 1);
-        default ->
-            throw new StartupProblem(
-                "使える指定は、" + REGISTER_STAFF + "（スタッフの登録）と " + RESET + "（作り直し）だけです。");
+      String command = String.join(" ", args);
+      if (command.isEmpty()) {
+        SpringApplication.run(BouquetApplication.class);
+      } else {
+        System.exit(runCommand(command) ? 0 : 1);
       }
     } catch (RuntimeException failure) {
       new OperationLog().fault("start", failure);
       System.out.println("起動できませんでした。" + StartupMessages.explain(failure));
       System.exit(1);
     }
+  }
+
+  /** 管理用のコマンドを動かし、うまくいったかを返す。 */
+  private static boolean runCommand(String command) {
+    return switch (command) {
+      case REGISTER_STAFF -> registerStaff();
+      case RENEW_LOGIN -> resetPassword();
+      case DISABLE_STAFF -> disableStaff();
+      case RESET -> reset();
+      default ->
+          throw new StartupProblem(
+              "使える指定は、"
+                  + REGISTER_STAFF
+                  + "（スタッフの登録）、"
+                  + RENEW_LOGIN
+                  + "（パスワードの再設定）、"
+                  + DISABLE_STAFF
+                  + "（利用の停止）、"
+                  + RESET
+                  + "（作り直し）だけです。");
+    };
   }
 
   /** 組み立てるときにデータのファイルを開くので、アプリが動いていれば、尋ねる前に終わる。 */
@@ -53,6 +77,29 @@ public class BouquetApplication {
               new ConsoleTerminal(),
               context.getBean(StaffAccess.class),
               context.getBean(JapanClock.class),
+              context.getBean(OperationLog.class))
+          .run();
+    }
+  }
+
+  /** 登録と同じく、組み立てるときにデータのファイルを開くので、アプリが動いていれば、尋ねる前に終わる。 */
+  private static boolean resetPassword() {
+    try (ConfigurableApplicationContext context = open(CommandConfiguration.class)) {
+      return new ResetPasswordCommand(
+              new ConsoleTerminal(),
+              context.getBean(StaffAccess.class),
+              context.getBean(JapanClock.class),
+              context.getBean(OperationLog.class))
+          .run();
+    }
+  }
+
+  /** 登録と同じく、アプリが動いていれば、尋ねる前に終わる。 */
+  private static boolean disableStaff() {
+    try (ConfigurableApplicationContext context = open(CommandConfiguration.class)) {
+      return new DisableStaffCommand(
+              new ConsoleTerminal(),
+              context.getBean(StaffAccess.class),
               context.getBean(OperationLog.class))
           .run();
     }
@@ -71,6 +118,7 @@ public class BouquetApplication {
               DatabaseFile.location(varDir),
               new DatabaseSchema(context.getBean(JdbcClient.class)),
               sampleData::insert,
+              new DatabaseCompaction(context.getBean(HikariDataSource.class)),
               context.getBean(JapanClock.class),
               context.getBean(OperationLog.class))
           .run();

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.deque.html.axecore.playwright.AxeBuilder;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
@@ -45,6 +46,14 @@ public final class Browsers implements AutoCloseable {
     Page page = browser.newPage(new Browser.NewPageOptions().setViewportSize(width, HEIGHT));
     page.setDefaultTimeout(LIMIT_MILLIS);
     return page;
+  }
+
+  /** クッキーと保存場所を分け合う画面（同じブラウザーのタブ）を開ける、新しいまとまりを、決めた幅で作る。 */
+  public BrowserContext newContext(int width) {
+    BrowserContext context =
+        browser.newContext(new Browser.NewContextOptions().setViewportSize(width, HEIGHT));
+    context.setDefaultTimeout(LIMIT_MILLIS);
+    return context;
   }
 
   /** JavaScript を止めた新しい画面を、決めた幅で開く。 */

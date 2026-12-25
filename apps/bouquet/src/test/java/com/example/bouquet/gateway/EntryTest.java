@@ -2,6 +2,7 @@ package com.example.bouquet.gateway;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.bouquet.storefrontui.StorefrontAddresses;
 import java.net.http.HttpResponse;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -16,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 @Tag("u1")
+@Tag("u3")
 @DisplayName("入り口")
 class EntryTest extends EntryTestApp {
 
@@ -25,21 +27,55 @@ class EntryTest extends EntryTestApp {
   private static final String CSRF_COOKIE = "bouquet-csrf";
   private static final int LIMIT = 100 * 1024;
   private static final Pattern INQUIRY = Pattern.compile("問い合わせの番号：([0-9a-z]{8})");
+  private static final Pattern CLOCK_WORDS =
+      Pattern.compile("clock|time|now|advance", Pattern.CASE_INSENSITIVE);
 
   @Autowired RequestMappingHandlerMapping requestMappingHandlerMapping;
 
   @Test
-  @DisplayName("一覧にないアドレスは、書き忘れも含めてすべて、ログインなしでは S1 に移る")
-  void refusesEveryUnlistedAddress() {
-    Set<String> unlisted = new LinkedHashSet<>();
+  @Tag("u7")
+  @DisplayName("アプリが受け付けるアドレスに、時刻を読む、変える、進めるものはない（NFR7.5、TSD-14）")
+  void exposesNoClockAddress() {
+    Set<String> patterns = new LinkedHashSet<>();
     requestMappingHandlerMapping
         .getHandlerMethods()
         .keySet()
-        .forEach(mapping -> unlisted.addAll(mapping.getPatternValues()));
+        .forEach(mapping -> patterns.addAll(mapping.getPatternValues()));
+    // 試験のときだけ足す得意先の画面の代わりは、本番の jar に入らない
+    patterns.removeIf(address -> address.startsWith("/probe/"));
+
+    assertThat(patterns).isNotEmpty().noneMatch(address -> CLOCK_WORDS.matcher(address).find());
+    for (String address : List.of("/actuator", "/actuator/env", "/staff/clock", "/clock")) {
+      assertMovesToLogin(newClient().get(address), address);
+    }
+  }
+
+  @Test
+  @Tag("u7")
+  @DisplayName("一覧にないアドレスは、書き忘れも含めてすべて、ログインなしでは S1 に移る。例外は延ばさない確かめの 1 つだけ（SD37）")
+  void refusesEveryUnlistedAddress() {
+    Set<String> patterns = new LinkedHashSet<>();
+    requestMappingHandlerMapping
+        .getHandlerMethods()
+        .keySet()
+        .forEach(mapping -> patterns.addAll(mapping.getPatternValues()));
+    patterns.removeAll(StorefrontAddresses.ALL);
+    assertThat(patterns).contains("/staff/session", "/staff/session/expiry");
+    assertThat(PublicAddresses.ALL)
+        .filteredOn(address -> address.startsWith("/staff"))
+        .containsExactlyInAnyOrder(LOGIN, "/staff/session/expiry");
+    // 番号を入れるアドレスは、架空の番号を入れて確かめる
+    Set<String> unlisted = new LinkedHashSet<>();
+    patterns.forEach(address -> unlisted.add(address.replaceAll("\\{[^}]+}", "0123456789abcdef")));
     unlisted.removeAll(
-        List.of(LOGIN, "/error", "/probe/open/form", "/probe/open/fault", "/probe/open/parts"));
-    unlisted.removeAll(List.of("/", "/order", "/order/confirm", "/order/place"));
-    assertThat(unlisted).contains(ORDERS, "/staff/logout", "/probe/forgotten");
+        List.of(
+            LOGIN,
+            "/staff/session/expiry",
+            "/error",
+            "/probe/open/form",
+            "/probe/open/fault",
+            "/probe/open/parts"));
+    assertThat(unlisted).contains(ORDERS, "/staff/logout", "/staff/session", "/probe/forgotten");
     unlisted.addAll(
         List.of(
             "/staff",

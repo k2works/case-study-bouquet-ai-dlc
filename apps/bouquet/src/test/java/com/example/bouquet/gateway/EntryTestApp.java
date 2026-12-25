@@ -9,20 +9,27 @@ import com.example.bouquet.ordering.application.OrderCheckResult;
 import com.example.bouquet.ordering.application.OrderInput;
 import com.example.bouquet.ordering.application.Ordering;
 import com.example.bouquet.ordering.application.PlacementResult;
+import com.example.bouquet.ordering.infrastructure.BreakableOrders;
 import com.example.bouquet.productcatalog.application.BouquetInput;
 import com.example.bouquet.productcatalog.application.BouquetView;
+import com.example.bouquet.productcatalog.application.BreakableCatalog;
 import com.example.bouquet.productcatalog.application.CatalogSaveResult;
 import com.example.bouquet.productcatalog.application.MaterialView;
+import com.example.bouquet.productcatalog.application.PhotoSeats;
 import com.example.bouquet.productcatalog.application.ProductCatalog;
+import com.example.bouquet.productcatalog.domain.BouquetRepository;
+import com.example.bouquet.productcatalog.domain.MaterialRepository;
 import com.example.bouquet.shared.JapanClock;
 import com.example.bouquet.shared.SecretText;
 import com.example.bouquet.staffaccess.application.StaffAccess;
+import com.example.bouquet.staffui.BreakablePendingPhotos;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.time.LocalDate;
@@ -33,7 +40,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -42,6 +51,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -180,7 +190,125 @@ abstract class EntryTestApp {
     JapanClock countedClock() {
       return new JapanClock(new CountedClock(Clock.systemUTC()).withZone(ZoneOffset.UTC));
     }
+
+    @Bean
+    @Primary
+    SteppedMonotonicClock steppedMonotonicClock() {
+      return new SteppedMonotonicClock();
+    }
+
+    @Bean
+    @Primary
+    BreakablePendingPhotos breakablePendingPhotos() {
+      return new BreakablePendingPhotos();
+    }
+
+    @Bean
+    @Primary
+    BreakableOrders breakableOrders(JdbcClient client) {
+      return new BreakableOrders(client);
+    }
+
+    @Bean
+    @Primary
+    BreakableCatalog breakableCatalog(
+        MaterialRepository materials,
+        BouquetRepository bouquets,
+        PhotoSeats seats,
+        PlatformTransactionManager transactionManager) {
+      return new BreakableCatalog(materials, bouquets, seats, transactionManager);
+    }
   }
+
+  /** 写真の預かりが故障する間に、操作を動かす。 */
+  <T> T whilePhotoHoldingBreaks(Supplier<T> operation) {
+    return whileSet(BreakablePendingPhotos.BROKEN, operation);
+  }
+
+  /** 受注の保存が故障する間に、操作を動かす（RD36）。 */
+  <T> T whileOrderSavingBreaks(Supplier<T> operation) {
+    return whileSet(BreakableOrders.BROKEN, operation);
+  }
+
+  /** 受注の保存の前に待たせる間に、操作を動かす（RD36、OD10）。 */
+  <T> T whileOrderSavingWaits(Duration wait, Supplier<T> operation) {
+    BreakableOrders.DELAY.set(wait);
+    try {
+      return operation.get();
+    } finally {
+      BreakableOrders.DELAY.set(Duration.ZERO);
+    }
+  }
+
+  /** 「出す」の花束の一覧を読めない間に、操作を動かす（RD36）。 */
+  <T> T whileBouquetListBreaks(Supplier<T> operation) {
+    return whileSet(BreakableCatalog.LIST_BROKEN, operation);
+  }
+
+  /** 花束を 1 つ読めない間に、操作を動かす（RD36）。 */
+  <T> T whileBouquetReadingBreaks(Supplier<T> operation) {
+    return whileSet(BreakableCatalog.GET_BROKEN, operation);
+  }
+
+  /** 受注の一覧を読めない間に、操作を動かす（RD43）。 */
+  <T> T whileOrderListBreaks(Supplier<T> operation) {
+    return whileSet(BreakableOrders.LIST_BROKEN, operation);
+  }
+
+  /** 受注 1 件を読めない間に、操作を動かす（RD43）。 */
+  <T> T whileOrderReadingBreaks(Supplier<T> operation) {
+    return whileSet(BreakableOrders.FIND_BROKEN, operation);
+  }
+
+  /** 受注の取り消しが故障する間に、操作を動かす（RD69）。 */
+  <T> T whileOrderCancelBreaks(Supplier<T> operation) {
+    return whileSet(BreakableOrders.CANCEL_BROKEN, operation);
+  }
+
+  /** 受注の状態の読み直しが故障する間に、操作を動かす（RD69）。 */
+  <T> T whileOrderStateBreaks(Supplier<T> operation) {
+    return whileSet(BreakableOrders.STATE_BROKEN, operation);
+  }
+
+  /** 花材の一覧を読めない間に、操作を動かす（RD43）。 */
+  <T> T whileMaterialListBreaks(Supplier<T> operation) {
+    return whileSet(BreakableCatalog.MATERIALS_BROKEN, operation);
+  }
+
+  private static <T> T whileSet(AtomicBoolean broken, Supplier<T> operation) {
+    broken.set(true);
+    try {
+      return operation.get();
+    } finally {
+      broken.set(false);
+    }
+  }
+
+  /** 時計が決まった時刻を返す間に、操作を動かす（日付の境目の試験。RD39）。 */
+  <T> T at(OffsetDateTime when, Supplier<T> operation) {
+    FIXED_INSTANT.set(when.toInstant());
+    try {
+      return operation.get();
+    } finally {
+      FIXED_INSTANT.set(null);
+    }
+  }
+
+  /**
+   * 試験の方法の間ずっと、時計を決まった時刻にする。止めるときは {@link #releaseClock} を呼ぶ。今日以降の受注を残すと U1 の一覧の試験（全件が 1
+   * ページに収まる前提）を崩すので、過去の時刻で受注を入れて操作する試験に使う（U9 の Q18）。
+   */
+  void fixClock(OffsetDateTime when) {
+    FIXED_INSTANT.set(when.toInstant());
+  }
+
+  /** {@link #fixClock} で決めた時刻をやめ、時計を元に戻す。 */
+  void releaseClock() {
+    FIXED_INSTANT.set(null);
+  }
+
+  /** 決まっていれば、時計はこの時刻を返す。 */
+  private static final AtomicReference<Instant> FIXED_INSTANT = new AtomicReference<>();
 
   /** 読んだ回数を数える時計。 */
   private record CountedClock(Clock clock) implements InstantSource {
@@ -188,7 +316,8 @@ abstract class EntryTestApp {
     @Override
     public Instant instant() {
       CLOCK_READS.incrementAndGet();
-      return clock.instant();
+      Instant fixed = FIXED_INSTANT.get();
+      return fixed == null ? clock.instant() : fixed;
     }
   }
 

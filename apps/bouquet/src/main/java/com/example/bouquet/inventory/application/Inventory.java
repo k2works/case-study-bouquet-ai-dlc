@@ -46,6 +46,7 @@ public class Inventory {
   @Transactional
   public StockSaveResult replaceStock(
       String materialId, List<LotInput> lots, int expectedVersion, OffsetDateTime now) {
+    boolean registered = lockMaterial(materialId);
     StockCount count =
         new StockCount(
             lots.stream().map(lot -> new StockCount.Row(lot.arrivedOn(), lot.quantity())).toList(),
@@ -54,7 +55,7 @@ public class Inventory {
     if (!errors.isEmpty()) {
       return new StockSaveResult.InvalidInput(errors);
     }
-    if (!isRegistered(materialId)) {
+    if (!registered) {
       return new StockSaveResult.MaterialNotFound();
     }
     Stock next = new Stock(materialId, count.lots(), now, now, expectedVersion + 1);
@@ -81,6 +82,7 @@ public class Inventory {
   @Transactional
   public ArrivalPlanSaveResult replaceArrivalPlan(
       String materialId, List<ArrivalInput> rows, int expectedVersion, OffsetDateTime now) {
+    boolean registered = lockMaterial(materialId);
     ArrivalPlan current =
         plans
             .findForUpdate(materialId)
@@ -97,7 +99,7 @@ public class Inventory {
     if (!errors.isEmpty()) {
       return new ArrivalPlanSaveResult.InvalidInput(errors);
     }
-    if (!isRegistered(materialId)) {
+    if (!registered) {
       return new ArrivalPlanSaveResult.MaterialNotFound();
     }
     // 番号は、ほかの行の番号から当てられないように、乱数で作る
@@ -116,12 +118,13 @@ public class Inventory {
    */
   @Transactional
   public ReceiveArrivalResult receiveArrival(ReceiptInput input, OffsetDateTime now) {
+    boolean registered = lockMaterial(input.materialId());
     Receipt receipt = new Receipt(input.arrivedOn(), input.quantity(), input.alreadyCounted());
     List<FieldError> errors = receipt.errors(now.toLocalDate());
     if (!errors.isEmpty()) {
       return new ReceiveArrivalResult.InvalidInput(errors);
     }
-    if (!isRegistered(input.materialId())) {
+    if (!registered) {
       return new ReceiveArrivalResult.MaterialNotFound();
     }
     Optional<Stock> stock = stocks.findForUpdate(input.materialId());
@@ -183,9 +186,48 @@ public class Inventory {
     }
   }
 
-  private boolean isRegistered(String materialId) {
-    return catalog.listMaterials().stream()
-        .anyMatch(material -> material.materialId().equals(materialId));
+  /**
+   * 花材の行を押さえてから、花材があるかを確かめる（RD24）。押さえたあとは、花材の削除が終わるのを待ってから進むので、消えた花材の在庫の行を作らない。
+   *
+   * <p>行は、花材、在庫、入荷予定の順に押さえる（RD9、RD23）。
+   */
+  private boolean lockMaterial(String materialId) {
+    return catalog.lockMaterials(List.of(materialId)).contains(materialId);
+  }
+
+  /** 花材の、在庫と入荷予定の残りの本数（CT7）。 */
+  public RemainingView getRemaining(String materialId) {
+    long stock =
+        stocks.find(materialId).stream()
+            .flatMap(found -> found.lots().stream())
+            .mapToLong(lot -> lot.quantity())
+            .sum();
+    long arrivals =
+        plans.find(materialId).stream()
+            .flatMap(found -> found.arrivals().stream())
+            .mapToLong(PlannedArrival::quantity)
+            .sum();
+    return new RemainingView(atMost(stock), atMost(arrivals));
+  }
+
+  /**
+   * 花材の在庫と入荷予定を消す（BR21.5）。残りの本数があれば、何も消さずにその本数を返す。花材の行を押さえたひとまとまりの中で、削除の部品だけが呼ぶ（RD25）。
+   *
+   * <p>在庫、入荷予定の順に消す。
+   */
+  @Transactional
+  public RemainingView clearMaterial(String materialId) {
+    RemainingView remaining = getRemaining(materialId);
+    if (remaining.stockQuantity() > 0 || remaining.arrivalQuantity() > 0) {
+      return remaining;
+    }
+    stocks.remove(materialId);
+    plans.remove(materialId);
+    return remaining;
+  }
+
+  private static int atMost(long quantity) {
+    return (int) Math.min(quantity, Integer.MAX_VALUE);
   }
 
   /** 先の変更を知らせるときに示す、今の在庫と、最後に変えた日時。内容、版の番号、日時を 1 回で読む（RD12）。 */

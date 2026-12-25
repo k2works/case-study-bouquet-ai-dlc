@@ -25,7 +25,8 @@ class BouquetListController {
     try {
       return screen.addObject("bouquets", catalog.listListedBouquets());
     } catch (RuntimeException fault) {
-      operationLog.fault("showBouquets", fault);
+      // 記録の操作の名前は、CT2 の読み込みの名前にそろえる（OD8）
+      operationLog.fault("listBouquets", fault);
       screen.setStatus(HttpStatus.INTERNAL_SERVER_ERROR);
       return screen
           .addObject("problem", "花束を読み込めませんでした。もう一度お試しください")

@@ -147,6 +147,18 @@ export default function (gulp) {
   gulp.task('bouquet:staff', () => buildAndRun(['register-staff']));
 
   /**
+   * スタッフのパスワードを再設定する。アプリを止めてから動かす
+   * 新しいパスワードは、アプリが端末から 2 回、直接受け取る。その人のログイン中の状態は終わる
+   */
+  gulp.task('bouquet:staff-password', () => buildAndRun(['reset-password']));
+
+  /**
+   * スタッフの利用を止める。アプリを止めてから動かす
+   * 確かめのため、ログイン名を 2 回尋ねる。その人のログイン中の状態は終わる
+   */
+  gulp.task('bouquet:staff-disable', () => buildAndRun(['disable-staff']));
+
+  /**
    * 架空のデータから作り直す。アプリを止めてから動かす
    * 消す対象を示して尋ね、「はい」と打ったときだけ進む。スタッフも消える
    */

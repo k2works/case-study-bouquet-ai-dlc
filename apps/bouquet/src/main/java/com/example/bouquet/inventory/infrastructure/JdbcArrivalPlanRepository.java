@@ -114,6 +114,18 @@ public class JdbcArrivalPlanRepository implements ArrivalPlanRepository {
     return replaced;
   }
 
+  @Override
+  public void remove(String materialId) {
+    client
+        .sql("DELETE FROM planned_arrival WHERE material_id = :materialId")
+        .param("materialId", materialId)
+        .update();
+    client
+        .sql("DELETE FROM arrival_plan WHERE material_id = :materialId")
+        .param("materialId", materialId)
+        .update();
+  }
+
   /** 初めての記録を足す。ほかの人が先に足していれば、重なりの誤りになる。 */
   private boolean addFirst(ArrivalPlan first) {
     try {

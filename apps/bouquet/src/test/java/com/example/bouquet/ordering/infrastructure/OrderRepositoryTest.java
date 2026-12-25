@@ -6,12 +6,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.example.bouquet.bootstrap.DatabaseFile;
 import com.example.bouquet.bootstrap.DatabaseSchema;
 import com.example.bouquet.ordering.domain.Customer;
+import com.example.bouquet.ordering.domain.FoundOrder;
 import com.example.bouquet.ordering.domain.ListedOrder;
 import com.example.bouquet.ordering.domain.MaterialDemand;
 import com.example.bouquet.ordering.domain.OfferedBouquet;
 import com.example.bouquet.ordering.domain.Order;
 import com.example.bouquet.ordering.domain.OrderNumber;
 import com.example.bouquet.ordering.domain.OrderRepository;
+import com.example.bouquet.ordering.domain.OrderSearch;
+import com.example.bouquet.ordering.domain.OrderState;
 import com.example.bouquet.ordering.domain.Recipient;
 import com.example.bouquet.ordering.domain.RequiredMaterial;
 import com.zaxxer.hikari.HikariDataSource;
@@ -20,9 +23,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
@@ -40,6 +46,7 @@ import org.springframework.dao.QueryTimeoutException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.util.LinkedCaseInsensitiveMap;
 
 @Tag("u1")
 @DisplayName("受注の保存")
@@ -195,7 +202,7 @@ class OrderRepositoryTest {
     addShipping(9_999, "2026-12-19", "2026-12-17T11:00:00+09:00");
     addShipping(4, "2027-01-02", "2026-12-17T11:00:00+09:00");
 
-    List<ListedOrder> found = orders.findShippingFrom(LocalDate.parse("2026-12-19"));
+    List<ListedOrder> found = orders.findPage(upcomingOn("2026-12-19"));
 
     assertThat(found)
         .extracting(order -> order.number().text())
@@ -220,7 +227,7 @@ class OrderRepositoryTest {
     addShipping(1, "2026-12-20", "2026-12-18T10:00:00+09:00");
     cancel("A-0001");
 
-    assertThat(orders.findShippingFrom(LocalDate.parse("2026-12-19")))
+    assertThat(orders.findPage(upcomingOn("2026-12-19")))
         .extracting(ListedOrder::status)
         .containsExactly("cancelled");
   }
@@ -249,6 +256,120 @@ class OrderRepositoryTest {
             new MaterialDemand("m-gypsophila", LocalDate.parse("2026-12-21"), 6));
   }
 
+  /** 取り消した日時。秒に切り捨てた値（12/20 15:30:12）。 */
+  private static final OffsetDateTime CANCELLED_AT =
+      OffsetDateTime.parse("2026-12-20T15:30:12+09:00");
+
+  @Test
+  @Tag("u9")
+  @DisplayName(
+      "受け付けた受注で出荷日が今日より後なら、1 を返し、状態を cancelled に、取り消した日時を時差付きで入れる。ほかの列は変わらない（BR43.2、BR43.4）")
+  void cancelsAcceptedOrder() {
+    addShipping(1, "2026-12-21", "2026-12-18T10:00:00+09:00");
+    Map<String, Object> before = orderRow("A-0001");
+    List<Map<String, Object>> materialsBefore = materialRows("A-0001");
+
+    int cancelled =
+        unit.execute(_ -> orders.cancel(new OrderNumber(1), date("2026-12-20"), CANCELLED_AT));
+
+    assertThat(cancelled).isEqualTo(1);
+    Map<String, Object> after = orderRow("A-0001");
+    assertThat(after.get("status")).isEqualTo("cancelled");
+    assertThat(cancelledAt("A-0001")).isEqualTo(CANCELLED_AT);
+    after.remove("status");
+    after.remove("cancelled_at");
+    before.remove("status");
+    before.remove("cancelled_at");
+    assertThat(after).isEqualTo(before);
+    assertThat(materialRows("A-0001")).isEqualTo(materialsBefore);
+  }
+
+  @Test
+  @Tag("u9")
+  @DisplayName("取り消した受注、出荷日が今日の受注、出荷日を過ぎた受注、ない受注番号では 0 を返し、どの行も変わらない（BR43.2、RD65）")
+  void refusesOrdersThatCannotBeCancelled() {
+    addShipping(1, "2026-12-20", "2026-12-18T10:00:00+09:00");
+    addShipping(2, "2026-12-19", "2026-12-18T10:00:00+09:00");
+    addShipping(3, "2026-12-21", "2026-12-18T10:00:00+09:00");
+    unit.execute(_ -> orders.cancel(new OrderNumber(3), date("2026-12-20"), CANCELLED_AT));
+    List<Map<String, Object>> before = allOrderRows();
+
+    LocalDate today = date("2026-12-20");
+    OffsetDateTime later = CANCELLED_AT.plusHours(1);
+    for (int number : new int[] {1, 2, 3, 9}) {
+      Integer cancelled = unit.execute(_ -> orders.cancel(new OrderNumber(number), today, later));
+      assertThat(cancelled).as("A-%04d", number).isZero();
+    }
+
+    assertThat(allOrderRows()).isEqualTo(before);
+    assertThat(cancelledAt("A-0003")).isEqualTo(CANCELLED_AT);
+  }
+
+  @Test
+  @Tag("u9")
+  @DisplayName("状態の読み直しは、状態と出荷日だけを返し、ない受注番号では空（LC27、PD38）")
+  void findsStateOnly() {
+    addShipping(1, "2026-12-21", "2026-12-18T10:00:00+09:00");
+    addShipping(2, "2026-12-22", "2026-12-18T10:00:00+09:00");
+    unit.execute(_ -> orders.cancel(new OrderNumber(2), date("2026-12-20"), CANCELLED_AT));
+
+    assertThat(orders.findState(new OrderNumber(1)))
+        .contains(new OrderState("accepted", date("2026-12-21")));
+    assertThat(orders.findState(new OrderNumber(2)))
+        .contains(new OrderState("cancelled", date("2026-12-22")));
+    assertThat(orders.findState(new OrderNumber(9))).isEmpty();
+  }
+
+  @Test
+  @Tag("u9")
+  @DisplayName("受注 1 件を読むと、取り消した受注には取り消した日時が、受け付けた受注には空が入る（LC27）")
+  void findsCancelledAt() {
+    addShipping(1, "2026-12-21", "2026-12-18T10:00:00+09:00");
+    addShipping(2, "2026-12-22", "2026-12-18T10:00:00+09:00");
+    unit.execute(_ -> orders.cancel(new OrderNumber(2), date("2026-12-20"), CANCELLED_AT));
+
+    assertThat(orders.find(new OrderNumber(1)).orElseThrow().cancelledAt()).isEmpty();
+    FoundOrder cancelled = orders.find(new OrderNumber(2)).orElseThrow();
+    assertThat(cancelled.status()).isEqualTo("cancelled");
+    assertThat(cancelled.cancelledAt()).contains(CANCELLED_AT);
+  }
+
+  private static LocalDate date(String text) {
+    return LocalDate.parse(text);
+  }
+
+  private Map<String, Object> orderRow(String orderNumber) {
+    Map<String, Object> row = new LinkedCaseInsensitiveMap<>();
+    row.putAll(
+        client
+            .sql("SELECT * FROM orders WHERE order_number = :orderNumber")
+            .param("orderNumber", orderNumber)
+            .query()
+            .singleRow());
+    return row;
+  }
+
+  private List<Map<String, Object>> allOrderRows() {
+    return client.sql("SELECT * FROM orders ORDER BY order_number").query().listOfRows();
+  }
+
+  private List<Map<String, Object>> materialRows(String orderNumber) {
+    return client
+        .sql(
+            "SELECT * FROM required_material WHERE order_number = :orderNumber ORDER BY material_id")
+        .param("orderNumber", orderNumber)
+        .query()
+        .listOfRows();
+  }
+
+  private OffsetDateTime cancelledAt(String orderNumber) {
+    return client
+        .sql("SELECT cancelled_at FROM orders WHERE order_number = :orderNumber")
+        .param("orderNumber", orderNumber)
+        .query(OffsetDateTime.class)
+        .single();
+  }
+
   private void addShipping(int number, String shippingDate, String orderedAt) {
     Order order =
         new Order(
@@ -262,6 +383,15 @@ class OrderRepositoryTest {
             "",
             new Customer("見本 花子", "000-0000-0001", ""));
     unit.executeWithoutResult(_ -> orders.add(order));
+  }
+
+  /** 決めた日を今日として、今日以降のすべての受注を探す条件。 */
+  private static OrderSearch upcomingOn(String today) {
+    return OrderSearch.upcoming(
+        LocalDate.parse(today).atTime(9, 40).atOffset(ZoneOffset.ofHours(9)),
+        Optional.empty(),
+        Optional.empty(),
+        OptionalInt.empty());
   }
 
   /** 取り消しの操作はまだないので、保存した状態だけを変える。 */

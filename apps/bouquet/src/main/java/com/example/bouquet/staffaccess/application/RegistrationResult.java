@@ -11,4 +11,7 @@ public sealed interface RegistrationResult {
 
   /** 入力に誤りがあり、登録していない。 */
   record InvalidInput(List<FieldError> errors) implements RegistrationResult {}
+
+  /** 同じログイン名のスタッフがすでにいる（利用を止めた人を含む）。何も変えていない（BR36.1）。 */
+  record AlreadyExists() implements RegistrationResult {}
 }
