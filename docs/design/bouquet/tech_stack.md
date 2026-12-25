@@ -41,6 +41,8 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T06:00:00Z }
 | :--- | :--- | :--- | :--- | :--- |
 | ユニット・結合テスト | JUnit 5（`spring-boot-starter-test`） | 4.2.1 に同梱 | ドメインのユニットテスト、画面と MyBatis の結合テスト | |
 | MyBatis のテスト | mybatis-spring-boot-starter-test | 4.1.0 | マッパーのテスト | |
+| 受入テスト（BDD） | Cucumber-JVM（cucumber-java、cucumber-spring、cucumber-junit-platform-engine） | 8.1.0（Maven Central で確認。**導入は承認後**） | 日本語 Gherkin の受入シナリオ。[テスト戦略](./test_strategy.md) 第 3 章 | |
+| プロパティベーステスト | jqwik | 1.10.2（Maven Central で確認。**導入は承認後**） | 確保の判定の性質の検証 | |
 | 依存の検査 | ArchUnit | 1.5.1 | Unit 間の依存が依存 DAG に一致することの検査（ADR-0004） | |
 | 実 DB の結合テスト | Testcontainers（PostgreSQL） | 2.0.5（導入時に確認） | 並行確保の検証 | **H2 では確保の排他を検証しない**（下の注意を参照）。導入は承認後 |
 | E2E | Playwright | 既存の基盤（`Dockerfile`） | 主要な流れの E2E | |
