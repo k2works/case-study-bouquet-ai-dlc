@@ -89,14 +89,15 @@ class OrderRulesTest extends DatabaseTest {
   }
 
   @Test
-  void 範囲が空の花束は_どの日も早すぎるとして断り_受注を作らない() {
+  @Tag("u8")
+  void 範囲が空の花束は_どの日も届け日を選べないとして断り_受注を作らない() {
     jdbc.update("update catalog.item set lead_time_days = 90");
 
     assertThat(ordering.deliveryWindow(taro, bouquetId))
         .isEqualTo(Result.ok(new DeliveryWindow(LocalDate.of(2027, 3, 22), LATEST)));
     assertThat(ordering.checkInput(taro, entry(EARLIEST, "例 花子", null)))
-        .isEqualTo(Result.invalid(List.of(tooEarly("2027-03-22"))));
-    assertThat(placed(taro, LATEST)).isEqualTo(Result.invalid(List.of(tooEarly("2027-03-22"))));
+        .isEqualTo(Result.invalid(List.of(noWindow())));
+    assertThat(placed(taro, LATEST)).isEqualTo(Result.invalid(List.of(noWindow())));
     assertThat(countOf("ordering.customer_order")).isZero();
   }
 
@@ -318,6 +319,10 @@ class OrderRulesTest extends DatabaseTest {
 
   private static FieldError tooEarly(String earliest) {
     return new FieldError("deliveryDate", null, FieldReason.TOO_EARLY, earliest);
+  }
+
+  private static FieldError noWindow() {
+    return new FieldError("deliveryDate", null, FieldReason.NO_WINDOW, null);
   }
 
   private static FieldError tooLate(String latest) {

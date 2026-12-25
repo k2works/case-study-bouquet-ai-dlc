@@ -99,6 +99,25 @@ class OrderScreenTest extends DatabaseTest {
   }
 
   @Test
+  @Tag("u8")
+  void 範囲が空の花束へ直接送ると_届け日を選べないと伝え_確認へ進ませない() {
+    long bouquetId = shop.bouquet("記念日のバラ", 5000);
+    jdbc.update("update catalog.item set lead_time_days = 365");
+
+    Page page =
+        customer()
+            .post(
+                "/orders/confirm?bouquetId=" + bouquetId,
+                withValue(TestShop.orderEntry(bouquetId), "deliveryDate", "2026-12-30"));
+
+    assertThat(page.status()).isEqualTo(422);
+    assertThat(page.body())
+        .contains("この花束は、今は届け日を選べません。花材の入荷を待つか、別の花束を選んでください。")
+        .doesNotContain("data-testid=\"to-confirm\"");
+    assertThat(countOf("ordering.order_submission")).isZero();
+  }
+
+  @Test
   void 届け日が早すぎると_最短の日を示し_入力を残す() {
     long bouquetId = shop.bouquet("記念日のバラ", 5000);
     DeliveryWindow window = windowOf(bouquetId);

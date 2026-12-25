@@ -17,5 +17,7 @@ public enum FieldReason {
   /** 日付が早すぎる。detail に選べる最初の日（yyyy-MM-dd）を入れる。 */
   TOO_EARLY,
   /** 日付が遅すぎる。detail に選べる最後の日（yyyy-MM-dd）を入れる。 */
-  TOO_LATE
+  TOO_LATE,
+  /** 選べる届け日が 1 日もない花束（BR38.3）。detail はない。 */
+  NO_WINDOW
 }

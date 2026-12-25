@@ -44,15 +44,15 @@ class DeliveryWindowTest {
   }
 
   @Test
-  void 最短が最長より後なら範囲は空で_どの日も_早すぎるとして断る() {
+  @Tag("u8")
+  void 最短が最長より後なら範囲は空で_どの日も_届け日を選べないとして断る() {
     DeliveryWindow window = DeliveryWindow.of(TODAY.plusDays(90), TODAY);
 
     assertThat(window.isEmpty()).isTrue();
     for (LocalDate date :
         new LocalDate[] {TODAY, window.latest(), window.earliest(), TODAY.plusDays(200)}) {
       Optional<FieldError> error = window.check("deliveryDate", date);
-      assertThat(error).map(FieldError::reason).contains(FieldReason.TOO_EARLY);
-      assertThat(error).map(FieldError::detail).contains(window.earliest().toString());
+      assertThat(error).contains(new FieldError("deliveryDate", null, FieldReason.NO_WINDOW, null));
     }
   }
 

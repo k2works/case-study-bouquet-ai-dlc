@@ -46,6 +46,7 @@ enum OrderField {
           "この花束を届けられる最短の日は " + DATES.customerDate(LocalDate.parse(error.detail())) + "です。";
       case TOO_LATE ->
           "届け日は " + DATES.customerDate(LocalDate.parse(error.detail())) + "までで選んでください。";
+      case NO_WINDOW -> "この花束は、今は届け日を選べません。花材の入荷を待つか、別の花束を選んでください。";
       case TOO_LONG ->
           limit + " 文字以内で入力してください。" + (this == MESSAGE ? "今は " + error.detail() + " 文字です。" : "");
       case FORMAT, OUT_OF_RANGE, TOO_SHORT, DUPLICATE -> formatMessage();

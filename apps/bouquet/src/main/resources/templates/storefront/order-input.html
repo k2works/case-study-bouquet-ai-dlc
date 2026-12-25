@@ -15,6 +15,13 @@
       <!--/* 選べる日が 1 日もない花束は、確認へ進めません（BR17.5） */-->
       <div th:if="${window != null and window.empty}" class="note warn" data-testid="window-empty">
         <p>この花束は、今は注文できません。</p>
+        <!--/* 直接送られたときは、届け日の誤りの文も出す（BR38.3） */-->
+        <p
+          th:if="${fieldErrors != null and fieldErrors.get('deliveryDate') != null}"
+          class="err"
+          th:text="${fieldErrors.get('deliveryDate')}"
+          data-testid="deliveryDate-error"
+        ></p>
       </div>
       <div th:if="${window != null and window.empty}" class="actions">
         <a class="btn primary" th:href="@{/}" data-testid="choose-again">花束を選び直す</a>

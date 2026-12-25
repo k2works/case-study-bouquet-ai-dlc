@@ -32,10 +32,13 @@ public record DeliveryWindow(LocalDate earliest, LocalDate latest) {
   /**
    * 届け日を範囲に照らします。範囲の中なら空です。
    *
-   * <p>範囲が空なら、どの日も TOO_EARLY です（BR17.5）。
+   * <p>範囲が空なら、どの日も NO_WINDOW です。範囲の外の TOO_EARLY、TOO_LATE と見分けます（BR17.5、BR38.3）。
    */
   public Optional<FieldError> check(String field, LocalDate date) {
-    if (isEmpty() || date.isBefore(earliest)) {
+    if (isEmpty()) {
+      return Optional.of(new FieldError(field, FieldReason.NO_WINDOW));
+    }
+    if (date.isBefore(earliest)) {
       return Optional.of(new FieldError(field, null, FieldReason.TOO_EARLY, earliest.toString()));
     }
     if (date.isAfter(latest)) {
