@@ -6,6 +6,10 @@ bouquet プロジェクトの ADR ドキュメントです。
 
 | ADR | 決定内容 | ステータス |
 | :--- | :--- | :--- |
+| [ADR-0001](./0001-mvp-vertical-slice.md) | MVP を在庫が一周する最小の縦切りに組み直す | 承認済み |
+| [ADR-0002](./0002-customer-identification.md) | 得意先の識別を MVP の最小スライスとして前倒しする | 承認済み（認証方式は未決） |
+| [ADR-0003](./0003-stock-availability-rule.md) | 在庫の「足りる」の判定式と在庫推移の計算 | 提案中（人の合意待ち） |
+| [ADR-0004](./0004-modular-monolith-and-ports-adapters.md) | モジュラーモノリスとポートとアダプターを採用する | 提案中 |
 
 ## 補足
 

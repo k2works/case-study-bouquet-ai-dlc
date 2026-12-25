@@ -9,26 +9,26 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T01:58:38Z }
 
 # ユーザーストーリー - フレール・メモワール WEB ショップシステム
 
-[システムユースケース](./system_usecase.md)から、開発できる粒度のユーザーストーリーを導出します。受入条件は人と AI の契約です。Unit は [Unit 定義](./unit_definition.md) で確定します。
+[システムユースケース](./system_usecase.md)から、開発できる粒度のユーザーストーリーを導出します。受入条件は人と AI の契約です。Unit は [Unit 定義](./unit_definition.md) で確定します。段階は [ADR-0001](../../adr/bouquet/0001-mvp-vertical-slice.md) に従い、MVP（フェーズ 1）を在庫が一周する最小の縦切りにしています。得意先の識別は [ADR-0002](../../adr/bouquet/0002-customer-identification.md) のとおり MVP に入るため、識別のストーリーは Bolt 計画の前に起こします。
 
 ## ストーリー一覧
 
 | ID | ストーリー | UC | Unit | 優先度 | 段階 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | US-01 | 単品を登録する | UC-01 | unit-catalog | 必須 | フェーズ 1 |
-| US-02 | 単品の属性を更新する | UC-01 | unit-catalog | 必須 | フェーズ 1 |
+| US-02 | 単品の属性を更新する | UC-01 | unit-catalog | 必須 | フェーズ 2 |
 | US-03 | 商品（花束）と構成を登録する | UC-02 | unit-catalog | 必須 | フェーズ 1 |
-| US-04 | 商品の構成を更新する | UC-02 | unit-catalog | 必須 | フェーズ 1 |
+| US-04 | 商品の構成を更新する | UC-02 | unit-catalog | 必須 | フェーズ 2 |
 | US-05 | 商品を選んで注文する | UC-03 | unit-order | 必須 | フェーズ 1 |
 | US-06 | 花材が足りない届け日の注文を受け付けない | UC-03 | unit-order | 必須 | フェーズ 1 |
 | US-07 | 受注を一覧で確認する | UC-05 | unit-order | 必須 | フェーズ 1 |
-| US-08 | 受注を絞り込んで詳細を確認する | UC-05 | unit-order | 必須 | フェーズ 1 |
+| US-08 | 受注を絞り込んで詳細を確認する | UC-05 | unit-order | 必須 | フェーズ 2 |
 | US-09 | 単品ごとの日別の在庫予定数を確認する | UC-08 | unit-stock | 必須 | フェーズ 1 |
-| US-10 | 不足する日と廃棄予定を見分ける | UC-08 | unit-stock | 必須 | フェーズ 1 |
-| US-11 | 発注を登録する | UC-09 | unit-procurement | 必須 | フェーズ 2 |
-| US-12 | 入荷を登録して在庫に反映する | UC-10 | unit-procurement | 必須 | フェーズ 2 |
-| US-13 | 当日の出荷対象と必要な花材を確認する | UC-11 | unit-shipping | 必須 | フェーズ 2 |
-| US-14 | 出荷を登録する | UC-12 | unit-shipping | 必須 | フェーズ 2 |
+| US-10 | 不足する日と廃棄予定を見分ける | UC-08 | unit-stock | 必須 | フェーズ 2 |
+| US-11 | 発注を登録する | UC-09 | unit-procurement | 必須 | フェーズ 1 |
+| US-12 | 入荷を登録して在庫に反映する | UC-10 | unit-procurement | 必須 | フェーズ 1 |
+| US-13 | 当日の出荷対象と必要な花材を確認する | UC-11 | unit-shipping | 必須 | フェーズ 1 |
+| US-14 | 出荷を登録する | UC-12 | unit-shipping | 必須 | フェーズ 1 |
 | US-15 | 過去の届け先をコピーして注文する | UC-04 | unit-customer | 高 | フェーズ 3 |
 | US-16 | 得意先と届け先を管理する | UC-07 | unit-customer | 高 | フェーズ 3 |
 | US-17 | 届け日の変更を申し込む | UC-06 | unit-date-change | 高 | フェーズ 3 |
