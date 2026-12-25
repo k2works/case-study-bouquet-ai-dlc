@@ -11,11 +11,13 @@ import com.example.bouquet.catalog.domain.model.supplier.SupplierId;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 
 /**
  * 単品リポジトリの MyBatis 実装
  */
 @Repository
+@SecondaryAdapter
 public class MyBatisItemRepository implements ItemRepository {
 
     private final ItemMapper mapper;

@@ -1,6 +1,7 @@
 # Docs Update Log
 
 ## 2026-12-25
+* **Update**: [開発戦略](/development/bouquet/development_strategy.md) と [技術スタック](/design/bouquet/tech_stack.md) を更新（アノテーションに jMolecules を採用、デモ環境の記載。k2works の決定。unit-catalog のドメインに適用し、役割の宣言を ArchUnit で検査）
 * **Creation**: [デモ環境手順書（Heroku）](/operation/bouquet/demo_environment.md) を作成し、Heroku に bouquet-demo を構築（認証なしで公開、手元から配備。k2works の決定。claude-code/claude-sonnet-5-5）
 * **Creation**: [Bolt 2 計画](/development/bouquet/bolt_2_plan.md) を初稿として作成（unit-stock・unit-procurement。確保の判定の検証。前提 P1〜P12、設計の 4 図、21 ステップ。Plan Approval 待ち。claude-code/claude-sonnet-5-5）。Bolt 1 のふりかえりを k2works が承認
 * **Creation**: [ADR-0001](/adr/bouquet/0001-mvp-vertical-slice.md)・[ADR-0002](/adr/bouquet/0002-customer-identification.md)・[ADR-0003](/adr/bouquet/0003-stock-availability-rule.md)・[ADR-0004](/adr/bouquet/0004-modular-monolith-and-ports-adapters.md) を作成。Unit 定義の論点 1・2 を決定し（k2works の指示）、論点 6 の判定式と例、アーキテクチャ方針を提案（claude-code/claude-sonnet-5-5）

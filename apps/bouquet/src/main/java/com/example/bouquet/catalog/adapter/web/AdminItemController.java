@@ -20,12 +20,14 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 
 /**
  * 単品の一覧と登録（A-01、A-02）
  */
 @Controller
 @RequestMapping("/admin/items")
+@PrimaryAdapter
 public class AdminItemController {
 
     private final CatalogService service;

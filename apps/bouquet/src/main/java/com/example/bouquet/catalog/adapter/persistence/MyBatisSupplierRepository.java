@@ -8,11 +8,13 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 
 /**
  * 仕入先リポジトリの MyBatis 実装
  */
 @Repository
+@SecondaryAdapter
 public class MyBatisSupplierRepository implements SupplierRepository {
 
     private final SupplierMapper mapper;

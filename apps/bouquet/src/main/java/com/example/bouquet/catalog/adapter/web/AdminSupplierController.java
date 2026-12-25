@@ -11,12 +11,14 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 
 /**
  * 仕入先の一覧と登録（A-03）
  */
 @Controller
 @RequestMapping("/admin/suppliers")
+@PrimaryAdapter
 public class AdminSupplierController {
 
     private final CatalogService service;

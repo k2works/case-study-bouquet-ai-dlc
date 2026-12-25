@@ -5,6 +5,7 @@ import com.example.bouquet.catalog.domain.model.DomainViolation;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import org.jmolecules.ddd.annotation.AggregateRoot;
 
 /**
  * 商品
@@ -12,6 +13,7 @@ import java.util.Set;
  * <p>集約ルート。構成は 1 行以上で、同じ単品を重複して持たない。登録前は ID を持たない（null）。
  * 構成の単品が登録済みかどうかは、アプリケーションサービスが検査する。
  */
+@AggregateRoot
 public record Product(ProductId id, ProductName name, Price price, List<CompositionLine> composition) {
 
     public Product {

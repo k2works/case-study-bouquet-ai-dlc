@@ -60,4 +60,16 @@ class ArchitectureTest {
     static final ArchRule リポジトリの実装は永続化のアダプターにある = classes()
             .that().areAnnotatedWith(org.springframework.stereotype.Repository.class)
             .should().resideInAPackage("..adapter.persistence..");
+
+    @ArchTest
+    static final ArchRule ドメインの集約ルートと値オブジェクトは役割を宣言する = classes()
+            .that().resideInAPackage("..domain.model..")
+            .and().areTopLevelClasses()
+            .and().haveSimpleNameNotEndingWith("Repository")
+            .and().haveSimpleNameNotEndingWith("Violation")
+            .and().areNotInterfaces()
+            .and().doNotHaveSimpleName("package-info")
+            .should().beAnnotatedWith(org.jmolecules.ddd.annotation.AggregateRoot.class)
+            .orShould().beAnnotatedWith(org.jmolecules.ddd.annotation.ValueObject.class)
+            .orShould().beAnnotatedWith(org.jmolecules.ddd.annotation.Entity.class);
 }

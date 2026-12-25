@@ -1,12 +1,16 @@
 package com.example.bouquet.catalog.domain.model.item;
 
 import java.util.List;
+import org.jmolecules.ddd.annotation.Repository;
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 /**
  * 単品リポジトリ
  *
  * <p>ドメインが定義するポート。実装は永続化のアダプターが持つ。
  */
+@Repository
+@SecondaryPort
 public interface ItemRepository {
 
     Item save(Item item);

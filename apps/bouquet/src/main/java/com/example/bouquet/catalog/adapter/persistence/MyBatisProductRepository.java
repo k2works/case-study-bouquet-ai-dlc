@@ -13,11 +13,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 
 /**
  * 商品リポジトリの MyBatis 実装
  */
 @Repository
+@SecondaryAdapter
 public class MyBatisProductRepository implements ProductRepository {
 
     private final ProductMapper mapper;

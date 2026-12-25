@@ -2,12 +2,14 @@ package com.example.bouquet.catalog.domain.model.item;
 
 import com.example.bouquet.catalog.domain.model.DomainViolation;
 import com.example.bouquet.catalog.domain.model.supplier.SupplierId;
+import org.jmolecules.ddd.annotation.AggregateRoot;
 
 /**
  * 単品
  *
  * <p>集約ルート。仕入先は 1 つだけ持つ（BR-05）。登録前は ID を持たない（null）。
  */
+@AggregateRoot
 public record Item(
         ItemId id,
         ItemName name,

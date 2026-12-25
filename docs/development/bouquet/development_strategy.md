@@ -98,7 +98,7 @@ AI-DLC では、イテレーションを **Bolt** と読み替える。AI がス
 | コードに持たせるもの | 構造（クラス、依存）、用語（日本語名）、スキーマ（`COMMENT ON`）、振る舞い（シナリオ）。`docs/design/` に手で複製しない |
 | 文書に残すもの | コードから読めない意図・判断・却下した代替案（ADR）、業務の背景（ドメインモデルの「なぜ」） |
 | 重複する知識の検証 | ドメインモデルの用語と JIG の用語集の一致、ER 図とデータモデルの一致（SchemaSpy と `data-model.md` を、Bolt のふりかえりで見比べる）、シナリオと受入条件（タグの突合） |
-| アノテーション語彙 | 当面は、パッケージ構成と Javadoc の日本語名、Spring・MyBatis の標準のアノテーションで足りる。独自のアノテーションは、必要が生じてから決める |
+| アノテーション語彙 | **jMolecules を採用する**（2026-12-25、k2works の決定）。語彙は、DDD（`@AggregateRoot`、`@Entity`、`@ValueObject`、`@Repository`）とヘキサゴナル（`@PrimaryPort`、`@SecondaryPort`、`@PrimaryAdapter`、`@SecondaryAdapter`）の標準のものに限り、独自のアノテーションは作らない。ドメインの `domain.model` 直下のクラスは、いずれかの役割を宣言する（ArchUnit で検査）。パッケージ構成と Javadoc の日本語名、Spring・MyBatis の標準のアノテーションはそのまま使う。**付けるのは役割だけ**で、判断の根拠は ADR、業務ルールとの対応は Javadoc の BR-xx と、シナリオに置く（アノテーションに複製しない） |
 | 生成と公開の自動化 | CI で、`jigReports`・`schemaspy`・Cucumber のレポートを毎回生成し、成果物として保存する。生成物はコミットしない。公開先（ドキュメントサイト）は、CI の設計（承認が要る）のときに決める |
 | 根拠の記録先 | ADR（`creating-adr`）、コミットメッセージ（`git-commit`） |
 
@@ -241,3 +241,4 @@ stop
 | 2026-12-25 | 初版。Bolt 1〜6 を 3 つの局面に割り当て（claude-code/claude-sonnet-5-5） |
 | 2026-12-25 | 設計整合性の検証（`validating-design`）の適用を明記。Bolt 1 の検証結果を反映（claude-code/claude-sonnet-5-5） |
 | 2026-12-25 | 局面の割り当て・BDD・Living Documentation・E2E の導入時期を k2works が承認 |
+| 2026-12-25 | アノテーション語彙に jMolecules を採用（k2works の決定）。独自のアノテーションは作らず、役割だけを宣言する（claude-code/claude-sonnet-5-5） |

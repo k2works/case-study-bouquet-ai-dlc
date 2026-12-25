@@ -21,12 +21,14 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 
 /**
  * 商品の一覧と登録（A-04、A-05）
  */
 @Controller
 @RequestMapping("/admin/products")
+@PrimaryAdapter
 public class AdminProductController {
 
     private static final int INITIAL_LINES = 3;

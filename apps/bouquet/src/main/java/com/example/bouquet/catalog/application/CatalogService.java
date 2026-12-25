@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import org.jmolecules.architecture.hexagonal.PrimaryPort;
 
 /**
  * 商品カタログ
@@ -21,6 +22,7 @@ import java.util.List;
  */
 @Service
 @Transactional
+@PrimaryPort
 public class CatalogService {
 
     private final SupplierRepository suppliers;

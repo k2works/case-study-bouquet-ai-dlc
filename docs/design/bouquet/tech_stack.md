@@ -43,7 +43,8 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T06:00:00Z }
 | MyBatis のテスト | mybatis-spring-boot-starter-test | 4.1.0 | マッパーのテスト | |
 | 受入テスト（BDD） | Cucumber-JVM（cucumber-java、cucumber-spring、cucumber-junit-platform-engine） | 8.1.0（導入済み。2026-12-25 に k2works が承認） | 日本語 Gherkin の受入シナリオ。[テスト戦略](./test_strategy.md) 第 3 章 | |
 | プロパティベーステスト | jqwik | 1.10.2（導入済み。2026-12-25 に承認） | 確保の判定の性質の検証 | |
-| 依存の検査 | ArchUnit | 1.5.1 | Unit 間の依存が依存 DAG に一致することの検査（ADR-0004） | |
+| 依存の検査 | ArchUnit | 1.5.1 | Unit 間の依存が依存 DAG に一致することの検査（ADR-0004）、層の依存、jMolecules の役割の宣言の検査 | |
+| 設計の語彙（アノテーション） | jMolecules（`jmolecules-ddd`、`jmolecules-hexagonal-architecture`） | 2.1.0（導入済み。2026-12-25 に k2works が採用を決定） | `@AggregateRoot`・`@ValueObject`・`@Repository`（DDD）、`@PrimaryPort`・`@SecondaryPort`・`@PrimaryAdapter`・`@SecondaryAdapter`（ヘキサゴナル）で、設計上の役割をコードに持たせる（[アノテーション導入ガイド](../../reference/アノテーション導入ガイド.md)） | ランタイムの依存は、アノテーションの jar のみ（実行時の挙動は変えない）。**`jmolecules-archunit` 1.0.0 は、ArchUnit 1.4.1・1.5.1 のどちらでも `AbstractMethodError` で動かないため、導入しない**。規則は ArchUnit で自作する |
 | 実 DB の結合テスト | Testcontainers（PostgreSQL） | 2.0.5（導入済み。2026-12-25 に承認） | 並行確保の検証 | **H2 では確保の排他を検証しない**（下の注意を参照） |
 | カバレッジ | JaCoCo | 0.8.x（Gradle プラグイン既定。`./gradlew test` で `build/reports/jacoco` に出力） | 行・分岐のカバレッジ | 2026-12-25 に承認 |
 | 変異テスト | PIT（Gradle プラグイン info.solidsoft.pitest） | 1.19.0（pitest-junit5-plugin 1.2.3） | 確保の判定の変異スコア | 導入済み。`./gradlew pitest`。対象のコードができるまでは「変異なし」で失敗する |
@@ -87,7 +88,8 @@ JIG は、確認済みの版 2026.9.1（ガイドが認識条件を確かめた�
 | JIG | プラグインを導入。`./gradlew jigReports` が成功し、`build/jig/` に出力されることを確認。コントローラー・サービスがまだ無いため、その項目は空（導入ガイドの想定どおり） |
 | SchemaSpy | `docker-compose.schemaspy.yml` と `./gradlew schemaspy` を導入。マイグレーションが空のときは「業務の表がありません」で失敗し、DB が破棄されることを確認。使い捨ての SQL で ER 図が生成されることを確認 |
 | テスト基盤 | Cucumber（日本語 Gherkin、`features/` と `acceptance/` の基盤）、jqwik、Testcontainers（PostgreSQL 18）、JaCoCo、PIT を導入。確認用の使い捨てテストで、日本語シナリオの実行、プロパティ、PostgreSQL コンテナの起動を確かめ、確認用のファイルは削除した。axe は画面ができてから導入する |
-| 表と Unit のコード | 未作成（Construction の Bolt で Unit ごとに作る） |
+| 表と Unit のコード | unit-catalog を作成済み（Bolt 1）。ドメインに jMolecules のアノテーションを適用済み（集約ルート 3、値オブジェクト 11、リポジトリのポート 3。アダプター・サービスにヘキサゴナルの宣言）。ほかの Unit は Bolt ごとに作る |
+| デモ環境 | Heroku `bouquet-demo`（Eco、H2）。`apps/bouquet/Dockerfile` の `demo` ステージ。手順は[デモ環境手順書](../../operation/bouquet/demo_environment.md) |
 
 ## 次の手順
 
