@@ -39,17 +39,17 @@ spring:
   config:
     activate:
       on-profile: prod
+  datasource:
+    # 本番の DB。接続情報は環境変数から渡す（コミットしない）
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
 server:
   servlet:
     session:
       cookie:
         # 本番は https のみ（Router が TLS を終端する）
         secure: true
-  datasource:
-    # 本番の DB。接続情報は環境変数から渡す（コミットしない）
-    url: ${DB_URL}
-    username: ${DB_USER}
-    password: ${DB_PASSWORD}
 bouquet:
   account:
     # 本番は既定値を持たない。環境変数が無ければ起動しない（NFR-S-10）
