@@ -38,6 +38,8 @@ dependencies {
 
     // H2 は本番の jar に入れない。開発（bootRun）とテストでは使い、デモ環境では copyDemoLibs で写して足す
     developmentOnly 'com.h2database:h2'
+    // 開発（bootRun）だけ: 自動再起動・テンプレートのキャッシュ無効・ライブリロード。本番 jar には入らない
+    developmentOnly 'org.springframework.boot:spring-boot-devtools'
     testRuntimeOnly 'com.h2database:h2'
     runtimeOnly 'org.postgresql:postgresql'
 

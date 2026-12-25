@@ -59,6 +59,10 @@ spring:
   config:
     activate:
       on-profile: dev
+  # devtools（bootRun のみ）。Boot 4 は LiveReload が既定で無効なので、開発では有効にする
+  devtools:
+    livereload:
+      enabled: true
 bouquet:
   account:
     # 開発・デモ環境だけ、ログイン ID・パスワード・認証コードを入力済みにする。実データのない環境の例外で、
