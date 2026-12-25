@@ -1,0 +1,80 @@
+package com.example.bouquet.catalog.application;
+
+import com.example.bouquet.catalog.domain.model.DomainViolation;
+import com.example.bouquet.catalog.domain.model.item.Item;
+import com.example.bouquet.catalog.domain.model.item.ItemRepository;
+import com.example.bouquet.catalog.domain.model.product.CompositionLine;
+import com.example.bouquet.catalog.domain.model.product.Product;
+import com.example.bouquet.catalog.domain.model.product.ProductRepository;
+import com.example.bouquet.catalog.domain.model.supplier.Supplier;
+import com.example.bouquet.catalog.domain.model.supplier.SupplierId;
+import com.example.bouquet.catalog.domain.model.supplier.SupplierRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+/**
+ * 商品カタログ
+ *
+ * <p>仕入先・単品・商品の登録と一覧。集約の外にまたがる検査（単品名の重複、仕入先・単品の存在）を行う。
+ */
+@Service
+@Transactional
+public class CatalogService {
+
+    private final SupplierRepository suppliers;
+    private final ItemRepository items;
+    private final ProductRepository products;
+
+    public CatalogService(SupplierRepository suppliers, ItemRepository items, ProductRepository products) {
+        this.suppliers = suppliers;
+        this.items = items;
+        this.products = products;
+    }
+
+    /** 仕入先を登録する。 */
+    public Supplier registerSupplier(String name, String contact) {
+        return suppliers.save(Supplier.register(name, contact));
+    }
+
+    /** 単品を登録する。単品名の重複と、仕入先の存在を検査する。 */
+    public Item registerItem(String name, int shelfLifeDays, int purchaseUnit, int leadTimeDays,
+            Long supplierId) {
+        SupplierId supplier = supplierId == null ? null : new SupplierId(supplierId);
+        Item item = Item.register(name, shelfLifeDays, purchaseUnit, leadTimeDays, supplier);
+        if (suppliers.findById(supplier).isEmpty()) {
+            throw new DomainViolation("supplierId", "登録されていない仕入先です");
+        }
+        if (items.existsByName(item.name().value())) {
+            throw new DomainViolation("name", "同じ名前の単品がすでにあります");
+        }
+        return items.save(item);
+    }
+
+    /** 商品を登録する。構成の単品が登録済みであることを検査する。 */
+    public Product registerProduct(String name, int price, List<CompositionLine> composition) {
+        Product product = Product.register(name, price, composition);
+        for (CompositionLine line : product.composition()) {
+            if (!items.existsById(line.itemId())) {
+                throw new DomainViolation("composition", "登録されていない単品が含まれています");
+            }
+        }
+        return products.save(product);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Supplier> listSuppliers() {
+        return suppliers.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Item> listItems() {
+        return items.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Product> listProducts() {
+        return products.findAll();
+    }
+}
