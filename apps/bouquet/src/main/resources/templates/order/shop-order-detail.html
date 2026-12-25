@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/shop :: shop(~{::title}, ~{::main})}">
+<head><title>注文の詳細</title></head>
+<body>
+<main>
+  <h2>注文の詳細</h2>
+  <div th:replace="~{fragments/messages :: flash}"></div>
+  <section th:replace="~{fragments/order-detail :: detail(${order})}"></section>
+  <p><a th:href="@{/shop/orders}">注文履歴へ戻る</a></p>
+</main>
+</body>
+</html>

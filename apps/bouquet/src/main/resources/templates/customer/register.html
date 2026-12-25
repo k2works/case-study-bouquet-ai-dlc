@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/plain :: plain(~{::title}, ~{::main})}">
+<head><title>会員登録</title></head>
+<body>
+<main>
+  <h2>会員登録</h2>
+  <form th:action="@{/register}" th:object="${form}" method="post" novalidate>
+    <div th:replace="~{fragments/messages :: errors}"></div>
+
+    <label for="name">氏名（必須）</label>
+    <input type="text" id="name" th:field="*{name}" autocomplete="name">
+    <span class="error" th:errors="*{name}"></span>
+
+    <label for="loginId">ログイン ID（必須）</label>
+    <input type="text" id="loginId" th:field="*{loginId}" autocomplete="username">
+    <span class="error" th:errors="*{loginId}"></span>
+
+    <label for="password">パスワード（必須。12 文字以上）</label>
+    <input type="password" id="password" th:field="*{password}" autocomplete="new-password">
+    <span class="error" th:errors="*{password}"></span>
+
+    <label for="contact">連絡先（任意。電話番号など）</label>
+    <input type="text" id="contact" th:field="*{contact}" autocomplete="tel">
+    <span class="error" th:errors="*{contact}"></span>
+
+    <button type="submit">登録する</button>
+  </form>
+  <p>登録後、ログインして認証アプリ（OTP）を登録します。</p>
+  <p><a th:href="@{/login}">ログインへ戻る</a></p>
+</main>
+</body>
+</html>

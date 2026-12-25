@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/shop :: shop(~{::title}, ~{::main})}">
+<head><title>注文する</title></head>
+<body>
+<main>
+  <h2>注文する</h2>
+  <p>商品: <strong th:text="${product.name()}">バラの花束</strong>
+    （<span th:text="${#numbers.formatInteger(product.price(), 1, 'COMMA')}">5,000</span> 円）</p>
+  <div th:if="${rejection}" class="errors" role="alert" th:text="${rejection}">受け付けられません</div>
+  <form th:action="@{/shop/orders}" th:object="${form}" method="post" novalidate>
+    <div th:replace="~{fragments/messages :: errors}"></div>
+    <input type="hidden" th:field="*{orderKey}">
+    <input type="hidden" th:field="*{productId}">
+    <th:block th:replace="~{fragments/order-fields :: fields}"></th:block>
+    <button type="submit">注文を確定する</button>
+  </form>
+  <p><a th:href="@{/shop/products}">商品へ戻る</a></p>
+</main>
+</body>
+</html>

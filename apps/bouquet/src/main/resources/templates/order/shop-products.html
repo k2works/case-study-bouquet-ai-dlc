@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/shop :: shop(~{::title}, ~{::main})}">
+<head><title>商品</title></head>
+<body>
+<main>
+  <h2>商品</h2>
+  <table>
+    <thead><tr><th>商品</th><th>価格</th><th></th></tr></thead>
+    <tbody>
+    <tr th:each="p : ${products}">
+      <td th:text="${p.name()}">バラの花束</td>
+      <td th:text="${#numbers.formatInteger(p.price(), 1, 'COMMA')} + ' 円'">5,000 円</td>
+      <td><a th:href="@{/shop/products/{id}/order(id=${p.productId()})}">この商品を注文する</a></td>
+    </tr>
+    </tbody>
+  </table>
+  <p th:if="${#lists.isEmpty(products)}">ご注文いただける商品は、まだありません。</p>
+</main>
+</body>
+</html>

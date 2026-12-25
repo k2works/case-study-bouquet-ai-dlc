@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>電話注文を登録する</title></head>
+<body>
+<main>
+  <h2>電話注文を登録する</h2>
+  <p>電話で受けた注文を、得意先の代わりに登録します。在庫の確保・締め時刻は、得意先自身の注文と同じです。</p>
+  <div th:if="${rejection}" class="errors" role="alert" th:text="${rejection}">受け付けられません</div>
+  <form th:action="@{/admin/orders}" th:object="${form}" method="post" novalidate>
+    <div th:replace="~{fragments/messages :: errors}"></div>
+    <input type="hidden" th:field="*{orderKey}">
+
+    <label for="customerLoginId">得意先のログイン ID（必須）</label>
+    <input type="text" id="customerLoginId" th:field="*{customerLoginId}">
+    <span class="error" th:errors="*{customerLoginId}"></span>
+
+    <label for="productId">商品（必須）</label>
+    <select id="productId" th:field="*{productId}">
+      <option value="">選択してください</option>
+      <option th:each="p : ${products}" th:value="${p.productId()}"
+              th:text="${p.name()} + '（' + ${#numbers.formatInteger(p.price(), 1, 'COMMA')} + ' 円）'">バラの花束</option>
+    </select>
+    <span class="error" th:errors="*{productId}"></span>
+
+    <th:block th:replace="~{fragments/order-fields :: fields}"></th:block>
+    <button type="submit">登録する</button>
+  </form>
+  <p><a th:href="@{/admin/orders}">受注一覧へ戻る</a></p>
+</main>
+</body>
+</html>

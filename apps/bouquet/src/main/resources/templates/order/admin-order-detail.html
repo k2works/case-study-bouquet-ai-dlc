@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>受注の詳細</title></head>
+<body>
+<main>
+  <h2>受注の詳細</h2>
+  <div th:replace="~{fragments/messages :: flash}"></div>
+  <section th:replace="~{fragments/order-detail :: detail(${order})}"></section>
+  <p><a th:href="@{/admin/orders}">受注一覧へ戻る</a></p>
+</main>
+</body>
+</html>

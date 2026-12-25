@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja">
+<body>
+<section th:fragment="detail(order)" class="order-detail">
+  <dl>
+    <dt>受注番号</dt><dd th:text="${order.orderId()}">1</dd>
+    <dt>状態</dt><dd th:text="${order.statusLabel()}">受注済</dd>
+    <dt>商品</dt>
+    <dd><span th:text="${order.productName()}">バラの花束</span>
+      （<span th:text="${#numbers.formatInteger(order.price(), 1, 'COMMA')}">5,000</span> 円）</dd>
+    <dt>構成</dt>
+    <dd>
+      <ul>
+        <li th:each="line : ${order.lines()}" th:text="${line.itemName()} + ' ' + ${line.quantity()} + ' 本'">バラ 3 本</li>
+      </ul>
+    </dd>
+    <dt>届け日</dt><dd th:text="${order.deliveryDate()}">2026-06-10</dd>
+    <dt>出荷日</dt><dd th:text="${order.shipDate()}">2026-06-09</dd>
+    <dt>届け先</dt>
+    <dd>
+      <span th:text="${order.destinationName()}">山田花子</span><br>
+      <span th:text="${order.destinationAddress()}">東京都千代田区 1-1</span><br>
+      <span th:text="${order.destinationPhone()}">03-0000-0000</span>
+    </dd>
+    <dt>お届けメッセージ</dt><dd th:text="${order.message()} ?: '（なし）'">おめでとう</dd>
+    <dt>得意先</dt><dd th:text="${order.customerName()}">花子</dd>
+    <dt>注文日時</dt><dd th:text="${#temporals.format(order.orderedAt(), 'yyyy-MM-dd HH:mm')}">2026-06-01 10:00</dd>
+  </dl>
+</section>
+</body>
+</html>

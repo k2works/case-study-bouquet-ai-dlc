@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/shop :: shop(~{::title}, ~{::main})}">
+<head><title>注文履歴</title></head>
+<body>
+<main>
+  <h2>注文履歴</h2>
+  <table>
+    <thead><tr><th>受注番号</th><th>商品</th><th>届け日</th><th>届け先</th><th>状態</th></tr></thead>
+    <tbody>
+    <tr th:each="o : ${orders}">
+      <td><a th:href="@{/shop/orders/{id}(id=${o.orderId()})}" th:text="${o.orderId()}">1</a></td>
+      <td th:text="${o.productName()}">バラの花束</td>
+      <td th:text="${o.deliveryDate()}">2026-06-10</td>
+      <td th:text="${o.destinationName()}">山田花子</td>
+      <td th:text="${o.statusLabel()}">受注済</td>
+    </tr>
+    </tbody>
+  </table>
+  <p th:if="${#lists.isEmpty(orders)}">ご注文はまだありません。</p>
+</main>
+</body>
+</html>

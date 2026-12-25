@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja" th:fragment="shop(title, content)">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:replace="${title}">フレール・メモワール</title>
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<nav aria-label="メニュー">
+  <h1>フレール・メモワール</h1>
+  <a th:href="@{/shop/products}">商品</a>
+  <a th:href="@{/shop/orders}">注文履歴</a>
+  <form th:if="${currentLoginId}" th:action="@{/logout}" method="post" class="logout">
+    <span th:text="${currentLoginId}">ログイン ID</span>
+    <button type="submit">ログアウト</button>
+  </form>
+</nav>
+<main th:replace="${content}">
+  <p>内容</p>
+</main>
+</body>
+</html>

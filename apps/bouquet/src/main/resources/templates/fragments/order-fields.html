@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja">
+<body>
+<th:block th:fragment="fields">
+  <label for="deliveryDate">届け日（必須。出荷日は届け日の前日になります）</label>
+  <input type="date" id="deliveryDate" th:field="*{deliveryDate}">
+  <span class="error" th:errors="*{deliveryDate}"></span>
+
+  <label for="destinationName">届け先の氏名（必須）</label>
+  <input type="text" id="destinationName" th:field="*{destinationName}">
+  <span class="error" th:errors="*{destinationName}"></span>
+
+  <label for="destinationAddress">届け先の住所（必須）</label>
+  <input type="text" id="destinationAddress" th:field="*{destinationAddress}">
+  <span class="error" th:errors="*{destinationAddress}"></span>
+
+  <label for="destinationPhone">届け先の電話番号（必須）</label>
+  <input type="text" id="destinationPhone" th:field="*{destinationPhone}">
+  <span class="error" th:errors="*{destinationPhone}"></span>
+
+  <label for="message">お届けメッセージ（任意。500 文字まで）</label>
+  <textarea id="message" rows="3" th:field="*{message}"></textarea>
+  <span class="error" th:errors="*{message}"></span>
+</th:block>
+</body>
+</html>
