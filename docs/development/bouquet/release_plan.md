@@ -175,7 +175,7 @@ Bolt 2 の前提の更新:
 
 | # | 前提 | 状態 |
 | :--- | :--- | :--- |
-| 1 | **認証方式の決定**: 決定済み（2026-12-25、[ADR-0007](../../adr/bouquet/0007-authentication.md)。Spring Security のパスワードと OTP の二段階認証）。実装計画は [Bolt 3 計画](./bolt_3_plan.md)。細部は Plan Approval で確認する。**Bolt 3 が大きくなる**（認証、識別、注文）ため、注文を Bolt 4 へ送る判断を、計画のステップ 12 で行えるようにする | 決定済み（Plan Approval 待ち） |
+| 1 | **認証方式の決定**: 決定済み（2026-12-25、[ADR-0007](../../adr/bouquet/0007-authentication.md)。Spring Security のパスワードと OTP の二段階認証）。実装計画は [Bolt 3 計画](./bolt_3_plan.md)。細部は Plan Approval で確認する。**Bolt 3 が大きくなる**（認証、識別、注文）ため、注文を Bolt 4 へ送る判断を、計画のステップ 12 で行えるようにする | 決定済み（Plan Approval 済み 2026-12-25） |
 | 2 | **確保の契約の最終形**（下記）。受注 Unit が呼ぶ契約を、ドメインの型を外へ出さない DTO（record）だけにする（レビュー H3） | Bolt 3 の最初に実施 |
 | 3 | **受注 Unit 用の依存の規則**を ArchUnit に先に用意する（stock・procurement は ordering に依存しない。レビュー H4） | Bolt 3 の最初に実施 |
 | 4 | 画面は認証なし・開発環境のみ（P10）。デモ環境へ Bolt 2 を反映するときは、認証方式の決定との関係を確かめる | 保留 |

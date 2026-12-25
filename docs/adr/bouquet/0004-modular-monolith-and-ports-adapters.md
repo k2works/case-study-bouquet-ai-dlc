@@ -50,6 +50,15 @@ Unit を単位とするモジュラーモノリスで、各 Unit をドメイン
 - モジュール境界はコードの規律で守る必要がある（依存の向きの自動検査を入れる）
 - 記念日に確保が同じ単品・同じ出荷日に集中すると、行ロックの競合が起きる（NFR で目標を決める）
 
+## 追記（2026-12-25）: 認証の Unit `unit-account`
+
+[ADR-0007](./0007-authentication.md)（Spring Security のパスワードと OTP の二段階認証）により、認証を **unit-account** に置く（Bolt 3 の Plan Approval で承認）。
+
+- unit-account は、アカウント、パスワード、OTP、ロール、認証の監査ログを持つ。他の Unit に依存しない
+- unit-customer は、得意先の識別（得意先 ID）を持ち、アカウント ID で unit-account を参照する（Unit をまたぐ外部キーは張らない）。依存の向きは customer → account
+- 画面の認可（ロール）は、各 Unit の画面が Spring Security の設定で守られる。認可の設定は adapter の層に置き、ドメインは Spring Security に依存しない
+- 依存検査に account を加える（account は他の Unit に依存しない。stock・procurement・catalog は account に依存しない）
+
 ## コンプライアンス
 
 Unit 間の依存が Unit 定義の DAG と一致することを、依存検査（アーキテクチャのテスト）で確かめる。

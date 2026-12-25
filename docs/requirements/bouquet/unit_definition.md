@@ -20,6 +20,7 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T01:58:38Z }
 | unit-order | 注文を受け付け、受注を管理する | US-05、US-06、US-07（フェーズ 1）、US-08（フェーズ 2） | フェーズ 1〜2 | 受注、届け先（受注に紐づく） |
 | unit-procurement | 発注と入荷を管理する | US-11、US-12 | フェーズ 1 | 発注、入荷 |
 | unit-shipping | 出荷対象の確認と出荷を管理する | US-13、US-14 | フェーズ 1 | 出荷 |
+| unit-account | スタッフと得意先を認証する（パスワードと OTP の二段階認証。[ADR-0007](../../adr/bouquet/0007-authentication.md)）。ロールによる認可の基盤を持つ | 認証（NFR-S-01・02。ストーリーは Bolt 3 の計画で起こす。Bolt 3 の Plan Approval で追加） | フェーズ 1 | アカウント、パスワード、OTP、リカバリコード、認証の監査ログ |
 | unit-customer | 得意先を識別し（ID を発行）、得意先と届け先の履歴を管理して再注文を手軽にする | 識別（フェーズ 1。ストーリーは Bolt 計画で起こす）、US-15、US-16（フェーズ 3） | フェーズ 1・3 | 得意先、保存済みの届け先 |
 | unit-date-change | 届け日の変更の申し込みと判断を管理する | US-17、US-18 | フェーズ 3 | 届け日変更の申し込み（変更回数は受注の不変条件として unit-order が持つ） |
 
@@ -58,6 +59,7 @@ rectangle "フェーズ 1（MVP）" {
   [unit-catalog] as catalog
   [unit-stock] as stock
   component "unit-customer\n（識別スライス）" as customer
+  [unit-account] as account
   [unit-order] as order
   [unit-procurement] as procurement
   [unit-shipping] as shipping
@@ -67,6 +69,7 @@ rectangle "フェーズ 3" {
   [unit-date-change] as datechange
 }
 
+customer --> account
 stock --> catalog
 order --> catalog
 order --> stock
@@ -85,7 +88,7 @@ datechange --> stock
 | :--- | :--- | :--- |
 | 1 | unit-catalog | なし |
 | 2 | unit-stock | unit-catalog |
-| 2' | unit-customer（識別スライス） | なし。**unit-catalog・unit-stock と並列に進められる** |
+| 2' | unit-account、unit-customer（識別スライス） | unit-account は なし。unit-customer は unit-account。**unit-catalog・unit-stock と並列に進められる** |
 | 3 | unit-order、unit-procurement | unit-order は unit-catalog・unit-stock・unit-customer。unit-procurement は unit-catalog・unit-stock。**この 2 つは並列に進められる** |
 | 4 | unit-shipping、unit-date-change | unit-shipping は unit-order・unit-stock。unit-date-change は unit-order・unit-stock。**この 2 つは並列に進められる** |
 | 5 | unit-customer（管理スライス） | unit-customer の識別スライス。US-15 は unit-order の受注履歴を合成して使う |

@@ -1,6 +1,7 @@
 # Docs Update Log
 
 ## 2026-12-25
+* **Update**: [Bolt 3 計画](/development/bouquet/bolt_3_plan.md) の Plan Approval を記録（k2works が提案どおりで承認）。[ADR-0007](/adr/bouquet/0007-authentication.md) の細部を確定し、[ADR-0004](/adr/bouquet/0004-modular-monolith-and-ports-adapters.md) と [Unit 定義](/requirements/bouquet/unit_definition.md) に unit-account を追加。claude-code/claude-sonnet-5-5
 * **Creation**: [ADR-0007](/adr/bouquet/0007-authentication.md) を作成（認証に Spring Security を使い、パスワードと OTP の二段階認証とする。未確定事項 6・NFR-S-01 の決定。k2works の指示。claude-code/claude-sonnet-5-5）
 * **Creation**: [Bolt 3 計画](/development/bouquet/bolt_3_plan.md) を初稿として作成（認証・unit-customer の識別・unit-order。認証の実装計画を含む。24 ステップ。Plan Approval 待ち。claude-code/claude-sonnet-5-5）
 * **Update**: 認証方式の決定を、[要件定義](/requirements/bouquet/requirements_definition.md)（未確定事項 6）、[非機能要件](/design/bouquet/non_functional.md)（NFR-S-01・07）、[技術スタック](/design/bouquet/tech_stack.md)、[バックエンド設計](/design/bouquet/architecture_backend.md)、[データモデル](/design/bouquet/data-model.md)、[リリース計画](/development/bouquet/release_plan.md)、ADR-0002 に反映。claude-code/claude-sonnet-5-5
