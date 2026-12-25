@@ -32,7 +32,7 @@ unit-catalog の US-01（単品の登録）と US-03（商品と構成の登録�
 | P3 | ユーザーマニュアルは、Bolt 4（MVP の完成）でまとめて作る。Bolt 1 では作らない | 画面の変更が続くため |
 | P4 | 単品名の一意性は「同じ名前の単品がある」で判定する（US-01）。大文字小文字・空白の扱いは、前後の空白を除いて完全一致とする | Plan Approval で確認する |
 | P5 | 品質維持日数・購入単位・リードタイムの上限は定めない（1 以上の整数のみ）。商品の価格は 0 以上の整数（円）とする（税の扱いは範囲外） | Plan Approval で確認する |
-| P6 | 最小の CI（GitHub Actions）の利用は、外部連携のため承認が要る。承認されるまで、CI のステップ（ステップ 12）は実行しない | **要承認** |
+| P6 | 最小の CI（GitHub Actions）の利用は、外部連携のため承認が要る。承認されるまで、CI のステップ（ステップ 15）は実行しない | **要承認** |
 | P7 | 稼働時間、Biz の担当者（シナリオの検証者）は k2works とする | 変更があれば伝える |
 
 ## 3. 成果物とパッケージ
@@ -46,10 +46,97 @@ JIG の認識条件（JIG 導入ガイド 3.2〜3.6）に合わせる。
 | アプリケーション | `com.example.bouquet.catalog.application`（`@Service`） | 登録のユースケース |
 | アダプター | `...catalog.adapter.persistence`（`@Repository`、`@Mapper`）、`...catalog.adapter.web`（`@Controller`） | MyBatis の型ハンドラーは使わない。主キーは数値（JIG 導入ガイド 3.6） |
 | マイグレーション | `src/main/resources/db/migration/V1__catalog.sql` | 表と列に `COMMENT ON` |
-| テンプレート | `src/main/resources/templates/catalog/` | 管理画面のレイアウトは共通のフラグメント |
+| テンプレート | `src/main/resources/templates/admin/catalog/` | 管理画面のレイアウト（左サイドナビ）は `templates/fragments/` の共通フラグメント（[UI 設計](../../design/bouquet/ui_design.md) 第 6 章） |
 | テスト | `src/test/java/.../catalog/`、`src/test/resources/features/catalog/` | BDD、ユニット、結合、Web 層 |
 
-## 4. ステップ計画（Unit: unit-catalog）
+## 4. 設計（対象スコープ: unit-catalog）
+
+[ドメインモデル](../../design/bouquet/domain-model.md)・[データモデル](../../design/bouquet/data-model.md)・[UI 設計](../../design/bouquet/ui_design.md)を、この Bolt の範囲に絞った図。後続の Bolt の要素は含めない。状態を持つ集約はないため、状態遷移図は省略する。
+
+```plantuml
+@startuml
+title ドメインモデル（unit-catalog）
+class 仕入先 <<集約>> {
+  仕入先名
+  連絡先
+}
+class 単品 <<集約>> {
+  単品名（一意）
+  品質維持日数
+  購入単位
+  リードタイム
+}
+class 商品 <<集約>> {
+  商品名
+  価格
+}
+class 商品構成 <<値オブジェクト>> {
+  数量
+}
+単品 ..> 仕入先 : 仕入先ID（1 つ。BR-05）
+商品 *-- "1..*" 商品構成
+商品構成 ..> 単品 : 単品ID
+@enduml
+```
+
+```plantuml
+@startuml
+title ER 図（unit-catalog）
+entity cat_supplier {
+  * supplier_id <<PK>>
+  --
+  name
+  contact
+}
+entity cat_item {
+  * item_id <<PK>>
+  --
+  name <<UQ>>
+  shelf_life_days
+  purchase_unit
+  lead_time_days
+  supplier_id <<FK>>
+}
+entity cat_product {
+  * product_id <<PK>>
+  --
+  name
+  price
+}
+entity cat_product_composition {
+  * product_id <<PK,FK>>
+  * item_id <<PK,FK>>
+  --
+  quantity
+}
+cat_supplier ||--o{ cat_item
+cat_item ||--o{ cat_product_composition
+cat_product ||--|{ cat_product_composition
+@enduml
+```
+
+```plantuml
+@startuml
+title 画面遷移（A-01〜05。PRG）
+state "単品一覧 A-01" as A1
+state "単品登録 A-02" as A2
+state "仕入先 A-03" as A3
+state "商品一覧 A-04" as A4
+state "商品登録 A-05" as A5
+A1 --> A2 : 登録へ
+A2 --> A1 : 成功（リダイレクト）
+A2 --> A2 : 誤り（入力を保持）
+A2 --> A3 : 仕入先を登録
+A3 --> A2 : 戻る
+A4 --> A5 : 登録へ
+A5 --> A4 : 成功（リダイレクト）
+A5 --> A5 : 誤り（入力を保持）
+@enduml
+```
+
+ナビゲーション: 左サイドナビに A-01・A-03・A-04 を置く（認証は P2 のとおり未実装のため、ロールの条件は付けない。認証の決定後に追加する）。
+
+## 5. ステップ計画（Unit: unit-catalog）
 
 状態記号: `[ ]` 未着手、`[-]` 進行中、`[?]` 承認待ち、`[R]` 修正中、`[x]` 完了、`[S]` スキップ。**すべてのステップでゲート（人の検証）を通す**（ウォーキングスケルトンの結果で密度を見直す）。
 
@@ -60,7 +147,9 @@ JIG の認識条件（JIG 導入ガイド 3.2〜3.6）に合わせる。
 - [ ] 3. ドメインを詳細化する（機能設計）: [ドメインモデル](../../design/bouquet/domain-model.md) 3.1 の単品・仕入先・商品の不変条件と、[データモデル](../../design/bouquet/data-model.md) の cat_ 表を、Unit の範囲で確認・詳細化する。日本語名を用語に揃える。**（ゲート）**
 - [ ] 4. 画面を詳細化する: [UI 設計](../../design/bouquet/ui_design.md) の A-01〜05（単品・仕入先・商品）の項目・文言・エラー表示を確認・詳細化する。エラー時の入力保持と、欠けた項目の表示。**（ゲート）**
 
-### ドメイン（インサイドアウト）
+### 内側の実装（入口は受入シナリオ。開発戦略の序盤＝アウトサイドイン）
+
+ステップ 2 のシナリオを入口（Red）とし、内側へ「ドメイン → 永続化 → 画面」の順に各層を TDD で実装する。単純なマスタのため、層の順序は計画のとおりとする（[開発戦略](./development_strategy.md)）。
 
 - [ ] 5. 単品のユニットテストを書く（Red）: 必須項目、1 以上の整数、仕入先は 1 つ（BR-05）。実装して通す（Green）。リファクタリング
 - [ ] 6. 仕入先、商品、商品構成のユニットテストを書き（Red）、実装する（Green）。構成が空、同じ単品の重複、1 以上の数量、価格。リファクタリング
@@ -74,7 +163,7 @@ JIG の認識条件（JIG 導入ガイド 3.2〜3.6）に合わせる。
 
 ### 画面と受入
 
-- [ ] 11. コントローラーとテンプレートを、Web 層テストから書く（Red → Green。`@WebMvcTest`）。拒否時に入力を保持し、欠けた項目を示す。テンプレートの自動エスケープを維持する（NFR-S-06）
+- [ ] 11. 共通レイアウト（左サイドナビ。単品・仕入先・商品の項目を表示。実装済みの画面のみリンク）、エラー表示、入力保持のフラグメントを作り（ウォーキングスケルトン。ナビ表示を Web 層テストで検証）、コントローラーとテンプレートを、Web 層テストから書く（Red → Green。`@WebMvcTest`）。拒否時に入力を保持し、欠けた項目を示す。テンプレートの自動エスケープを維持する（NFR-S-06）
 - [ ] 12. BDD のステップ定義を書き（ステップ定義は薄く）、ステップ 2 のシナリオをすべて通す（Spring のコンテキスト、H2）
 - [ ] 13. ArchUnit で、ドメインがアダプターに依存しないこと、`@Service` の付け忘れがないことを検査するテストを足す（Red → Green）
 
@@ -90,7 +179,7 @@ JIG の認識条件（JIG 導入ガイド 3.2〜3.6）に合わせる。
 - [ ] 18. リリース計画・Bolt 2 の前提を更新する。必要なら CLAUDE.md・PROJECT.md のガードレールに反映する
 - [ ] 19. ドキュメント同期: `docs/development/bouquet/index.md`、`release_plan.md`、`log.md`、`gulp okf:check`
 
-## 5. 完了条件（DoD）
+## 6. 完了条件（DoD）
 
 リリース計画の Bolt 1 の完了条件に加えて、次を満たす。
 
@@ -102,7 +191,7 @@ JIG の認識条件（JIG 導入ガイド 3.2〜3.6）に合わせる。
 - [ ] 仮説の検証結果とゲート密度の決定が記録されている
 - [ ] 画面は認証なしであり、公開環境に出していない（P2）
 
-## 6. リスク
+## 7. リスク
 
 | リスク | 対応 |
 | :--- | :--- |
@@ -112,7 +201,7 @@ JIG の認識条件（JIG 導入ガイド 3.2〜3.6）に合わせる。
 | Spring Boot 4・Java 25 の組み合わせで想定外の挙動 | ウォーキングスケルトンの目的そのもの。見つかった点を記録する |
 | 認証なしの管理画面が公開される | 開発環境のみ。公開環境の構築は認証の決定後 |
 
-## 7. 人の判断が必要な点（Plan Approval で）
+## 8. 人の判断が必要な点（Plan Approval で）
 
 | # | 判断 |
 | :--- | :--- |
