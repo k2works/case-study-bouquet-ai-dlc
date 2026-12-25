@@ -17,7 +17,7 @@ Bolt がイテレーションに当たります。Bolt はUnit（または依存
 
 | Bolt | 含める Unit | 計画 | 終了報告 | 週 | 状態 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | unit-catalog（US-01、US-03）。ウォーキングスケルトン | [Bolt 1 計画](./bolt_1_plan.md) | — | — | 計画済み（Plan Approval 待ち） |
+| 1 | unit-catalog（US-01、US-03）。ウォーキングスケルトン | [Bolt 1 計画](./bolt_1_plan.md) | — | — | 実装済み（ふりかえりの承認待ち。CI は push 後に実行） |
 
 Bolt を始めるときに行を追加します。
 

@@ -1,0 +1,63 @@
+name: bouquet CI
+
+# apps/bouquet の最小の CI。ビルド（テスト・カバレッジ）、JIG、SchemaSpy を実行し、生成物を保存する。
+on:
+  push:
+    paths:
+      - 'apps/bouquet/**'
+      - '.github/workflows/bouquet-ci.yml'
+  pull_request:
+    paths:
+      - 'apps/bouquet/**'
+      - '.github/workflows/bouquet-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/bouquet
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+
+      # テスト（ユニット、結合、Web 層、ArchUnit、Cucumber）と JaCoCo
+      - name: Build
+        run: ./gradlew build --no-daemon
+
+      # 生きたドキュメント: JIG（用語集・ドメインモデル・入出力）
+      - name: JIG
+        run: ./gradlew jigReports --no-daemon
+
+      # 生きたドキュメント: SchemaSpy（ER 図・表定義）。PostgreSQL に同じマイグレーションを適用する（Docker）
+      - name: SchemaSpy
+        run: ./gradlew schemaspy --no-daemon
+
+      - name: テスト結果とカバレッジを保存する
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            apps/bouquet/build/reports/tests
+            apps/bouquet/build/reports/jacoco
+            apps/bouquet/build/test-results
+          if-no-files-found: warn
+
+      - name: 生成ドキュメントを保存する
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: living-documentation
+          path: |
+            apps/bouquet/build/jig
+            apps/bouquet/build/schemaspy
+          if-no-files-found: warn
