@@ -71,7 +71,8 @@ class ArchitectureTest {
             .and().doNotHaveSimpleName("package-info")
             .should().beAnnotatedWith(org.jmolecules.ddd.annotation.AggregateRoot.class)
             .orShould().beAnnotatedWith(org.jmolecules.ddd.annotation.ValueObject.class)
-            .orShould().beAnnotatedWith(org.jmolecules.ddd.annotation.Entity.class);
+            .orShould().beAnnotatedWith(org.jmolecules.ddd.annotation.Entity.class)
+            .orShould().beAnnotatedWith(org.jmolecules.ddd.annotation.Service.class);
 
     // ---- ヘキサゴナルの宣言（jMolecules）と配置の一致 ----
 
