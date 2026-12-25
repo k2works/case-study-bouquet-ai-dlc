@@ -185,4 +185,4 @@ CI の具体は運用フェーズ（`operating-cicd`）で設計する。
 | アクセシビリティ検査 | WCAG 2.1 AA を目標とする。自動検査（axe 等）の導入は新規ライブラリのため承認後 |
 | 論点 3・4・7・8（入荷差異、変更の確定主体、廃棄、締め時刻） | 決定後に、状態遷移と境界値のテストを追加する |
 | シナリオの起案と承認の運用 | Bolt の Plan Approval の前に、Biz が検証する。誰がいつ検証するかは Bolt 計画で決める |
-| 新規に導入する技術 | Cucumber-JVM（cucumber-java・cucumber-spring・cucumber-junit-platform-engine。Maven Central の最新は 8.1.0）、jqwik（1.10.2）、Testcontainers、PIT、JaCoCo の設定、axe。いずれも承認後に導入 |
+| 新規に導入する技術 | Cucumber-JVM（cucumber-java・cucumber-spring・cucumber-junit-platform-engine。Maven Central の最新は 8.1.0）、jqwik（1.10.2）、Testcontainers、PIT、JaCoCo の設定、axe。Cucumber・jqwik・Testcontainers・JaCoCo・PIT は 2026-12-25 に承認され、導入済み。axe は画面ができてから導入する |

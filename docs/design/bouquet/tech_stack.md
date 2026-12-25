@@ -41,10 +41,12 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T06:00:00Z }
 | :--- | :--- | :--- | :--- | :--- |
 | ユニット・結合テスト | JUnit 5（`spring-boot-starter-test`） | 4.2.1 に同梱 | ドメインのユニットテスト、画面と MyBatis の結合テスト | |
 | MyBatis のテスト | mybatis-spring-boot-starter-test | 4.1.0 | マッパーのテスト | |
-| 受入テスト（BDD） | Cucumber-JVM（cucumber-java、cucumber-spring、cucumber-junit-platform-engine） | 8.1.0（Maven Central で確認。**導入は承認後**） | 日本語 Gherkin の受入シナリオ。[テスト戦略](./test_strategy.md) 第 3 章 | |
-| プロパティベーステスト | jqwik | 1.10.2（Maven Central で確認。**導入は承認後**） | 確保の判定の性質の検証 | |
+| 受入テスト（BDD） | Cucumber-JVM（cucumber-java、cucumber-spring、cucumber-junit-platform-engine） | 8.1.0（導入済み。2026-12-25 に k2works が承認） | 日本語 Gherkin の受入シナリオ。[テスト戦略](./test_strategy.md) 第 3 章 | |
+| プロパティベーステスト | jqwik | 1.10.2（導入済み。2026-12-25 に承認） | 確保の判定の性質の検証 | |
 | 依存の検査 | ArchUnit | 1.5.1 | Unit 間の依存が依存 DAG に一致することの検査（ADR-0004） | |
-| 実 DB の結合テスト | Testcontainers（PostgreSQL） | 2.0.5（導入時に確認） | 並行確保の検証 | **H2 では確保の排他を検証しない**（下の注意を参照）。導入は承認後 |
+| 実 DB の結合テスト | Testcontainers（PostgreSQL） | 2.0.5（導入済み。2026-12-25 に承認） | 並行確保の検証 | **H2 では確保の排他を検証しない**（下の注意を参照） |
+| カバレッジ | JaCoCo | 0.8.x（Gradle プラグイン既定。`./gradlew test` で `build/reports/jacoco` に出力） | 行・分岐のカバレッジ | 2026-12-25 に承認 |
+| 変異テスト | PIT（Gradle プラグイン info.solidsoft.pitest） | 1.19.0（pitest-junit5-plugin 1.2.3） | 確保の判定の変異スコア | 導入済み。`./gradlew pitest`。対象のコードができるまでは「変異なし」で失敗する |
 | E2E | Playwright | 既存の基盤（`Dockerfile`） | 主要な流れの E2E | |
 
 ### ドキュメント生成
@@ -84,6 +86,7 @@ JIG は、確認済みの版 2026.9.1（ガイドが認識条件を確かめた�
 | Gradle プロジェクトの骨格（Spring Boot、MyBatis、Flyway、Thymeleaf、H2、PostgreSQL） | 作成済み。`./gradlew build` が成功し、コンテキストが H2 で起動することを確認 |
 | JIG | プラグインを導入。`./gradlew jigReports` が成功し、`build/jig/` に出力されることを確認。コントローラー・サービスがまだ無いため、その項目は空（導入ガイドの想定どおり） |
 | SchemaSpy | `docker-compose.schemaspy.yml` と `./gradlew schemaspy` を導入。マイグレーションが空のときは「業務の表がありません」で失敗し、DB が破棄されることを確認。使い捨ての SQL で ER 図が生成されることを確認 |
+| テスト基盤 | Cucumber（日本語 Gherkin、`features/` と `acceptance/` の基盤）、jqwik、Testcontainers（PostgreSQL 18）、JaCoCo、PIT を導入。確認用の使い捨てテストで、日本語シナリオの実行、プロパティ、PostgreSQL コンテナの起動を確かめ、確認用のファイルは削除した。axe は画面ができてから導入する |
 | 表と Unit のコード | 未作成（Construction の Bolt で Unit ごとに作る） |
 
 ## 次の手順
