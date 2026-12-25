@@ -65,6 +65,31 @@ public class CatalogService {
         return products.save(product);
     }
 
+    /**
+     * 他の Unit が読む、単品の属性（読み取り専用の契約。P5）。ドメインの型は渡さない。
+     */
+    public record ItemInfo(long itemId, String name, int shelfLifeDays, int purchaseUnit, int leadTimeDays,
+                           long supplierId) {
+    }
+
+    /** 単品の属性を読む。登録されていなければ空。 */
+    @Transactional(readOnly = true)
+    public java.util.Optional<ItemInfo> findItemInfo(long itemId) {
+        return items.findById(new com.example.bouquet.catalog.domain.model.item.ItemId(itemId))
+                .map(CatalogService::toInfo);
+    }
+
+    /** すべての単品の属性を、単品 ID の順に読む。 */
+    @Transactional(readOnly = true)
+    public List<ItemInfo> listItemInfos() {
+        return items.findAll().stream().map(CatalogService::toInfo).toList();
+    }
+
+    private static ItemInfo toInfo(Item item) {
+        return new ItemInfo(item.id().value(), item.name().value(), item.shelfLifeDays().value(),
+                item.purchaseUnit().value(), item.leadTimeDays().value(), item.supplierId().value());
+    }
+
     @Transactional(readOnly = true)
     public List<Supplier> listSuppliers() {
         return suppliers.findAll();

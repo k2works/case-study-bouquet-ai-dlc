@@ -1,0 +1,177 @@
+package com.example.bouquet.stock.application;
+
+import com.example.bouquet.catalog.application.CatalogService;
+import com.example.bouquet.catalog.application.CatalogService.ItemInfo;
+import com.example.bouquet.stock.domain.model.DomainViolation;
+import com.example.bouquet.stock.domain.model.disposal.DisposalReason;
+import com.example.bouquet.stock.domain.model.itemstock.ItemStock;
+import com.example.bouquet.stock.domain.model.itemstock.ItemStockId;
+import com.example.bouquet.stock.domain.model.itemstock.ItemStockRepository;
+import com.example.bouquet.stock.domain.model.itemstock.ReserveResult;
+import com.example.bouquet.stock.domain.model.simulation.Projection;
+import org.jmolecules.architecture.hexagonal.PrimaryPort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * 在庫の契約
+ *
+ * <p>他の Unit（発注・受注・出荷・届け日変更）が呼ぶ入口。入荷予定の登録、入荷、確保・解放・移動、廃棄、在庫推移を提供する。
+ * 呼び出し側のトランザクションに参加し、同一のトランザクションで動く。複数の単品は、単品 ID の昇順にロックし
+ * （デッドロックの回避）、全部確保できたときだけ保存する（全部成功か全部失敗）。
+ */
+@Service
+@Transactional
+@PrimaryPort
+public class StockService {
+
+    /** 確保の 1 行（単品と数量）。 */
+    public record ReservationLine(long itemId, int quantity) {
+    }
+
+    /** 確保・移動の結果。拒否は通常の結果で、足りない単品と、最初に足りなくなる日を示す。 */
+    public sealed interface Outcome {
+        record Accepted() implements Outcome {
+        }
+
+        record Rejected(long itemId, LocalDate firstShortageDate) implements Outcome {
+        }
+    }
+
+    /** 単品ごとの在庫推移。 */
+    public record ItemProjection(long itemId, String itemName, Projection projection) {
+    }
+
+    private final ItemStockRepository stocks;
+    private final CatalogService catalog;
+    private final Clock clock;
+
+    public StockService(ItemStockRepository stocks, CatalogService catalog, Clock clock) {
+        this.stocks = stocks;
+        this.catalog = catalog;
+        this.clock = clock;
+    }
+
+    /** 発注済の入荷予定を登録する。品質維持日数は、登録時の単品の値で決める。 */
+    public void registerExpectedArrival(long purchaseOrderId, long itemId, LocalDate expectedDate, int quantity) {
+        ItemInfo item = requireItem(itemId);
+        ItemStock stock = stocks.lock(new ItemStockId(itemId));
+        stock.registerExpectedArrival(purchaseOrderId, expectedDate, quantity, item.shelfLifeDays());
+        stocks.save(stock);
+    }
+
+    /** 入荷を受け入れる。入荷予定を実績のロットに置き換える。確保が不足に転じても拒否しない。 */
+    public void receive(long purchaseOrderId, long itemId, LocalDate arrivalDate, int quantity) {
+        ItemInfo item = requireItem(itemId);
+        ItemStock stock = stocks.lock(new ItemStockId(itemId));
+        stock.receive(purchaseOrderId, arrivalDate, quantity, item.shelfLifeDays());
+        stocks.save(stock);
+    }
+
+    /** 受注の確保。全部の単品が足りるときだけ確保し、足りなければ何も変えない。 */
+    public Outcome reserve(long orderId, LocalDate shipDate, List<ReservationLine> lines) {
+        List<ReservationLine> ordered = sortedUnique(lines);
+        LocalDate today = LocalDate.now(clock);
+        List<ItemStock> locked = lockAll(ordered.stream().map(ReservationLine::itemId).toList());
+        for (int i = 0; i < ordered.size(); i++) {
+            ReservationLine line = ordered.get(i);
+            ReserveResult result = locked.get(i).reserve(orderId, shipDate, line.quantity(), today);
+            if (result instanceof ReserveResult.Rejected rejected) {
+                return new Outcome.Rejected(line.itemId(), rejected.firstShortageDate());
+            }
+        }
+        locked.forEach(stocks::save);
+        return new Outcome.Accepted();
+    }
+
+    /** 受注の確保を解放する。 */
+    public void release(long orderId, List<Long> itemIds) {
+        for (ItemStock stock : lockAll(sortedIds(itemIds))) {
+            stock.release(orderId);
+            stocks.save(stock);
+        }
+    }
+
+    /** 受注の確保を新しい出荷日へ移す。全部移せるときだけ移し、移せなければ元のまま。 */
+    public Outcome move(long orderId, LocalDate newShipDate, List<Long> itemIds) {
+        List<Long> ids = sortedIds(itemIds);
+        LocalDate today = LocalDate.now(clock);
+        List<ItemStock> locked = lockAll(ids);
+        for (int i = 0; i < ids.size(); i++) {
+            ReserveResult result = locked.get(i).move(orderId, newShipDate, today);
+            if (result instanceof ReserveResult.Rejected rejected) {
+                return new Outcome.Rejected(ids.get(i), rejected.firstShortageDate());
+            }
+        }
+        locked.forEach(stocks::save);
+        return new Outcome.Accepted();
+    }
+
+    /** ロットを選んで廃棄する。確保が不足に転じても拒否しない。 */
+    public void dispose(long itemId, long lotId, int quantity, DisposalReason reason, String note) {
+        requireItem(itemId);
+        ItemStock stock = stocks.lock(new ItemStockId(itemId));
+        stock.dispose(lotId, quantity, reason, note, LocalDate.now(clock));
+        stocks.save(stock);
+    }
+
+    /** 単品の在庫推移を求める。保存しない。 */
+    @Transactional(readOnly = true)
+    public Projection projection(long itemId, LocalDate from, LocalDate to) {
+        requireItem(itemId);
+        return stocks.load(new ItemStockId(itemId)).project(from, to);
+    }
+
+    /** 単品の在庫計画（ロット・入荷予定・確保・廃棄）を読む。表示用。 */
+    @Transactional(readOnly = true)
+    public ItemStock stockOf(long itemId) {
+        requireItem(itemId);
+        return stocks.load(new ItemStockId(itemId));
+    }
+
+    /** すべての単品の在庫推移を、単品 ID の順に求める。 */
+    @Transactional(readOnly = true)
+    public List<ItemProjection> projectAll(LocalDate from, LocalDate to) {
+        return catalog.listItemInfos().stream()
+                .map(item -> new ItemProjection(item.itemId(), item.name(),
+                        stocks.load(new ItemStockId(item.itemId())).project(from, to)))
+                .toList();
+    }
+
+    private ItemInfo requireItem(long itemId) {
+        return catalog.findItemInfo(itemId)
+                .orElseThrow(() -> new DomainViolation("itemId", "登録されていない単品です"));
+    }
+
+    /** 単品 ID の昇順にロックして読む。 */
+    private List<ItemStock> lockAll(List<Long> ascendingIds) {
+        List<ItemStock> locked = new ArrayList<>();
+        for (long id : ascendingIds) {
+            requireItem(id);
+            locked.add(stocks.lock(new ItemStockId(id)));
+        }
+        return locked;
+    }
+
+    private static List<ReservationLine> sortedUnique(List<ReservationLine> lines) {
+        Set<Long> seen = new HashSet<>();
+        for (ReservationLine line : lines) {
+            if (!seen.add(line.itemId())) {
+                throw new DomainViolation("lines", "同じ単品を 2 回指定できません");
+            }
+        }
+        return lines.stream().sorted(Comparator.comparingLong(ReservationLine::itemId)).toList();
+    }
+
+    private static List<Long> sortedIds(List<Long> itemIds) {
+        return itemIds.stream().distinct().sorted().toList();
+    }
+}

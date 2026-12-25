@@ -49,6 +49,11 @@ public class MyBatisItemRepository implements ItemRepository {
     }
 
     @Override
+    public java.util.Optional<Item> findById(ItemId id) {
+        return java.util.Optional.ofNullable(mapper.selectById(id.value())).map(MyBatisItemRepository::toDomain);
+    }
+
+    @Override
     public List<Item> findAll() {
         return mapper.selectAll().stream().map(MyBatisItemRepository::toDomain).toList();
     }

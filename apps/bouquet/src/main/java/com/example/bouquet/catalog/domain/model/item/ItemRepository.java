@@ -20,5 +20,7 @@ public interface ItemRepository {
 
     boolean existsById(ItemId id);
 
+    java.util.Optional<Item> findById(ItemId id);
+
     List<Item> findAll();
 }

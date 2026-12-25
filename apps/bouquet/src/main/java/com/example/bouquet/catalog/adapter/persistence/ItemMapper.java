@@ -22,6 +22,10 @@ public interface ItemMapper {
     int countById(long id);
 
     @Select("SELECT item_id, name, shelf_life_days, purchase_unit, lead_time_days, supplier_id "
+            + "FROM cat_item WHERE item_id = #{id}")
+    ItemRow selectById(long id);
+
+    @Select("SELECT item_id, name, shelf_life_days, purchase_unit, lead_time_days, supplier_id "
             + "FROM cat_item ORDER BY item_id")
     List<ItemRow> selectAll();
 }

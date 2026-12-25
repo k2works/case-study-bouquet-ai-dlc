@@ -166,6 +166,11 @@ class CatalogServiceTest {
         }
 
         @Override
+        public java.util.Optional<Item> findById(ItemId id) {
+            return all.stream().filter(i -> i.id().equals(id)).findFirst();
+        }
+
+        @Override
         public List<Item> findAll() {
             return List.copyOf(all);
         }
