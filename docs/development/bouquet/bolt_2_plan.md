@@ -303,7 +303,7 @@ po --> one : 在庫推移を見る
 ### ふりかえり
 
 - [x] 19. 仮説の検証結果（性能、H2 と PostgreSQL の差、並行の確保）と、ゲート密度の実績を記録する
-- [ ] 20. リリース計画・Bolt 3 の前提を更新する（認証方式の決定、確保の契約の最終形、`validating-design` の軸 C）
+- [x] 20. リリース計画・Bolt 3 の前提を更新する（認証方式の決定、確保の契約の最終形、`validating-design` の軸 C）
 - [ ] 21. ドキュメント同期: `docs/development/bouquet/index.md`、`release_plan.md`、`log.md`、`okf:check`
 
 ## 6. 完了条件（DoD）
