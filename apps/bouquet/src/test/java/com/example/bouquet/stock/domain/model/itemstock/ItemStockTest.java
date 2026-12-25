@@ -116,6 +116,29 @@ class ItemStockTest {
     }
 
     @Test
+    void 解放するのはその受注の確保だけで_他の受注の確保は残る() {
+        lot(1, 10);
+        reserve(1, 2, 3);
+        reserve(2, 2, 4);
+
+        stock.release(1);
+
+        assertThat(stock.reservations()).singleElement().satisfies(r -> assertThat(r.orderId()).isEqualTo(2));
+    }
+
+    @Test
+    void 入荷するのはその発注の入荷予定だけで_他の発注の入荷予定は残る() {
+        stock.registerExpectedArrival(7L, d(3), 10, SHELF_LIFE);
+        stock.registerExpectedArrival(8L, d(4), 20, SHELF_LIFE);
+
+        stock.receive(7L, d(3), 10, SHELF_LIFE);
+
+        assertThat(stock.expectedArrivals()).singleElement()
+                .satisfies(e -> assertThat(e.purchaseOrderId()).isEqualTo(8L));
+        assertThat(stock.lots()).hasSize(1);
+    }
+
+    @Test
     void 同じ受注の確保は二重にできない() {
         lot(1, 10);
         reserve(1, 2, 1);

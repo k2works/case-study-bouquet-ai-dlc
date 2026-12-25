@@ -82,8 +82,13 @@ class ItemStockPropertyTest {
             stock.reserve(orderId++, TODAY.plusDays(r.dayOffset()), r.quantity(), TODAY);
         }
         for (long id = 1; id < orderId; id++) {
+            final long target = id;
+            int before = stock.reservations().size();
+            boolean existed = stock.reservations().stream().anyMatch(r -> r.orderId() == target);
             stock.release(id);
 
+            // 解放するのはその受注の確保だけ（あれば 1 件減り、なければ変わらない）
+            assertThat(stock.reservations()).hasSize(existed ? before - 1 : before);
             assertThat(stock.project(TODAY, TODAY.plusDays(HORIZON + 1)).holds()).isTrue();
         }
         assertThat(stock.reservations()).isEmpty();
