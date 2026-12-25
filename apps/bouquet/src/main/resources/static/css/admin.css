@@ -11,3 +11,9 @@ input[type=text], select { padding: .3rem; width: 20rem; max-width: 100%; }
 .errors { border: 2px solid #b00020; padding: .5rem 1rem; margin-bottom: 1rem; color: #b00020; }
 .message { border: 2px solid #1b5e20; padding: .5rem 1rem; margin-bottom: 1rem; color: #1b5e20; }
 button, .button { margin-top: 1rem; padding: .4rem 1rem; }
+
+/* ログイン前の画面（メニューなし） */
+.plain-header { padding: 1rem 2rem; border-bottom: 1px solid #ddd; }
+.plain-header h1 { margin: 0; font-size: 1.2rem; }
+nav form.logout { margin-top: 1rem; }
+nav form.logout button { margin-top: .25rem; }

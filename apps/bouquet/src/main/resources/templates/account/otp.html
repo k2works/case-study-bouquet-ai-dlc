@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/plain :: plain(~{::title}, ~{::main})}">
+<head><title>認証コードの入力</title></head>
+<body>
+<main>
+  <h2>認証コードの入力</h2>
+  <p>認証アプリに表示されている 6 桁のコードを入力してください。</p>
+  <div class="errors" role="alert" th:if="${error}" th:text="${error}">誤り</div>
+  <form th:action="@{/login/otp}" method="post">
+    <label for="code">認証コード（6 桁）</label>
+    <input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code"
+           maxlength="6" required autofocus>
+    <button type="submit">ログイン</button>
+  </form>
+  <p><a th:href="@{/login/recovery}">認証アプリが使えないときは、リカバリコードで入る</a></p>
+</main>
+</body>
+</html>

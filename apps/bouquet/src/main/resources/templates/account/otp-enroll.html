@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/plain :: plain(~{::title}, ~{::main})}">
+<head><title>認証アプリの登録</title></head>
+<body>
+<main>
+  <h2>認証アプリの登録</h2>
+  <p>二段階認証のため、認証アプリ（Google Authenticator など）を登録してください。</p>
+  <ol>
+    <li>認証アプリで「キーを入力」を選び、次のキーを入力します。</li>
+    <li>アプリに表示された 6 桁のコードを、下に入力します。</li>
+  </ol>
+  <p>キー: <code id="secret" th:text="${secret}">ABCDEFGH</code></p>
+  <p>アプリが読み取れる形式（otpauth）: <code id="otpauth-uri" th:text="${otpauthUri}">otpauth://totp/...</code></p>
+  <div class="errors" role="alert" th:if="${error}" th:text="${error}">誤り</div>
+  <form th:action="@{/login/otp/enroll}" method="post">
+    <label for="code">認証コード（6 桁）</label>
+    <input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code"
+           maxlength="6" required autofocus>
+    <button type="submit">登録する</button>
+  </form>
+</main>
+</body>
+</html>

@@ -29,8 +29,8 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:4.1.0'
 
-    // パスワードの適応型ハッシュ（bcrypt）。認証の組み込み（Spring Security 本体）は画面の保護のステップで足す
-    implementation 'org.springframework.security:spring-security-crypto'
+    // 認証・認可（パスワード + OTP の二段階。ADR-0007）とパスワードの適応型ハッシュ（bcrypt）
+    implementation 'org.springframework.boot:spring-boot-starter-security'
 
     // マイグレーション。開発（H2）と本番（PostgreSQL）で同じ SQL を使う
     implementation 'org.springframework.boot:spring-boot-starter-flyway'
@@ -47,6 +47,7 @@ dependencies {
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.security:spring-security-test'
     testImplementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter-test:4.1.0'
     // Unit 間の依存が依存 DAG に一致することを検査する（ADR-0004）
     testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'

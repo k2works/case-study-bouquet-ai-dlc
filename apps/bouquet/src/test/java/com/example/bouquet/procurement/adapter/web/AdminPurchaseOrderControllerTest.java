@@ -9,6 +9,7 @@ import com.example.bouquet.procurement.domain.model.purchaseorder.Arrival;
 import com.example.bouquet.procurement.domain.model.purchaseorder.OrderStatus;
 import com.example.bouquet.procurement.domain.model.purchaseorder.PurchaseOrder;
 import com.example.bouquet.procurement.domain.model.purchaseorder.PurchaseOrderId;
+import com.example.bouquet.PermitAllSecurityTestConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,7 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** 発注（A-07）と入荷の登録（A-08）の Web 層テスト。業務ロジックは ProcurementService のモックで置き換える。今日は 2026-06-04。 */
 @WebMvcTest({AdminPurchaseOrderController.class, AdminArrivalController.class})
-@Import(AdminPurchaseOrderControllerTest.FixedClock.class)
+@Import({PermitAllSecurityTestConfig.class, AdminPurchaseOrderControllerTest.FixedClock.class})
 class AdminPurchaseOrderControllerTest {
 
     @TestConfiguration

@@ -9,6 +9,7 @@ import com.example.bouquet.stock.domain.model.itemstock.ItemStockId;
 import com.example.bouquet.stock.domain.model.lot.Lot;
 import com.example.bouquet.stock.domain.model.simulation.DayProjection;
 import com.example.bouquet.stock.domain.model.simulation.Projection;
+import com.example.bouquet.PermitAllSecurityTestConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,7 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** 在庫推移（A-06）と廃棄の登録（A-18）の Web 層テスト。業務ロジックは StockService のモックで置き換える。今日は 2026-06-01。 */
 @WebMvcTest({AdminStockController.class, AdminDisposalController.class})
-@Import(AdminStockControllerTest.FixedClock.class)
+@Import({PermitAllSecurityTestConfig.class, AdminStockControllerTest.FixedClock.class})
 class AdminStockControllerTest {
 
     @TestConfiguration

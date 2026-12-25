@@ -9,11 +9,17 @@
 <body>
 <nav aria-label="管理メニュー">
   <h1>フレール・メモワール<br>管理</h1>
-  <a th:href="@{/admin/items}">単品</a>
-  <a th:href="@{/admin/suppliers}">仕入先</a>
-  <a th:href="@{/admin/products}">商品</a>
-  <a th:href="@{/admin/stock}">在庫</a>
-  <a th:href="@{/admin/purchase-orders}">発注</a>
+  <th:block th:if="${currentRole == 'OWNER' or currentRole == 'PROCUREMENT_STAFF' or currentRole == 'FLORIST'}">
+    <a th:href="@{/admin/items}">単品</a>
+    <a th:href="@{/admin/suppliers}">仕入先</a>
+    <a th:href="@{/admin/products}">商品</a>
+    <a th:href="@{/admin/stock}">在庫</a>
+  </th:block>
+  <a th:if="${currentRole == 'OWNER' or currentRole == 'PROCUREMENT_STAFF'}" th:href="@{/admin/purchase-orders}">発注</a>
+  <form th:if="${currentLoginId}" th:action="@{/logout}" method="post" class="logout">
+    <span th:text="${currentLoginId}">ログイン ID</span>
+    <button type="submit">ログアウト</button>
+  </form>
 </nav>
 <main th:replace="${content}">
   <p>内容</p>

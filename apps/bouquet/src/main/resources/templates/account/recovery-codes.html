@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/plain :: plain(~{::title}, ~{::main})}">
+<head><title>リカバリコード</title></head>
+<body>
+<main>
+  <h2>リカバリコード</h2>
+  <div class="message" role="status">認証アプリを登録しました。</div>
+  <p>認証アプリが使えなくなったときのため、次のリカバリコードを安全な場所に控えてください。
+    <strong>この画面でしか表示されません。</strong>各コードは一度だけ使えます。</p>
+  <ul id="recovery-codes">
+    <li th:each="c : ${recoveryCodes}"><code th:text="${c}">XXXXX-XXXXX</code></li>
+  </ul>
+  <p><a th:href="@{/}">控えたので、先へ進む</a></p>
+</main>
+</body>
+</html>

@@ -9,10 +9,17 @@ import com.example.bouquet.catalog.domain.model.product.Product;
 import com.example.bouquet.catalog.domain.model.product.ProductId;
 import com.example.bouquet.catalog.domain.model.supplier.Supplier;
 import com.example.bouquet.catalog.domain.model.supplier.SupplierId;
+import com.example.bouquet.PermitAllSecurityTestConfig;
+import com.example.bouquet.account.adapter.security.AccountPrincipal;
+import com.example.bouquet.account.domain.model.account.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -38,6 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 管理画面（単品・仕入先・商品）の Web 層テスト。業務ロジックは CatalogService のモックで置き換える。
  */
 @WebMvcTest({AdminItemController.class, AdminSupplierController.class, AdminProductController.class})
+@Import(PermitAllSecurityTestConfig.class)
 class AdminCatalogControllerTest {
 
     @Autowired
@@ -58,13 +66,35 @@ class AdminCatalogControllerTest {
 
     // ---- 共通レイアウト ----
 
+    private static org.springframework.test.web.servlet.request.RequestPostProcessor signedInAs(Role role) {
+        AccountPrincipal principal = new AccountPrincipal(1L, "staff", role, true);
+        return SecurityMockMvcRequestPostProcessors.authentication(UsernamePasswordAuthenticationToken.authenticated(
+                principal, null, List.of(new SimpleGrantedAuthority("ROLE_" + role.name()))));
+    }
+
     @Test
     void 左サイドナビに単品_仕入先_商品の項目が出る() throws Exception {
-        mvc.perform(get("/admin/items"))
+        mvc.perform(get("/admin/items").with(signedInAs(Role.OWNER)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/admin/items\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/admin/suppliers\"")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/admin/products\"")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/admin/products\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/admin/purchase-orders\"")));
+    }
+
+    @Test
+    void ナビの項目はロールで出し分ける_生花担当には発注を出さない() throws Exception {
+        mvc.perform(get("/admin/items").with(signedInAs(Role.FLORIST)))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/admin/stock\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("href=\"/admin/purchase-orders\""))));
+    }
+
+    @Test
+    void ナビにログイン中の利用者とログアウトを出す() throws Exception {
+        mvc.perform(get("/admin/items").with(signedInAs(Role.OWNER)))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("action=\"/logout\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("staff")));
     }
 
     // ---- 単品 ----

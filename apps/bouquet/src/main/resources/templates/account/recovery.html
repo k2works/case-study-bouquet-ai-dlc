@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/plain :: plain(~{::title}, ~{::main})}">
+<head><title>リカバリコードでログイン</title></head>
+<body>
+<main>
+  <h2>リカバリコードでログイン</h2>
+  <p>控えておいたリカバリコードを入力してください。コードは一度だけ使えます。</p>
+  <div class="errors" role="alert" th:if="${error}" th:text="${error}">誤り</div>
+  <form th:action="@{/login/recovery}" method="post">
+    <label for="code">リカバリコード</label>
+    <input type="text" id="code" name="code" autocomplete="off" required autofocus>
+    <button type="submit">ログイン</button>
+  </form>
+  <p><a th:href="@{/login/otp}">認証コードの入力へ戻る</a></p>
+</main>
+</body>
+</html>

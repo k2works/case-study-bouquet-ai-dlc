@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/plain :: plain(~{::title}, ~{::main})}">
+<head><title>ログイン</title></head>
+<body>
+<main>
+  <h2>ログイン</h2>
+  <div class="errors" role="alert" th:if="${param.error}">ログイン ID またはパスワードが正しくありません</div>
+  <div class="message" role="status" th:if="${param.logout}">ログアウトしました</div>
+  <form th:action="@{/login}" method="post">
+    <label for="loginId">ログイン ID</label>
+    <input type="text" id="loginId" name="loginId" autocomplete="username" required autofocus>
+
+    <label for="password">パスワード</label>
+    <input type="password" id="password" name="password" autocomplete="current-password" required>
+
+    <button type="submit">次へ（認証コードの入力）</button>
+  </form>
+  <p><a th:href="@{/register}">はじめての方は、会員登録</a></p>
+</main>
+</body>
+</html>
