@@ -129,3 +129,16 @@ AI-DLC ではポイントとベロシティを使わない。代わりに、Unit
 | 8 | **決定済み**: 論点 10 | Bolt 4 の前 |
 | 9 | **決定済み**: 論点 4 | Bolt 6 の前 |
 | 10 | クラウドの選定 | Bolt 2 まで |
+
+## 10. GitHub との同期
+
+2026-12-25 に、`syncing-github-project` で同期した（k2works の指示）。計画ドキュメントを正とし、GitHub は同期先。
+
+| 項目 | 内容 |
+| :--- | :--- |
+| Project | [花束問題 V1.2 - ai-dlc/take4](https://github.com/users/k2works/projects/44)（非公開） |
+| Issue | #4〜#21（US-01〜US-18 の 18 件。タイトルは `US-nn: 名前`、本文は受入条件） |
+| Milestone | MVP（フェーズ 1）= Bolt 1〜4、フェーズ 2 = Bolt 5、フェーズ 3 = Bolt 6 |
+| ラベル | `bolt-1`〜`bolt-6`、`unit-<名前>` |
+
+Bolt の番号はラベルで表す（AI-DLC では、イテレーションの日付を持たない）。Iteration フィールドは、日程が決まってから設定する。
