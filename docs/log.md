@@ -1,6 +1,10 @@
 # Docs Update Log
 
 ## 2026-12-25
+* **Update**: [データモデル](/design/bouquet/data-model.md) を Bolt 2 の実装に合わせた（`stk_expected_arrival.shelf_life_days`、`stk_disposal.reason` の英字の列挙値、`stk_item_stock.version` の実態）。claude-code/claude-sonnet-5-5
+* **Update**: [リリース計画](/development/bouquet/release_plan.md) に Bolt 2 の実績と Bolt 3 の前提（認証方式の決定、確保の契約の最終形、受注 Unit の依存の規則）を追記。`validating-design` 軸 C を実施。claude-code/claude-sonnet-5-5
+* **Update**: [Bolt 2 計画](/development/bouquet/bolt_2_plan.md) にステップ 14〜21 の結果とふりかえり（第 10 章）を記録。BDD 39 シナリオ、変異スコア 90%、ドメインのカバレッジ 93〜100%。claude-code/claude-sonnet-5-5
+* **Creation**: [Bolt 2 の開発成果物のレビュー](/review/bouquet/bolt_2_review_20261225.md) を作成（XP エージェント 5 名。高 6 件のうち 4 件を対応済み。k2works が対応方針を承認。claude-code/claude-sonnet-5-5）
 * **Update**: Bolt 2 ステップ 2〜3: [システムユースケース](/requirements/bouquet/system_usecase.md)（UC-10 を差異の記録に、UC-13 廃棄を追加）、[ユーザーストーリー](/requirements/bouquet/user_story.md)（US-12 書き直し、US-19 追加）、[Unit 定義](/requirements/bouquet/unit_definition.md)、[ドメインモデル](/design/bouquet/domain-model.md)（Disposal、受取数量と差異）、[データモデル](/design/bouquet/data-model.md)（stk_disposal、prc_arrival の差異と備考）、[UI 設計](/design/bouquet/ui_design.md)（A-18、A-06 の URL）を更新（claude-code/claude-sonnet-5-5。k2works 承認済みの決定 P1〜P4・P7 の反映）
 * **Creation**: [ADR-0006](/adr/bouquet/0006-jmolecules-annotations.md) を作成（設計の役割の宣言に jMolecules を採用。承認済み。k2works の指示。claude-code/claude-sonnet-5-5）
 * **Update**: [Bolt 2 計画](/development/bouquet/bolt_2_plan.md) の Plan Approval を記録（P1〜P4・P7 を案どおり承認。k2works）

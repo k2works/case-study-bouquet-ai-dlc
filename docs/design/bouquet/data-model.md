@@ -172,6 +172,7 @@ package "unit-stock" {
     * purchase_order_id : BIGINT <<UQ>>
     * expected_date : DATE
     * quantity : INTEGER
+    * shelf_life_days : INTEGER
   }
   entity stk_reservation {
     * order_id : BIGINT <<PK>>
@@ -324,7 +325,7 @@ Unit をまたぐ参照（外部キーなし。方針 2）:
 | 列 | 型 | 制約 | 説明 |
 | :--- | :--- | :--- | :--- |
 | item_id | BIGINT | PK | 単品 ID（`cat_item` を参照。外部キーなし） |
-| version | INTEGER | NOT NULL | 楽観ロック |
+| version | INTEGER | NOT NULL | 変更のたびに増やす。**比較はしていない**（排他は `FOR UPDATE` が担う）。列を削除するか楽観ロックとして使うかは、人の判断待ち（Bolt 2 のレビュー M1） |
 
 確保の判定・変更の前に、`SELECT ... FOR UPDATE` でこの行を取り、**単品 ID の昇順**に複数の単品をロックする（デッドロックの回避）。行は、単品が登録されたときではなく、**unit-stock が最初に必要になったときに作る**（なければ作ってからロックする。Bolt 2 の決定 P4。unit-catalog への依存を増やさない）。
 
@@ -347,6 +348,7 @@ Unit をまたぐ参照（外部キーなし。方針 2）:
 | purchase_order_id | BIGINT | NOT NULL、UNIQUE | 発注（`prc_purchase_order`。外部キーなし）。発注 1 件に入荷予定は 1 件 |
 | expected_date | DATE | NOT NULL | 入荷予定日 |
 | quantity | INTEGER | NOT NULL、CHECK (>= 1) | 数量 |
+| shelf_life_days | INTEGER | NOT NULL、CHECK (>= 1) | 発注（入荷予定の登録）時点の単品の品質維持日数。入荷が登録されたとき、ロットの品質維持期限を決める（`cat_item` の値が後で変わっても、予定は発注時の値で扱う。Bolt 2 の実装で追加。D1） |
 
 入荷が登録されたとき、入荷予定の行を削除し、ロットを追加する（同一トランザクション）。
 
@@ -369,7 +371,7 @@ Unit をまたぐ参照（外部キーなし。方針 2）:
 | item_id | BIGINT | NOT NULL、FK → stk_item_stock | 単品 |
 | lot_id | BIGINT | NOT NULL、FK → stk_lot | 廃棄したロット |
 | quantity | INTEGER | NOT NULL、CHECK (>= 1) | 廃棄した数量（登録時にロットの残り以下をドメインが守る） |
-| reason | VARCHAR(20) | NOT NULL、CHECK (期限切れ／傷み／棚卸の差異／その他) | 理由 |
+| reason | VARCHAR(20) | NOT NULL、CHECK (EXPIRED／DAMAGED／STOCKTAKE_DIFFERENCE／OTHER) | 理由。値は英字の列挙名で持ち、表示名（期限切れ／傷み／棚卸の差異／その他）はアプリが持つ。`OTHER` のときは `note` が必須（CHECK でも守る） |
 | note | VARCHAR(200) | NULL 可 | 説明（理由が「その他」のとき必須。ドメインが守る） |
 | disposed_date | DATE | NOT NULL | 廃棄した日 |
 
