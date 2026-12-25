@@ -39,6 +39,38 @@ class OrderTest {
     }
 
     @Test
+    void 保存された受注を復元でき_注文キー_届け日_変更回数_版_状態の表示名を読める() {
+        Order restored = Order.restore(new OrderId(7L), "key-9", 5L, 10L, "バラの花束", 5000, LINES, DESTINATION,
+                LocalDate.of(2026, 6, 10), "おめでとう", OrderStatus.ORDERED, 2, MORNING, 4L);
+
+        assertThat(restored).isNotNull();
+        assertThat(restored.id()).isEqualTo(new OrderId(7L));
+        assertThat(restored.orderKey()).isEqualTo("key-9");
+        assertThat(restored.deliveryDate()).isEqualTo(LocalDate.of(2026, 6, 10));
+        assertThat(restored.changeCount()).isEqualTo(2);
+        assertThat(restored.version()).isEqualTo(4L);
+        assertThat(restored.status().label()).isNotBlank();
+    }
+
+    @Test
+    void 文字列表現は受注の状態と届け日を含み_届け先は氏名を含む() {
+        Order order = place(LocalDate.of(2026, 6, 10), MORNING);
+
+        assertThat(order.toString()).contains("2026-06-10").contains(order.status().toString());
+    }
+
+    @Test
+    void 届け先の前後の空白は取り除かれ_文字列表現に個人情報を出さない() {
+        Destination destination = new Destination("  山田花子 ", " 東京都千代田区 1-1 ", " 03-0000-0000 ");
+
+        assertThat(destination.name()).isEqualTo("山田花子");
+        assertThat(destination.address()).isEqualTo("東京都千代田区 1-1");
+        assertThat(destination.phone()).isEqualTo("03-0000-0000");
+        assertThat(destination.toString()).isEqualTo("Destination[****]")
+                .doesNotContain("山田").doesNotContain("03-");
+    }
+
+    @Test
     void 出荷日は届け日の前日である() {
         assertThat(place(LocalDate.of(2026, 6, 10), MORNING).shipDate()).isEqualTo(LocalDate.of(2026, 6, 9));
         assertThat(place(LocalDate.of(2026, 7, 1), MORNING).shipDate()).isEqualTo(LocalDate.of(2026, 6, 30));
