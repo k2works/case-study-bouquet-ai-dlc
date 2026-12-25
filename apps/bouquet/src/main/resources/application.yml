@@ -54,3 +54,17 @@ bouquet:
   account:
     # 本番は既定値を持たない。環境変数が無ければ起動しない（NFR-S-10）
     otp-encryption-key: ${OTP_ENCRYPTION_KEY}
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+bouquet:
+  account:
+    # 開発・デモ環境だけ、ログイン ID・パスワード・認証コードを入力済みにする。実データのない環境の例外で、
+    # ここの値は公開してよい開発・デモ専用のもの。本番（prod）では有効にできない（起動を止める）
+    demo-login:
+      enabled: true
+      login-id: demo-owner
+      password: demo-owner-password
+      otp-secret: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP

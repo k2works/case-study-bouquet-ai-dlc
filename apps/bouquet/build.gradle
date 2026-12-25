@@ -65,6 +65,13 @@ dependencies {
     testImplementation 'org.testcontainers:testcontainers-postgresql:2.0.5'
 }
 
+// 開発（bootRun）は dev プロファイルで動かす（ログインの自動入力が有効。SPRING_PROFILES_ACTIVE があればそちらを優先）
+tasks.named('bootRun') {
+    if (!System.getenv('SPRING_PROFILES_ACTIVE')) {
+        systemProperty 'spring.profiles.active', 'dev'
+    }
+}
+
 tasks.named('test') {
     useJUnitPlatform()
     finalizedBy 'jacocoTestReport'
