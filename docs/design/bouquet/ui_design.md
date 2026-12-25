@@ -49,17 +49,18 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T13:00:00Z }
 | A-03 | 仕入先一覧・登録 | `/admin/suppliers` | 管理 | 論点 5（仮定 P1） | 1 | 1 |
 | A-04 | 商品一覧 | `/admin/products` | 管理 | UC-02、US-03 | 1 | 1 |
 | A-05 | 商品登録 | `/admin/products/new` | 管理 | UC-02、US-03 | 1 | 1 |
-| A-06 | 在庫推移（単品ごと） | `/admin/stock/{itemId}` | 管理 | UC-08、US-09 | 1 | 2 |
+| A-06 | 在庫推移（全単品。単品を指定すると 1 単品） | `/admin/stock`（全単品）、`/admin/stock/{itemId}`（1 単品） | 管理 | UC-08、US-09 | 1 | 2 |
 | A-07 | 発注一覧・登録 | `/admin/purchase-orders` | 管理 | UC-09、US-11 | 1 | 2 |
 | A-08 | 入荷登録 | `/admin/purchase-orders/{id}/arrival` | 管理 | UC-10、US-12 | 1 | 2 |
 | A-09 | 受注一覧 | `/admin/orders` | 管理 | UC-05、US-07 | 1 | 3 |
 | A-10 | 受注詳細 | `/admin/orders/{id}` | 管理 | UC-05、US-07 | 1 | 3 |
 | A-11 | 出荷一覧（出荷対象と必要な単品） | `/admin/shipments` | 管理 | UC-11、UC-12、US-13・14 | 1 | 4 |
-| A-12 | 在庫推移の一覧（不足の区別。フェーズ 2） | `/admin/stock` | 管理 | US-10 | 2 | 5 |
+| A-12 | 在庫推移の一覧に、不足・廃棄予定の区別を足す（フェーズ 2。URL は A-06 が先に使う `/admin/stock`） | `/admin/stock` | 管理 | US-10 | 2 | 5 |
 | A-13 | 単品・商品の更新（フェーズ 2） | `/admin/items/{id}/edit`、`/admin/products/{id}/edit` | 管理 | US-02・04 | 2 | 5 |
 | A-14 | 受注の絞り込み（A-09 の機能） | A-09 のクエリ | 管理 | US-08 | 2 | 5 |
 | A-15 | 届け日変更の申込一覧・判断 | `/admin/date-change-requests` | 管理 | UC-06、US-18 | 3 | 6 |
 | A-16 | 得意先管理 | `/admin/customers` | 管理 | UC-07、US-16 | 3 | 6 |
+| A-18 | 廃棄の登録（単品のロットを選び、数量・理由を指定） | `/admin/stock/{itemId}/disposals` | 管理 | UC-13、US-19 | 1 | 2 |
 | A-17 | スタッフのログイン | `/admin/login` | 管理 | 認証（未確定事項 6） | — | 3 |
 
 画面の総数: 顧客向け 7 画面（C-05 は C-02 内）、管理 17 項目。MVP（フェーズ 1）は C-01〜04・08 と A-01〜11・17。
@@ -108,7 +109,7 @@ state "ログイン (A-17)" as login
 state "メニュー（共通の左サイドナビ）" as nav {
   state "単品 (A-01〜03)" as item
   state "商品 (A-04〜05)" as product
-  state "在庫推移 (A-06)" as stock
+  state "在庫推移・廃棄 (A-06、A-18)" as stock
   state "発注・入荷 (A-07〜08)" as po
   state "受注 (A-09〜10)" as order
   state "出荷 (A-11)" as ship
@@ -119,6 +120,7 @@ login --> nav : 認証に成功
 item --> item : 一覧 → 登録 → 一覧（PRG）
 product --> product : 一覧 → 登録 → 一覧（PRG）
 item --> stock : 単品の在庫推移を見る
+stock --> stock : 廃棄を登録 → 在庫推移（PRG）
 po --> po : 一覧 → 登録／入荷登録 → 一覧
 po --> stock : 単品の在庫推移を見る
 order --> order : 一覧 → 詳細
@@ -232,12 +234,34 @@ salt 図で、項目と配置を示す。見た目の詳細（色・余白）は
     06-05 | 0  | 0  | 8 | 6 | <b>不足
   }
   ==
-  不足の日は強調し、理由（出庫予定が使える在庫を超える）を示す
+  不足の日の強調（色・記号）は US-10 のため Bolt 5。Bolt 2 は数値と廃棄予定の列まで
 }
 @endsalt
 ```
 
 在庫推移は、`StockSimulation` で求めた値を表示する（ドメインモデル 3.2）。**色だけで不足を示さず**、文字と記号でも示す（アクセシビリティ）。
+
+### 4.5b A-18 廃棄の登録
+
+```plantuml
+@startsalt
+{+
+  単品： バラ
+  ==
+  <b>ロット（残りがあるもの）
+  {#
+    選択 | 入荷日 | 品質維持期限 | 残りの数量
+    (X) | 06-01 | 06-08 | 10
+    () | 06-03 | 06-10 | 14
+  }
+  ==
+  数量： "3" | 理由： ^傷み^ | 説明： "（その他のとき必須）"
+  [ 廃棄を登録 ] | [ 在庫推移へ戻る ]
+}
+@endsalt
+```
+
+数量は 1 以上でロットの残り以下。理由は、期限切れ・傷み・棚卸の差異・その他。「その他」は説明を必須にする。登録後は A-06 へ戻り、成功メッセージを一度だけ示す。
 
 ### 4.6 A-11 出荷一覧
 

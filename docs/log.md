@@ -1,6 +1,7 @@
 # Docs Update Log
 
 ## 2026-12-25
+* **Update**: Bolt 2 ステップ 2〜3: [システムユースケース](/requirements/bouquet/system_usecase.md)（UC-10 を差異の記録に、UC-13 廃棄を追加）、[ユーザーストーリー](/requirements/bouquet/user_story.md)（US-12 書き直し、US-19 追加）、[Unit 定義](/requirements/bouquet/unit_definition.md)、[ドメインモデル](/design/bouquet/domain-model.md)（Disposal、受取数量と差異）、[データモデル](/design/bouquet/data-model.md)（stk_disposal、prc_arrival の差異と備考）、[UI 設計](/design/bouquet/ui_design.md)（A-18、A-06 の URL）を更新（claude-code/claude-sonnet-5-5。k2works 承認済みの決定 P1〜P4・P7 の反映）
 * **Creation**: [ADR-0006](/adr/bouquet/0006-jmolecules-annotations.md) を作成（設計の役割の宣言に jMolecules を採用。承認済み。k2works の指示。claude-code/claude-sonnet-5-5）
 * **Update**: [Bolt 2 計画](/development/bouquet/bolt_2_plan.md) の Plan Approval を記録（P1〜P4・P7 を案どおり承認。k2works）
 * **Update**: [開発戦略](/development/bouquet/development_strategy.md) と [技術スタック](/design/bouquet/tech_stack.md) を更新（アノテーションに jMolecules を採用、デモ環境の記載。k2works の決定。unit-catalog のドメインに適用し、役割の宣言を ArchUnit で検査）

@@ -268,8 +268,8 @@ po --> one : 在庫推移を見る
 ### 計画と設計
 
 - [x] 1. **（ゲート）この計画の Plan Approval。** 前提 P1〜P4・P7 の判断（要確認の 5 件）を確認する（2026-12-25、k2works が 5 件とも案どおり承認。P5・P6・P8〜P12 は異論なし）
-- [ ] 2. 要件の更新を起案する: US-12 の受入条件を P1・P2 に合わせて書き直し、UC-13・US-19（廃棄の登録）を追加する（[ユーザーストーリー](../../requirements/bouquet/user_story.md)、[システムユースケース](../../requirements/bouquet/system_usecase.md)、[Unit 定義](../../requirements/bouquet/unit_definition.md) のトレーサビリティ）。GitHub の Issue は、同期を指示された後に更新する
-- [ ] 3. 設計ドキュメントを更新する: [ドメインモデル](../../design/bouquet/domain-model.md)（`Disposal`、受取数量と差異、P4 の行の作成）、[データモデル](../../design/bouquet/data-model.md)（`stk_disposal`、`prc_arrival.note`、P4）、[UI 設計](../../design/bouquet/ui_design.md)（A-18、A-06 の URL、サイドナビ）。更新後、`validating-design` を実行する
+- [x] 2. 要件の更新を起案する: US-12 の受入条件を P1・P2 に合わせて書き直し、UC-13・US-19（廃棄の登録）を追加する（[ユーザーストーリー](../../requirements/bouquet/user_story.md)、[システムユースケース](../../requirements/bouquet/system_usecase.md)、[Unit 定義](../../requirements/bouquet/unit_definition.md) のトレーサビリティ）。GitHub の Issue は、同期を指示された後に更新する
+- [x] 3. 設計ドキュメントを更新する: [ドメインモデル](../../design/bouquet/domain-model.md)（`Disposal`、受取数量と差異、P4 の行の作成）、[データモデル](../../design/bouquet/data-model.md)（`stk_disposal`、`prc_arrival.note`、P4）、[UI 設計](../../design/bouquet/ui_design.md)（A-18、A-06 の URL、サイドナビ）。更新後、`validating-design` を実行する
 - [ ] 4. **（ゲート）受入シナリオの承認。** 日本語 Gherkin を起案する: `features/stock/在庫推移.feature`（US-09 の 5 条件）、`features/procurement/発注.feature`（US-11 の 5 条件）、`入荷.feature`（US-12 の書き直した条件）、`features/stock/廃棄.feature`（US-19）、`features/stock/確保の判定.feature`（ADR-0003 の例 1〜10。確保を直接呼ぶ。画面なし）。`@wip` を付けて起案する
 
 ### unit-stock の内側（インサイドアウト。ドメインから）

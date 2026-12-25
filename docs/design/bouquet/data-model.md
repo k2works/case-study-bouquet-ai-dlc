@@ -180,6 +180,16 @@ package "unit-stock" {
     * ship_date : DATE
     * quantity : INTEGER
   }
+  entity stk_disposal {
+    * disposal_id : BIGINT <<PK>>
+    --
+    * item_id : BIGINT <<FK>>
+    * lot_id : BIGINT <<FK>>
+    * quantity : INTEGER
+    * reason : VARCHAR(20)
+    note : VARCHAR(200)
+    * disposed_date : DATE
+  }
 }
 
 package "unit-procurement" {
@@ -200,6 +210,8 @@ package "unit-procurement" {
     * purchase_order_id : BIGINT <<FK,UQ>>
     * arrival_date : DATE
     * quantity : INTEGER
+    * difference : INTEGER
+    note : VARCHAR(200)
   }
 }
 
@@ -232,6 +244,8 @@ ord_order ||--|{ ord_order_line
 stk_item_stock ||--o{ stk_lot
 stk_item_stock ||--o{ stk_expected_arrival
 stk_item_stock ||--o{ stk_reservation
+stk_item_stock ||--o{ stk_disposal
+stk_lot ||--o{ stk_disposal
 prc_purchase_order ||--o| prc_arrival
 @enduml
 ```
@@ -312,7 +326,7 @@ Unit をまたぐ参照（外部キーなし。方針 2）:
 | item_id | BIGINT | PK | 単品 ID（`cat_item` を参照。外部キーなし） |
 | version | INTEGER | NOT NULL | 楽観ロック |
 
-確保の判定・変更の前に、`SELECT ... FOR UPDATE` でこの行を取り、**単品 ID の昇順**に複数の単品をロックする（デッドロックの回避）。単品が登録されたときに、行を作る。
+確保の判定・変更の前に、`SELECT ... FOR UPDATE` でこの行を取り、**単品 ID の昇順**に複数の単品をロックする（デッドロックの回避）。行は、単品が登録されたときではなく、**unit-stock が最初に必要になったときに作る**（なければ作ってからロックする。Bolt 2 の決定 P4。unit-catalog への依存を増やさない）。
 
 **stk_lot**（ロット）
 
@@ -346,6 +360,20 @@ Unit をまたぐ参照（外部キーなし。方針 2）:
 | quantity | INTEGER | NOT NULL、CHECK (>= 1) | 確保した数量（確保した時点の構成による） |
 
 受注 1 件・単品 1 つにつき、確保は 1 件。出荷で消し込んだとき、行を削除する。
+
+**stk_disposal**（廃棄。Bolt 2 で追加。論点 7 (a)）
+
+| 列 | 型 | 制約 | 説明 |
+| :--- | :--- | :--- | :--- |
+| disposal_id | BIGINT | PK、自動採番 | |
+| item_id | BIGINT | NOT NULL、FK → stk_item_stock | 単品 |
+| lot_id | BIGINT | NOT NULL、FK → stk_lot | 廃棄したロット |
+| quantity | INTEGER | NOT NULL、CHECK (>= 1) | 廃棄した数量（登録時にロットの残り以下をドメインが守る） |
+| reason | VARCHAR(20) | NOT NULL、CHECK (期限切れ／傷み／棚卸の差異／その他) | 理由 |
+| note | VARCHAR(200) | NULL 可 | 説明（理由が「その他」のとき必須。ドメインが守る） |
+| disposed_date | DATE | NOT NULL | 廃棄した日 |
+
+廃棄を登録すると、`stk_lot.quantity` を減らし、この行を追加する（同一トランザクション）。ロットの残りが 0 になっても、ロットと廃棄の記録の行は残す（廃棄率の測定の材料）。
 
 #### unit-order（Bolt 3）
 
@@ -401,7 +429,9 @@ Unit をまたぐ参照（外部キーなし。方針 2）:
 | arrival_id | BIGINT | PK、自動採番 | |
 | purchase_order_id | BIGINT | NOT NULL、UNIQUE、FK → prc_purchase_order | 発注（入荷は 1 回） |
 | arrival_date | DATE | NOT NULL | 入荷日 |
-| quantity | INTEGER | NOT NULL、CHECK (>= 1) | 入荷の数量（暫定は発注どおり。論点 3） |
+| quantity | INTEGER | NOT NULL、CHECK (>= 1) | **受取数量**（発注の数量と違ってもよい。0 の欠品は範囲外。論点 3 (b)） |
+| difference | INTEGER | NOT NULL | 差異（受取数量 − 発注の数量）。0 なら差異なし。**Bolt 2 で追加** |
+| note | VARCHAR(200) | NULL 可 | 備考（差異の理由など）。**Bolt 2 で追加** |
 
 #### unit-shipping（Bolt 4）
 
@@ -456,7 +486,7 @@ Flyway（`src/main/resources/db/migration`）。**各ファイルの作成は、
 | 版 | ファイル | 内容 | Bolt |
 | :--- | :--- | :--- | :--- |
 | V1 | `V1__catalog.sql` | cat_supplier、cat_item、cat_product、cat_product_composition | 1 |
-| V2 | `V2__stock_procurement.sql` | stk_item_stock、stk_lot、stk_expected_arrival、stk_reservation、prc_purchase_order、prc_arrival | 2 |
+| V2 | `V2__stock_procurement.sql` | stk_item_stock、stk_lot、stk_expected_arrival、stk_reservation、stk_disposal、prc_purchase_order、prc_arrival | 2 |
 | V3 | `V3__customer_order.sql` | cus_customer、ord_order、ord_order_line | 3 |
 | V4 | `V4__shipping.sql` | shp_shipment | 4 |
 | V5 以降 | フェーズ 2・3 | 論点の決定後（dch_date_change_request、cus_destination など） | 5・6 |
@@ -472,7 +502,7 @@ Flyway（`src/main/resources/db/migration`）。**各ファイルの作成は、
 | 仕入先 | cat_supplier |
 | 単品 | cat_item |
 | 商品（構成の行を含む） | cat_product、cat_product_composition |
-| 単品の在庫計画（ロット・入荷予定・確保を含む） | stk_item_stock、stk_lot、stk_expected_arrival、stk_reservation |
+| 単品の在庫計画（ロット・入荷予定・確保・廃棄を含む） | stk_item_stock、stk_lot、stk_expected_arrival、stk_reservation、stk_disposal |
 | 受注（届け先・受注時の構成を含む） | ord_order（届け先の列を含む）、ord_order_line |
 | 得意先 | cus_customer |
 | 発注（入荷を含む） | prc_purchase_order、prc_arrival |
