@@ -44,6 +44,7 @@ class OrderingScreenService implements OrderingScreen {
   private final JapanClock clock;
   private final OrderReads reads;
   private final OrderPlacement placement;
+  private final OrderIntake webIntake;
   private final OrderCancellation cancellation;
   private final OrderListing listing;
 
@@ -62,7 +63,8 @@ class OrderingScreenService implements OrderingScreen {
     this.submissions = submissions;
     this.clock = clock;
     this.reads = new OrderReads(queries);
-    this.placement = new OrderPlacement(catalog, customerContacts, submissions, writes);
+    this.placement = new OrderPlacement(catalog, submissions, writes);
+    this.webIntake = new WebIntake(customerContacts);
     this.cancellation = new OrderCancellation(writes, reads);
     this.listing = new OrderListing(queries);
   }
@@ -117,7 +119,7 @@ class OrderingScreenService implements OrderingScreen {
             () -> customer(token),
             customer -> {
               who.set(customer);
-              return placement.place(customer, submissionKey, entry, clock.now());
+              return placement.place(webIntake, customer, submissionKey, entry, clock.now());
             });
     if (result instanceof Result.Ok<PlacedOrder>(PlacedOrder placed)) {
       logPlaced(who.get(), placed);
