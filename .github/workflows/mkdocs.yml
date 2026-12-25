@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - take-4
 
 permissions:
   contents: read
@@ -32,8 +33,12 @@ jobs:
       - name: Build documentation
         run: npm run docs:build
 
+      # main は公開先のルート、take-4 は take-4/ に公開する。
+      # keep_files で、互いの公開内容を消さない（gh-pages ブランチを共有するため）
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./site
+          destination_dir: ${{ github.ref_name == 'main' && '.' || github.ref_name }}
+          keep_files: true
