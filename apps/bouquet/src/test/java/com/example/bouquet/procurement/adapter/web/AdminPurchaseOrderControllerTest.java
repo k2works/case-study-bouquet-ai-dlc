@@ -98,6 +98,15 @@ class AdminPurchaseOrderControllerTest {
     }
 
     @Test
+    void 単品の選択肢に_購入単位とリードタイムと最短の入荷予定日を添える() throws Exception {
+        // 今日は 2026-06-04、リードタイム 3 日なので、最短は 2026-06-07
+        mvc.perform(get("/admin/purchase-orders"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "バラ（花市場）購入単位 10・リードタイム 3 日・最短の入荷予定日 2026-06-07")));
+    }
+
+    @Test
     void 入荷予定日を過ぎた発注は文字で示し_入荷済には入荷の導線を出さない() throws Exception {
         mvc.perform(get("/admin/purchase-orders"))
                 .andExpect(content().string(containsString("入荷予定日を過ぎています")))

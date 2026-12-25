@@ -97,12 +97,15 @@ public class AdminPurchaseOrderController {
     private void prepare(Model model) {
         Map<Long, String> suppliers = supplierNames();
         Map<Long, String> items = new HashMap<>();
+        LocalDate today = LocalDate.now(clock);
         List<ItemOption> options = catalog.listItemInfos().stream().map(item -> {
             items.put(item.itemId(), item.name());
+            // 発注の条件（購入単位の倍数、リードタイム以降）を、選ぶときに見えるようにする
             return new ItemOption(item.itemId(),
-                    item.name() + "（" + suppliers.getOrDefault(item.supplierId(), "") + "）");
+                    item.name() + "（" + suppliers.getOrDefault(item.supplierId(), "") + "）"
+                            + "購入単位 " + item.purchaseUnit() + "・リードタイム " + item.leadTimeDays() + " 日"
+                            + "・最短の入荷予定日 " + today.plusDays(item.leadTimeDays()));
         }).toList();
-        LocalDate today = LocalDate.now(clock);
         List<Row> rows = procurement.list().stream()
                 .map(o -> new Row(o, items.getOrDefault(o.itemId(), ""), suppliers.getOrDefault(o.supplierId(), ""),
                         o.status() == OrderStatus.ORDERED && o.expectedDate().isBefore(today)))
