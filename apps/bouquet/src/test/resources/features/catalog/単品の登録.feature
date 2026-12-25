@@ -1,5 +1,5 @@
 # language: ja
-@US-01 @catalog @phase1 @wip
+@US-01 @catalog @phase1
 機能: 単品の登録
   仕入スタッフとして
   単品を、品質維持日数・購入単位・リードタイム・仕入先とともに登録したい

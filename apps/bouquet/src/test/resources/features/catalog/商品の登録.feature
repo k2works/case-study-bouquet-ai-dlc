@@ -1,5 +1,5 @@
 # language: ja
-@US-03 @catalog @phase1 @wip
+@US-03 @catalog @phase1
 機能: 商品（花束）と構成の登録
   フローリストとして
   花束を商品として、単品と数量の構成とともに登録したい
