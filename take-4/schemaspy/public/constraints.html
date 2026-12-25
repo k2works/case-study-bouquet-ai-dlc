@@ -80,7 +80,7 @@
                     <div class="box box-primary">
                         <div class="box-header with-border">
                             <i class="ion ion-key"></i>
-                            <h3 class="box-title">3 Foreign Key Constraints</h3>
+                            <h3 class="box-title">11 Foreign Key Constraints</h3>
                             <div class="box-tools pull-right">
                                 <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
                                 <button type="button" class="btn btn-box-tool" data-widget="remove"><i class="fa fa-times"></i></button>
@@ -157,6 +157,150 @@
                                         </td>
                                         <td><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>Restrict delete</span></td>
                                     </tr>
+                                    <tr>
+                                        <td>fk_prc_arrival_purchase_order</td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/prc_arrival.html'>prc_arrival</a><span>.purchase_order_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/prc_purchase_order.html'>prc_purchase_order</a><span>.purchase_order_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>Restrict delete</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>fk_stk_disposal_item_stock</td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/stk_disposal.html'>stk_disposal</a><span>.item_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/stk_item_stock.html'>stk_item_stock</a><span>.item_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>Restrict delete</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>fk_stk_disposal_lot</td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/stk_disposal.html'>stk_disposal</a><span>.lot_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/stk_lot.html'>stk_lot</a><span>.lot_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>Restrict delete</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>fk_ord_order_line_order</td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/ord_order_line.html'>ord_order_line</a><span>.order_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/ord_order.html'>ord_order</a><span>.order_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>Restrict delete</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>fk_stk_lot_item_stock</td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/stk_lot.html'>stk_lot</a><span>.item_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/stk_item_stock.html'>stk_item_stock</a><span>.item_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>Restrict delete</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>fk_stk_reservation_item_stock</td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/stk_reservation.html'>stk_reservation</a><span>.item_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/stk_item_stock.html'>stk_item_stock</a><span>.item_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>Restrict delete</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>fk_acc_recovery_code_account</td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/acc_recovery_code.html'>acc_recovery_code</a><span>.account_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/acc_account.html'>acc_account</a><span>.account_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>Restrict delete</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>fk_stk_expected_arrival_item_stock</td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/stk_expected_arrival.html'>stk_expected_arrival</a><span>.item_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/stk_item_stock.html'>stk_item_stock</a><span>.item_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>Restrict delete</span></td>
+                                    </tr>
                                 </tbody>
                             </table>
                         </div>
@@ -205,6 +349,101 @@
                                         <td><a href='tables/cat_product_composition.html'>cat_product_composition</a></td>
                                         <td>ck_cat_composition_quantity</td>
                                         <td>(quantity &gt;&#61; 1)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/prc_arrival.html'>prc_arrival</a></td>
+                                        <td>ck_prc_arrival_quantity</td>
+                                        <td>(quantity &gt;&#61; 1)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/acc_account.html'>acc_account</a></td>
+                                        <td>ck_acc_account_failed</td>
+                                        <td>(failed_count &gt;&#61; 0)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/acc_account.html'>acc_account</a></td>
+                                        <td>ck_acc_account_otp</td>
+                                        <td>((otp_enabled &#61; false) OR (otp_secret_encrypted IS NOT NULL))</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/acc_account.html'>acc_account</a></td>
+                                        <td>ck_acc_account_role</td>
+                                        <td>((role)::text &#61; ANY ((ARRAY[&#39;ORDER_STAFF&#39;::character varying, &#39;PROCUREMENT_STAFF&#39;::character varying, &#39;FLORIST&#39;::character varying, &#39;OWNER&#39;::character varying, &#39;CUSTOMER&#39;::character varying])::text[]))</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/prc_purchase_order.html'>prc_purchase_order</a></td>
+                                        <td>ck_prc_purchase_order_expected</td>
+                                        <td>(expected_date &gt;&#61; ordered_date)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/prc_purchase_order.html'>prc_purchase_order</a></td>
+                                        <td>ck_prc_purchase_order_quantity</td>
+                                        <td>(quantity &gt;&#61; 1)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/prc_purchase_order.html'>prc_purchase_order</a></td>
+                                        <td>ck_prc_purchase_order_status</td>
+                                        <td>((status)::text &#61; ANY ((ARRAY[&#39;ORDERED&#39;::character varying, &#39;RECEIVED&#39;::character varying])::text[]))</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/ord_order.html'>ord_order</a></td>
+                                        <td>ck_ord_order_change_count</td>
+                                        <td>((change_count &gt;&#61; 0) AND (change_count &lt;&#61; 3))</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/ord_order.html'>ord_order</a></td>
+                                        <td>ck_ord_order_price</td>
+                                        <td>(price &gt;&#61; 0)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/ord_order.html'>ord_order</a></td>
+                                        <td>ck_ord_order_status</td>
+                                        <td>((status)::text &#61; ANY ((ARRAY[&#39;ORDERED&#39;::character varying, &#39;SHIPPED&#39;::character varying])::text[]))</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/stk_disposal.html'>stk_disposal</a></td>
+                                        <td>ck_stk_disposal_note</td>
+                                        <td>(((reason)::text &lt;&gt; &#39;OTHER&#39;::text) OR (note IS NOT NULL))</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/stk_disposal.html'>stk_disposal</a></td>
+                                        <td>ck_stk_disposal_quantity</td>
+                                        <td>(quantity &gt;&#61; 1)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/stk_disposal.html'>stk_disposal</a></td>
+                                        <td>ck_stk_disposal_reason</td>
+                                        <td>((reason)::text &#61; ANY ((ARRAY[&#39;EXPIRED&#39;::character varying, &#39;DAMAGED&#39;::character varying, &#39;STOCKTAKE_DIFFERENCE&#39;::character varying, &#39;OTHER&#39;::character varying])::text[]))</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/ord_order_line.html'>ord_order_line</a></td>
+                                        <td>ck_ord_order_line_quantity</td>
+                                        <td>(quantity &gt;&#61; 1)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/stk_lot.html'>stk_lot</a></td>
+                                        <td>ck_stk_lot_expiry</td>
+                                        <td>(expiry_date &gt;&#61; arrival_date)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/stk_lot.html'>stk_lot</a></td>
+                                        <td>ck_stk_lot_quantity</td>
+                                        <td>(quantity &gt;&#61; 0)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/stk_reservation.html'>stk_reservation</a></td>
+                                        <td>ck_stk_reservation_quantity</td>
+                                        <td>(quantity &gt;&#61; 1)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/stk_expected_arrival.html'>stk_expected_arrival</a></td>
+                                        <td>ck_stk_expected_arrival_quantity</td>
+                                        <td>(quantity &gt;&#61; 1)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><a href='tables/stk_expected_arrival.html'>stk_expected_arrival</a></td>
+                                        <td>ck_stk_expected_arrival_shelf_life</td>
+                                        <td>(shelf_life_days &gt;&#61; 1)</td>
                                     </tr>
                                     <tr>
                                         <td><a href='tables/cat_product.html'>cat_product</a></td>

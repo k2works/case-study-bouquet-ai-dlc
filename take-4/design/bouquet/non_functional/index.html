@@ -5882,8 +5882,8 @@
 <tr>
 <td style="text-align: left;">NFR-S-01</td>
 <td style="text-align: left;">認証</td>
-<td style="text-align: left;">スタッフと得意先を認証する。方式は<strong>未確定事項 6</strong>（人の決定を待つ）。決定までは、方式に依存しない設計（認証の境界をポートにする）にする</td>
-<td style="text-align: left;">決定したら ADR を作る</td>
+<td style="text-align: left;">スタッフと得意先を認証する。<strong>Spring Security によるパスワード認証と OTP の二段階認証</strong>とする（決定。<a href="../../../adr/bouquet/0007-authentication/">ADR-0007</a>）。パスワードが正しいだけでは認証済みにならない</td>
+<td style="text-align: left;">実装は <a href="../../../development/bouquet/bolt_3_plan/">Bolt 3 計画</a>。OTP の方式（提案は TOTP）などの細部は、Bolt 3 の Plan Approval で確認する</td>
 </tr>
 <tr>
 <td style="text-align: left;">NFR-S-02</td>
@@ -5919,7 +5919,7 @@
 <td style="text-align: left;">NFR-S-07</td>
 <td style="text-align: left;">CSRF・セッション</td>
 <td style="text-align: left;">状態を変えるリクエストに CSRF 対策（Spring Security 既定）を有効にする。セッションは安全な属性（Secure、HttpOnly、SameSite）にする</td>
-<td style="text-align: left;">Spring Security の導入は承認後</td>
+<td style="text-align: left;">Spring Security の導入は承認済み（ADR-0007）。導入は Bolt 3</td>
 </tr>
 <tr>
 <td style="text-align: left;">NFR-S-08</td>
@@ -6121,7 +6121,7 @@
 </table>
 <h2 id="8">8. 要件定義・設計への反映<a class="headerlink" href="#8" title="Permanent link">&para;</a></h2>
 <ul>
-<li>NFR-S-01 は、未確定事項 6 の決定を待つ。決定したら ADR を作り、ADR-0002 の識別スライスの設計に進める。</li>
+<li>NFR-S-01 は、未確定事項 6 の決定（ADR-0007）を受けて、Bolt 3 で実装する。ADR-0002 の識別スライスの設計も、その中で行う。</li>
 <li>NFR-A-05 は、連絡の手段（要件定義の外部連携）が決まってから設計する。</li>
 <li>性能の数値（NFR-P-05）は、A1・A2 の確認後に固定し、負荷テストの基準にする。</li>
 <li>テスト戦略の「範囲外・未決」にあった性能・セキュリティ・アクセシビリティは、上の ID でテストの基準を持つ。</li>
@@ -6154,12 +6154,12 @@
 <tr>
 <td style="text-align: left;">4</td>
 <td style="text-align: left;">認証方式（未確定事項 6）</td>
-<td style="text-align: left;">未決のまま。決定を待つ</td>
+<td style="text-align: left;"><strong>決定済み（2026-12-25）</strong>: Spring Security のパスワード認証と OTP の二段階認証（ADR-0007）</td>
 </tr>
 <tr>
 <td style="text-align: left;">5</td>
 <td style="text-align: left;">Spring Security、負荷テストのツール、脆弱性検査のツールの導入</td>
-<td style="text-align: left;">新規の導入のため、承認を待つ</td>
+<td style="text-align: left;"><strong>Spring Security は承認済み</strong>。OTP のライブラリ、負荷テストのツール、脆弱性検査のツールは、新規の導入のため、承認を待つ</td>
 </tr>
 </tbody>
 </table>

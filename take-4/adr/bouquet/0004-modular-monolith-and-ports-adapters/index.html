@@ -2726,6 +2726,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#2026-12-25-unit-unit-account" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        追記（2026-12-25）: 認証の Unit unit-account
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5766,6 +5777,14 @@
 <ul>
 <li>モジュール境界はコードの規律で守る必要がある（依存の向きの自動検査を入れる）</li>
 <li>記念日に確保が同じ単品・同じ出荷日に集中すると、行ロックの競合が起きる（NFR で目標を決める）</li>
+</ul>
+<h2 id="2026-12-25-unit-unit-account">追記（2026-12-25）: 認証の Unit <code>unit-account</code><a class="headerlink" href="#2026-12-25-unit-unit-account" title="Permanent link">&para;</a></h2>
+<p><a href="../0007-authentication/">ADR-0007</a>（Spring Security のパスワードと OTP の二段階認証）により、認証を <strong>unit-account</strong> に置く（Bolt 3 の Plan Approval で承認）。</p>
+<ul>
+<li>unit-account は、アカウント、パスワード、OTP、ロール、認証の監査ログを持つ。他の Unit に依存しない</li>
+<li>unit-customer は、得意先の識別（得意先 ID）を持ち、アカウント ID で unit-account を参照する（Unit をまたぐ外部キーは張らない）。依存の向きは customer → account</li>
+<li>画面の認可（ロール）は、各 Unit の画面が Spring Security の設定で守られる。認可の設定は adapter の層に置き、ドメインは Spring Security に依存しない</li>
+<li>依存検査に account を加える（account は他の Unit に依存しない。stock・procurement・catalog は account に依存しない）</li>
 </ul>
 <h2 id="_8">コンプライアンス<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
 <p>Unit 間の依存が Unit 定義の DAG と一致することを、依存検査（アーキテクチャのテスト）で確かめる。</p>

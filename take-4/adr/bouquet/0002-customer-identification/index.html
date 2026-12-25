@@ -5734,7 +5734,7 @@
 <p>得意先 ID を受注に持たせる最小の識別を MVP に入れ、会員管理の画面はフェーズ 3 に残す。</p>
 <p>日付: 2026-12-25</p>
 <h2 id="_1">ステータス<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
-<p>承認済み（方針。2026-12-25、k2works の指示「推奨で進める」による）。認証方式の詳細は未決（未確定事項 6）</p>
+<p>承認済み（方針。2026-12-25、k2works の指示「推奨で進める」による）。認証方式は <a href="../0007-authentication/">ADR-0007</a> で決定（Spring Security のパスワードと OTP の二段階認証）</p>
 <h2 id="_2">コンテキスト<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <p>UC-03 は注文の時点で得意先を必要とするが、unit-customer（会員管理）はフェーズ 3 だった。受注の「得意先」は情報モデルの必須項目で、リピーター注文比率（ビジネス目標 3）の測定にも識別が要る。後から受注に得意先を紐づけ直すと移行が発生する。</p>
 <p>また、unit-order と unit-customer が相互に依存すると循環する（UC-04 は注文画面の拡張で order → customer、US-16 の注文履歴は customer → order）。</p>

@@ -1946,6 +1946,84 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#12-bolt-2-bolt-3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Bolt 2 の実績と、Bolt 3 の前提の更新
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="12. Bolt 2 の実績と、Bolt 3 の前提の更新">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bolt-3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bolt 3 の前提（更新）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bolt-3_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        確保の契約の最終形（Bolt 3 の最初に確定する）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#validating-design-c" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        validating-design 軸 C（過去の計画との連続性）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-bolt-3-bolt-4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Bolt 3 の実績と、Bolt 4 の前提の更新
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="13. Bolt 3 の実績と、Bolt 4 の前提の更新">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bolt-4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bolt 4 の前提（更新）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -6045,7 +6123,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><strong>2</strong></td>
-<td style="text-align: left;">unit-stock（US-09）、unit-procurement（US-11、US-12）</td>
+<td style="text-align: left;">unit-stock（US-09）、unit-procurement（US-11、US-12。差異を記録）、廃棄の登録（US-19）</td>
 <td style="text-align: left;">発注 → 入荷 → 在庫推移の表示が通る。確保の判定が ADR-0003 の例 1〜10 のシナリオを満たす。確保の並行テストが PostgreSQL で通る。変異スコア 80% 以上</td>
 <td style="text-align: left;">日ごとのシミュレーションは、実データで速く正しく動くか。H2 と PostgreSQL の差は問題にならないか</td>
 <td style="text-align: left;"><strong>ADR-0003 の確認 1〜3</strong>、論点 3（納品の差異）、論点 7（初期在庫・棚卸・廃棄）</td>
@@ -6055,7 +6133,7 @@
 <td style="text-align: left;">unit-customer（識別）、unit-order（US-05、US-06、US-07）</td>
 <td style="text-align: left;">注文が確保とともに原子的に受け付けられ（拒否時は何も変わらない）、受注一覧を確認できる。得意先が自分の注文だけを見られる</td>
 <td style="text-align: left;">在庫を超えない確保は、同時の注文でも守れるか。得意先 ID の識別で足りるか</td>
-<td style="text-align: left;"><strong>認証方式（未確定事項 6）</strong>、論点 8（締め時刻）、論点 9（電話注文）</td>
+<td style="text-align: left;"><strong>認証方式は決定済み（2026-12-25、ADR-0007。Spring Security のパスワードと OTP の二段階認証）</strong>。細部は <a href="../bolt_3_plan/">Bolt 3 計画</a>の Plan Approval。論点 8（締め時刻）、論点 9（電話注文）は決定済み</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>4</strong></td>
@@ -6082,7 +6160,7 @@
 </table>
 <ul>
 <li>Bolt 2 の中で、unit-stock と unit-procurement は、依存 DAG に従い unit-stock を先に作る（並列に進めるなら、入荷予定の登録の契約を先に固定する）。</li>
-<li>Bolt 3 の unit-customer は識別スライスのみ。認証方式の決定前は、識別（ID の発行と照合）をポートにとどめ、登録・ログインの具体は決定後に作る。</li>
+<li>Bolt 3 は、認証（ADR-0007）、unit-customer の識別スライス、unit-order を含む。認証方式は決定済みで、登録・ログイン・OTP を Bolt 3 で作る（管理スライスは Bolt 6）。</li>
 <li>各 Bolt の Unit ごとのステップ計画は、<code>bolt_&lt;番号&gt;_plan.md</code> に節として書き、コードの前に Plan Approval を受ける（<code>opening-iteration</code>）。</li>
 <li>並行して、運用フェーズの活動（環境構築、IaC、CI/CD、監視、バックアップ）を Bolt 2〜4 の間に進める。クラウドの選定が前提（運用要件の未決 1）。本番に関わる操作は確認必須。</li>
 </ul>
@@ -6182,7 +6260,7 @@
 </tr>
 <tr>
 <td style="text-align: left;">7</td>
-<td style="text-align: left;">認証方式（論点 8・9 は決定済み）</td>
+<td style="text-align: left;"><strong>決定済み（2026-12-25）</strong>: 認証方式（ADR-0007）。細部（OTP の方式、認証の置き場など）は Bolt 3 の Plan Approval</td>
 <td style="text-align: left;">Bolt 3 の前</td>
 </tr>
 <tr>
@@ -6262,6 +6340,183 @@
 <li><strong>スキーマ</strong>: <code>V2__stock_procurement.sql</code>（データモデル 第 4 章）は、確認必須。承認を得てから作る。</li>
 <li><strong>ガードレール候補</strong>: Bolt 1 計画 第 7 章の「学び」を、人の了承後に、<code>PROJECT.md</code> などに反映する。</li>
 </ul>
+<h2 id="12-bolt-2-bolt-3">12. Bolt 2 の実績と、Bolt 3 の前提の更新<a class="headerlink" href="#12-bolt-2-bolt-3" title="Permanent link">&para;</a></h2>
+<p>2026-12-25 に Bolt 2（unit-stock・unit-procurement。US-09、US-11、US-12、US-19）を実装した。詳細は <a href="../bolt_2_plan/">Bolt 2 計画</a> 第 10 章、レビューは <a href="../../../review/bouquet/bolt_2_review_20261225/">Bolt 2 の開発成果物のレビュー</a>。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">項目</th>
+<th style="text-align: left;">結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">仮説</td>
+<td style="text-align: left;">日ごとのシミュレーションは正しく動き、性能に余裕がある（在庫推移 p95 5 ms、確保の判定 p95 9 ms。基準は 2 秒）。ただし合成データでの測定で、実データは未検証。H2 と PostgreSQL の差は、並行テストの範囲では観測されなかった</td>
+</tr>
+<tr>
+<td style="text-align: left;">完了条件</td>
+<td style="text-align: left;">満たした。ただし、<strong>CI の実行</strong>（PostgreSQL の並行テストと PIT）は push の後に確かめる。デモ環境（Heroku）には反映していない</td>
+</tr>
+<tr>
+<td style="text-align: left;">変異スコア・カバレッジ</td>
+<td style="text-align: left;">90%（レビュー後。基準 80% 以上）、ドメイン 93〜100%（基準 90% 以上）</td>
+</tr>
+<tr>
+<td style="text-align: left;">ゲート密度</td>
+<td style="text-align: left;">人のゲートは 5 回で足りた。画面の業務上の誤りは、人のレビューでしか見つからなかった</td>
+</tr>
+</tbody>
+</table>
+<h3 id="bolt-3">Bolt 3 の前提（更新）<a class="headerlink" href="#bolt-3" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">#</th>
+<th style="text-align: left;">前提</th>
+<th style="text-align: left;">状態</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;"><strong>認証方式の決定</strong>: 決定済み（2026-12-25、<a href="../../../adr/bouquet/0007-authentication/">ADR-0007</a>。Spring Security のパスワードと OTP の二段階認証）。実装計画は <a href="../bolt_3_plan/">Bolt 3 計画</a>。細部は Plan Approval で確認する。<strong>Bolt 3 が大きくなる</strong>（認証、識別、注文）ため、注文を Bolt 4 へ送る判断を、計画のステップ 12 で行えるようにする</td>
+<td style="text-align: left;">決定済み（Plan Approval 済み 2026-12-25）</td>
+</tr>
+<tr>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;"><strong>確保の契約の最終形</strong>（下記）。受注 Unit が呼ぶ契約を、ドメインの型を外へ出さない DTO（record）だけにする（レビュー H3）</td>
+<td style="text-align: left;">Bolt 3 の最初に実施</td>
+</tr>
+<tr>
+<td style="text-align: left;">3</td>
+<td style="text-align: left;"><strong>受注 Unit 用の依存の規則</strong>を ArchUnit に先に用意する（stock・procurement は ordering に依存しない。レビュー H4）</td>
+<td style="text-align: left;">Bolt 3 の最初に実施</td>
+</tr>
+<tr>
+<td style="text-align: left;">4</td>
+<td style="text-align: left;">画面は認証なし・開発環境のみ（P10）。デモ環境へ Bolt 2 を反映するときは、認証方式の決定との関係を確かめる</td>
+<td style="text-align: left;">保留</td>
+</tr>
+</tbody>
+</table>
+<h3 id="bolt-3_1">確保の契約の最終形（Bolt 3 の最初に確定する）<a class="headerlink" href="#bolt-3_1" title="Permanent link">&para;</a></h3>
+<p>受注 Unit が呼ぶ確保の契約は、現在の <code>StockService</code> の次の操作である。形は Bolt 3 の設計で確定する。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">操作</th>
+<th style="text-align: left;">現在の形</th>
+<th style="text-align: left;">Bolt 3 で決めること</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">確保</td>
+<td style="text-align: left;"><code>reserve(orderId, shipDate, lines)</code> → <code>Outcome.Accepted</code> / <code>Rejected(itemId, firstShortageDate)</code></td>
+<td style="text-align: left;">同じ受注をもう一度呼ぶと、現在は <code>DomainViolation</code>（例外）になる。再試行・受注の構成変更のときの<strong>冪等性</strong>と、数量の変更をどう扱うか</td>
+</tr>
+<tr>
+<td style="text-align: left;">解放</td>
+<td style="text-align: left;"><code>release(orderId, itemIds)</code></td>
+<td style="text-align: left;">受注の取り消し（決定 3: キャンセルしない）との関係</td>
+</tr>
+<tr>
+<td style="text-align: left;">移動（届け日変更）</td>
+<td style="text-align: left;"><code>move(orderId, newShipDate, itemIds)</code> → <code>Outcome</code></td>
+<td style="text-align: left;">届け日変更の仕様（未確定。Bolt 6 まで）と、変更回数の上限（決定 4）をどこが守るか</td>
+</tr>
+<tr>
+<td style="text-align: left;">読み取り</td>
+<td style="text-align: left;"><code>ItemProjection</code>、<code>stockOf</code></td>
+<td style="text-align: left;">ドメインの型（<code>Projection</code>、<code>ItemStock</code>）を返している。DTO に直す（H3）。表示用の読み取りは、契約とは別の問い合わせに分ける</td>
+</tr>
+<tr>
+<td style="text-align: left;">契約の違反</td>
+<td style="text-align: left;">確保の拒否は戻り値、入荷・入荷予定の違反は <code>StockService.StockViolation</code></td>
+<td style="text-align: left;">確保の契約の違反も、他の Unit に在庫のドメインの型を出さない形に揃える</td>
+</tr>
+</tbody>
+</table>
+<h3 id="validating-design-c"><code>validating-design</code> 軸 C（過去の計画との連続性）<a class="headerlink" href="#validating-design-c" title="Permanent link">&para;</a></h3>
+<p>Bolt 2 の設計を Bolt 1 の確立済みの規約と突き合わせた。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">観点</th>
+<th style="text-align: left;">結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">テーブル名・列名</td>
+<td style="text-align: left;">連続している。Unit の接頭辞（<code>cat_</code>、<code>stk_</code>、<code>prc_</code>）、主キー <code>&lt;エンティティ&gt;_id</code>、制約名（<code>uq_</code>、<code>pk_</code>）、索引名（<code>ix_</code>）</td>
+</tr>
+<tr>
+<td style="text-align: left;">URL</td>
+<td style="text-align: left;">連続している。<code>/admin/&lt;名詞&gt;</code>（<code>items</code>、<code>suppliers</code>、<code>products</code> → <code>stock</code>、<code>purchase-orders</code>）</td>
+</tr>
+<tr>
+<td style="text-align: left;">ユビキタス言語</td>
+<td style="text-align: left;">連続している。単品、仕入先、品質維持日数、購入単位、リードタイム。新語（ロット、入荷予定、確保、廃棄、差異）は用語集に出る</td>
+</tr>
+<tr>
+<td style="text-align: left;">依存 DAG</td>
+<td style="text-align: left;">連続している（catalog → stock → procurement）。ArchUnit で守る</td>
+</tr>
+<tr>
+<td style="text-align: left;">差異</td>
+<td style="text-align: left;">入荷の画面と廃棄の画面の URL のパス変数名が <code>id</code> と <code>itemId</code> で揃っていない（見た目だけ。機能に影響しない）。<strong>Bolt 3 の画面から、<code>{itemId}</code> のように意味のある名前に揃える</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="13-bolt-3-bolt-4">13. Bolt 3 の実績と、Bolt 4 の前提の更新<a class="headerlink" href="#13-bolt-3-bolt-4" title="Permanent link">&para;</a></h2>
+<p>2026-12-25 に Bolt 3（認証の unit-account、unit-customer の識別、unit-order。US-05、US-06、US-07）を実装した。詳細は <a href="../bolt_3_plan/">Bolt 3 計画</a>の第 10 章と<a href="../../../review/bouquet/bolt_3_review_20261225/">レビュー</a>を参照。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">項目</th>
+<th style="text-align: left;">結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">完了条件</td>
+<td style="text-align: left;">一部満たした。全体テスト 566 件、失敗 0。変異スコア 83%・83%・100%、ドメインのカバレッジ 94〜100%。画面の手動確認・依存の脆弱性の検査・CI の実行は未実施</td>
+</tr>
+<tr>
+<td style="text-align: left;">差異</td>
+<td style="text-align: left;">受注 ID を先に採番する（確保が受注 ID を要するため。拒否時は欠番）。OTP は JDK の HMAC で自前実装し、QR コードは未導入</td>
+</tr>
+</tbody>
+</table>
+<h3 id="bolt-4">Bolt 4 の前提（更新）<a class="headerlink" href="#bolt-4" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">#</th>
+<th style="text-align: left;">前提</th>
+<th style="text-align: left;">状況</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">公開環境に出す前に、レビューの高（H2: 既定の OTP 鍵、H3: OTP 未登録のアカウント、H4: ロック、H5: 運用手順書、H7: QR コード、H8: 電話注文の検索）への対応を決める</td>
+<td style="text-align: left;">人の判断待ち</td>
+</tr>
+<tr>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">出荷（unit-shipping）は、<code>ord_order</code> の状態遷移（受注済 → 出荷済）を使う。確保の消し込みは Bolt 2 の契約を使う</td>
+<td style="text-align: left;">前提どおり</td>
+</tr>
+<tr>
+<td style="text-align: left;">3</td>
+<td style="text-align: left;">同じ注文キーの同時の二重の確定を冪等にするか（レビュー M1）</td>
+<td style="text-align: left;">人の判断待ち</td>
+</tr>
+</tbody>
+</table>
 
 
 

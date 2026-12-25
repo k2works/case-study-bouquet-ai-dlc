@@ -1258,6 +1258,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unit-unit-stock_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unit: unit-stock（追加）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Unit: unit-stock（追加）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#us-19" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        US-19 廃棄を登録する
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#unit-unit-shipping" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6117,6 +6145,14 @@
 <td style="text-align: left;">高</td>
 <td style="text-align: left;">フェーズ 3</td>
 </tr>
+<tr>
+<td style="text-align: left;">US-19</td>
+<td style="text-align: left;">廃棄を登録する</td>
+<td style="text-align: left;">UC-13</td>
+<td style="text-align: left;">unit-stock</td>
+<td style="text-align: left;">高</td>
+<td style="text-align: left;">フェーズ 1（Bolt 2）</td>
+</tr>
 </tbody>
 </table>
 <h2 id="unit-unit-catalog">Unit: unit-catalog<a class="headerlink" href="#unit-unit-catalog" title="Permanent link">&para;</a></h2>
@@ -6274,13 +6310,31 @@
 <strong>なぜなら</strong>: 在庫推移を実際の在庫と合わせたいから</p>
 <p><strong>受入条件</strong>:</p>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 状態「発注済」の発注がある、When 入荷を登録する、Then 発注が「入荷済」になり、発注の数量の在庫が、入荷日 + 品質維持日数を品質維持期限として登録される</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 状態「発注済」の発注がある、When 受取数量を指定して入荷を登録する、Then 発注が「入荷済」になり、受取数量の在庫が、入荷日 + 品質維持日数を品質維持期限として登録される</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 入荷が登録された、When 在庫推移を開く、Then 入荷予定が実績の在庫に置き換わっている</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 状態が「入荷済」の発注を選んだ、When 入荷を登録する、Then 登録されない</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 納品の数量が発注の数量と違う、When 入荷を登録する、Then 登録されない（未確定事項 9 の暫定決定）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 受取数量が発注の数量と違う（1 以上）、When 入荷を登録する、Then 受取数量で登録され、発注の数量との差異が入荷に記録される。発注は「入荷済」になる（発注より多い受取も登録できる）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 受取数量が 0 である、When 入荷を登録する、Then 登録されない（欠品の運用は範囲外）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 差異のせいで、受け付け済みの確保が不足に転じる、When 入荷を登録する、Then 入荷は拒否されず、不足が在庫推移に出る</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 対応する発注がない、When 入荷を登録する、Then 登録されない</li>
 </ul>
-<p><strong>AI の仮定</strong>: 数量が違う納品の運用は未決（<a href="../unit_definition/">Unit 定義</a> 論点 3）。</p>
+<p><strong>AI の仮定</strong>: 差異は受取数量で登録し記録する（<a href="../unit_definition/">Unit 定義</a> 論点 3 (b)。Bolt 2 の決定 P1・P2、2026-12-25 に k2works が承認）。欠品（受取 0）と分納は範囲外。差異で不足に転じた確保の是正は、Bolt 4 以降の運用。</p>
+<h2 id="unit-unit-stock_1">Unit: unit-stock（追加）<a class="headerlink" href="#unit-unit-stock_1" title="Permanent link">&para;</a></h2>
+<h3 id="us-19">US-19 廃棄を登録する<a class="headerlink" href="#us-19" title="Permanent link">&para;</a></h3>
+<p><strong>ユースケース</strong>: UC-13</p>
+<p><strong>として</strong>: 仕入スタッフ
+<strong>したい</strong>: 処分する在庫を、ロットを選んで数量と理由とともに登録したい
+<strong>なぜなら</strong>: 在庫推移を実際に合わせ、廃棄の実態（数量・理由）から廃棄率を測りたいから（廃棄ロスの削減）</p>
+<p><strong>受入条件</strong>:</p>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 残りの数量が 10 のロットがある、When 数量 3 と理由「傷み」で廃棄を登録する、Then ロットの残りが 7 になり、廃棄（ロット・数量・理由・日）が記録される</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 廃棄が登録された、When 在庫推移を開く、Then 日別の在庫予定数が廃棄の数量だけ減っている</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 廃棄する数量がロットの残りより多い、または 1 未満、When 廃棄を登録する、Then 登録されない</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 理由が選ばれていない、または「その他」で説明がない、When 廃棄を登録する、Then 登録されない</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 廃棄で、受け付け済みの確保が不足に転じる、When 廃棄を登録する、Then 廃棄は拒否されず、不足が在庫推移に出る</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 登録が失敗した、When ロットと廃棄の記録を見る、Then 変更前のままである</li>
+</ul>
+<p><strong>AI の仮定</strong>: ロットを選んで廃棄する。理由は、期限切れ・傷み・棚卸の差異（減る方向）・その他。取り消しと、増える方向の調整は範囲外（<a href="../unit_definition/">Unit 定義</a> 論点 7 (a)。Bolt 2 の決定 P3）。</p>
 <h2 id="unit-unit-shipping">Unit: unit-shipping<a class="headerlink" href="#unit-unit-shipping" title="Permanent link">&para;</a></h2>
 <h3 id="us-13">US-13 当日の出荷対象と必要な花材を確認する<a class="headerlink" href="#us-13" title="Permanent link">&para;</a></h3>
 <p><strong>ユースケース</strong>: UC-11</p>
@@ -6420,6 +6474,10 @@
 <tr>
 <td style="text-align: left;">UC-12</td>
 <td style="text-align: left;">US-14</td>
+</tr>
+<tr>
+<td style="text-align: left;">UC-13</td>
+<td style="text-align: left;">US-19</td>
 </tr>
 </tbody>
 </table>

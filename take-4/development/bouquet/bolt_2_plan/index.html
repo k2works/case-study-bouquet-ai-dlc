@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Bolt 2 の計画。在庫の日ごとのシミュレーションと確保の判定（ADR-0003）を中核に、発注・入荷・在庫推移・廃棄の登録を作る。インサイドアウト。Plan Approval の前の初稿。">
+        <meta name="description" content="Bolt 2 の計画。在庫の日ごとのシミュレーションと確保の判定（ADR-0003）を中核に、発注・入荷・在庫推移・廃棄の登録を作る。インサイドアウト。Plan Approval 済み（2026-12-25）。実装・レビュー・ふりかえりを記録済み（人のレビュー待ち）。">
       
       
         <meta name="author" content="Project Team">
@@ -2109,6 +2109,128 @@
       
     </span>
   </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-5-2026-12-25" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. ステップ 5: 確保の判定のドメイン設計案（承認済み 2026-12-25）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="9. ステップ 5: 確保の判定のドメイン設計案（承認済み 2026-12-25）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#91-stocksimulation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.1 StockSimulation（ドメインサービス。ステートレス）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#92-itemstock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.2 ItemStock（集約ルート。単品ごと）の操作
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#93-110" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.3 例 1〜10 との照合（設計の机上確認）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#94" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.4 設計の判断が要る点（承認でお願いします）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-192026-12-25" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. ふりかえり（ステップ 19。2026-12-25）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10. ふりかえり（ステップ 19。2026-12-25）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        仮説の検証結果
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ゲート密度の実績
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        学び（ガードレール候補）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        未決・次に回すもの（人の判断待ち）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -5819,7 +5941,7 @@
 
 
 <h1 id="bolt-2-unit-stockunit-procurement">Bolt 2 計画 - unit-stock・unit-procurement（確保の判定の検証）<a class="headerlink" href="#bolt-2-unit-stockunit-procurement" title="Permanent link">&para;</a></h1>
-<p><a href="../release_plan/">リリース計画</a>の Bolt 2。<a href="../../../reference/%E3%83%AA%E3%83%AA%E3%83%BC%E3%82%B9%E3%83%BB%E3%82%A4%E3%83%86%E3%83%AC%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3%E8%A8%88%E7%94%BB%E3%82%AC%E3%82%A4%E3%83%89_AI-DLC%E7%89%88/">ガイド（AI-DLC 版）</a>第 2 章の承認駆動に従う。<strong>このステップ計画は、人が Plan Approval を行うまで、コードを書かない。</strong> ゲート密度は、Bolt 1 のふりかえりの承認（2026-12-25）に従い、<strong>Plan Approval、受入シナリオ、確認必須の操作（スキーマ）、Bolt の終わりのレビュー</strong>に絞る。ただし、確保の判定は HIGH リスクのため、ドメインの設計にもゲートを置く。</p>
+<p><a href="../release_plan/">リリース計画</a>の Bolt 2。<a href="../../../reference/%E3%83%AA%E3%83%AA%E3%83%BC%E3%82%B9%E3%83%BB%E3%82%A4%E3%83%86%E3%83%AC%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3%E8%A8%88%E7%94%BB%E3%82%AC%E3%82%A4%E3%83%89_AI-DLC%E7%89%88/">ガイド（AI-DLC 版）</a>第 2 章の承認駆動に従う。<strong>このステップ計画は、人が Plan Approval を行うまでコードを書かない方針だった（2026-12-25 に承認済み）。</strong> ゲート密度は、Bolt 1 のふりかえりの承認（2026-12-25）に従い、<strong>Plan Approval、受入シナリオ、確認必須の操作（スキーマ）、Bolt の終わりのレビュー</strong>に絞る。ただし、確保の判定は HIGH リスクのため、ドメインの設計にもゲートを置く。</p>
 <h2 id="1-bolt">1. Bolt ゴール<a class="headerlink" href="#1-bolt" title="Permanent link">&para;</a></h2>
 <p><strong>発注 → 入荷 → 在庫推移の表示</strong>が、画面から DB まで通る。そして、<strong>確保の判定が <a href="../../../adr/bouquet/0003-stock-availability-rule/">ADR-0003</a> の例 1〜10 を満たす</strong>ことを、ユニットテストとプロパティテストで確かめる。確保を呼ぶ側（unit-order）は Bolt 3 だが、判定そのものは Bolt 2 で、<strong>先に作って検証する</strong>（最大のリスクを早く潰す）。</p>
 <p><strong>確かめたい仮説</strong>（リリース計画 第 6 章）:</p>
@@ -5995,51 +6117,59 @@
 <h3 id="_1">計画と設計<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 1. <strong>（ゲート）この計画の Plan Approval。</strong> 前提 P1〜P4・P7 の判断（要確認の 5 件）を確認する（2026-12-25、k2works が 5 件とも案どおり承認。P5・P6・P8〜P12 は異論なし）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 2. 要件の更新を起案する: US-12 の受入条件を P1・P2 に合わせて書き直し、UC-13・US-19（廃棄の登録）を追加する（<a href="../../../requirements/bouquet/user_story/">ユーザーストーリー</a>、<a href="../../../requirements/bouquet/system_usecase/">システムユースケース</a>、<a href="../../../requirements/bouquet/unit_definition/">Unit 定義</a> のトレーサビリティ）。GitHub の Issue は、同期を指示された後に更新する</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 3. 設計ドキュメントを更新する: <a href="../../../design/bouquet/domain-model/">ドメインモデル</a>（<code>Disposal</code>、受取数量と差異、P4 の行の作成）、<a href="../../../design/bouquet/data-model/">データモデル</a>（<code>stk_disposal</code>、<code>prc_arrival.note</code>、P4）、<a href="../../../design/bouquet/ui_design/">UI 設計</a>（A-18、A-06 の URL、サイドナビ）。更新後、<code>validating-design</code> を実行する</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 4. <strong>（ゲート）受入シナリオの承認。</strong> 日本語 Gherkin を起案する: <code>features/stock/在庫推移.feature</code>（US-09 の 5 条件）、<code>features/procurement/発注.feature</code>（US-11 の 5 条件）、<code>入荷.feature</code>（US-12 の書き直した条件）、<code>features/stock/廃棄.feature</code>（US-19）、<code>features/stock/確保の判定.feature</code>（ADR-0003 の例 1〜10。確保を直接呼ぶ。画面なし）。<code>@wip</code> を付けて起案する</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 2. 要件の更新を起案する: US-12 の受入条件を P1・P2 に合わせて書き直し、UC-13・US-19（廃棄の登録）を追加する（<a href="../../../requirements/bouquet/user_story/">ユーザーストーリー</a>、<a href="../../../requirements/bouquet/system_usecase/">システムユースケース</a>、<a href="../../../requirements/bouquet/unit_definition/">Unit 定義</a> のトレーサビリティ）。GitHub の Issue は、同期を指示された後に更新する</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 3. 設計ドキュメントを更新する: <a href="../../../design/bouquet/domain-model/">ドメインモデル</a>（<code>Disposal</code>、受取数量と差異、P4 の行の作成）、<a href="../../../design/bouquet/data-model/">データモデル</a>（<code>stk_disposal</code>、<code>prc_arrival.note</code>、P4）、<a href="../../../design/bouquet/ui_design/">UI 設計</a>（A-18、A-06 の URL、サイドナビ）。更新後、<code>validating-design</code> を実行する</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 4. <strong>（ゲート）受入シナリオの承認。</strong>（2026-12-25、k2works が承認。<code>@wip</code> 付きの 5 本、計 37 シナリオ。分納はシナリオに入れない＝範囲外のまま） 日本語 Gherkin を起案する: <code>features/stock/在庫推移.feature</code>（US-09 の 5 条件）、<code>features/procurement/発注.feature</code>（US-11 の 5 条件）、<code>入荷.feature</code>（US-12 の書き直した条件）、<code>features/stock/廃棄.feature</code>（US-19）、<code>features/stock/確保の判定.feature</code>（ADR-0003 の例 1〜10。確保を直接呼ぶ。画面なし）。<code>@wip</code> を付けて起案する</li>
 </ul>
 <h3 id="unit-stock">unit-stock の内側（インサイドアウト。ドメインから）<a class="headerlink" href="#unit-stock" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 5. <strong>（ゲート）確保の判定のドメインの設計。</strong> <code>StockSimulation</code> の入出力と、<code>ItemStock</code> の操作を、例 1〜10 と照らして確認する（HIGH リスクのため）。ADR-0003 の確認 1〜3 の解釈（期限の日まで使える、入荷予定を数える、期限の近い順）を、テストの名前に書く</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 6. ドメインを TDD で実装する（Red→Green→Refactor）。(a) <code>StockSimulation</code>（日別の在庫予定数・廃棄予定・不足の日）、(b) 例 1〜10 のユニットテスト（正本）、(c) <code>ItemStock</code> の確保・解放・移動・入荷予定・入荷・廃棄（不変条件: 計画が成り立つ、期限は入荷時に確定、残数は 0 以上）、(d) jqwik のプロパティ（受け付けた確保の計画は、どの日も満たせる／解放しても成り立つ／確保の順序によらず判定が同じ）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 7. <strong>（ゲート・確認必須）スキーマ案 <code>V2__stock_procurement.sql</code> の承認。</strong> 案を提示する（スクラッチパッドに書き、H2 と PostgreSQL の両方で検査してから見せる）。承認後に配置する</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 8. 永続化: MyBatis のリポジトリ（<code>ItemStock</code> の読み込み・保存、<code>SELECT ... FOR UPDATE</code>、複数単品の昇順ロック）。<code>@MybatisTest</code> で、保存→復元、一意・外部キー・CHECK 違反、行の作成（P4）を確かめる</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 9. アプリケーションサービス（stock の契約）: 入荷予定の登録、在庫の増加、確保・解放・移動（複数単品は ID の昇順にロック。全部確保できなければ全部取り消す）、廃棄の登録、在庫推移の取得。カタログの契約（P5）から品質維持日数を読む。<strong>同一トランザクション</strong>で動くことを結合テストで確かめる</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 10. <strong>並行テスト（PostgreSQL、Testcontainers）</strong>: 同じ単品に同時に確保して、合計が在庫を超えないこと。複数単品の確保でデッドロックしないこと。H2 でも、可能な範囲で同じテストを通し、差を記録する</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 11. 性能の確認（NFR-P-03）: 30 日・単品あたり数十ロット・数百の確保で、在庫推移と確保の判定の時間を測り、結果を記録する</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 5. <strong>（ゲート）確保の判定のドメインの設計。</strong>（2026-12-25、k2works が D1〜D4 を案どおり承認。第 9 章） <code>StockSimulation</code> の入出力と、<code>ItemStock</code> の操作を、例 1〜10 と照らして確認する（HIGH リスクのため）。ADR-0003 の確認 1〜3 の解釈（期限の日まで使える、入荷予定を数える、期限の近い順）を、テストの名前に書く</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 6. ドメインを TDD で実装する（stock のドメイン。ユニット 35 件 + プロパティ 4 件が成功。発注のドメインはステップ 12）（Red→Green→Refactor）。(a) <code>StockSimulation</code>（日別の在庫予定数・廃棄予定・不足の日）、(b) 例 1〜10 のユニットテスト（正本）、(c) <code>ItemStock</code> の確保・解放・移動・入荷予定・入荷・廃棄（不変条件: 計画が成り立つ、期限は入荷時に確定、残数は 0 以上）、(d) jqwik のプロパティ（受け付けた確保の計画は、どの日も満たせる／解放しても成り立つ／確保の順序によらず判定が同じ）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 7. <strong>（ゲート・確認必須）スキーマ案 <code>V2__stock_procurement.sql</code> の承認。</strong>（2026-12-25、k2works が承認。H2・PostgreSQL 18 で検査済み。配置済み） 案を提示する（スクラッチパッドに書き、H2 と PostgreSQL の両方で検査してから見せる）。承認後に配置する</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 8. 永続化: MyBatis のリポジトリ（<code>ItemStock</code> の読み込み・保存、<code>SELECT ... FOR UPDATE</code>、複数単品の昇順ロック）。<code>@MybatisTest</code> で、保存→復元、一意・外部キー・CHECK 違反、行の作成（P4）を確かめる</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 9. アプリケーションサービス（stock の契約）: 入荷予定の登録、在庫の増加、確保・解放・移動（複数単品は ID の昇順にロック。全部確保できなければ全部取り消す）、廃棄の登録、在庫推移の取得。カタログの契約（P5）から品質維持日数を読む。<strong>同一トランザクション</strong>で動くことを結合テストで確かめる</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 10. <strong>並行テスト（PostgreSQL、Testcontainers）</strong>: 同じ単品に同時に確保して、合計が在庫を超えないこと。複数単品の確保でデッドロックしないこと。H2 でも、可能な範囲で同じテストを通し、差を記録する（結果: 同じ 4 シナリオが H2・PostgreSQL 18 の両方で成功。差は観測されなかった。16 スレッドで、同じ単品の確保・逆順の複数単品・不足時の全部取り消し・初めての単品の行作成を確かめた）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 11. 性能の確認（NFR-P-03）: 30 日・単品あたり数十ロット・数百の確保で、在庫推移と確保の判定の時間を測り、結果を記録する（結果: 40 ロット・400 の確保・30 日で、DB（H2）を含む実経路を 30 回測り、在庫推移 p95 = 5 ms（最大 21 ms）、確保の判定 p95 = 9 ms（最大 14 ms）。基準は p95 で 2 秒以内。<code>StockPerformanceTest</code>、<code>@Tag("performance")</code>）</li>
 </ul>
 <h3 id="unit-procurement">unit-procurement と画面<a class="headerlink" href="#unit-procurement" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 12. 発注のドメインを TDD で実装する: 購入単位の倍数（BR-07）、入荷予定日 ≥ 発注日 + リードタイム、仕入先は単品の仕入先、状態遷移、入荷は 1 回、受取数量と差異。永続化（<code>V2</code>）とアプリケーションサービス（発注の登録 = 在庫の入荷予定の登録、入荷の登録 = 在庫の増加。同一トランザクション。失敗時は両方戻る）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 13. 画面（Web 層テストから）: A-07 発注一覧・登録（仕入先に伝える内容を示す。P8）、A-08 入荷登録（受取数量・差異の表示）、A-06 在庫推移（全単品・単品。P7）、A-18 廃棄の登録。左サイドナビに追加。誤りは同じ画面に、入力を保持して示す（Bolt 1 と同じ方針）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 14. BDD のステップ定義（薄く）。<code>@wip</code> を外し、すべてのシナリオを通す（画面から DB まで）。例 1〜10 のシナリオは、確保の契約を直接呼ぶ</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 12. 発注のドメインを TDD で実装する: 購入単位の倍数（BR-07）、入荷予定日 ≥ 発注日 + リードタイム、仕入先は単品の仕入先、状態遷移、入荷は 1 回、受取数量と差異。永続化（<code>V2</code>）とアプリケーションサービス（発注の登録 = 在庫の入荷予定の登録、入荷の登録 = 在庫の増加。同一トランザクション。失敗時は両方戻る）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 13. 画面（Web 層テストから）: A-07 発注一覧・登録（仕入先に伝える内容を示す。P8）、A-08 入荷登録（受取数量・差異の表示）、A-06 在庫推移（全単品・単品。P7）、A-18 廃棄の登録。左サイドナビに追加。誤りは同じ画面に、入力を保持して示す（Bolt 1 と同じ方針）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 14. BDD のステップ定義（薄く）。<code>@wip</code> を外し、すべてのシナリオを通す（画面から DB まで）。例 1〜10 のシナリオは、確保の契約を直接呼ぶ</li>
 </ul>
 <h3 id="_2">検証と仕上げ<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 15. ArchUnit を更新する: stock・procurement のドメインがアダプターに依存しない、Unit をまたぐ依存は application の契約だけ（DAG: catalog → stock → procurement。逆行しない）、自動発注のコードが無い（<code>@Scheduled</code> を使わない。P9）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 16. 変異テスト（PIT）を stock・procurement のドメインに実行し、変異スコア <strong>80% 以上</strong>にする。生き残った変異は、テストを足すか、理由を記録する</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 17. <code>./gradlew build jigReports schemaspy</code> を実行し、JIG の認識（日本語名・用語集・入出力）と ER 図（<code>stk_</code>・<code>prc_</code> の表の説明）を確かめる。CI に、PostgreSQL の並行テストと PIT を足す（既存のワークフローへの追加。<strong>push の後に実行を確かめる</strong>）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 18. 検証: ビルド、JaCoCo（ドメイン 90% 以上）、画面の手動確認（発注 → 入荷 → 在庫推移 → 廃棄）。<strong>（ゲート）Bolt の終わりのレビュー</strong>（<code>developing-review</code>。結果を <code>docs/review/bouquet/</code> に記録）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 15. ArchUnit を更新する: stock・procurement のドメインがアダプターに依存しない、Unit をまたぐ依存は application の契約だけ（DAG: catalog → stock → procurement。逆行しない）、自動発注のコードが無い（<code>@Scheduled</code> を使わない。P9）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 16. 変異テスト（PIT）を stock・procurement のドメインに実行し、変異スコア <strong>80% 以上</strong>にする。生き残った変異は、テストを足すか、理由を記録する（結果: 対象を各 Unit の domain に絞り、144 件を生成し 124 件を検出、変異スコア 86%、行カバレッジ 93%。生き残った 20 件の内訳は <code>build/reports/pitest/</code> の HTML にある。個別の対応は Bolt の終わりのレビューで要否を判断する）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 17. <code>./gradlew build jigReports schemaspy</code> を実行し、JIG の認識（日本語名・用語集・入出力）と ER 図（<code>stk_</code>・<code>prc_</code> の表の説明）を確かめる。CI に、PostgreSQL の並行テストと PIT を足す（既存のワークフローへの追加。<strong>push の後に実行を確かめる</strong>）（実施: ローカルで build・jigReports・schemaspy 成功。ER 図に <code>stk_</code>・<code>prc_</code> の 7 表と説明、JIG の用語集に在庫の日本語名。CI は PIT の手順を追加。並行テストは <code>build</code> に含まれる。<strong>CI の実行は push 後に確かめる = 未確認</strong>）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 18. 検証: ビルド、JaCoCo（ドメイン 90% 以上）、画面の手動確認（発注 → 入荷 → 在庫推移 → 廃棄）。<strong>（ゲート）Bolt の終わりのレビュー</strong>（<code>developing-review</code>。結果を <code>docs/review/bouquet/</code> に記録）</li>
+<li>検証の実施結果（2026-12-25）: ビルド成功。JaCoCo のドメイン行カバレッジは catalog 97.2%、stock 93.5%、procurement 100%（すべて 90% 以上）。実アプリ（開発環境）で、発注（購入単位の倍数・リードタイムの違反を拒否）→ 入荷（受取 18、差異 -2）→ 在庫推移（入荷予定日に 20、廃棄後に残り 15）→ 廃棄（理由「その他」で説明なしは拒否）を確認した。</li>
+<li>Bolt の終わりのレビュー（2026-12-25、<code>docs/review/bouquet/bolt_2_review_20261225.md</code>）: 高 6 件。k2works が提案どおりの対応を承認した。<ul>
+<li>対応済み（Bolt 2 内）: H1 廃棄理由を未選択から始める、H2 発注画面の単品の選択肢に購入単位・リードタイム・最短の入荷予定日を添える、H5 在庫の拒否を契約の例外 <code>StockService.StockViolation</code> で返し、発注側で自 Unit の違反に変換する、H6 解放・入荷が他の受注・入荷予定を巻き込まないテストを追加（変異スコア 86% → 90%）。</li>
+<li>Bolt 3 の前提（ステップ 20 で扱う）: H3 在庫の契約をドメインの型のない DTO だけにする（<code>ItemProjection</code> の <code>Projection</code>、<code>stockOf</code> の <code>ItemStock</code>）、H4 受注 Unit 用の依存の規則を最初に用意する。</li>
+<li>未決（人の判断待ち）: スキーマ変更（<code>stk_item_stock.version</code> の扱い、<code>stk_disposal</code> の <code>(item_id)</code> 索引）、画面の改善（不足の一覧、入荷待ちの先頭表示など）、取り消し・入荷予定日の変更・分割納品のストーリー化。これらはレビューの中・低の指摘とあわせてふりかえりに記録する。</li>
+</ul>
+</li>
 </ul>
 <h3 id="_3">ふりかえり<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 19. 仮説の検証結果（性能、H2 と PostgreSQL の差、並行の確保）と、ゲート密度の実績を記録する</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 20. リリース計画・Bolt 3 の前提を更新する（認証方式の決定、確保の契約の最終形、<code>validating-design</code> の軸 C）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 21. ドキュメント同期: <code>docs/development/bouquet/index.md</code>、<code>release_plan.md</code>、<code>log.md</code>、<code>okf:check</code></li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 19. 仮説の検証結果（性能、H2 と PostgreSQL の差、並行の確保）と、ゲート密度の実績を記録する</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 20. リリース計画・Bolt 3 の前提を更新する（認証方式の決定、確保の契約の最終形、<code>validating-design</code> の軸 C）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 21. ドキュメント同期: <code>docs/development/bouquet/index.md</code>、<code>release_plan.md</code>、<code>log.md</code>、<code>okf:check</code></li>
 </ul>
 <h2 id="6-dod">6. 完了条件（DoD）<a class="headerlink" href="#6-dod" title="Permanent link">&para;</a></h2>
 <p>リリース計画の Bolt 2 の完了条件に加えて、次を満たす。</p>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 確保の判定が ADR-0003 の例 1〜10 をすべて満たす（ユニットテストが正本）。プロパティテストが通る</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 発注 → 入荷 → 在庫推移の表示が、画面から DB まで通る（BDD）。差異と廃棄が記録される</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 確保の並行テストが PostgreSQL で通る。ロックの順序でデッドロックしない</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 性能の測定結果が記録され、NFR-P-03 を満たす（満たさなければ、設計の見直しの論点にする）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> ドメインの変異スコアが 80% 以上、ArchUnit が通る（DAG の逆行・自動発注なし）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>./gradlew build jigReports schemaspy</code> が成功し、解析の失敗がない</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 要件・設計ドキュメントが、決定（論点 3・7、P1〜P4・P7）と一致している</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 画面は認証なしであり、公開環境に出していない（P10）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 確保の判定が ADR-0003 の例 1〜10 をすべて満たす（ユニットテストが正本）。プロパティテストが通る</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 発注 → 入荷 → 在庫推移の表示が、画面から DB まで通る（BDD）。差異と廃棄が記録される</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 確保の並行テストが PostgreSQL で通る。ロックの順序でデッドロックしない</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 性能の測定結果が記録され、NFR-P-03 を満たす（満たさなければ、設計の見直しの論点にする）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> ドメインの変異スコアが 80% 以上（実績 90%）、ArchUnit が通る（DAG の逆行・自動発注なし）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>./gradlew build jigReports schemaspy</code> が成功し、解析の失敗がない</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 要件・設計ドキュメントが、決定（論点 3・7、P1〜P4・P7）と一致している</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 画面は認証なしであり、公開環境に出していない（P10。デモ環境には Bolt 2 を反映していない）</li>
 </ul>
+<p>実績は第 10 章。CI の実行（PostgreSQL の並行テスト・PIT）だけは、push の後に確かめる。</p>
 <h2 id="7">7. リスク<a class="headerlink" href="#7" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -6091,6 +6221,289 @@
 <li><strong>P7</strong>（A-06 を全単品でも使い、A-12 は Bolt 5 で不足の区別を足す）</li>
 <li>そのほか、P5・P6・P8〜P12 に異論があれば。</li>
 </ol>
+<h2 id="9-5-2026-12-25">9. ステップ 5: 確保の判定のドメイン設計案（承認済み 2026-12-25）<a class="headerlink" href="#9-5-2026-12-25" title="Permanent link">&para;</a></h2>
+<p>HIGH リスクのため、実装の前に、入出力と操作を、ADR-0003 の例 1〜10 と照らして確認する（ゲート）。</p>
+<h3 id="91-stocksimulation">9.1 <code>StockSimulation</code>（ドメインサービス。ステートレス）<a class="headerlink" href="#91-stocksimulation" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">項目</th>
+<th style="text-align: left;">内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">入力</td>
+<td style="text-align: left;"><code>List&lt;LotSnapshot&gt;</code>（入荷日、期限、残りの数量）、<code>List&lt;ExpectedArrivalSnapshot&gt;</code>（入荷予定日、数量、<strong>期限</strong>）、<code>List&lt;ReservationSnapshot&gt;</code>（出荷日、数量）、<code>LocalDate from</code>、<code>LocalDate to</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">出力</td>
+<td style="text-align: left;"><code>Projection</code>: 日ごとの <code>DayProjection(date, projectedQuantity, arrivalQuantity, reservedQuantity, expiringQuantity)</code> と、<code>shortageDates</code>（不足の日。空なら成り立つ）</td>
+</tr>
+<tr>
+<td style="text-align: left;">振る舞い</td>
+<td style="text-align: left;">日付 <code>from</code>〜<code>to</code> を 1 日ずつ進める。日 t に、入荷日 ≤ t ≤ 期限のロット（入荷予定は入荷予定日から 1 つのロットとして数える。確認 2）を集め、t が出荷日の確保の合計を、<strong>期限の近い順</strong>に消費する（確認 3）。使えるロットの合計が足りない日は不足（その日の消費は、あるだけ）。t の翌日に、期限が t のロットの残りを廃棄予定にする</td>
+</tr>
+<tr>
+<td style="text-align: left;">状態</td>
+<td style="text-align: left;">日をまたいで、ロットの残りの数量を持ち回る（入力は変更しない。内部で複製する）</td>
+</tr>
+<tr>
+<td style="text-align: left;">計算量</td>
+<td style="text-align: left;">日数 × 使えるロット数（NFR-P-03: 30 日・数十ロットで、桁違いに余裕がある）</td>
+</tr>
+<tr>
+<td style="text-align: left;">期限の数え方（確認 1）</td>
+<td style="text-align: left;">期限の日まで使える。<code>ExpiryDate = 入荷日 + 品質維持日数</code>。翌日から使えない（例 3・4）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="92-itemstock">9.2 <code>ItemStock</code>（集約ルート。単品ごと）の操作<a class="headerlink" href="#92-itemstock" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">操作</th>
+<th style="text-align: left;">入力</th>
+<th style="text-align: left;">出力・効果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>reserve</code></td>
+<td style="text-align: left;">受注 ID、出荷日、数量</td>
+<td style="text-align: left;">既存の確保に加えて全期間を <code>StockSimulation</code> で流し、<strong>不足の日がなければ</strong>確保を追加して <code>Accepted</code>。あれば <code>Rejected(最初の不足の日)</code> で、状態は変えない（例 1〜6）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>release</code></td>
+<td style="text-align: left;">受注 ID</td>
+<td style="text-align: left;">確保を取り除く（なければ何もしない）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>move</code></td>
+<td style="text-align: left;">受注 ID、新しい出荷日</td>
+<td style="text-align: left;">自分の確保を除いてから <code>reserve</code> と同じ判定。失敗なら元のまま（例 10）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>registerExpectedArrival</code></td>
+<td style="text-align: left;">発注 ID、入荷予定日、数量、品質維持日数</td>
+<td style="text-align: left;">入荷予定を追加（期限 = 入荷予定日 + 品質維持日数）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>receive</code></td>
+<td style="text-align: left;">発注 ID、入荷日、受取数量、品質維持日数</td>
+<td style="text-align: left;">入荷予定を取り除き、ロットを追加する。<strong>不足に転じても拒否しない</strong>（P2）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>dispose</code></td>
+<td style="text-align: left;">ロット ID、数量、理由、説明、日</td>
+<td style="text-align: left;">数量 1 以上・残り以下・理由必須（「その他」は説明）。ロットの残りを減らし、廃棄を記録する。<strong>不足に転じても拒否しない</strong>（P2）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>project</code></td>
+<td style="text-align: left;">期間</td>
+<td style="text-align: left;"><code>StockSimulation</code> の結果（保存しない）</td>
+</tr>
+</tbody>
+</table>
+<p>「今日」は <code>Clock</code> を注入する。シミュレーションの開始日は今日。<strong>出荷日が今日より前の確保</strong>は、今日の確保として数える（過ぎた出荷の救済は論点 10。Bolt 4）。</p>
+<h3 id="93-110">9.3 例 1〜10 との照合（設計の机上確認）<a class="headerlink" href="#93-110" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">例</th>
+<th style="text-align: left;">操作</th>
+<th style="text-align: left;">判定の根拠（設計のどこで決まるか）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1・2</td>
+<td style="text-align: left;"><code>reserve</code> 10 / 11</td>
+<td style="text-align: left;">06-02 に使えるロット = 10。確保 10 は不足なし、11 は不足</td>
+</tr>
+<tr>
+<td style="text-align: left;">3・4</td>
+<td style="text-align: left;"><code>reserve</code>（06-04 / 06-05）</td>
+<td style="text-align: left;">期限 = 06-04（入荷 06-01 + 3）。06-04 は使える、06-05 は使えない（ロットが範囲外）</td>
+</tr>
+<tr>
+<td style="text-align: left;">5</td>
+<td style="text-align: left;">既存 6 + 要求 5</td>
+<td style="text-align: left;">同じ日の確保の合計 11 &gt; 10</td>
+</tr>
+<tr>
+<td style="text-align: left;">6</td>
+<td style="text-align: left;">既存 06-04 に 8、要求 06-02 に 3</td>
+<td style="text-align: left;">06-02 に 3 を引くと 06-04 に残り 7 &lt; 8。<strong>判定は要求の日だけでなく、全期間を流す</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">7</td>
+<td style="text-align: left;">入荷予定 06-03 に 10</td>
+<td style="text-align: left;">入荷予定を、入荷予定日から 1 ロットとして数える（確認 2 の承認どおり）。可</td>
+</tr>
+<tr>
+<td style="text-align: left;">8</td>
+<td style="text-align: left;">06-01 に 10、06-02 に 5、06-05 に 5</td>
+<td style="text-align: left;">06-05 に使えるのは 06-02 のロット（期限 06-05）だけ。5 を確保できる。期限の近い順</td>
+</tr>
+<tr>
+<td style="text-align: left;">9</td>
+<td style="text-align: left;">06-02 に確保 4。06-05 の廃棄予定</td>
+<td style="text-align: left;">06-04 が期限で、残り 10 − 4 = 6。確保した 4 は含まない</td>
+</tr>
+<tr>
+<td style="text-align: left;">10</td>
+<td style="text-align: left;">06-02 の確保 4 を 06-04 に移す</td>
+<td style="text-align: left;">自分の確保を除いてから判定する。二重に数えない。可</td>
+</tr>
+</tbody>
+</table>
+<h3 id="94">9.4 設計の判断が要る点（承認でお願いします）<a class="headerlink" href="#94" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">#</th>
+<th style="text-align: left;">内容</th>
+<th style="text-align: left;">案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">D1</td>
+<td style="text-align: left;"><strong>入荷予定の期限をどこで決めるか</strong>。データモデルの <code>stk_expected_arrival</code> には期限の列がない。品質維持日数は、のちに単品で更新される</td>
+<td style="text-align: left;">入荷予定に<strong>登録時の品質維持日数（<code>shelf_life_days</code>）の列を足す</strong>（ロットの期限が入荷時に確定するのと同じ考え方）。V2 のスキーマ案（ステップ 7）に含める</td>
+</tr>
+<tr>
+<td style="text-align: left;">D2</td>
+<td style="text-align: left;"><code>reserve</code> の結果の型</td>
+<td style="text-align: left;"><code>Accepted</code> / <code>Rejected(最初の不足の日)</code>（例外にしない。拒否は通常の結果）</td>
+</tr>
+<tr>
+<td style="text-align: left;">D3</td>
+<td style="text-align: left;">消費の順序が同じ期限のとき</td>
+<td style="text-align: left;">ロット ID の昇順（決定的にする。テストを安定させる）</td>
+</tr>
+<tr>
+<td style="text-align: left;">D4</td>
+<td style="text-align: left;">確保の数量・日の検証</td>
+<td style="text-align: left;">数量は 1 以上、出荷日は今日以降（<code>Clock</code>）。範囲外はドメインの検証違反</td>
+</tr>
+</tbody>
+</table>
+<h2 id="10-192026-12-25">10. ふりかえり（ステップ 19。2026-12-25）<a class="headerlink" href="#10-192026-12-25" title="Permanent link">&para;</a></h2>
+<p>ふりかえりの内容は AI の起案です。ガードレール候補の反映と、中・低の指摘の扱いは、人の判断を待ちます。</p>
+<h3 id="_4">仮説の検証結果<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">仮説</th>
+<th style="text-align: left;">結果</th>
+<th style="text-align: left;">根拠</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">日ごとのシミュレーションは、実データで速く正しく動くか</td>
+<td style="text-align: left;"><strong>正しく動く。速さは基準に十分な余裕がある。ただし、データは合成で、実データでは未検証</strong></td>
+<td style="text-align: left;">確保の判定は ADR-0003 の例 1〜10 を満たし、jqwik の性質テストも通った。性能は、40 ロット・400 確保・30 日で、在庫推移 p95 = 5 ms、確保の判定 p95 = 9 ms（基準 NFR-P-03 は 2 秒）。履歴（数量 0 のロット、過去の廃棄）が増えると、ロックのたびに全履歴を読むので処理時間が延びる（レビュー M3）。実データで測り直す</td>
+</tr>
+<tr>
+<td style="text-align: left;">H2 と PostgreSQL の差は問題にならないか</td>
+<td style="text-align: left;"><strong>観測された差はなかった</strong></td>
+<td style="text-align: left;"><code>V2__stock_procurement.sql</code> は両方で適用できた。並行テスト（16 スレッド。同じ単品の確保、逆順の複数単品、不足時の全部取り消し、初めての単品の行作成）は、H2・PostgreSQL 18 とも 4 件ずつ成功した。<code>INSERT ... ON CONFLICT DO NOTHING</code> と <code>SELECT ... FOR UPDATE</code> は H2（PostgreSQL 互換モード）でも動く。ただし、H2 は単一プロセスなので、並行の本番相当の検証は PostgreSQL で行う方針は変えない</td>
+</tr>
+<tr>
+<td style="text-align: left;">確保の並行は守れるか</td>
+<td style="text-align: left;"><strong>守れた</strong></td>
+<td style="text-align: left;">単品 ID の昇順にロックし、全部足りるときだけ保存する。デッドロックは起きず、全部成功か全部失敗になった。確保は、在庫を超えて受け付けなかった</td>
+</tr>
+<tr>
+<td style="text-align: left;">変更に強いテストか</td>
+<td style="text-align: left;"><strong>おおむね強い。要素 1 件の fixture に弱点があった</strong></td>
+<td style="text-align: left;">変異スコア 86%（レビュー後 90%）。生き残りの中心は、<code>release</code>・<code>receive</code> の <code>removeIf</code> の述語を <code>true</code> にする変異で、fixture が 1 件のため検出できなかった（H6 で対応）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_5">ゲート密度の実績<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">項目</th>
+<th style="text-align: left;">値</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">人のゲート</td>
+<td style="text-align: left;">5 回（Plan Approval、受入シナリオの承認、確保の判定のドメイン設計、スキーマ、Bolt の終わりのレビュー）。Bolt 1 で提案した絞り方を適用した</td>
+</tr>
+<tr>
+<td style="text-align: left;">判断</td>
+<td style="text-align: left;">現在の密度で足りた。間のステップは、テストと <code>build</code> の成功を確かめて自律的に進められた</td>
+</tr>
+<tr>
+<td style="text-align: left;">人のゲートでしか見つからなかったもの</td>
+<td style="text-align: left;">画面の業務上の誤り 2 件（廃棄理由の初期値、発注に必要な情報が出ない）。機械の検査では見つからなかった</td>
+</tr>
+<tr>
+<td style="text-align: left;">所要</td>
+<td style="text-align: left;">1 日（2026-12-25）。稼働時間は未計測</td>
+</tr>
+<tr>
+<td style="text-align: left;">テスト</td>
+<td style="text-align: left;">300 件、すべて成功（ユニット、jqwik、結合、Web 層、ArchUnit、並行、性能、BDD 39 シナリオ）</td>
+</tr>
+<tr>
+<td style="text-align: left;">カバレッジ</td>
+<td style="text-align: left;">ドメイン行 catalog 97.2%、stock 93.5%、procurement 100%（目標は 90% 以上）</td>
+</tr>
+<tr>
+<td style="text-align: left;">変更量</td>
+<td style="text-align: left;"><code>33d097b</code> から 23 コミット、アプリ 99 ファイル</td>
+</tr>
+<tr>
+<td style="text-align: left;">手戻り</td>
+<td style="text-align: left;">7 件: (1) テスト用の fixture の期限切れで確保が拒否された（性能テストの品質維持日数）、(2) 今日の固定値と入荷予定日の食い違い（発注画面のテスト）、(3) 契約に足したメソッドを、テストのメモリ実装が持っていなかった、(4) シナリオスコープの共有状態をプロキシ越しにフィールドで読んで失敗、(5) ArchUnit の「アプリケーションの層のトップレベルはサービス」に、新しい例外が反した、(6) 画面が <code>catalog.domain</code> の型を使い ArchUnit に反した、(7) 在庫の拒否が発注の画面で 500 になる（レビューで発見）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_6">学び（ガードレール候補）<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h3>
+<p>人の了承後に、<code>CLAUDE.md</code>・<code>PROJECT.md</code>・スキルへ反映する。</p>
+<ul>
+<li><strong>他の Unit へ渡す型（DTO・例外）は、契約（<code>*Service</code>）の入れ子にする。</strong> ArchUnit は、アプリケーションの層のトップレベルのクラスをサービスに限る。他の Unit が <code>domain</code> の型を直接受け取らないようにする。</li>
+<li><strong>画面の選択欄の初期値は「未選択」にする。</strong> 業務上の誤りに気づけない初期値（例: 理由の既定値）を置かない。MockMvc の POST を直接送る受入シナリオでは、画面の初期値の誤りは見つからない。フォームの GET を確かめるテストを足す。</li>
+<li><strong>Cucumber のシナリオスコープの共有状態は、フィールドを直接読み書きせず、アクセサを通す</strong>（Spring のプロキシ越しになる）。</li>
+<li><strong>テストの fixture は、コレクションの操作では 2 件以上にする。</strong> 1 件では、「全部消す」変異を検出できない。</li>
+<li><strong>テストと実装を続けて書いたときは、実装を戻して Red を確かめる。</strong></li>
+<li>手動確認で <code>curl</code> を使うときは、日本語を <code>--data-urlencode</code> で送る（Git Bash の既定の文字コードが原因で、400 になる）。</li>
+</ul>
+<h3 id="_7">未決・次に回すもの（人の判断待ち）<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">項目</th>
+<th style="text-align: left;">内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">スキーマ変更</td>
+<td style="text-align: left;"><code>stk_item_stock.version</code>（楽観ロックの実態がない）の扱い、<code>stk_disposal</code> の <code>(item_id)</code> 索引（M1・M2）</td>
+</tr>
+<tr>
+<td style="text-align: left;">画面の改善</td>
+<td style="text-align: left;">不足がある単品の一覧、入荷待ちを先に並べる表示、不足の行から発注へのリンクなど（M7・M8）</td>
+</tr>
+<tr>
+<td style="text-align: left;">次のリリースの候補</td>
+<td style="text-align: left;">発注の取り消し、入荷予定日の変更、分割納品（利用者の指摘。入荷は 1 回という決定 9 の見直しを含む）</td>
+</tr>
+<tr>
+<td style="text-align: left;">公開</td>
+<td style="text-align: left;">画面は認証なし・開発環境のみ（P10）。デモ環境（Heroku）には Bolt 2 を反映していない</td>
+</tr>
+</tbody>
+</table>
 
 
 
