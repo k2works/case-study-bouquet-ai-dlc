@@ -10,4 +10,4 @@
 | `@phase1` `@phase2` `@phase3` | 段階（ADR-0001） |
 | `@postgres` | 実 PostgreSQL（Testcontainers）で実行する |
 | `@wip` | 作業中。完了時に外す |
-| `@pending-adr-0003` | ADR-0003 の確認 1〜3 の合意待ち。解消したら外す |
+| `@pending-<論点>` | 未決の論点（例: `@pending-論点7`）の合意待ち。解消したら外す |
