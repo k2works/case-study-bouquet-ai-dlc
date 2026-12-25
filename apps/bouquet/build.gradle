@@ -29,6 +29,9 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:4.1.0'
 
+    // パスワードの適応型ハッシュ（bcrypt）。認証の組み込み（Spring Security 本体）は画面の保護のステップで足す
+    implementation 'org.springframework.security:spring-security-crypto'
+
     // マイグレーション。開発（H2）と本番（PostgreSQL）で同じ SQL を使う
     implementation 'org.springframework.boot:spring-boot-starter-flyway'
     implementation 'org.flywaydb:flyway-database-postgresql'

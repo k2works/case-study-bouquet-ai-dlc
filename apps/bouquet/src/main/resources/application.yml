@@ -14,6 +14,11 @@ spring:
   flyway:
     locations: classpath:db/migration
 
+bouquet:
+  account:
+    # OTP の秘密鍵の暗号化鍵（AES-256。Base64 の 32 バイト）。下の既定値は開発・テスト専用。本番は環境変数で渡す
+    otp-encryption-key: ${OTP_ENCRYPTION_KEY:ZGV2LW9ubHktb3RwLWtleS0zMi1ieXRlcy1sb25nISE=}
+
 mybatis:
   configuration:
     map-underscore-to-camel-case: true
@@ -28,3 +33,7 @@ spring:
     url: ${DB_URL}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
+bouquet:
+  account:
+    # 本番は既定値を持たない。環境変数が無ければ起動しない（NFR-S-10）
+    otp-encryption-key: ${OTP_ENCRYPTION_KEY}
