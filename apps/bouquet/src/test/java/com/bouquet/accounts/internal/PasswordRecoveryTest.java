@@ -148,6 +148,21 @@ class PasswordRecoveryTest extends DatabaseTest {
   }
 
   @Test
+  void 消した会員のメールアドレスの形を渡しても_探さずに断り_保存用の値は消去済みのまま() {
+    testAccounts.customer("例 太郎", "taro@example.com");
+    jdbc.update(
+        "update accounts.customer set name = '消去済み', email = 'erased-1@erased.invalid',"
+            + " phone = '消去済み', password_hash = 'erased'");
+
+    assertThat(reset(OperatorKind.CUSTOMER, "erased-1@erased.invalid", NEW_PASSWORD))
+        .isEqualTo(Result.refused(RefusalReason.NOT_FOUND));
+    assertThat(reset(OperatorKind.CUSTOMER, " Erased-1@Erased.Invalid ", NEW_PASSWORD))
+        .isEqualTo(Result.refused(RefusalReason.NOT_FOUND));
+
+    assertThat(hashes()).isEqualTo("erased");
+  }
+
+  @Test
   void パスワードの決まりに合わなければ_何も変えずに断る() {
     testAccounts.customer("例 太郎", "taro@example.com");
     String before = hashes();

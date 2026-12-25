@@ -69,6 +69,10 @@ class AccountRecoveryService implements AccountRecovery {
   }
 
   private Result<Long> replaced(OperatorKind kind, String email, String password) {
+    // 消した会員の形のアドレスは、元のアドレスがないので探さない（BR32.1）。探すと保存用の値が戻ってしまう
+    if (kind == OperatorKind.CUSTOMER && EmailAddress.isErased(email)) {
+      return Result.refused(RefusalReason.NOT_FOUND);
+    }
     String hash = passwordHasher.hash(password);
     return transaction.execute(status -> {
       Optional<Long> accountId = edits.lockByEmail(kind, email);
