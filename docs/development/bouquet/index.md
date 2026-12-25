@@ -20,6 +20,8 @@ Bolt がイテレーションに当たります。Bolt はUnit（または依存
 | 1 | unit-catalog（US-01、US-03）。ウォーキングスケルトン | [Bolt 1 計画](./bolt_1_plan.md) | — | — | 完了（ふりかえり承認済み 2026-12-25。CI の実行は push 後）
 | 2 | unit-stock・unit-procurement（US-09・11・12、廃棄の登録） | [Bolt 2 計画](./bolt_2_plan.md) | [レビュー](../../review/bouquet/bolt_2_review_20261225.md)・[ふりかえり](./bolt_2_plan.md)（計画の第 10 章） | — | 実装・ふりかえり済み（2026-12-25）。レビューの高 6 件のうち 4 件を対応、2 件は Bolt 3 の前提。CI の実行（PostgreSQL の並行テスト・PIT）は push の後に確かめる。人のレビュー待ち |
 
+| 3 | 認証（unit-account）・unit-customer（識別）・unit-order（US-05・06・07） | [Bolt 3 計画](./bolt_3_plan.md) | — | — | 計画の初稿（2026-12-25）。Plan Approval 待ち。認証方式は決定済み（ADR-0007） |
+
 Bolt を始めるときに行を追加します。
 
 ### 進捗サマリー

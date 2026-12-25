@@ -1,6 +1,9 @@
 # Docs Update Log
 
 ## 2026-12-25
+* **Creation**: [ADR-0007](/adr/bouquet/0007-authentication.md) を作成（認証に Spring Security を使い、パスワードと OTP の二段階認証とする。未確定事項 6・NFR-S-01 の決定。k2works の指示。claude-code/claude-sonnet-5-5）
+* **Creation**: [Bolt 3 計画](/development/bouquet/bolt_3_plan.md) を初稿として作成（認証・unit-customer の識別・unit-order。認証の実装計画を含む。24 ステップ。Plan Approval 待ち。claude-code/claude-sonnet-5-5）
+* **Update**: 認証方式の決定を、[要件定義](/requirements/bouquet/requirements_definition.md)（未確定事項 6）、[非機能要件](/design/bouquet/non_functional.md)（NFR-S-01・07）、[技術スタック](/design/bouquet/tech_stack.md)、[バックエンド設計](/design/bouquet/architecture_backend.md)、[データモデル](/design/bouquet/data-model.md)、[リリース計画](/development/bouquet/release_plan.md)、ADR-0002 に反映。claude-code/claude-sonnet-5-5
 * **Update**: [データモデル](/design/bouquet/data-model.md) を Bolt 2 の実装に合わせた（`stk_expected_arrival.shelf_life_days`、`stk_disposal.reason` の英字の列挙値、`stk_item_stock.version` の実態）。claude-code/claude-sonnet-5-5
 * **Update**: [リリース計画](/development/bouquet/release_plan.md) に Bolt 2 の実績と Bolt 3 の前提（認証方式の決定、確保の契約の最終形、受注 Unit の依存の規則）を追記。`validating-design` 軸 C を実施。claude-code/claude-sonnet-5-5
 * **Update**: [Bolt 2 計画](/development/bouquet/bolt_2_plan.md) にステップ 14〜21 の結果とふりかえり（第 10 章）を記録。BDD 39 シナリオ、変異スコア 90%、ドメインのカバレッジ 93〜100%。claude-code/claude-sonnet-5-5
