@@ -1,5 +1,15 @@
 # 花束問題のケーススタディ
 
+[![bouquet CI](https://github.com/k2works/case-study-bouquet-ai-dlc/actions/workflows/bouquet-ci.yml/badge.svg?branch=take-4)](https://github.com/k2works/case-study-bouquet-ai-dlc/actions/workflows/bouquet-ci.yml?query=branch%3Atake-4)
+[![Deploy MkDocs](https://github.com/k2works/case-study-bouquet-ai-dlc/actions/workflows/mkdocs.yml/badge.svg?branch=take-4)](https://github.com/k2works/case-study-bouquet-ai-dlc/actions/workflows/mkdocs.yml?query=branch%3Atake-4)
+[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://k2works.github.io/case-study-bouquet-ai-dlc/take-4/)
+[![Demo](https://img.shields.io/badge/demo-Heroku-7056bf?logo=heroku&logoColor=white)](https://bouquet-demo-2ecb835da2ba.herokuapp.com/admin/items)
+![Java](https://img.shields.io/badge/Java-25-007396?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.1-6DB33F?logo=springboot&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-26-339933?logo=nodedotjs&logoColor=white)
+![AI-DLC](https://img.shields.io/badge/methodology-AI--DLC-orange)
+
 ## 概要
 
 > フラワーショップ「フレール・メモワール」は店舗売りとは切り離してWEBショップ事業を立ち上げた。WEBで注文を受け付けて、指定された日付に指定場所に花束を届けるという形態。
