@@ -6013,7 +6013,7 @@
 </tr>
 <tr>
 <td style="text-align: left;">アノテーション語彙</td>
-<td style="text-align: left;">当面は、パッケージ構成と Javadoc の日本語名、Spring・MyBatis の標準のアノテーションで足りる。独自のアノテーションは、必要が生じてから決める</td>
+<td style="text-align: left;"><strong>jMolecules を採用する</strong>（2026-12-25、k2works の決定）。語彙は、DDD（<code>@AggregateRoot</code>、<code>@Entity</code>、<code>@ValueObject</code>、<code>@Repository</code>）とヘキサゴナル（<code>@PrimaryPort</code>、<code>@SecondaryPort</code>、<code>@PrimaryAdapter</code>、<code>@SecondaryAdapter</code>）の標準のものに限り、独自のアノテーションは作らない。ドメインの <code>domain.model</code> 直下のクラスは、いずれかの役割を宣言する（ArchUnit で検査）。パッケージ構成と Javadoc の日本語名、Spring・MyBatis の標準のアノテーションはそのまま使う。<strong>付けるのは役割だけ</strong>で、判断の根拠は ADR、業務ルールとの対応は Javadoc の BR-xx と、シナリオに置く（アノテーションに複製しない）</td>
 </tr>
 <tr>
 <td style="text-align: left;">生成と公開の自動化</td>
@@ -6152,6 +6152,10 @@
 <tr>
 <td style="text-align: left;">2026-12-25</td>
 <td style="text-align: left;">局面の割り当て・BDD・Living Documentation・E2E の導入時期を k2works が承認</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-12-25</td>
+<td style="text-align: left;">アノテーション語彙に jMolecules を採用（k2works の決定）。独自のアノテーションは作らず、役割だけを宣言する（claude-code/claude-sonnet-5-5）</td>
 </tr>
 </tbody>
 </table>

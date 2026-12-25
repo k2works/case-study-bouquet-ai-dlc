@@ -3538,6 +3538,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="3.3 Javadoc に日本語名を書く">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        パッケージのルートにも置く
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -5871,6 +5888,25 @@ com.example.&lt;コンテキスト&gt;.domain.model.valueobjects
 <li>1 行目は名前だけにし、ユビキタス言語の用語とそろえます</li>
 <li>層や分類の呼び名（ドメイン層、集約、値オブジェクトなど）は、すべてのパッケージで統一します</li>
 </ul>
+<h4 id="_1">パッケージのルートにも置く<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h4>
+<p><code>package-info.java</code> は、型を持つ末端のパッケージだけでなく、<strong>中間のパッケージ（Unit のルート、層、<code>domain.model</code>）にも置きます</strong>。置かないと、そのパッケージは日本語名を持たず、JIG の用語集に出ません。Unit のルートから末端まで、すべてのパッケージに揃えます。</p>
+<div class="highlight"><pre><span></span><code>com.example.bouquet.catalog                       商品カタログ        ← Unit のルート
+├─ domain                                         ドメイン            ← 層
+│  └─ model                                       ドメインモデル      ← 中間
+│     ├─ item                                     単品                ← 末端
+│     ├─ supplier                                 仕入先
+│     └─ product                                  商品
+├─ application                                    アプリケーション    ← 層
+└─ adapter                                        アダプター          ← 層
+   ├─ persistence                                 商品カタログの永続化
+   └─ web                                         商品カタログの管理画面
+</code></pre></div>
+<ul>
+<li>Unit のルートと層（ドメイン、アプリケーション、アダプター）は、<strong>名前だけ</strong>にするか、<code>&lt;p&gt;</code> で 1 文の説明を足します。1 行目は名前だけにします</li>
+<li>層の呼び名は、Unit をまたいでそろえます（<code>ドメイン</code>、<code>アプリケーション</code>、<code>アダプター</code>）。Unit ごとに別の言い方をしません</li>
+<li>新しい Unit や層を足すたびに、<strong>そのルートから</strong> <code>package-info.java</code> を作ります（チェックリストで確かめます）</li>
+<li>確かめ方: <code>jigReports</code> の後、<code>build/jig/data/glossary-data.js</code> に、各パッケージの日本語名が出ていることを見ます</li>
+</ul>
 <h3 id="34">3.4 サービスを認識させる<a class="headerlink" href="#34" title="Permanent link">&para;</a></h3>
 <p>JIG は、<code>@Service</code>（Spring か <code>org.dddjava.jig.annotation.Service</code>）が付いた型をサービス（ユースケース）と見なします。クラス名では判定しません。</p>
 <p>Bean を設定クラスの <code>@Bean</code> で組み立てる方針の場合は、次のどちらかを選びます。</p>
@@ -6049,6 +6085,7 @@ com.example.&lt;コンテキスト&gt;.domain.model.valueobjects
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> ログに <code>Error parsing Mapper XML</code> などの解析の失敗がない</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> ドメインのパッケージがすべて <code>domain.html</code> に出る</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 主要な型と <code>package-info.java</code> に日本語名がある</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Unit のルート・層・中間のパッケージにも <code>package-info.java</code> があり、用語集に出る</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> サービスが <code>usecase.html</code> に出る</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 用語集とコードの整合を検査するテストがある</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> CI で生成し、生成物をコミットしない</li>

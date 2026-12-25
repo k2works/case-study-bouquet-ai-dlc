@@ -5844,8 +5844,15 @@
 <td style="text-align: left;">依存の検査</td>
 <td style="text-align: left;">ArchUnit</td>
 <td style="text-align: left;">1.5.1</td>
-<td style="text-align: left;">Unit 間の依存が依存 DAG に一致することの検査（ADR-0004）</td>
+<td style="text-align: left;">Unit 間の依存が依存 DAG に一致することの検査（ADR-0004）、層の依存、jMolecules の役割の宣言の検査</td>
 <td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">設計の語彙（アノテーション）</td>
+<td style="text-align: left;">jMolecules（<code>jmolecules-ddd</code>、<code>jmolecules-hexagonal-architecture</code>）</td>
+<td style="text-align: left;">2.1.0（導入済み。2026-12-25 に k2works が採用を決定）</td>
+<td style="text-align: left;"><code>@AggregateRoot</code>・<code>@ValueObject</code>・<code>@Repository</code>（DDD）、<code>@PrimaryPort</code>・<code>@SecondaryPort</code>・<code>@PrimaryAdapter</code>・<code>@SecondaryAdapter</code>（ヘキサゴナル）で、設計上の役割をコードに持たせる（<a href="../../../reference/%E3%82%A2%E3%83%8E%E3%83%86%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3%E5%B0%8E%E5%85%A5%E3%82%AC%E3%82%A4%E3%83%89/">アノテーション導入ガイド</a>）</td>
+<td style="text-align: left;">ランタイムの依存は、アノテーションの jar のみ（実行時の挙動は変えない）。<strong><code>jmolecules-archunit</code> 1.0.0 は、ArchUnit 1.4.1・1.5.1 のどちらでも <code>AbstractMethodError</code> で動かないため、導入しない</strong>。規則は ArchUnit で自作する</td>
 </tr>
 <tr>
 <td style="text-align: left;">実 DB の結合テスト</td>
@@ -5978,7 +5985,11 @@
 </tr>
 <tr>
 <td style="text-align: left;">表と Unit のコード</td>
-<td style="text-align: left;">未作成（Construction の Bolt で Unit ごとに作る）</td>
+<td style="text-align: left;">unit-catalog を作成済み（Bolt 1）。ドメインに jMolecules のアノテーションを適用済み（集約ルート 3、値オブジェクト 11、リポジトリのポート 3。アダプター・サービスにヘキサゴナルの宣言）。ほかの Unit は Bolt ごとに作る</td>
+</tr>
+<tr>
+<td style="text-align: left;">デモ環境</td>
+<td style="text-align: left;">Heroku <code>bouquet-demo</code>（Eco、H2）。<code>apps/bouquet/Dockerfile</code> の <code>demo</code> ステージ。手順は<a href="../../../operation/bouquet/demo_environment/">デモ環境手順書</a></td>
 </tr>
 </tbody>
 </table>
