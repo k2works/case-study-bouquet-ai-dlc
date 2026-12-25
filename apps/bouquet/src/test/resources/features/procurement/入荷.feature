@@ -1,5 +1,5 @@
 # language: ja
-@US-12 @procurement @phase1 @wip
+@US-12 @procurement @phase1
 機能: 入荷の登録
   仕入スタッフとして
   納品された単品の入荷を、発注に照合して登録したい

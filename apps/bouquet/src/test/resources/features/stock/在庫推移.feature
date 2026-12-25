@@ -1,5 +1,5 @@
 # language: ja
-@US-09 @stock @phase1 @wip
+@US-09 @stock @phase1
 機能: 在庫推移の確認
   仕入スタッフとして
   単品ごとに日別の在庫予定数を見たい

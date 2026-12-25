@@ -1,5 +1,5 @@
 # language: ja
-@US-05 @US-06 @stock @phase1 @wip
+@US-05 @US-06 @stock @phase1
 機能: 確保の判定
   システムとして
   出荷日に単品を確保できるかを、その確保を加えた全期間の計画で判定したい

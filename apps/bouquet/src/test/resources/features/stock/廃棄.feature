@@ -1,5 +1,5 @@
 # language: ja
-@US-19 @stock @phase1 @wip
+@US-19 @stock @phase1
 機能: 廃棄の登録
   仕入スタッフとして
   処分する在庫を、ロットを選んで数量と理由とともに登録したい

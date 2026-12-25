@@ -1,5 +1,5 @@
 # language: ja
-@US-11 @procurement @phase1 @wip
+@US-11 @procurement @phase1
 機能: 発注の登録
   仕入スタッフとして
   在庫推移を見ながら、単品の発注を登録したい
