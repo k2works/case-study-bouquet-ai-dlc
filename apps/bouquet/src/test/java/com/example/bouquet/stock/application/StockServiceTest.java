@@ -7,6 +7,7 @@ import com.example.bouquet.stock.domain.model.itemstock.ItemStockId;
 import com.example.bouquet.stock.domain.model.itemstock.ItemStockRepository;
 import com.example.bouquet.stock.application.StockService.Outcome;
 import com.example.bouquet.stock.application.StockService.ReservationLine;
+import com.example.bouquet.stock.application.StockService.StockViolation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -134,9 +135,21 @@ class StockServiceTest {
 
     @Test
     void 登録されていない単品は扱えない() {
-        assertThatThrownBy(() -> stock.receive(501L, 987654L, d(1), 10)).isInstanceOf(DomainViolation.class);
+        assertThatThrownBy(() -> stock.receive(501L, 987654L, d(1), 10)).isInstanceOf(StockViolation.class);
         assertThatThrownBy(() -> stock.reserve(1L, d(2), List.of(new ReservationLine(987654L, 1))))
                 .isInstanceOf(DomainViolation.class);
+    }
+
+    @Test
+    void 発注から呼ぶ操作の違反は_契約の例外として項目名つきで返す() {
+        stock.registerExpectedArrival(601L, roseId, d(5), 20);
+
+        assertThatThrownBy(() -> stock.registerExpectedArrival(601L, roseId, d(6), 20))
+                .isInstanceOf(StockViolation.class)
+                .satisfies(e -> {
+                    assertThat(((StockViolation) e).field()).isEqualTo("purchaseOrderId");
+                    assertThat(e).hasMessage("この発注の入荷予定はすでにあります");
+                });
     }
 
     @Test

@@ -54,26 +54,62 @@ public class StockService {
     private final CatalogService catalog;
     private final Clock clock;
 
+    /**
+     * 在庫の契約が、呼び出し元（他の Unit）に返す業務ルール違反
+     *
+     * <p>在庫のドメインの違反（{@code stock.domain} の型）は、他の Unit に漏らさない。他の Unit は、この例外だけを受け取る。
+     * どの項目が違反したかを {@link #field()} で示す。
+     */
+    public static class StockViolation extends RuntimeException {
+
+        private final String field;
+
+        public StockViolation(String field, String message) {
+            super(message);
+            this.field = field;
+        }
+
+        public String field() {
+            return field;
+        }
+    }
+
     public StockService(ItemStockRepository stocks, CatalogService catalog, Clock clock) {
         this.stocks = stocks;
         this.catalog = catalog;
         this.clock = clock;
     }
 
-    /** 発注済の入荷予定を登録する。品質維持日数は、登録時の単品の値で決める。 */
+    /**
+     * 発注済の入荷予定を登録する。品質維持日数は、登録時の単品の値で決める。
+     *
+     * <p>発注の Unit が呼ぶ。違反は、契約の例外（{@link StockViolation}）で返す。
+     */
     public void registerExpectedArrival(long purchaseOrderId, long itemId, LocalDate expectedDate, int quantity) {
-        ItemInfo item = requireItem(itemId);
-        ItemStock stock = stocks.lock(new ItemStockId(itemId));
-        stock.registerExpectedArrival(purchaseOrderId, expectedDate, quantity, item.shelfLifeDays());
-        stocks.save(stock);
+        try {
+            ItemInfo item = requireItem(itemId);
+            ItemStock stock = stocks.lock(new ItemStockId(itemId));
+            stock.registerExpectedArrival(purchaseOrderId, expectedDate, quantity, item.shelfLifeDays());
+            stocks.save(stock);
+        } catch (DomainViolation e) {
+            throw new StockViolation(e.field(), e.getMessage());
+        }
     }
 
-    /** 入荷を受け入れる。入荷予定を実績のロットに置き換える。確保が不足に転じても拒否しない。 */
+    /**
+     * 入荷を受け入れる。入荷予定を実績のロットに置き換える。確保が不足に転じても拒否しない。
+     *
+     * <p>発注の Unit が呼ぶ。違反は、契約の例外（{@link StockViolation}）で返す。
+     */
     public void receive(long purchaseOrderId, long itemId, LocalDate arrivalDate, int quantity) {
-        ItemInfo item = requireItem(itemId);
-        ItemStock stock = stocks.lock(new ItemStockId(itemId));
-        stock.receive(purchaseOrderId, arrivalDate, quantity, item.shelfLifeDays());
-        stocks.save(stock);
+        try {
+            ItemInfo item = requireItem(itemId);
+            ItemStock stock = stocks.lock(new ItemStockId(itemId));
+            stock.receive(purchaseOrderId, arrivalDate, quantity, item.shelfLifeDays());
+            stocks.save(stock);
+        } catch (DomainViolation e) {
+            throw new StockViolation(e.field(), e.getMessage());
+        }
     }
 
     /** 受注の確保。全部の単品が足りるときだけ確保し、足りなければ何も変えない。 */

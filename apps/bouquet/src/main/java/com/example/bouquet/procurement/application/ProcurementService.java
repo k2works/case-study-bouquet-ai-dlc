@@ -8,6 +8,7 @@ import com.example.bouquet.procurement.domain.model.purchaseorder.PurchaseOrder;
 import com.example.bouquet.procurement.domain.model.purchaseorder.PurchaseOrderId;
 import com.example.bouquet.procurement.domain.model.purchaseorder.PurchaseOrderRepository;
 import com.example.bouquet.stock.application.StockService;
+import com.example.bouquet.stock.application.StockService.StockViolation;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,7 +50,12 @@ public class ProcurementService {
         PurchaseOrder order = PurchaseOrder.place(itemId, supplierId, quantity, LocalDate.now(clock), expectedDate,
                 terms);
         PurchaseOrder saved = orders.save(order);
-        stock.registerExpectedArrival(saved.id().value(), itemId, expectedDate, quantity);
+        try {
+            stock.registerExpectedArrival(saved.id().value(), itemId, expectedDate, quantity);
+        } catch (StockViolation e) {
+            // 在庫が拒んだら、発注も登録しない（同じトランザクションで取り消される）。画面が示せる違反に直す
+            throw new DomainViolation(e.field(), e.getMessage());
+        }
         return saved;
     }
 
@@ -59,7 +65,11 @@ public class ProcurementService {
                 .orElseThrow(() -> new DomainViolation("purchaseOrderId", "対応する発注がありません"));
         order.receive(arrivalDate, receivedQuantity, note, LocalDate.now(clock));
         orders.update(order);
-        stock.receive(purchaseOrderId, order.itemId(), arrivalDate, receivedQuantity);
+        try {
+            stock.receive(purchaseOrderId, order.itemId(), arrivalDate, receivedQuantity);
+        } catch (StockViolation e) {
+            throw new DomainViolation(e.field(), e.getMessage());
+        }
         return orders.findById(order.id()).orElseThrow();
     }
 
