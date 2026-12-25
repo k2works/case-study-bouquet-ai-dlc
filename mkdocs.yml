@@ -85,6 +85,9 @@ nav:
       - 概要: design/index.md
       - bouquet:
           - 概要: design/bouquet/index.md
+          - バックエンドアーキテクチャ: design/bouquet/architecture_backend.md
+          - フロントエンドアーキテクチャ: design/bouquet/architecture_frontend.md
+          - インフラストラクチャ: design/bouquet/architecture_infrastructure.md
   - 開発:
       - 概要: development/index.md
       - bouquet:
@@ -102,6 +105,10 @@ nav:
       - 概要: adr/index.md
       - bouquet:
           - 概要: adr/bouquet/index.md
+          - ADR-0001 MVP の縦切り: adr/bouquet/0001-mvp-vertical-slice.md
+          - ADR-0002 得意先の識別: adr/bouquet/0002-customer-identification.md
+          - ADR-0003 在庫の判定式: adr/bouquet/0003-stock-availability-rule.md
+          - ADR-0004 モジュラーモノリス: adr/bouquet/0004-modular-monolith-and-ports-adapters.md
   - ジャーナル:
       - 概要: journal/index.md
       - bouquet:
