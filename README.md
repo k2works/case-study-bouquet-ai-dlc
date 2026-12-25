@@ -232,12 +232,13 @@ VS Code で Dev Container を使用する場合：
 | 規約 | 内容 | 検査 |
 | :--- | :--- | :--- |
 | パッケージ | `com.example.bouquet.<unit>.{domain.model.<集約>, application, adapter.{persistence,web}}`。ドメインはアダプター・Spring・MyBatis に依存しない | ArchUnit |
-| 役割の宣言 | [jMolecules](https://jmolecules.org/) の標準のアノテーションだけを使う。独自のアノテーションは作らない。ドメインは `@AggregateRoot`・`@Entity`・`@ValueObject`、リポジトリのポートは `@Repository`＋`@SecondaryPort`、サービスは `@PrimaryPort`、アダプターは `@PrimaryAdapter`・`@SecondaryAdapter` | ArchUnit（ドメインの宣言漏れ） |
+| 役割の宣言 | [jMolecules](https://jmolecules.org/) の標準のアノテーションだけを使う。独自のアノテーションは作らない。ドメインは `@AggregateRoot`・`@Entity`・`@ValueObject`、リポジトリのポートは `@Repository`＋`@SecondaryPort`、サービスは `@PrimaryPort`、アダプターは `@PrimaryAdapter`・`@SecondaryAdapter`。Unit のルートの `package-info.java` に `@Application`（ヘキサゴナルの単位）を宣言する | ArchUnit（ドメインの宣言漏れ、宣言と配置の一致、入口のアダプターが出口のアダプターを使わない） |
 | 日本語名 | 型と、**すべてのパッケージ**（Unit のルート・層・中間を含む）の `package-info.java` の 1 行目に日本語名だけを書く。層の呼び名は `ドメイン`・`アプリケーション`・`アダプター` に統一する | JIG の用語集 |
 | 根拠 | 判断の理由は ADR に書き、アノテーションに複製しない。業務ルールは Javadoc に BR-xx で示す | — |
 | コミット | Conventional Commits（日本語）。`git-commit` スキル | — |
 
 - [アノテーション導入ガイド](docs/reference/アノテーション導入ガイド.md)、[JIG 導入ガイド](docs/reference/JIG導入ガイド.md)
+- アーキテクチャの図（パッケージの依存）は、手で描かず、JIG の生成物（`package.html`）から見る。
 - 生成物（JIG・SchemaSpy）は[公開サイト](https://k2works.github.io/case-study-bouquet-ai-dlc/take-4/)から開けます。
 
 #### Nix による開発環境

@@ -72,4 +72,31 @@ class ArchitectureTest {
             .should().beAnnotatedWith(org.jmolecules.ddd.annotation.AggregateRoot.class)
             .orShould().beAnnotatedWith(org.jmolecules.ddd.annotation.ValueObject.class)
             .orShould().beAnnotatedWith(org.jmolecules.ddd.annotation.Entity.class);
+
+    // ---- ヘキサゴナルの宣言（jMolecules）と配置の一致 ----
+
+    @ArchTest
+    static final ArchRule 入口のポートはアプリケーションにある = classes()
+            .that().areAnnotatedWith(org.jmolecules.architecture.hexagonal.PrimaryPort.class)
+            .should().resideInAPackage("..application..");
+
+    @ArchTest
+    static final ArchRule 出口のポートはドメインにある = classes()
+            .that().areAnnotatedWith(org.jmolecules.architecture.hexagonal.SecondaryPort.class)
+            .should().resideInAPackage("..domain.model..");
+
+    @ArchTest
+    static final ArchRule 入口のアダプターは画面のアダプターにある = classes()
+            .that().areAnnotatedWith(org.jmolecules.architecture.hexagonal.PrimaryAdapter.class)
+            .should().resideInAPackage("..adapter.web..");
+
+    @ArchTest
+    static final ArchRule 出口のアダプターは永続化のアダプターにある = classes()
+            .that().areAnnotatedWith(org.jmolecules.architecture.hexagonal.SecondaryAdapter.class)
+            .should().resideInAPackage("..adapter.persistence..");
+
+    @ArchTest
+    static final ArchRule 入口のアダプターは出口のアダプターを使わない = noClasses()
+            .that().areAnnotatedWith(org.jmolecules.architecture.hexagonal.PrimaryAdapter.class)
+            .should().dependOnClassesThat().areAnnotatedWith(org.jmolecules.architecture.hexagonal.SecondaryAdapter.class);
 }
