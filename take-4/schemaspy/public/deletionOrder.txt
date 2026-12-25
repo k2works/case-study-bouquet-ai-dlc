@@ -1,0 +1,5 @@
+flyway_schema_history
+cat_product_composition
+cat_item
+cat_supplier
+cat_product

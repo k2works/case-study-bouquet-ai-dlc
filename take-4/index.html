@@ -560,7 +560,7 @@
   <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ドキュメント構成
+        生成ドキュメント（コードから生成）
       
     </span>
   </a>
@@ -569,6 +569,17 @@
       
         <li class="md-nav__item">
   <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ドキュメント構成
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         補足
@@ -5577,7 +5588,14 @@
 <li><a href="operation/">運用</a> - 環境構築、デプロイ、運用関連の入口です。</li>
 <li><a href="article/">記事</a> - 学習用の記事シリーズの入口です。</li>
 </ul>
-<h2 id="_3">ドキュメント構成<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
+<h2 id="_3">生成ドキュメント（コードから生成）<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
+<p>実装（<code>apps/bouquet</code>）から、ビルドのたびに生成します。手で書き換えません。別タブで開きます。</p>
+<ul>
+<li><a href="./jig/index.html" rel="noopener" target="_blank">JIG（ドメイン・用語集・入出力の解析）</a> - 日本語名のモデル、用語集、入口と出力を、コードから解析します。</li>
+<li><a href="./schemaspy/index.html" rel="noopener" target="_blank">SchemaSpy（ER 図・表定義）</a> - PostgreSQL に Flyway のマイグレーションを適用して、ER 図と表の説明を生成します。</li>
+</ul>
+<p>公開サイトでのみ表示されます（ローカルの <code>mkdocs serve</code> では、生成物を <code>site/</code> に置いたときのみ）。</p>
+<h2 id="_4">ドキュメント構成<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -5644,7 +5662,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="_4">補足<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<h2 id="_5">補足<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>strategy/</code> は企業で 1 つの統合戦略として管理し、プロジェクト別のサブディレクトリは作りません。</li>
 <li><code>requirements/</code>、<code>design/</code>、<code>development/</code>、<code>operation/</code>、<code>adr/</code>、<code>journal/</code>、<code>review/</code> はプロジェクト別に管理します。カテゴリ直下の <code>index.md</code> はプロジェクト一覧の索引で、実ドキュメントとその一覧は <code>&lt;category&gt;/&lt;project&gt;/index.md</code> 配下に置きます。</li>
