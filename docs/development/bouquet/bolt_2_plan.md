@@ -1,0 +1,335 @@
+---
+type: Plan
+title: "Bolt 2 計画 - unit-stock・unit-procurement（確保の判定の検証）"
+description: "Bolt 2 の計画。在庫の日ごとのシミュレーションと確保の判定（ADR-0003）を中核に、発注・入荷・在庫推移・廃棄の登録を作る。インサイドアウト。Plan Approval の前の初稿。"
+tags: [plan, bolt]
+status: draft
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T15:00:00Z }
+---
+
+# Bolt 2 計画 - unit-stock・unit-procurement（確保の判定の検証）
+
+[リリース計画](./release_plan.md)の Bolt 2。[ガイド（AI-DLC 版）](../../reference/リリース・イテレーション計画ガイド_AI-DLC版.md)第 2 章の承認駆動に従う。**このステップ計画は、人が Plan Approval を行うまで、コードを書かない。** ゲート密度は、Bolt 1 のふりかえりの承認（2026-12-25）に従い、**Plan Approval、受入シナリオ、確認必須の操作（スキーマ）、Bolt の終わりのレビュー**に絞る。ただし、確保の判定は HIGH リスクのため、ドメインの設計にもゲートを置く。
+
+## 1. Bolt ゴール
+
+**発注 → 入荷 → 在庫推移の表示**が、画面から DB まで通る。そして、**確保の判定が [ADR-0003](../../adr/bouquet/0003-stock-availability-rule.md) の例 1〜10 を満たす**ことを、ユニットテストとプロパティテストで確かめる。確保を呼ぶ側（unit-order）は Bolt 3 だが、判定そのものは Bolt 2 で、**先に作って検証する**（最大のリスクを早く潰す）。
+
+**確かめたい仮説**（リリース計画 第 6 章）:
+
+- 日ごとのシミュレーションは、実データの規模（NFR-P-03: 30 日、単品の数十ロット）で、速く正しく動くか。
+- H2 と PostgreSQL の差（行ロック、日付の演算）は、問題にならないか。
+- 同じ単品への同時の確保で、行ロックにより、二重の確保が起きないか（PostgreSQL の並行テスト）。
+
+**スコープ**:
+
+| 含める | 含めない |
+| :--- | :--- |
+| US-09（在庫推移。単品の指定あり・なし）、US-11（発注）、US-12（入荷。**差異を記録**。論点 3 (b)）、**廃棄の登録**（論点 7 (a)。新規ストーリー、下記 P3） | US-10（不足・廃棄予定の区別表示。Bolt 5）、受注からの確保の呼び出し（Bolt 3）、出荷の消し込み（Bolt 4）、棚卸による**増える方向**の調整（論点 7 の範囲外） |
+| 確保・解放・移動の**判定と操作**（ドメインとアプリケーションサービス。画面なし） | 確保を呼ぶ画面・注文の画面 |
+
+**Unit の評価**（リリース計画 第 3・4 章）: unit-stock は大きさ L、リスク HIGH（意図の曖昧さ MED、検証 HIGH）。unit-procurement は MED。スコープは全ステージ、深さ・テスト戦略は **Comprehensive**（変異テスト 80% 以上、並行確保は PostgreSQL）。局面は**中盤＝インサイドアウト**（[開発戦略](./development_strategy.md)）。
+
+## 2. 前提と仮定（要確認）
+
+| # | 内容 | 状態 |
+| :--- | :--- | :--- |
+| P1 | **入荷の差異（論点 3 (b)）**: 入荷の数量は**実際の受取数量**で登録し、発注の数量との差異を記録する。発注は「入荷済」になる（数量が違っても）。受取が **0 の欠品は範囲外**（入荷の数量は 1 以上。欠品の運用は後の論点）。**発注より多い受取は登録できる**とする。US-12 の受入条件「数量が違う納品は登録されない」を、この決定に合わせて書き直す | **要確認**（決定済みの論点 3 を、条件に落とした案） |
+| P2 | **差異で確保が成り立たなくなる場合**: 受取が予定より少なく、受け付け済みの確保が不足に転じても、**入荷の登録は拒否しない**（現実を記録する）。不足は在庫推移に出る。是正（確保の取り消し、届け日変更の依頼）は Bolt 4 以降の運用 | **要確認**（届け日厳守とのトレードオフ。ADR-0003 確認 2 の延長） |
+| P3 | **廃棄の登録（論点 7 (a)）**: 新しいユースケース UC-13「廃棄を登録する」と、ストーリー US-19 を追加する。**ロットを選んで**、数量と**理由**（期限切れ／傷み／棚卸の差異（減る方向）／その他）を登録する。ロットの残りの数量が減り、廃棄の記録が残る。廃棄率の測定の材料になる。GitHub の Issue は、承認後に同期する | **要確認**（理由の選択肢、ロットを選ぶ方式） |
+| P4 | **在庫計画の行の作成**: データモデル 第 4 章は「単品が登録されたときに行を作る」だが、unit-catalog に手を入れず、unit-stock が**最初に必要になったときに作る**（なければ作ってからロックする）。unit-catalog への依存を増やさないため。データモデルの記述を直す | **要確認**（設計の変更） |
+| P5 | **単品の属性の読み取り**: unit-stock・unit-procurement は、unit-catalog の**アプリケーションの契約**（読み取り専用のインターフェース。品質維持日数、購入単位、リードタイム、仕入先）を通して読む。他 Unit のドメインやテーブルを直接触らない | 設計の前提（ADR-0004） |
+| P6 | **日付**: 「今日」は `Clock` を注入して決める（テストで固定する）。発注日 = 今日。在庫推移の既定の期間は、今日から 30 日（NFR-P-03） | 設計の前提 |
+| P7 | **画面 A-06**: 単品を指定しないとき、すべての単品を表示する（US-09 の条件 3）。URL は `/admin/stock`（全単品）と `/admin/stock/{itemId}`（1 単品）。UI 設計で A-12（`/admin/stock`。フェーズ 2）としていた URL を、**A-06 が先に使う**。A-12 は、Bolt 5 で、不足の区別を足した一覧にする。**不足の強調（色・記号）は US-10 のため Bolt 5**。Bolt 2 は数値と廃棄予定の列まで | **要確認**（UI 設計の変更） |
+| P8 | 仕入先への連絡（未確定事項 8）は、**連絡内容（単品・数量・入荷予定日）を画面に示すところまで**（US-11 の AI の仮定のとおり）。メールなどの外部連携はしない | 変更なし |
+| P9 | **自動発注しない（BR-08）**: 発注は画面の操作でのみ作る。`@Scheduled` やイベントで発注を作るコードが**無いこと**を、ArchUnit で検査する | 設計の前提 |
+| P10 | **認証なし・開発環境のみ**（Bolt 1 の P2 を引き継ぐ）。Bolt 3 の前に認証方式（未確定事項 6）の決定が必要 | 継続 |
+| P11 | **PostgreSQL の並行テストは Testcontainers**（導入済みの依存。Docker が必要。SchemaSpy で Docker は使用済み）。CI の PostgreSQL サービスでも動かす | 承認済みの依存 |
+| P12 | 稼働時間、Biz の担当者（シナリオの検証者）は k2works とする | 変更があれば伝える |
+
+## 3. 成果物とパッケージ
+
+| 区分 | パッケージ・場所 | 備考 |
+| :--- | :--- | :--- |
+| 在庫のドメイン | `com.example.bouquet.stock.domain.model.itemstock`（単品の在庫計画。集約）、`.lot`、`.reservation`、`.expectedarrival`、`.disposal`、`.simulation`（`StockSimulation` のドメインサービス） | `.domain.model.` に一致させる。日本語名・`package-info.java` |
+| 在庫の契約 | `stock.application`（`@Service`）: 入荷予定の登録、在庫の増加、確保・解放・移動、廃棄の登録、在庫推移の取得 | 他の Unit は、ここだけを呼ぶ |
+| 発注のドメイン | `com.example.bouquet.procurement.domain.model.purchaseorder`（発注、入荷） | |
+| 発注のアプリケーション | `procurement.application`（`@Service`）: 発注の登録、入荷の登録（在庫の契約を同一トランザクションで呼ぶ） | |
+| カタログの契約（読み取り） | `catalog.application` に、読み取り専用の問い合わせ（単品の属性）を追加 | P5。Bolt 1 のサービスは変えず、追加のみ |
+| アダプター | `stock.adapter.persistence`（MyBatis。`FOR UPDATE` で行ロック）、`stock.adapter.web`（A-06、廃棄の画面）、`procurement.adapter.persistence`、`procurement.adapter.web`（A-07・A-08） | |
+| マイグレーション | `db/migration/V2__stock_procurement.sql` | **確認必須**。表と列に `COMMENT ON` |
+| テンプレート | `templates/admin/stock/`、`templates/admin/procurement/` | 左サイドナビに「在庫」「発注」を追加 |
+| テスト | `src/test/java/.../stock/`、`.../procurement/`、`features/stock/`、`features/procurement/` | ユニット・プロパティ（jqwik）・変異（PIT）・結合（H2、PostgreSQL）・Web 層・BDD |
+
+## 4. 設計（対象スコープ: unit-stock・unit-procurement）
+
+[ドメインモデル](../../design/bouquet/domain-model.md) 3.2・3.5、[データモデル](../../design/bouquet/data-model.md)、[UI 設計](../../design/bouquet/ui_design.md) の、この Bolt の範囲に絞った図。**破線・注記は、`docs/design/` への反映が要る追加**（ステップ 3・4・6 で反映する）。
+
+### 4.1 ドメインモデル図
+
+```plantuml
+@startuml
+title Bolt 2 のドメインモデル（unit-stock、unit-procurement）
+
+package "stock: 単品の在庫計画（集約）" {
+  class "単品の在庫計画\nItemStock" as stock <<集約ルート>> {
+    単品ID
+    版
+    --
+    確保する(受注ID, 出荷日, 数量, 品質維持日数)
+    確保を解放する(受注ID)
+    確保を移す(受注ID, 新しい出荷日)
+    入荷予定を登録する(発注ID, 入荷予定日, 数量, 品質維持日数)
+    入荷を受け入れる(発注ID, 入荷日, 数量, 品質維持日数)
+    廃棄する(ロットID, 数量, 理由)
+    在庫推移を求める(期間)
+  }
+  class "ロット\nLot" as lot <<エンティティ>> {
+    ロットID
+    入荷日
+    品質維持期限
+    残りの数量
+  }
+  class "入荷予定\nExpectedArrival" as ea <<エンティティ>> {
+    発注ID
+    入荷予定日
+    数量
+  }
+  class "確保\nReservation" as res <<エンティティ>> {
+    受注ID
+    出荷日
+    数量
+  }
+  class "廃棄\nDisposal" as disposal <<エンティティ>> {
+    ロットID
+    廃棄日
+    数量
+    理由
+  }
+}
+class "在庫の日別シミュレーション\nStockSimulation" as sim <<ドメインサービス>> {
+  日ごとに使えるロットを集め
+  確保を期限の近い順に消費する
+}
+package "procurement: 発注（集約）" {
+  class "発注\nPurchaseOrder" as po <<集約ルート>> {
+    発注ID
+    単品ID
+    仕入先ID
+    数量
+    発注日
+    入荷予定日
+    状態
+    --
+    入荷を登録する(入荷日, 受取数量)
+  }
+  class "入荷\nArrival" as arrival <<エンティティ>> {
+    入荷日
+    受取数量
+    差異（受取 - 発注）
+  }
+}
+stock *-- "0..*" lot
+stock *-- "0..*" ea
+stock *-- "0..*" res
+stock *-- "0..*" disposal
+stock ..> sim
+po *-- "0..1" arrival
+po ..> stock : 入荷予定の登録\n在庫の増加\n（同一トランザクション）
+@enduml
+```
+
+追加（設計ドキュメントへ反映）: `Disposal`、`ItemStock.廃棄する`、`Arrival` の受取数量と差異。
+
+### 4.2 状態遷移図（発注）
+
+```plantuml
+@startuml
+title 発注の状態遷移
+
+[*] --> 発注済 : 発注を登録する\n（購入単位の倍数、リードタイム以上先）
+発注済 --> 入荷済 : 入荷を登録する\n（受取数量 1 以上。差異を記録）
+入荷済 --> [*]
+note right of 入荷済
+  入荷は 1 回だけ。
+  入荷済の発注は、再び入荷できない。
+end note
+@enduml
+```
+
+### 4.3 ER 図
+
+```plantuml
+@startuml
+title Bolt 2 の ER 図（V2__stock_procurement.sql）
+
+entity stk_item_stock {
+  * item_id : BIGINT <<PK>>
+  --
+  version : INTEGER
+}
+entity stk_lot {
+  * lot_id : BIGINT <<PK>>
+  --
+  item_id : BIGINT <<FK>>
+  arrival_date : DATE
+  expiry_date : DATE
+  quantity : INTEGER
+}
+entity stk_expected_arrival {
+  * expected_arrival_id : BIGINT <<PK>>
+  --
+  item_id : BIGINT <<FK>>
+  purchase_order_id : BIGINT <<UK>>
+  expected_date : DATE
+  quantity : INTEGER
+}
+entity stk_reservation {
+  * order_id : BIGINT <<PK>>
+  * item_id : BIGINT <<PK, FK>>
+  --
+  ship_date : DATE
+  quantity : INTEGER
+}
+entity stk_disposal {
+  * disposal_id : BIGINT <<PK>>
+  --
+  item_id : BIGINT <<FK>>
+  lot_id : BIGINT <<FK>>
+  disposal_date : DATE
+  quantity : INTEGER
+  reason : VARCHAR(20)
+  note : VARCHAR(300)
+}
+entity prc_purchase_order {
+  * purchase_order_id : BIGINT <<PK>>
+  --
+  item_id : BIGINT
+  supplier_id : BIGINT
+  quantity : INTEGER
+  ordered_date : DATE
+  expected_date : DATE
+  status : VARCHAR(20)
+  version : INTEGER
+}
+entity prc_arrival {
+  * arrival_id : BIGINT <<PK>>
+  --
+  purchase_order_id : BIGINT <<FK, UK>>
+  arrival_date : DATE
+  quantity : INTEGER
+  note : VARCHAR(300)
+}
+stk_item_stock ||--o{ stk_lot
+stk_item_stock ||--o{ stk_expected_arrival
+stk_item_stock ||--o{ stk_reservation
+stk_item_stock ||--o{ stk_disposal
+stk_lot ||--o{ stk_disposal
+prc_purchase_order ||--o| prc_arrival
+note bottom of prc_purchase_order
+  Unit をまたぐ列（item_id、supplier_id、purchase_order_id、order_id）に
+  外部キーは張らない（ADR-0004）
+end note
+@enduml
+```
+
+追加（データモデルへ反映。**スキーマの承認はステップ 7**）: `stk_disposal`（新規）、`prc_arrival.note`（差異の理由。任意）。`prc_arrival.quantity` は**実際の受取数量**（発注の数量との差異は、表示のとき計算する）。
+
+### 4.4 画面遷移図
+
+```plantuml
+@startuml
+title Bolt 2 の画面遷移図
+
+state "在庫推移・全単品 (A-06)\n/admin/stock" as all
+state "在庫推移・単品 (A-06)\n/admin/stock/{itemId}" as one
+state "廃棄の登録 (A-18)\n/admin/stock/{itemId}/disposals/new" as disposal
+state "発注一覧・登録 (A-07)\n/admin/purchase-orders" as po
+state "入荷登録 (A-08)\n/admin/purchase-orders/{id}/arrival" as arrival
+
+[*] --> all
+all --> one : 単品を選ぶ
+one --> disposal : 廃棄を登録する
+disposal --> one : 登録（PRG）
+one --> po : 発注する
+po --> po : 登録（PRG）
+po --> arrival : 入荷を登録する
+arrival --> po : 登録（PRG）
+po --> one : 在庫推移を見る
+@enduml
+```
+
+追加（UI 設計へ反映）: 画面 **A-18 廃棄の登録**、A-06 を全単品でも使うこと（P7）、A-08 の受取数量と差異の表示。左サイドナビに「在庫」「発注」を追加する。
+
+## 5. ステップ計画
+
+状態記号: `[ ]` 未着手、`[-]` 進行中、`[?]` 承認待ち、`[R]` 修正中、`[x]` 完了、`[S]` スキップ。**ゲート（人の検証）は、ステップに（ゲート）と書いたものだけ**。ほかのステップは、AI が自律的に進め、各ステップの終わりに、テストとビルドの成功を確かめてコミットする。
+
+### 計画と設計
+
+- [ ] 1. **（ゲート）この計画の Plan Approval。** 前提 P1〜P4・P7 の判断（要確認の 5 件）を確認する
+- [ ] 2. 要件の更新を起案する: US-12 の受入条件を P1・P2 に合わせて書き直し、UC-13・US-19（廃棄の登録）を追加する（[ユーザーストーリー](../../requirements/bouquet/user_story.md)、[システムユースケース](../../requirements/bouquet/system_usecase.md)、[Unit 定義](../../requirements/bouquet/unit_definition.md) のトレーサビリティ）。GitHub の Issue は、同期を指示された後に更新する
+- [ ] 3. 設計ドキュメントを更新する: [ドメインモデル](../../design/bouquet/domain-model.md)（`Disposal`、受取数量と差異、P4 の行の作成）、[データモデル](../../design/bouquet/data-model.md)（`stk_disposal`、`prc_arrival.note`、P4）、[UI 設計](../../design/bouquet/ui_design.md)（A-18、A-06 の URL、サイドナビ）。更新後、`validating-design` を実行する
+- [ ] 4. **（ゲート）受入シナリオの承認。** 日本語 Gherkin を起案する: `features/stock/在庫推移.feature`（US-09 の 5 条件）、`features/procurement/発注.feature`（US-11 の 5 条件）、`入荷.feature`（US-12 の書き直した条件）、`features/stock/廃棄.feature`（US-19）、`features/stock/確保の判定.feature`（ADR-0003 の例 1〜10。確保を直接呼ぶ。画面なし）。`@wip` を付けて起案する
+
+### unit-stock の内側（インサイドアウト。ドメインから）
+
+- [ ] 5. **（ゲート）確保の判定のドメインの設計。** `StockSimulation` の入出力と、`ItemStock` の操作を、例 1〜10 と照らして確認する（HIGH リスクのため）。ADR-0003 の確認 1〜3 の解釈（期限の日まで使える、入荷予定を数える、期限の近い順）を、テストの名前に書く
+- [ ] 6. ドメインを TDD で実装する（Red→Green→Refactor）。(a) `StockSimulation`（日別の在庫予定数・廃棄予定・不足の日）、(b) 例 1〜10 のユニットテスト（正本）、(c) `ItemStock` の確保・解放・移動・入荷予定・入荷・廃棄（不変条件: 計画が成り立つ、期限は入荷時に確定、残数は 0 以上）、(d) jqwik のプロパティ（受け付けた確保の計画は、どの日も満たせる／解放しても成り立つ／確保の順序によらず判定が同じ）
+- [ ] 7. **（ゲート・確認必須）スキーマ案 `V2__stock_procurement.sql` の承認。** 案を提示する（スクラッチパッドに書き、H2 と PostgreSQL の両方で検査してから見せる）。承認後に配置する
+- [ ] 8. 永続化: MyBatis のリポジトリ（`ItemStock` の読み込み・保存、`SELECT ... FOR UPDATE`、複数単品の昇順ロック）。`@MybatisTest` で、保存→復元、一意・外部キー・CHECK 違反、行の作成（P4）を確かめる
+- [ ] 9. アプリケーションサービス（stock の契約）: 入荷予定の登録、在庫の増加、確保・解放・移動（複数単品は ID の昇順にロック。全部確保できなければ全部取り消す）、廃棄の登録、在庫推移の取得。カタログの契約（P5）から品質維持日数を読む。**同一トランザクション**で動くことを結合テストで確かめる
+- [ ] 10. **並行テスト（PostgreSQL、Testcontainers）**: 同じ単品に同時に確保して、合計が在庫を超えないこと。複数単品の確保でデッドロックしないこと。H2 でも、可能な範囲で同じテストを通し、差を記録する
+- [ ] 11. 性能の確認（NFR-P-03）: 30 日・単品あたり数十ロット・数百の確保で、在庫推移と確保の判定の時間を測り、結果を記録する
+
+### unit-procurement と画面
+
+- [ ] 12. 発注のドメインを TDD で実装する: 購入単位の倍数（BR-07）、入荷予定日 ≥ 発注日 + リードタイム、仕入先は単品の仕入先、状態遷移、入荷は 1 回、受取数量と差異。永続化（`V2`）とアプリケーションサービス（発注の登録 = 在庫の入荷予定の登録、入荷の登録 = 在庫の増加。同一トランザクション。失敗時は両方戻る）
+- [ ] 13. 画面（Web 層テストから）: A-07 発注一覧・登録（仕入先に伝える内容を示す。P8）、A-08 入荷登録（受取数量・差異の表示）、A-06 在庫推移（全単品・単品。P7）、A-18 廃棄の登録。左サイドナビに追加。誤りは同じ画面に、入力を保持して示す（Bolt 1 と同じ方針）
+- [ ] 14. BDD のステップ定義（薄く）。`@wip` を外し、すべてのシナリオを通す（画面から DB まで）。例 1〜10 のシナリオは、確保の契約を直接呼ぶ
+
+### 検証と仕上げ
+
+- [ ] 15. ArchUnit を更新する: stock・procurement のドメインがアダプターに依存しない、Unit をまたぐ依存は application の契約だけ（DAG: catalog → stock → procurement。逆行しない）、自動発注のコードが無い（`@Scheduled` を使わない。P9）
+- [ ] 16. 変異テスト（PIT）を stock・procurement のドメインに実行し、変異スコア **80% 以上**にする。生き残った変異は、テストを足すか、理由を記録する
+- [ ] 17. `./gradlew build jigReports schemaspy` を実行し、JIG の認識（日本語名・用語集・入出力）と ER 図（`stk_`・`prc_` の表の説明）を確かめる。CI に、PostgreSQL の並行テストと PIT を足す（既存のワークフローへの追加。**push の後に実行を確かめる**）
+- [ ] 18. 検証: ビルド、JaCoCo（ドメイン 90% 以上）、画面の手動確認（発注 → 入荷 → 在庫推移 → 廃棄）。**（ゲート）Bolt の終わりのレビュー**（`developing-review`。結果を `docs/review/bouquet/` に記録）
+
+### ふりかえり
+
+- [ ] 19. 仮説の検証結果（性能、H2 と PostgreSQL の差、並行の確保）と、ゲート密度の実績を記録する
+- [ ] 20. リリース計画・Bolt 3 の前提を更新する（認証方式の決定、確保の契約の最終形、`validating-design` の軸 C）
+- [ ] 21. ドキュメント同期: `docs/development/bouquet/index.md`、`release_plan.md`、`log.md`、`okf:check`
+
+## 6. 完了条件（DoD）
+
+リリース計画の Bolt 2 の完了条件に加えて、次を満たす。
+
+- [ ] 確保の判定が ADR-0003 の例 1〜10 をすべて満たす（ユニットテストが正本）。プロパティテストが通る
+- [ ] 発注 → 入荷 → 在庫推移の表示が、画面から DB まで通る（BDD）。差異と廃棄が記録される
+- [ ] 確保の並行テストが PostgreSQL で通る。ロックの順序でデッドロックしない
+- [ ] 性能の測定結果が記録され、NFR-P-03 を満たす（満たさなければ、設計の見直しの論点にする）
+- [ ] ドメインの変異スコアが 80% 以上、ArchUnit が通る（DAG の逆行・自動発注なし）
+- [ ] `./gradlew build jigReports schemaspy` が成功し、解析の失敗がない
+- [ ] 要件・設計ドキュメントが、決定（論点 3・7、P1〜P4・P7）と一致している
+- [ ] 画面は認証なしであり、公開環境に出していない（P10）
+
+## 7. リスク
+
+| リスク | 影響 | 対応 |
+| :--- | :--- | :--- |
+| シミュレーションの計算量が増える（全期間を流す） | 注文の応答が遅くなる | ステップ 11 で測る。遅ければ、評価の期間の打ち切り、ロットの集約などを設計の論点にする |
+| H2 と PostgreSQL で、行ロックの挙動が違う | 並行のバグを見逃す | 並行テストは PostgreSQL（ステップ 10）。H2 は補助 |
+| 入荷の差異で、受け付け済みの確保が不足に転じる（P2） | 届け日厳守に反する | 拒否しない・記録する・不足を見えるようにする。運用の是正は後の Bolt。実績でトレードオフを見直す（ADR-0003 の影響） |
+| ステップ 6 が大きい（HIGH リスクの中核） | 1 ステップが長い | (a)〜(d) をサブステップとして、小さくコミットする。ゲート（ステップ 5）で設計を先に固める |
+| 要件の更新（US-12・US-19）が、ほかのドキュメントとずれる | 後で矛盾する | ステップ 2・3 の後に `validating-design` を実行する |
+| PIT の実行時間・CI の時間 | CI が遅くなる | PIT は、stock・procurement のドメインに絞る。CI では、変更があるときだけ実行する案も検討する |
+
+## 8. 人の判断が必要な点（Plan Approval で）
+
+1. **P1**（差異は受取数量で登録し、記録する。欠品の 0 は範囲外。多い受取は可）
+2. **P2**（差異で確保が不足に転じても、入荷を拒否しない）
+3. **P3**（廃棄の登録: UC-13・US-19 の追加。理由の選択肢とロットを選ぶ方式）
+4. **P4**（在庫計画の行は、必要になったときに作る）
+5. **P7**（A-06 を全単品でも使い、A-12 は Bolt 5 で不足の区別を足す）
+6. そのほか、P5・P6・P8〜P12 に異論があれば。

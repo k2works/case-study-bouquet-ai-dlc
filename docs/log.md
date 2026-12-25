@@ -1,6 +1,7 @@
 # Docs Update Log
 
 ## 2026-12-25
+* **Creation**: [Bolt 2 計画](/development/bouquet/bolt_2_plan.md) を初稿として作成（unit-stock・unit-procurement。確保の判定の検証。前提 P1〜P12、設計の 4 図、21 ステップ。Plan Approval 待ち。claude-code/claude-sonnet-5-5）。Bolt 1 のふりかえりを k2works が承認
 * **Creation**: [ADR-0001](/adr/bouquet/0001-mvp-vertical-slice.md)・[ADR-0002](/adr/bouquet/0002-customer-identification.md)・[ADR-0003](/adr/bouquet/0003-stock-availability-rule.md)・[ADR-0004](/adr/bouquet/0004-modular-monolith-and-ports-adapters.md) を作成。Unit 定義の論点 1・2 を決定し（k2works の指示）、論点 6 の判定式と例、アーキテクチャ方針を提案（claude-code/claude-sonnet-5-5）
 * **Revision**: ADR-0003・ADR-0004 を承認済みに更新（k2works の指示。ADR-0003 の確認 1〜3 も起案した案のとおり）。参照箇所を整合（claude-code/claude-sonnet-5-5）
 * **Creation**: `apps/bouquet` に unit-catalog（単品・仕入先・商品のドメイン、サービス、MyBatis、V1 マイグレーション、管理画面、受入シナリオ、ArchUnit）と、最小の CI（`.github/workflows/bouquet-ci.yml`）を実装（Bolt 1。claude-code/claude-sonnet-5-5）

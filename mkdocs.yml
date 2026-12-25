@@ -102,6 +102,7 @@ nav:
           - リリース計画: development/bouquet/release_plan.md
           - 開発戦略: development/bouquet/development_strategy.md
           - Bolt 1 計画: development/bouquet/bolt_1_plan.md
+          - Bolt 2 計画: development/bouquet/bolt_2_plan.md
   - 運用:
       - 概要: operation/index.md
       - bouquet:
