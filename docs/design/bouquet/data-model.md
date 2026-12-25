@@ -128,6 +128,7 @@ package "unit-order" {
   entity ord_order {
     * order_id : BIGINT <<PK>>
     --
+    * order_key : VARCHAR(36) <<UK>>
     * customer_id : BIGINT
     * product_id : BIGINT
     * product_name : VARCHAR(100)
@@ -489,9 +490,10 @@ Flyway（`src/main/resources/db/migration`）。**各ファイルの作成は、
 | :--- | :--- | :--- | :--- |
 | V1 | `V1__catalog.sql` | cat_supplier、cat_item、cat_product、cat_product_composition | 1 |
 | V2 | `V2__stock_procurement.sql` | stk_item_stock、stk_lot、stk_expected_arrival、stk_reservation、stk_disposal、prc_purchase_order、prc_arrival | 2 |
-| V3 | `V3__customer_order.sql` | cus_customer、ord_order、ord_order_line | 3 |
-| V4 | `V4__shipping.sql` | shp_shipment | 4 |
-| V5 以降 | フェーズ 2・3 | 論点の決定後（dch_date_change_request、cus_destination など） | 5・6 |
+| V3 | `V3__account.sql` | acc_account、acc_recovery_code、acc_audit_log（認証。ADR-0007） | 3 |
+| V4 | `V4__customer_order.sql` | cus_customer、ord_order（`order_key` UNIQUE、受注 ID は `ord_order_id_seq` で先に採番）、ord_order_line | 3 |
+| V5 | `V5__shipping.sql` | shp_shipment | 4 |
+| V6 以降 | フェーズ 2・3 | 論点の決定後（dch_date_change_request、cus_destination など） | 5・6 |
 
 - 開発（H2）と本番（PostgreSQL）で同じ SQL。ファイルごとに、PostgreSQL（SchemaSpy のタスク）と H2（結合テスト）の両方で通ることを確かめる。
 - 破壊的な変更（列の削除、型の変更）は、2 段階（利用をやめる → 削除）に分ける（運用要件）。
