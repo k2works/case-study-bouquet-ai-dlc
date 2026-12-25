@@ -2,6 +2,7 @@
 
 ## 2026-12-25
 * **Creation**: [ADR-0001](/adr/bouquet/0001-mvp-vertical-slice.md)・[ADR-0002](/adr/bouquet/0002-customer-identification.md)・[ADR-0003](/adr/bouquet/0003-stock-availability-rule.md)・[ADR-0004](/adr/bouquet/0004-modular-monolith-and-ports-adapters.md) を作成。Unit 定義の論点 1・2 を決定し（k2works の指示）、論点 6 の判定式と例、アーキテクチャ方針を提案（claude-code/claude-sonnet-5-5）
+* **Creation**: [運用要件](/design/bouquet/operation.md) を初稿として作成。クラウド・通知先・業務の代替手順は人の判断待ち（claude-code/claude-sonnet-5-5）
 * **Creation**: [非機能要件](/design/bouquet/non_functional.md) を初稿として作成。規模の数値が要件定義に無いため、仮定を明示した提案値（claude-code/claude-sonnet-5-5）
 * **Creation**: [テスト戦略](/design/bouquet/test_strategy.md) を初稿として作成（ピラミッド形、H2 と PostgreSQL の分担、数値目標は提案。claude-code/claude-sonnet-5-5）
 * **Creation**: [技術スタック](/design/bouquet/tech_stack.md) と [ADR-0005](/adr/bouquet/0005-tech-stack.md) を作成。k2works の指示で Java・Spring Boot・MyBatis・Thymeleaf、本番 PostgreSQL・開発 H2 とし、`apps/bouquet` に Gradle プロジェクト・JIG・SchemaSpy を導入。バージョンは Maven Central などで確認した値（claude-code/claude-sonnet-5-5）
