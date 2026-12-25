@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: bouquet
+  datasource:
+    # 開発の DB。H2 を PostgreSQL 互換モードで使う
+    url: jdbc:h2:mem:bouquet;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password: ""
+  flyway:
+    locations: classpath:db/migration
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    # 本番の DB。接続情報は環境変数から渡す（コミットしない）
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}

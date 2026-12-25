@@ -1,0 +1,100 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.2.1'
+    id 'io.spring.dependency-management' version '1.1.7'
+    // 設計ドキュメントをコードから生成する（docs/reference/JIG導入ガイド.md）
+    id 'org.dddjava.jig-gradle-plugin' version '2026.9.1'
+}
+
+group = 'com.example'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    // 画面はサーバー側で描画する（顧客向け・管理画面とも）
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:4.1.0'
+
+    // マイグレーション。開発（H2）と本番（PostgreSQL）で同じ SQL を使う
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    implementation 'org.flywaydb:flyway-database-postgresql'
+
+    runtimeOnly 'com.h2database:h2'
+    runtimeOnly 'org.postgresql:postgresql'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter-test:4.1.0'
+    // Unit 間の依存が依存 DAG に一致することを検査する（ADR-0004）
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+// ER 図と表定義の生成（docs/reference/SchemaSpy導入ガイド.md）
+// 使い捨ての PostgreSQL にマイグレーションを当て、表とスキーマの漏れを検査してから SchemaSpy を実行する。
+// 出力: build/schemaspy/index.html
+tasks.register('schemaspy') {
+    group = 'documentation'
+    description = 'SchemaSpy で ER 図と表定義を生成する（Docker が必要）'
+    doLast {
+        // 対象のスキーマは 1 か所で決め、Compose と検査の両方に渡す
+        def schemas = ['public']
+        def compose = ['docker', 'compose', '-f', 'docker-compose.schemaspy.yml']
+        def env = [SCHEMASPY_SCHEMAS: schemas.join(',')]
+
+        def run = { List<String> args, boolean capture = false ->
+            def pb = new ProcessBuilder(args).directory(projectDir)
+            pb.environment().putAll(env)
+            pb.redirectErrorStream(true)
+            def p = pb.start()
+            def out = p.inputStream.getText('UTF-8')
+            if (p.waitFor() != 0) {
+                throw new GradleException("失敗: ${args.join(' ')}\n${out}")
+            }
+            if (!capture) { print out }
+            return out.trim()
+        }
+        def psql = { String sql ->
+            run(compose + ['exec', '-T', 'postgres', 'psql', '-U', 'bouquet', '-d', 'bouquet', '-tA', '-c', sql], true)
+        }
+
+        delete layout.buildDirectory.dir('schemaspy')
+        try {
+            run(compose + ['up', '-d', '--wait', 'postgres'])
+            run(compose + ['run', '--rm', 'flyway'])
+
+            // 空振りの検査 1: 業務の表が 1 つもない（マイグレーションの置き場所の誤りなど）
+            def inList = schemas.collect { "'${it}'" }.join(',')
+            def tables = psql("SELECT count(*) FROM information_schema.tables WHERE table_schema IN (${inList}) AND table_name <> 'flyway_schema_history'") as int
+            if (tables == 0) {
+                throw new GradleException('対象のスキーマに業務の表がありません。マイグレーションの置き場所を確認してください。')
+            }
+            // 空振りの検査 2: 対象の一覧にないスキーマがある（-schemas の書き漏れ）
+            def existing = psql("SELECT nspname FROM pg_namespace WHERE nspname <> 'information_schema' AND left(nspname, 3) <> 'pg_' ORDER BY nspname").readLines()*.trim()
+            def missing = existing - schemas
+            if (!missing.isEmpty()) {
+                throw new GradleException("SchemaSpy の対象にないスキーマがあります: ${missing}")
+            }
+
+            run(compose + ['run', '--rm', 'schemaspy'])
+            println 'ER 図を生成しました: build/schemaspy/index.html'
+        } finally {
+            // 失敗しても使い捨ての DB を破棄する
+            run(compose + ['rm', '-fsv', 'postgres'])
+        }
+    }
+}

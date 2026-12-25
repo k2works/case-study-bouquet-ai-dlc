@@ -1,0 +1,44 @@
+# ER 図と表定義を生成する（docs/reference/SchemaSpy導入ガイド.md）
+# 使い捨ての PostgreSQL に、アプリと同じマイグレーションを当てて読み取る。
+# 実行は `./gradlew schemaspy`。共有環境や本番の DB には接続しない。
+name: bouquet-schemaspy
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: bouquet
+      POSTGRES_USER: bouquet
+      POSTGRES_PASSWORD: bouquet   # 使い捨ての DB 専用。実際の環境の値は使わない
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bouquet -d bouquet"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  flyway:
+    image: flyway/flyway:13.15.0   # アプリの Flyway（build.gradle）の版とそろえる
+    volumes:
+      - ${SCHEMASPY_MIGRATION_DIR:-./src/main/resources/db/migration}:/flyway/sql:ro
+    command: >-
+      -url=jdbc:postgresql://postgres:5432/bouquet
+      -user=bouquet -password=bouquet
+      -locations=filesystem:/flyway/sql
+      migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  schemaspy:
+    image: schemaspy/schemaspy:7.0.2
+    user: root                   # CI の作業ディレクトリに書けるようにする
+    volumes:
+      - ./build/schemaspy:/output
+    command: >-
+      -t pgsql11 -host postgres -port 5432 -db bouquet
+      -u bouquet -p bouquet
+      -schemas ${SCHEMASPY_SCHEMAS:?対象のスキーマを指定してください}
+      -vizjs
+    depends_on:
+      postgres:
+        condition: service_healthy

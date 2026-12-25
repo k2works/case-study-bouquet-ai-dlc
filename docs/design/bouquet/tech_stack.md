@@ -1,81 +1,92 @@
 ---
 type: Design
 title: "技術スタック - フレール・メモワール WEB ショップシステム"
-description: "アーキテクチャの大枠に基づく技術スタックの提案。既存の開発環境（Node.js 26、Docker、Playwright）と TypeScript 環境構築ガイドに揃え、バージョンとサポート期限は導入時に確認して固定する。"
+description: "Java 25 + Spring Boot 4 + MyBatis + Thymeleaf、本番 PostgreSQL、開発 H2 の技術スタック。JIG でコードから設計ドキュメントを、SchemaSpy で ER 図を生成する。バージョンは Maven Central などで確認した値。"
 tags: [design, tech-stack]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T05:00:00Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T06:00:00Z }
 ---
 
 # 技術スタック - フレール・メモワール WEB ショップシステム
 
-[バックエンド](./architecture_backend.md)・[フロントエンド](./architecture_frontend.md)・[インフラ](./architecture_infrastructure.md)のアーキテクチャに基づく提案です。判断は [ADR-0005](../../adr/bouquet/0005-tech-stack.md)（提案中）に記録しています。**新しいライブラリの導入は確認必須の操作のため、承認前には導入しません。**
+言語・フレームワーク・DB・画面の技術は、k2works の指示（2026-12-25）で決まりました。判断は [ADR-0005](../../adr/bouquet/0005-tech-stack.md) に記録しています。アーキテクチャは [バックエンド](./architecture_backend.md)・[フロントエンド](./architecture_frontend.md)・[インフラ](./architecture_infrastructure.md) を参照してください。
 
-## バージョンの扱い
+## バージョンの確認
 
-- 「確認済み」は、このリポジトリのファイルで確かめた値です。
-- 「導入時に確認」は、導入の時点で公式のリリース情報から最新の LTS または安定版（メジャー）とサポート期限を確かめ、この表に書き込んでから固定します。分析の時点では記憶に基づく値を書きません。
+バージョンは 2026-12-25 に、Maven Central・Gradle プラグインポータル・Docker Hub・各導入ガイドで確かめた値です。サポート期限は、導入のたびに公式のリリース情報で確認して追記します（この表には、確かめていない値を書きません）。
 
-## 既に決まっている基盤（確認済み）
-
-| カテゴリ | 技術 | バージョン | 用途 | 出典 |
-| :--- | :--- | :--- | :--- | :--- |
-| ランタイム | Node.js | 26 以上 | 実行環境・開発ツール | `package.json` の engines、`Dockerfile` |
-| OS（開発コンテナ） | Ubuntu | 24.04 | 開発環境 | `Dockerfile` |
-| タスクランナー | Gulp | 5 系 | 運用スクリプト | `package.json` |
-| ドキュメント | MkDocs + PlantUML | — | 設計ドキュメントの公開 | `docker-compose.yml` |
-| E2E の実行基盤 | Playwright | — | ブラウザテスト（ブラウザは `PLAYWRIGHT_BROWSERS_PATH` に配置） | `Dockerfile` |
-
-## 提案する技術スタック
+## 技術スタック
 
 ### バックエンド
 
-| カテゴリ | 技術 | バージョン | 用途 | 選定理由 |
+| カテゴリ | 技術 | バージョン | 用途 | 備考 |
 | :--- | :--- | :--- | :--- | :--- |
-| 言語 | TypeScript | 導入時に確認 | バックエンド・フロントエンドの共通言語 | 型でドメインモデルを表現できる。既存の TypeScript ガイドと関数型ガイド（TypeScript 編）に合う。1〜2 名のチームで言語を揃える |
-| Web フレームワーク | Fastify（候補: Hono） | 導入時に確認 | REST API | 軽量で、ポートとアダプターのアダプター層に置きやすい。フレームワークにドメインを依存させない |
-| データベース | PostgreSQL | 導入時に確認 | 単一の RDB | トランザクションと行ロックで、確保の判定と確保の排他、Unit をまたぐ原子性を実現できる |
-| データアクセス | Kysely（型付き SQL ビルダー）+ マイグレーションツール | 導入時に確認 | アダプター層の永続化 | ドメインモデルを ORM のモデルから分離でき、確保のロックなど SQL を明示的に書ける。重い ORM は採らない |
-| バリデーション | Zod | 導入時に確認 | API の入力検証 | 境界で入力を検証し、型を導出する |
-| テスト | Vitest | 導入時に確認 | ユニット・契約・結合テスト | TypeScript 環境構築ガイドの推奨。ピラミッド形のテストに合う |
-| 結合テストの DB | Testcontainers（PostgreSQL） | 導入時に確認 | 並行確保の結合テスト | 実 DB で並行トランザクションを検証する（テスト戦略の方針） |
-| 静的解析・整形 | ESLint、Prettier | 導入時に確認 | 品質ゲート | TypeScript 環境構築ガイドの推奨 |
-| 依存の検査 | dependency-cruiser（候補） | 導入時に確認 | Unit 間の依存が DAG に一致することの検査 | ADR-0004 のコンプライアンス |
+| 言語 | Java | 25（LTS） | バックエンド | JIG の実行は Java 21 以降が必要（JIG 導入ガイド）。ローカルの JDK は 25.0.5 |
+| フレームワーク | Spring Boot | 4.2.1 | Web アプリケーション | `spring-boot-starter-webmvc`、`-validation`、`-thymeleaf`、`-flyway` |
+| データアクセス | MyBatis（mybatis-spring-boot-starter） | 4.1.0 | アダプター層の永続化 | ドメインモデルと永続化モデルを分け、確保のロックなど SQL を明示的に書く |
+| マイグレーション | Flyway | 13.15.0（アプリ）。SchemaSpy 用のコンテナも同じ版 | スキーマの管理 | 開発（H2）と本番（PostgreSQL）で同じ SQL を使う |
+| 開発の DB | H2 | 2.6.260 | ローカル開発・単体テスト | PostgreSQL 互換モードで使う（`MODE=PostgreSQL`） |
+| 本番の DB | PostgreSQL | 18（JDBC ドライバ 42.7.15） | 本番・ステージング | 確保の排他と原子性を、行ロックとトランザクションで実現する |
+| ビルド | Gradle | 9.9.4（ラッパー） | ビルド・テスト・ドキュメント生成 | JDK 25 と Spring Boot 4 には Gradle 9 系が必要。`apps/bouquet/gradlew` |
 
 ### フロントエンド
 
-| カテゴリ | 技術 | バージョン | 用途 | 選定理由 |
+| カテゴリ | 技術 | バージョン | 用途 | 備考 |
 | :--- | :--- | :--- | :--- | :--- |
-| UI ライブラリ | React | 導入時に確認 | 顧客向け・管理画面 | Unit に沿った機能モジュールに分けやすく、部品と資料が豊富 |
-| ビルド | Vite | 導入時に確認 | 開発サーバー・ビルド | TypeScript 環境構築ガイドの `dev` が Vite |
-| データ取得 | TanStack Query（候補） | 導入時に確認 | サーバー状態の取得と再取得 | サーバー状態と画面状態を分ける方針に合う |
-| 状態管理 | 画面の局所状態（React 標準）を基本とし、グローバルな状態管理ライブラリは入れない | — | 入力中の状態 | 業務の状態はサーバーが正本 |
-| UI 部品 | アクセシビリティに配慮した部品（候補: Radix UI など） | 導入時に確認 | 入力・ダイアログ・表 | WCAG 2.1 AA を目標にするため |
-| テスト | Vitest + Testing Library | 導入時に確認 | 部品・画面の結合テスト | |
-| E2E | Playwright | 既存の基盤に合わせる | 主要な流れの E2E | `Dockerfile` に実行基盤がある |
+| テンプレートエンジン | Thymeleaf（`spring-boot-starter-thymeleaf`） | 4.2.1（Spring Boot に同梱） | 顧客向け・管理画面のサーバー側描画 | k2works の指示。SPA は採らない |
 
-### インフラ
+### テスト・品質
 
 | カテゴリ | 技術 | バージョン | 用途 | 備考 |
 | :--- | :--- | :--- | :--- | :--- |
-| コンテナ | Docker | 導入時に確認 | 開発・本番の実行 | 既存の `Dockerfile`・`docker-compose.yml` |
-| クラウド | **未決** | — | 本番・ステージング | 非機能要件・運用要件の工程で決める（AWS の手順書テンプレートが `docs/template` にある） |
-| CI/CD | 未決（GitHub Actions が候補） | — | 品質ゲートとデプロイ | リポジトリは GitHub。`operating-cicd` で設計 |
-| 監視 | 未決 | — | 確保の拒否率、在庫推移の計算時間、エラー率 | 運用要件で決める |
-| コード品質 | SonarQube | 導入時に確認 | 品質ゲート | `operating-qt` に手順がある |
+| ユニット・結合テスト | JUnit 5（`spring-boot-starter-test`） | 4.2.1 に同梱 | ドメインのユニットテスト、画面と MyBatis の結合テスト | |
+| MyBatis のテスト | mybatis-spring-boot-starter-test | 4.1.0 | マッパーのテスト | |
+| 依存の検査 | ArchUnit | 1.5.1 | Unit 間の依存が依存 DAG に一致することの検査（ADR-0004） | |
+| 実 DB の結合テスト | Testcontainers（PostgreSQL） | 2.0.5（導入時に確認） | 並行確保の検証 | **H2 では確保の排他を検証しない**（下の注意を参照）。導入は承認後 |
+| E2E | Playwright | 既存の基盤（`Dockerfile`） | 主要な流れの E2E | |
 
-## 選ばなかった技術
+### ドキュメント生成
 
-| 技術 | 選ばなかった理由 |
+| カテゴリ | 技術 | バージョン | 用途 | 出力 |
+| :--- | :--- | :--- | :--- | :--- |
+| 設計ドキュメント | JIG（Gradle プラグイン `org.dddjava.jig-gradle-plugin`） | 2026.9.1 | 用語集・ドメインモデル・ユースケース・入出力の一覧をコードから生成 | `apps/bouquet/build/jig/index.html`。`./gradlew jigReports` |
+| ER 図 | SchemaSpy | 7.0.2（Docker） | 表定義と ER 図を、使い捨ての PostgreSQL 18 に Flyway を当てて生成 | `apps/bouquet/build/schemaspy/index.html`。`./gradlew schemaspy` |
+| 導入ガイド | [JIG 導入ガイド](../../reference/JIG導入ガイド.md)、[SchemaSpy 導入ガイド](../../reference/SchemaSpy導入ガイド.md) | — | 手順と検査の根拠 | |
+
+JIG は、確認済みの版 2026.9.1（ガイドが認識条件を確かめた版）を使っています。プラグインポータルには新しい版（2026.11.1）もあります。上げるときは、認識条件の変更を確かめてから行います。
+
+### インフラ
+
+| カテゴリ | 技術 | バージョン | 備考 |
+| :--- | :--- | :--- | :--- |
+| コンテナ | Docker | 29.10.1（ローカル） | 開発・本番の実行と、SchemaSpy の実行 |
+| クラウド・CI/CD・監視 | **未決** | — | 非機能要件・運用要件の工程で決める |
+
+## 開発と本番の DB の違いに関する注意（H2 と PostgreSQL）
+
+- **確保の排他は PostgreSQL で検証する。** 同じ単品・同じ出荷日の確保は、行ロックなどで直列化する設計（ADR-0003・0004）。H2 のロックと分離の挙動は PostgreSQL と異なるため、H2 のテストが通っても排他が正しいとは言えない。並行確保の結合テストは、実際の PostgreSQL（Testcontainers）で行う。
+- **マイグレーションは両方で動く SQL にする。** 型や関数、`FOR UPDATE` の書き方など、PostgreSQL 固有の機能を使うと H2 で動かない。使う場合は、H2 側の代替を決めるか、その部分のテストを PostgreSQL で行う。
+- **MyBatis の型ハンドラー**: UUID など標準の型ハンドラーが無い型を使うと、JIG の CRUD 解析が欠落する（JIG 導入ガイド 3.6）。主キーは当面、数値または文字列を基本にする。
+
+## ドキュメント生成の運用
+
+- 生成物はコミットしない（`build/` は `.gitignore`）。CI で毎回作る。CI の設計は運用フェーズ（`operating-cicd`）で行い、ドキュメントサイトへの公開はそのときに決める。
+- JIG の認識条件に合わせて、パッケージを `com.example.bouquet.<unit>.domain.model.…` とし、サービスには `@Service`、入口には `@RestController`／`@Controller`、出力には `@Repository`・`@Mapper` を付ける（JIG 導入ガイド 3.2〜3.6）。
+- Javadoc の 1 行目は日本語の名前だけにし、ユビキタス言語（要件定義の用語）と揃える。
+- SchemaSpy のために、表と列に `COMMENT ON` で説明を書く。外部キーのない関連（Unit をまたぐ参照）は、図に出ない。図に示したい場合は SchemaSpy のメタデータに書く。外部キーは図のためだけに足さない。
+
+## 導入の状況（`apps/bouquet`）
+
+| 項目 | 状況 |
 | :--- | :--- |
-| NestJS などの重いフレームワーク | フレームワークの規約がドメイン層に入り込みやすい。1〜2 名のチームには過剰 |
-| Prisma などの ORM | ドメインモデルと永続化モデルを分けたい。確保のロックなど、SQL を明示的に制御したい |
-| マイクロサービス・メッセージブローカー | ADR-0004 でモジュラーモノリスを採るため不要 |
-| Next.js などの SSR フレームワーク | 画面の大半は認証後の管理画面。顧客向け画面の SEO の要求は無い（要件定義に無い）。必要になったら見直す |
+| Gradle プロジェクトの骨格（Spring Boot、MyBatis、Flyway、Thymeleaf、H2、PostgreSQL） | 作成済み。`./gradlew build` が成功し、コンテキストが H2 で起動することを確認 |
+| JIG | プラグインを導入。`./gradlew jigReports` が成功し、`build/jig/` に出力されることを確認。コントローラー・サービスがまだ無いため、その項目は空（導入ガイドの想定どおり） |
+| SchemaSpy | `docker-compose.schemaspy.yml` と `./gradlew schemaspy` を導入。マイグレーションが空のときは「業務の表がありません」で失敗し、DB が破棄されることを確認。使い捨ての SQL で ER 図が生成されることを確認 |
+| 表と Unit のコード | 未作成（Construction の Bolt で Unit ごとに作る） |
 
-## 導入の手順
+## 次の手順
 
-1. 本書と ADR-0005 を人が承認する。
-2. 導入する技術ごとに、公式のリリース情報でバージョンとサポート期限を確かめ、上の表に書き込む。
-3. ウォーキングスケルトン（最初の Bolt）で、バックエンド・フロントエンド・DB・テスト・CI を一巡させて確かめる。
-4. サポート期限と、メジャーバージョンアップの時期を、運用要件のアップグレード計画に入れる。
+1. 本書と ADR-0005 を人が確認する。
+2. ウォーキングスケルトン（最初の Bolt）で、画面（Thymeleaf）・MyBatis・Flyway・テスト・CI を 1 本通す。
+3. 開発コンテナ（`Dockerfile`）は Node.js 26 を前提にしている。Java 25 を使えるようにするかは、運用フェーズの環境構築で判断する。
+4. サポート期限とアップグレード計画を、運用要件に入れる。
