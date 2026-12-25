@@ -290,7 +290,7 @@ po --> one : 在庫推移を見る
 
 ### 検証と仕上げ
 
-- [ ] 15. ArchUnit を更新する: stock・procurement のドメインがアダプターに依存しない、Unit をまたぐ依存は application の契約だけ（DAG: catalog → stock → procurement。逆行しない）、自動発注のコードが無い（`@Scheduled` を使わない。P9）
+- [x] 15. ArchUnit を更新する: stock・procurement のドメインがアダプターに依存しない、Unit をまたぐ依存は application の契約だけ（DAG: catalog → stock → procurement。逆行しない）、自動発注のコードが無い（`@Scheduled` を使わない。P9）
 - [ ] 16. 変異テスト（PIT）を stock・procurement のドメインに実行し、変異スコア **80% 以上**にする。生き残った変異は、テストを足すか、理由を記録する
 - [ ] 17. `./gradlew build jigReports schemaspy` を実行し、JIG の認識（日本語名・用語集・入出力）と ER 図（`stk_`・`prc_` の表の説明）を確かめる。CI に、PostgreSQL の並行テストと PIT を足す（既存のワークフローへの追加。**push の後に実行を確かめる**）
 - [ ] 18. 検証: ビルド、JaCoCo（ドメイン 90% 以上）、画面の手動確認（発注 → 入荷 → 在庫推移 → 廃棄）。**（ゲート）Bolt の終わりのレビュー**（`developing-review`。結果を `docs/review/bouquet/` に記録）

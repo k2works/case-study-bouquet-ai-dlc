@@ -2,8 +2,7 @@ package com.example.bouquet.procurement.adapter.web;
 
 import com.example.bouquet.catalog.application.CatalogService;
 import com.example.bouquet.catalog.application.CatalogService.ItemInfo;
-import com.example.bouquet.catalog.domain.model.item.Item;
-import com.example.bouquet.catalog.domain.model.supplier.Supplier;
+import com.example.bouquet.catalog.application.CatalogService.SupplierInfo;
 import com.example.bouquet.procurement.application.ProcurementService;
 import com.example.bouquet.procurement.domain.model.DomainViolation;
 import com.example.bouquet.procurement.domain.model.purchaseorder.OrderStatus;
@@ -98,10 +97,10 @@ public class AdminPurchaseOrderController {
     private void prepare(Model model) {
         Map<Long, String> suppliers = supplierNames();
         Map<Long, String> items = new HashMap<>();
-        List<ItemOption> options = catalog.listItems().stream().map(item -> {
-            items.put(item.id().value(), item.name().value());
-            return new ItemOption(item.id().value(),
-                    item.name().value() + "（" + suppliers.getOrDefault(item.supplierId().value(), "") + "）");
+        List<ItemOption> options = catalog.listItemInfos().stream().map(item -> {
+            items.put(item.itemId(), item.name());
+            return new ItemOption(item.itemId(),
+                    item.name() + "（" + suppliers.getOrDefault(item.supplierId(), "") + "）");
         }).toList();
         LocalDate today = LocalDate.now(clock);
         List<Row> rows = procurement.list().stream()
@@ -118,8 +117,8 @@ public class AdminPurchaseOrderController {
 
     private Map<Long, String> supplierNames() {
         Map<Long, String> names = new HashMap<>();
-        for (Supplier supplier : catalog.listSuppliers()) {
-            names.put(supplier.id().value(), supplier.name().value());
+        for (SupplierInfo supplier : catalog.listSupplierInfos()) {
+            names.put(supplier.supplierId(), supplier.name());
         }
         return names;
     }

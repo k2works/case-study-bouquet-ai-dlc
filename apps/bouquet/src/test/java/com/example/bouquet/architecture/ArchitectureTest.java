@@ -6,6 +6,7 @@ import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /**
@@ -100,4 +101,52 @@ class ArchitectureTest {
     static final ArchRule 入口のアダプターは出口のアダプターを使わない = noClasses()
             .that().areAnnotatedWith(org.jmolecules.architecture.hexagonal.PrimaryAdapter.class)
             .should().dependOnClassesThat().areAnnotatedWith(org.jmolecules.architecture.hexagonal.SecondaryAdapter.class);
+
+    // ---- Unit の依存の向き（依存 DAG: catalog → stock → procurement。逆行しない。ADR-0004） ----
+
+    @ArchTest
+    static final ArchRule unit_catalogは在庫と発注に依存しない = noClasses()
+            .that().resideInAPackage("com.example.bouquet.catalog..")
+            .should().dependOnClassesThat().resideInAnyPackage("com.example.bouquet.stock..",
+                    "com.example.bouquet.procurement..");
+
+    @ArchTest
+    static final ArchRule unit_stockはカタログの契約だけを使い_発注に依存しない = noClasses()
+            .that().resideInAPackage("com.example.bouquet.stock..")
+            .should().dependOnClassesThat().resideInAnyPackage("com.example.bouquet.catalog.domain..",
+                    "com.example.bouquet.catalog.adapter..", "com.example.bouquet.procurement..");
+
+    @ArchTest
+    static final ArchRule unit_procurementはカタログと在庫の契約だけを使う = noClasses()
+            .that().resideInAPackage("com.example.bouquet.procurement..")
+            .should().dependOnClassesThat().resideInAnyPackage("com.example.bouquet.catalog.domain..",
+                    "com.example.bouquet.catalog.adapter..", "com.example.bouquet.stock.domain..",
+                    "com.example.bouquet.stock.adapter..");
+
+    // ---- 自動発注しない（BR-08。P9） ----
+
+    @ArchTest
+    static final ArchRule 定期実行を使わない = noMethods()
+            .should().beAnnotatedWith(org.springframework.scheduling.annotation.Scheduled.class)
+            .because("発注は人の判断で行う。システムが定期的に発注を作らない（BR-08）");
+
+    @ArchTest
+    static final ArchRule 定期実行を有効にしない = noClasses()
+            .should().beAnnotatedWith(org.springframework.scheduling.annotation.EnableScheduling.class)
+            .because("発注は人の判断で行う。システムが定期的に発注を作らない（BR-08）");
+
+    @ArchTest
+    static final ArchRule 発注の登録を呼ぶのは発注のサービスだけ = noClasses()
+            .that().resideOutsideOfPackages("..procurement.application..", "..procurement.domain..")
+            .should().callMethod(com.example.bouquet.procurement.domain.model.purchaseorder.PurchaseOrder.class,
+                    "place", long.class, long.class, int.class, java.time.LocalDate.class, java.time.LocalDate.class,
+                    com.example.bouquet.procurement.domain.model.purchaseorder.OrderTerms.class)
+            .because("発注の登録は、人の操作の入口（画面）から、発注のサービスを通してだけ行う（BR-08）");
+
+    @ArchTest
+    static final ArchRule 発注のサービスの登録を呼ぶのは画面だけ = noClasses()
+            .that().resideOutsideOfPackages("..procurement.adapter.web..", "..procurement.application..")
+            .should().callMethod(com.example.bouquet.procurement.application.ProcurementService.class,
+                    "place", long.class, long.class, int.class, java.time.LocalDate.class)
+            .because("発注の登録は、人の操作の入口（画面）だけが呼ぶ（BR-08）");
 }

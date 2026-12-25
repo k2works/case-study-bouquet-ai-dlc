@@ -72,6 +72,17 @@ public class CatalogService {
                            long supplierId) {
     }
 
+    /** 他の Unit が読む、仕入先の属性（読み取り専用の契約）。 */
+    public record SupplierInfo(long supplierId, String name) {
+    }
+
+    /** すべての仕入先の属性を、仕入先 ID の順に読む。 */
+    @Transactional(readOnly = true)
+    public List<SupplierInfo> listSupplierInfos() {
+        return suppliers.findAll().stream()
+                .map(s -> new SupplierInfo(s.id().value(), s.name().value())).toList();
+    }
+
     /** 単品の属性を読む。登録されていなければ空。 */
     @Transactional(readOnly = true)
     public java.util.Optional<ItemInfo> findItemInfo(long itemId) {

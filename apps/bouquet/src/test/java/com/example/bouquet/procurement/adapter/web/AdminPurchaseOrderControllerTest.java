@@ -2,11 +2,7 @@ package com.example.bouquet.procurement.adapter.web;
 
 import com.example.bouquet.catalog.application.CatalogService;
 import com.example.bouquet.catalog.application.CatalogService.ItemInfo;
-import com.example.bouquet.catalog.domain.model.item.Item;
-import com.example.bouquet.catalog.domain.model.item.ItemId;
-import com.example.bouquet.catalog.domain.model.supplier.Supplier;
-import com.example.bouquet.catalog.domain.model.supplier.SupplierId;
-import com.example.bouquet.catalog.domain.model.supplier.SupplierName;
+import com.example.bouquet.catalog.application.CatalogService.SupplierInfo;
 import com.example.bouquet.procurement.application.ProcurementService;
 import com.example.bouquet.procurement.domain.model.DomainViolation;
 import com.example.bouquet.procurement.domain.model.purchaseorder.Arrival;
@@ -82,11 +78,10 @@ class AdminPurchaseOrderControllerTest {
 
     @BeforeEach
     void setUp() {
-        Item rose = Item.register("バラ", 7, 10, 3, new SupplierId(7L)).withId(new ItemId(1L));
-        when(catalog.listItems()).thenReturn(List.of(rose));
-        when(catalog.listSuppliers()).thenReturn(
-                List.of(new Supplier(new SupplierId(7L), new SupplierName("花市場"), null)));
-        when(catalog.findItemInfo(1L)).thenReturn(Optional.of(new ItemInfo(1L, "バラ", 7, 10, 3, 7L)));
+        ItemInfo rose = new ItemInfo(1L, "バラ", 7, 10, 3, 7L);
+        when(catalog.listItemInfos()).thenReturn(List.of(rose));
+        when(catalog.listSupplierInfos()).thenReturn(List.of(new SupplierInfo(7L, "花市場")));
+        when(catalog.findItemInfo(1L)).thenReturn(Optional.of(rose));
         when(procurement.list()).thenReturn(List.of(ordered(1L, d(3)), ordered(2L, d(9)), received(3L)));
         when(procurement.find(1L)).thenReturn(Optional.of(ordered(1L, d(4))));
         when(procurement.find(3L)).thenReturn(Optional.of(received(3L)));
