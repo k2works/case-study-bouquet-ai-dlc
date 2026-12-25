@@ -1,5 +1,5 @@
 # language: ja
-@NFR-S-02 @account @phase1 @wip
+@NFR-S-02 @account @phase1
 機能: ロールによる認可
   経営者として
   ロールにない操作を誰にもさせたくない

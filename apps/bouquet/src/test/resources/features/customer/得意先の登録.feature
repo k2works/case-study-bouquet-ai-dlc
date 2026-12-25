@@ -1,5 +1,5 @@
 # language: ja
-@customer @phase1 @wip
+@customer @phase1
 機能: 得意先の登録と識別
   得意先として
   自分のアカウントで注文したい

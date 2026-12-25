@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 /**
  * 複数の機能で共通のステップ定義と、シナリオの前後の後始末
@@ -34,6 +36,13 @@ public class CommonSteps {
     }
 
     private void 在庫と発注を消す() {
+        // 受注・得意先・アカウントは、Unit をまたぐ外部キーがないため、順序によらず消せる
+        jdbc.update("DELETE FROM ord_order_line");
+        jdbc.update("DELETE FROM ord_order");
+        jdbc.update("DELETE FROM cus_customer");
+        jdbc.update("DELETE FROM acc_recovery_code");
+        jdbc.update("DELETE FROM acc_audit_log");
+        jdbc.update("DELETE FROM acc_account");
         jdbc.update("DELETE FROM stk_disposal");
         jdbc.update("DELETE FROM stk_lot");
         jdbc.update("DELETE FROM stk_expected_arrival");
@@ -46,5 +55,10 @@ public class CommonSteps {
     @前提("^今日は (\\d{4}-\\d{2}-\\d{2}) である$")
     public void 今日は(String date) {
         clock.setToday(LocalDate.parse(date));
+    }
+
+    @前提("^今日は (\\d{4}-\\d{2}-\\d{2}) の (\\d{2}:\\d{2}) である$")
+    public void 今日は時刻つき(String date, String time) {
+        clock.setNow(LocalDateTime.of(LocalDate.parse(date), LocalTime.parse(time)));
     }
 }

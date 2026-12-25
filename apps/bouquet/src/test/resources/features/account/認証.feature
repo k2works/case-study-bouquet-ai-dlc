@@ -1,5 +1,5 @@
 # language: ja
-@NFR-S-01 @account @phase1 @wip
+@NFR-S-01 @account @phase1
 機能: パスワードと OTP による二段階認証
   スタッフと得意先として
   パスワードに加えて OTP で本人であることを示したい

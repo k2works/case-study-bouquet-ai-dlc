@@ -30,6 +30,7 @@ public class AcceptanceContext {
 
     private final Map<String, Long> itemIds = new HashMap<>();
     private final Map<String, Long> marks = new HashMap<>();
+    private final Map<String, Long> productIds = new HashMap<>();
     private long nextOrderId = 1;
     private long nextSyntheticPurchaseOrderId = 900_000;
 
@@ -62,6 +63,18 @@ public class AcceptanceContext {
             throw new IllegalStateException("単品「" + name + "」が登録されていません");
         }
         currentItem = name;
+        return id;
+    }
+
+    public void rememberProduct(String name, long id) {
+        productIds.put(name, id);
+    }
+
+    public long productId(String name) {
+        Long id = productIds.get(name);
+        if (id == null) {
+            throw new IllegalStateException("商品「" + name + "」が登録されていません");
+        }
         return id;
     }
 
