@@ -122,6 +122,7 @@ nav:
           - ADR-0003 在庫の判定式: adr/bouquet/0003-stock-availability-rule.md
           - ADR-0004 モジュラーモノリス: adr/bouquet/0004-modular-monolith-and-ports-adapters.md
           - ADR-0005 技術スタック: adr/bouquet/0005-tech-stack.md
+          - ADR-0006 jMolecules のアノテーション: adr/bouquet/0006-jmolecules-annotations.md
   - ジャーナル:
       - 概要: journal/index.md
       - bouquet:

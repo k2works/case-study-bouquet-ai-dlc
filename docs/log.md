@@ -1,6 +1,8 @@
 # Docs Update Log
 
 ## 2026-12-25
+* **Creation**: [ADR-0006](/adr/bouquet/0006-jmolecules-annotations.md) を作成（設計の役割の宣言に jMolecules を採用。承認済み。k2works の指示。claude-code/claude-sonnet-5-5）
+* **Update**: [Bolt 2 計画](/development/bouquet/bolt_2_plan.md) の Plan Approval を記録（P1〜P4・P7 を案どおり承認。k2works）
 * **Update**: [開発戦略](/development/bouquet/development_strategy.md) と [技術スタック](/design/bouquet/tech_stack.md) を更新（アノテーションに jMolecules を採用、デモ環境の記載。k2works の決定。unit-catalog のドメインに適用し、役割の宣言を ArchUnit で検査）
 * **Creation**: [デモ環境手順書（Heroku）](/operation/bouquet/demo_environment.md) を作成し、Heroku に bouquet-demo を構築（認証なしで公開、手元から配備。k2works の決定。claude-code/claude-sonnet-5-5）
 * **Creation**: [Bolt 2 計画](/development/bouquet/bolt_2_plan.md) を初稿として作成（unit-stock・unit-procurement。確保の判定の検証。前提 P1〜P12、設計の 4 図、21 ステップ。Plan Approval 待ち。claude-code/claude-sonnet-5-5）。Bolt 1 のふりかえりを k2works が承認

@@ -11,6 +11,7 @@ bouquet プロジェクトの ADR ドキュメントです。
 | [ADR-0003](./0003-stock-availability-rule.md) | 在庫の「足りる」の判定式と在庫推移の計算 | 承認済み |
 | [ADR-0004](./0004-modular-monolith-and-ports-adapters.md) | モジュラーモノリスとポートとアダプターを採用する | 承認済み |
 | [ADR-0005](./0005-tech-stack.md) | Java・Spring Boot・MyBatis・Thymeleaf を採用し、JIG と SchemaSpy を導入する | 承認済み |
+| [ADR-0006](./0006-jmolecules-annotations.md) | 設計の役割の宣言に jMolecules のアノテーションを採用する | 承認済み |
 
 ## 補足
 
