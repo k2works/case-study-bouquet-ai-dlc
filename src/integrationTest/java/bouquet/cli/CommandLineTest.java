@@ -38,10 +38,10 @@ class CommandLineTest {
   @Test
   @DisplayName("表を作る。2 回続けて動かしても変わらず、残りの数を前もって調べられる")
   void migrates() {
-    assertThat(run("migrate", "--pending")).isEqualTo(new Outcome(0, "5\n", ""));
+    assertThat(run("migrate", "--pending")).isEqualTo(new Outcome(0, "6\n", ""));
     assertThat(tables()).isZero();
 
-    assertThat(run("migrate").out()).contains("表の変更を 5件 行いました。");
+    assertThat(run("migrate").out()).contains("表の変更を 6件 行いました。");
     assertThat(tables()).isPositive();
     assertThat(run("migrate").out()).contains("表の変更はありません。");
     assertThat(run("migrate", "--pending").out()).isEqualTo("0\n");
@@ -181,6 +181,59 @@ class CommandLineTest {
     assertThat(run("check-orders").err()).contains("O000099 受注がない使用予定です");
     assertThat(logText()).contains("\"event\":\"order.reconciliation-gap\"");
     assertThat(run("check-orders", "x").status()).isEqualTo(2);
+  }
+
+  @Test
+  @Tag("u6")
+  @DisplayName("届け日の変更の履歴と受注のずれを数える。履歴のない受注は数えず、何も変えない（U6）")
+  void checksDeliveryChangeHistory() throws IOException {
+    run("migrate");
+    var owner = database.asOwner();
+    Fixtures.item(owner, "BA001", 5);
+    Fixtures.product(owner, "PR1", "BA001");
+    var today = "(now() AT TIME ZONE 'Asia/Tokyo')::date";
+    owner
+        .sql(
+            "INSERT INTO customer (customer_id, name, email, password_proof, created_at)"
+                + " VALUES ('00000000000000000000000000000001', '得意先', 'a@example.com', 'なし',"
+                + " now())")
+        .update();
+    owner
+        .sql(
+            """
+            INSERT INTO shop_order (order_number, customer_id, submission_key, product_code,
+                product_name, price, delivery_date, ship_date, recipient_name, recipient_address,
+                recipient_phone, sender_name, message, status, ordered_at)
+            VALUES ('O000007', '00000000000000000000000000000001', 'k7', 'PR1', '花束', 3000,
+                %s + 6, %s + 5, '届け先', '東京都', '0312345678', '贈り主', '', 'accepted', now())
+            """
+                .formatted(today, today))
+        .update();
+    owner.sql("INSERT INTO shop_order_material VALUES ('O000007', 'BA001', 1)").update();
+    owner
+        .sql("INSERT INTO planned_use VALUES ('T1', 'O000007', 'BA001', " + today + " + 5, 1)")
+        .update();
+    assertThat(run("check-orders").out()).contains("受注 1件 と使用予定 1件 に、ずれはありません。");
+
+    owner
+        .sql(
+            "INSERT INTO order_delivery_change VALUES ('O000007', 1, "
+                + today
+                + " + 3, "
+                + today
+                + " + 6, 'sato', now())")
+        .update();
+    assertThat(run("check-orders").out()).contains("ずれはありません。");
+
+    owner.sql("UPDATE order_delivery_change SET new_delivery_date = (" + today + " + 8)").update();
+    var mismatch = run("check-orders");
+    assertThat(mismatch.status()).isEqualTo(1);
+    assertThat(mismatch.err()).contains("O000007 届け日の履歴と受注の届け日が合いません");
+
+    owner.sql("UPDATE order_delivery_change SET new_delivery_date = (" + today + " + 6)").update();
+    owner.sql("UPDATE order_delivery_change SET change_no = 2").update();
+    assertThat(run("check-orders").err()).contains("O000007 届け日の履歴の通し番号か前の日が続いていません");
+    assertThat(logText()).contains("\"event\":\"order.reconciliation-gap\"");
   }
 
   @Test

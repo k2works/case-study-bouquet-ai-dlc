@@ -277,6 +277,11 @@ public class StockPlanning {
         });
   }
 
+  /** 受注の今の使用予定の単品コード（K7。U6 が足した）。押さえずに読む。呼んだ側が、押さえた単品の集合と比べるために使う。 */
+  public List<String> plannedItemsOf(String orderNumber) {
+    return store.findItemsOfOrder(orderNumber);
+  }
+
   /** 出荷日が今日以降の受注ごとの、使用予定の行数と本数（K7）。確認用の番号（CHECK-）は含めない。 */
   public List<PlannedUseTotal> plannedUseTotals(LocalDate today) {
     return store.readUseTotals(today);

@@ -84,8 +84,9 @@ class ArchitectureTest {
         .whereLayer("operationlog")
         // 記録を足すのは業務の部品だけ。画面は、探して見るためだけに使う（S11）。
         // 在庫の廃棄、修正、使い始めの登録、発注の操作も、操作の記録を足す（BR20.1、BR27.3）。
+        // U6: 届け日の変更と取り消しも、操作の記録を足す（BR39.1）。受注の中では DeliveryChanges だけが使う（規則 9、10）。
         .mayOnlyBeAccessedByLayers(
-            "accounts", "catalog", "cli", "staffweb", "stockplanning", "purchasing")
+            "accounts", "catalog", "cli", "staffweb", "stockplanning", "purchasing", "ordering")
         .whereLayer("shared")
         .mayNotAccessAnyLayer()
         .check(CLASSES);
@@ -316,7 +317,8 @@ class ArchitectureTest {
 
   @Test
   @Tag("u5")
-  @DisplayName("確認用のデータの操作は受注に頼らず、受注と得意先の画面は操作の記録を足さない（規則 9、10）")
+  @DisplayName(
+      "確認用のデータの操作は受注に頼らず、操作の記録を足すのは、受注では DeliveryChanges だけ（規則 9、10。U6 で DeliveryChanges を例外にした）")
   void keepsCheckDataAndOperationLogApart() {
     noClasses()
         .that()
@@ -328,9 +330,100 @@ class ArchitectureTest {
     noClasses()
         .that()
         .resideInAnyPackage("bouquet.ordering..", "bouquet.customerweb..")
+        .and()
+        .doNotHaveFullyQualifiedName("bouquet.ordering.DeliveryChanges")
         .should()
         .dependOnClassesThat()
         .resideInAPackage("bouquet.operationlog..")
+        .check(CLASSES);
+  }
+
+  @Test
+  @Tag("u6")
+  @DisplayName("届け日の変更と取り消しは、確定の門と取引の直接の開始を使わず、共通の門（runChangingStock）で始め、単品を押さえる（U6 の規則 1）")
+  void changesGoThroughTheCommonGate() {
+    noClasses()
+        .that()
+        .haveFullyQualifiedName("bouquet.ordering.DeliveryChanges")
+        .should()
+        .dependOnClassesThat()
+        .haveSimpleName("OrderGate")
+        .orShould()
+        .callMethod(
+            bouquet.shared.database.Transactions.class,
+            "runInOneTransaction",
+            bouquet.shared.Actor.class,
+            java.util.function.Supplier.class)
+        .orShould()
+        .callMethod(
+            bouquet.shared.database.Transactions.class,
+            "runKeepingChanges",
+            bouquet.shared.Actor.class,
+            java.util.function.Supplier.class)
+        .check(CLASSES);
+    classes()
+        .that()
+        .haveFullyQualifiedName("bouquet.ordering.DeliveryChanges")
+        .should()
+        .callMethod(
+            bouquet.shared.database.Transactions.class,
+            "runChangingStock",
+            bouquet.shared.Actor.class,
+            java.util.function.Supplier.class)
+        .andShould()
+        .callMethod(bouquet.catalog.Catalog.class, "lockItems", java.util.Collection.class)
+        .check(CLASSES);
+  }
+
+  @Test
+  @Tag("u6")
+  @DisplayName("確かめと近い日の案内は、書き込みの取引と確定の門を使わず、暦の門の中で読むだけ（U6 の規則 2）")
+  void checksOnlyRead() {
+    noClasses()
+        .that()
+        .haveSimpleName("DeliveryChangeReader")
+        .should()
+        .dependOnClassesThat()
+        .haveSimpleName("OrderGate")
+        .orShould()
+        .callMethod(
+            bouquet.shared.database.Transactions.class,
+            "runChangingStock",
+            bouquet.shared.Actor.class,
+            java.util.function.Supplier.class)
+        .orShould()
+        .callMethod(
+            bouquet.shared.database.Transactions.class,
+            "runInOneTransaction",
+            bouquet.shared.Actor.class,
+            java.util.function.Supplier.class)
+        .orShould()
+        .dependOnClassesThat()
+        .resideInAPackage("bouquet.operationlog..")
+        .check(CLASSES);
+    classes()
+        .that()
+        .haveSimpleName("DeliveryChangeReader")
+        .should()
+        .dependOnClassesThat()
+        .haveSimpleName("CalendarGate")
+        .check(CLASSES);
+  }
+
+  @Test
+  @Tag("u6")
+  @DisplayName("履歴の保存は、変更の取引と受注の入口だけが使い、画面や命令は直接使わない（U6 の規則 3）")
+  void historyStoreStaysInside() {
+    noClasses()
+        .that()
+        .doNotHaveFullyQualifiedName("bouquet.ordering.DeliveryChanges")
+        .and()
+        .doNotHaveFullyQualifiedName("bouquet.ordering.Ordering")
+        .and()
+        .doNotHaveFullyQualifiedName("bouquet.ordering.DeliveryChangeStore")
+        .should()
+        .dependOnClassesThat()
+        .haveFullyQualifiedName("bouquet.ordering.DeliveryChangeStore")
         .check(CLASSES);
   }
 

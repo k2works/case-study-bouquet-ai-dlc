@@ -213,12 +213,20 @@ val calculationPackages = listOf(
     "bouquet.accounts.calculation",
 )
 
+// クラス単位の規則。名前の末尾の $* は、入れ子のクラスも含む。対象の一覧は、規則の includes から作る。
+val calculationClasses = listOf(
+    "bouquet.ordering.calculation.DeliveryChangeRules",
+)
+
+fun classRuleIncludes(name: String) = listOf(name, "$name\$*")
+
 val calculationTargetsExist = tasks.register("calculationTargetsExist") {
     description = "行の割合の規則の対象のそれぞれに、クラスが 1 つ以上あることを確かめる（綴りの誤りで対象が空になるのを防ぐ）"
     group = "verification"
     dependsOn(tasks.classes)
     val classesDirs = sourceSets.main.get().output.classesDirs
     val packages = calculationPackages
+    val classRules = calculationClasses.flatMap { classRuleIncludes(it) }
     doLast {
         val empty = packages.filter { name ->
             val found = classesDirs.files.sumOf { dir ->
@@ -226,8 +234,22 @@ val calculationTargetsExist = tasks.register("calculationTargetsExist") {
             }
             found == 0
         }
-        if (empty.isNotEmpty()) {
-            throw GradleException("行の割合の対象にクラスがありません: " + empty.joinToString("、"))
+        // 規則の includes のそれぞれに、当たるクラスが 1 つ以上あること。末尾の * は、名前の始まりが同じクラスに当たる。
+        val emptyClasses = classRules.filter { rule ->
+            val path = rule.replace('.', '/')
+            val directory = path.substringBeforeLast('/')
+            val name = path.substringAfterLast('/')
+            val found = classesDirs.files.sumOf { dir ->
+                dir.resolve(directory).listFiles { file ->
+                    file.name.endsWith(".class") &&
+                        if (name.endsWith("*")) file.name.startsWith(name.removeSuffix("*")) else file.name == "$name.class"
+                }?.size ?: 0
+            }
+            found == 0
+        }
+        val missing = empty + emptyClasses
+        if (missing.isNotEmpty()) {
+            throw GradleException("行の割合の対象にクラスがありません: " + missing.joinToString("、"))
         }
     }
 }
@@ -249,6 +271,17 @@ val calculationCoverage = tasks.register<JacocoCoverageVerification>("calculatio
             rule {
                 element = "PACKAGE"
                 includes = listOf("$name*")
+                limit {
+                    counter = "LINE"
+                    minimum = "0.95".toBigDecimal()
+                }
+            }
+        }
+        // 決めた計算のクラスは、クラスごとにも 95% 以上にする（パッケージ全体の高さに隠れないように）。
+        calculationClasses.forEach { name ->
+            rule {
+                element = "CLASS"
+                includes = classRuleIncludes(name)
                 limit {
                     counter = "LINE"
                     minimum = "0.95".toBigDecimal()

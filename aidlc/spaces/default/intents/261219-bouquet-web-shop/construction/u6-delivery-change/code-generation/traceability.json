@@ -1,0 +1,129 @@
+{
+  "stage": "code-generation",
+  "unit": "u6-delivery-change",
+  "note": "センサーの実行（--write-upstream）は「記録の中に書く」という理由で何も書かなかった（upstream_ids は空）。再実行はせず、手で書いた。",
+  "upstream_ids": [
+    "AC6.1.1",
+    "AC6.1.2",
+    "AC6.1.3",
+    "AC6.1.4",
+    "AC6.1.5",
+    "AC6.2.1",
+    "AC6.2.2",
+    "AC6.2.3",
+    "AC6.2.4",
+    "AC6.2.5",
+    "AC6.3.1",
+    "AC6.3.2",
+    "AC6.3.3",
+    "NFR1.37",
+    "NFR7.29"
+  ],
+  "coverage": [
+    {
+      "id": "AC6.1.1",
+      "status": "OK",
+      "target": "src/integrationTest/java/bouquet/ordering/DeliveryChangeTest.java"
+    },
+    {
+      "id": "AC6.1.2",
+      "status": "OK",
+      "target": "src/integrationTest/java/bouquet/ordering/DeliveryChangeTest.java"
+    },
+    {
+      "id": "AC6.1.3",
+      "status": "OK",
+      "target": "src/integrationTest/java/bouquet/ordering/DeliveryChangeTest.java"
+    },
+    {
+      "id": "AC6.1.4",
+      "status": "OK",
+      "target": "src/integrationTest/java/bouquet/ordering/DeliveryChangeTest.java"
+    },
+    {
+      "id": "AC6.1.5",
+      "status": "OK",
+      "target": "src/integrationTest/java/bouquet/ordering/DeliveryChangeTest.java"
+    },
+    {
+      "id": "AC6.2.1",
+      "status": "OK",
+      "target": "src/integrationTest/java/bouquet/ordering/DeliveryChangeTest.java"
+    },
+    {
+      "id": "AC6.2.2",
+      "status": "OK",
+      "target": "src/integrationTest/java/bouquet/ordering/DeliveryChangeTest.java"
+    },
+    {
+      "id": "AC6.2.3",
+      "status": "OK",
+      "target": "src/integrationTest/java/bouquet/ordering/DeliveryChangeTest.java"
+    },
+    {
+      "id": "AC6.2.4",
+      "status": "OK",
+      "target": "src/integrationTest/java/bouquet/ordering/DeliveryChangeConcurrencyTest.java"
+    },
+    {
+      "id": "AC6.2.5",
+      "status": "OK",
+      "target": "src/integrationTest/java/bouquet/ordering/DeliveryChangeConcurrencyTest.java"
+    },
+    {
+      "id": "AC6.3.1",
+      "status": "OK",
+      "target": "src/integrationTest/java/bouquet/ordering/DeliveryChangeTest.java"
+    },
+    {
+      "id": "AC6.3.2",
+      "status": "OK",
+      "target": "src/integrationTest/java/bouquet/ordering/DeliveryChangeTest.java"
+    },
+    {
+      "id": "AC6.3.3",
+      "status": "OK",
+      "target": "src/integrationTest/java/bouquet/ordering/DeliveryChangeTest.java"
+    },
+    {
+      "id": "NFR1.37",
+      "status": "GAP",
+      "target": "手順 32 未達"
+    },
+    {
+      "id": "NFR7.29",
+      "status": "GAP",
+      "target": "手順 32 未達"
+    }
+  ],
+  "gaps": [
+    {
+      "id": "NFR1.37",
+      "reason": "手順 32（通しの負荷）が 3 回中 1 回しか通らない。静かな PC で未測定"
+    },
+    {
+      "id": "NFR7.29",
+      "reason": "暦の門の待ちの最悪が 2.1〜2.4 秒で、確かめの 95% が 2 秒を超える回があった"
+    }
+  ],
+  "deviations": [
+    {
+      "id": "K7-plannedItemsOf",
+      "from": "計画に無い",
+      "to": "StockPlanning.plannedItemsOf を U6 が公開で足した",
+      "reason": "取引の中で、押さえた品目と使用予定の品目の集合を比べるため"
+    },
+    {
+      "id": "lock-set-equality",
+      "from": "押さえた品目の集合は使用予定の品目の集合と等しい",
+      "to": "使用予定が空のときは比べない。空でなく不一致なら IllegalStateException で全部を巻き戻す",
+      "reason": "使用予定を持たない受注を変更できるようにするため"
+    },
+    {
+      "id": "judge-delay-injection",
+      "from": "judgeShipDates を 2 秒遅らせる",
+      "to": "テストが StockPlanning を包み、judgeShipDate と judgeShipDates の両方を遅らせる",
+      "reason": "今の日が受けられる確かめは judgeShipDate を通り、judgeShipDates だけでは遅れが効かなかったため"
+    }
+  ]
+}

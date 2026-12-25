@@ -44,7 +44,12 @@ public class HealthProbe implements AutoCloseable {
                 + " UNION ALL SELECT true LIMIT 1"
           },
           // 連番は、値を読むだけで進めない（nextval は呼ばない）。
-          new String[] {"order_number_seq", "SELECT last_value IS NOT NULL FROM order_number_seq"});
+          new String[] {"order_number_seq", "SELECT last_value IS NOT NULL FROM order_number_seq"},
+          new String[] {
+            "order_delivery_change",
+            "SELECT true FROM (SELECT 1 FROM order_delivery_change LIMIT 1) AS one"
+                + " UNION ALL SELECT true LIMIT 1"
+          });
 
   private final HikariDataSource pool;
   private final JdbcClient jdbc;
@@ -67,13 +72,15 @@ public class HealthProbe implements AutoCloseable {
               counter AS (SELECT 1 FROM purchase_number_counter LIMIT 1),
               customers AS (SELECT 1 FROM customer LIMIT 1),
               shop_orders AS (SELECT 1 FROM shop_order LIMIT 1),
-              sequence AS (SELECT last_value FROM order_number_seq)
+              sequence AS (SELECT last_value FROM order_number_seq),
+              changes AS (SELECT 1 FROM order_delivery_change LIMIT 1)
               SELECT ok FROM touched
                 WHERE (SELECT count(*) FROM orders) >= 0
                   AND (SELECT count(*) FROM counter) >= 0
                   AND (SELECT count(*) FROM customers) >= 0
                   AND (SELECT count(*) FROM shop_orders) >= 0
                   AND (SELECT count(*) FROM sequence) >= 0
+                  AND (SELECT count(*) FROM changes) >= 0
               """)
           .query(Boolean.class)
           .single();

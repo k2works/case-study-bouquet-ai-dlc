@@ -24,6 +24,8 @@ readonly UNIT2=5e7b334
 readonly UNIT3=bf35954
 # Unit ④ を終えたときのコード。
 readonly UNIT4=f76d31b
+# Unit ⑤ を終えたときのコード。
+readonly UNIT5=4630030
 # 試しの担当者のパスワード。この試しの中だけで使い、終わると消える。
 readonly PASSPHRASE="試しの 合言葉 2026 花"
 # 試しの得意先のパスワードとメールアドレス。画面と記録には出さない。
@@ -842,8 +844,8 @@ run visit "http://127.0.0.1:$PORT/items/BA001/forecast"
 check "Unit ④ の版で、在庫予定が出る" says "バラ 赤"
 
 echo "Unit ⑤ に上げる"
-rm -r "$COPY/src" "$COPY/docker"
-copy_sources
+# Unit ⑤ の源で上げる。今の源では、番号 6 の表の変更も当たり、番号 5 だけを完全に戻す確かめが成り立たない。
+copy_sources_of "$UNIT5"
 BOUQUET_VERSION=unit5 bouquet upgrade
 check "Unit ④ の版から上げる" succeeded
 check "表が変わるため、先に写しを取る" same "$(backups)" 1
@@ -1004,6 +1006,173 @@ check "保存場所は公開しない" same "$(docker port "$DB")" ""
 run curl -sS --output /dev/null --write-out '%{http_code}' --max-time 10 "http://127.0.0.1:$PORT/shop/login"
 check "/shop/login が 127.0.0.1 から開く" same "$OUTPUT" 200
 check "版は 3 つに収まる" same "$(images | tr '\n' ' ')" "unit4base unit5 unit5again "
+
+# ---- Unit ⑤ の版から Unit ⑥ に上げる（NFR14.9、NFR6.6、NFR7.20、NFR5.11） ----
+
+echo "Unit ⑤ の版（届け日の変更と取り消しの前）"
+clean_up
+mkdir -p "$COPY"
+git -C "$ROOT" archive "$UNIT5" bouquet compose.yaml Dockerfile .dockerignore .env.example docker gradle gradlew \
+  build.gradle.kts settings.gradle.kts gradle.lockfile buildscript-gradle.lockfile src/main src/healthCheck |
+  tar -xf - -C "$COPY"
+BOUQUET_VERSION=unit5base bouquet setup
+check "Unit ⑤ の版を用意する" succeeded
+use_port "$PORT"
+bouquet create-admin sato 佐藤
+TEMPORARY="$(printf '%s\n' "$OUTPUT" | sed -n 's/^仮のパスワード: //p')"
+bouquet start
+check "Unit ⑤ の版で起動する" succeeded
+send /login --data-urlencode "_csrf=$(hidden /login _csrf)" \
+  --data-urlencode "staffId=sato" --data-urlencode "password=$TEMPORARY"
+send /password --data-urlencode "_csrf=$(hidden /password _csrf)" \
+  --data-urlencode "newPassword=$PASSPHRASE" --data-urlencode "newPasswordAgain=$PASSPHRASE"
+check "パスワードを決めて入る" says "303 "
+TODAY="(now() AT TIME ZONE 'Asia/Tokyo')::date"
+sql "INSERT INTO supplier (supplier_id, name, contact, updated_by, updated_at) VALUES ('S1', '花の市場', '03', 'sato', now());
+     INSERT INTO item (item_code, name, supplier_id, shelf_life_days, lead_time_days, purchase_unit, updated_by, updated_at)
+     VALUES ('BA001', 'バラ 赤', 'S1', 3, 2, 100, 'sato', now());
+     INSERT INTO stock_lot (lot_id, item_code, arrival_date, expiry_date, received_quantity, remaining_quantity, origin, purchase_number)
+     VALUES ('LOT1', 'BA001', $TODAY - 1, $TODAY + 30, 1000, 1000, 'purchase', 'P000001');
+     INSERT INTO stock_change (stock_change_id, lot_id, kind, quantity, quantity_before, quantity_after, business_date, staff_id, recorded_at)
+     VALUES ('CH1', 'LOT1', 'received', 1000, 0, 1000, $TODAY - 1, 'sato', now())" >/dev/null
+send /basic-info/products/new --data-urlencode "_csrf=$(hidden /basic-info/products/new _csrf)" \
+  --data-urlencode "productCode=HT001" --data-urlencode "name=春のブーケ" --data-urlencode "description=" \
+  --data-urlencode "priceIncludingTax=3300" --data-urlencode "recipeItem=BA001" --data-urlencode "recipeQuantity=4"
+check "Unit ⑤ の版で商品を登録する" says "saved=registered"
+shop_register
+check "得意先として登録できる" says "303 "
+shop_place_order "$(sql "SELECT $TODAY + 6")"
+check "O000001 を確定する" says "/shop/orders/O000001"
+shop_place_order "$(sql "SELECT $TODAY + 7")"
+check "O000002 を確定する" says "/shop/orders/O000002"
+shop_place_order "$(sql "SELECT $TODAY + 8")"
+check "O000003 を確定する" says "/shop/orders/O000003"
+sql "UPDATE shop_order SET status = 'cancelled', version = version + 1 WHERE order_number = 'O000003';
+     DELETE FROM planned_use WHERE order_number = 'O000003'" >/dev/null
+bouquet check-orders
+check "Unit ⑤ の版で、ずれの確認が 0 で終わる" succeeded_saying "受注 2件 と使用予定 2件 に、ずれはありません"
+
+echo "Unit ⑥ に上げる"
+rm -r "$COPY/src" "$COPY/docker"
+copy_sources
+BOUQUET_VERSION=unit6 bouquet upgrade
+check "Unit ⑤ の版から上げる" succeeded
+check "表が変わるため、先に写しを取る" same "$(backups)" 1
+check "履歴の表ができる" same "$(sql "SELECT to_regclass('order_delivery_change') IS NOT NULL")" t
+check "主キーは、受注番号と通し番号" same \
+  "$(sql "SELECT string_agg(a.attname, ',' ORDER BY k.ord) FROM pg_index i JOIN LATERAL unnest(i.indkey) WITH ORDINALITY AS k(attnum, ord) ON true JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum WHERE i.indrelid = 'order_delivery_change'::regclass AND i.indisprimary")" \
+  "order_number,change_no"
+check "アプリは、履歴を読むことと足すことだけができる" same \
+  "$(sql "SELECT has_table_privilege('bouquet_app', 'order_delivery_change', 'SELECT') AND has_table_privilege('bouquet_app', 'order_delivery_change', 'INSERT') AND NOT has_table_privilege('bouquet_app', 'order_delivery_change', 'UPDATE') AND NOT has_table_privilege('bouquet_app', 'order_delivery_change', 'DELETE')")" t
+check "/health/ready が通る（履歴の読み取りを含む）" is_ready
+check "上げる前の受注は変わらない" same "$(sql "SELECT string_agg(order_number || ':' || status || ':' || version, ',' ORDER BY order_number) FROM shop_order")" \
+  "O000001:accepted:1,O000002:accepted:1,O000003:cancelled:2"
+
+echo "届け日の変更と取り消し"
+NEW_DATE="$(sql "SELECT $TODAY + 9")"
+OLD_DATE="$(sql "SELECT delivery_date FROM shop_order WHERE order_number = 'O000001'")"
+run visit "http://127.0.0.1:$PORT/orders/O000001?newDate=$NEW_DATE"
+check "確かめは、変えられると示す" says "に変更できます。"
+check "確かめでは、何も変わらない" same "$(sql "SELECT delivery_date FROM shop_order WHERE order_number = 'O000001'") $(sql 'SELECT count(*) FROM order_delivery_change')" "$OLD_DATE 0"
+send /orders/O000001/delivery --data-urlencode "_csrf=$(hidden "/orders/O000001?newDate=$NEW_DATE" _csrf)" \
+  --data-urlencode "newDate=$NEW_DATE" --data-urlencode "version=1"
+check "変更して、受注の画面へ進む" says "/orders/O000001?changed=true"
+check "届け日、出荷日、版が変わる" same \
+  "$(sql "SELECT delivery_date || ' ' || ship_date || ' ' || version FROM shop_order WHERE order_number = 'O000001'")" \
+  "$NEW_DATE $(sql "SELECT '$NEW_DATE'::date - 1") 2"
+check "使用予定の出荷日が動く" same "$(sql "SELECT ship_date FROM planned_use WHERE order_number = 'O000001'")" "$(sql "SELECT '$NEW_DATE'::date - 1")"
+check "履歴が 1 行" same "$(sql "SELECT count(*) || ':' || max(change_no) || ':' || max(staff_id) FROM order_delivery_change")" "1:1:sato"
+check "操作の記録が 1 件" same "$(sql "SELECT count(*) FROM operation_entry WHERE operation_kind = 'order.delivery-date-changed' AND order_number = 'O000001'")" 1
+send /orders/O000001/delivery --data-urlencode "_csrf=$(hidden "/orders/O000001?newDate=$NEW_DATE" _csrf)" \
+  --data-urlencode "newDate=$NEW_DATE" --data-urlencode "version=1"
+check "同じ版の繰り返しは、先に変わっていると断る" says "409 "
+check "履歴は 1 行のまま" same "$(sql 'SELECT count(*) FROM order_delivery_change')" 1
+send /orders/O000002/cancel --data-urlencode "_csrf=$(hidden /orders/O000002/cancel _csrf)" --data-urlencode "version=1"
+check "O000002 を取り消す" says "/orders/O000002?cancelled=true"
+check "使用予定が外れ、状態が取り消しになる" same \
+  "$(sql "SELECT status FROM shop_order WHERE order_number = 'O000002'") $(sql "SELECT count(*) FROM planned_use WHERE order_number = 'O000002'")" "cancelled 0"
+send /orders/O000003/cancel --data-urlencode "_csrf=$(hidden /orders/O000001/cancel _csrf)" --data-urlencode "version=2"
+check "受付済みでない受注の取り消しは断る" says "422 "
+shop_send /shop/orders/O000001
+check "得意先の画面に、変更の履歴の文字がない" same "$(grep -c '届け日の変更の履歴' "$COPY/answer")" 0
+mkdir -p "$COPY/backups"
+(umask 077; docker exec "$DB" pg_dump --username=bouquet_owner --format=custom bouquet >"$COPY/backups/manual-trial.dump")
+check "今の状態の写しを手で取る" test -s "$COPY/backups/manual-trial.dump"
+OPERATIONS="$(sql 'SELECT count(*) FROM operation_entry')"
+
+echo "ずれの確認（履歴）"
+bouquet check-orders
+check "ずれの確認が 0 で終わる" succeeded_saying "ずれはありません"
+sql "UPDATE order_delivery_change SET new_delivery_date = new_delivery_date + 1" >/dev/null
+bouquet check-orders
+check "履歴と届け日が合わないと、終了番号 1" refused_saying "届け日の履歴と受注の届け日が合いません"
+sql "UPDATE order_delivery_change SET new_delivery_date = new_delivery_date - 1" >/dev/null
+sql "UPDATE order_delivery_change SET change_no = 3" >/dev/null
+bouquet check-orders
+check "通し番号が欠けると、終了番号 1" refused_saying "通し番号か前の日が続いていません"
+sql "UPDATE order_delivery_change SET change_no = 1" >/dev/null
+sql "INSERT INTO planned_use (planned_use_id, order_number, item_code, ship_date, quantity)
+     VALUES ('BACK1', 'O000002', 'BA001', $TODAY + 6, 4)" >/dev/null
+bouquet check-orders
+check "取り消した受注の使用予定が戻ると、Unit ⑤ の確認が 1 で終わる" refused_saying "O000002"
+sql "DELETE FROM planned_use WHERE planned_use_id = 'BACK1'" >/dev/null
+bouquet check-orders
+check "元に戻すと、0 で終わる" succeeded_saying "ずれはありません"
+
+echo "Unit ⑤ の版へ通常の戻し"
+bouquet rollback unit5base
+check "Unit ⑤ の版に戻す" succeeded
+check "戻した版が、番号 6 の表のままで起動する" is_ready
+run visit "http://127.0.0.1:$PORT/orders/O000001"
+check "戻した版で、変更した後の受注を読める" says "O000001"
+check "履歴の表のデータは残る" same "$(sql 'SELECT count(*) FROM order_delivery_change')" 1
+
+echo "履歴の表まで完全に戻す"
+docker stop "$APP" >/dev/null
+BEFORE_ORDERS="$(sql "SELECT string_agg(order_number || ':' || status || ':' || delivery_date, ',' ORDER BY order_number) FROM shop_order")"
+BEFORE_USES="$(sql "SELECT count(*) FROM planned_use")"
+sql "DROP TABLE order_delivery_change;
+     DELETE FROM flyway_schema_history WHERE version = '6'" >/dev/null
+bouquet rollback unit5base
+check "Unit ⑤ の版を起動し直す" succeeded
+check "履歴の表が無い" same "$(sql "SELECT to_regclass('order_delivery_change') IS NULL")" t
+check "履歴の番号 6 の行が無い" same "$(sql "SELECT count(*) FROM flyway_schema_history WHERE version = '6'")" 0
+check "受注と使用予定は変わらない" same \
+  "$(sql "SELECT string_agg(order_number || ':' || status || ':' || delivery_date, ',' ORDER BY order_number) FROM shop_order") $(sql 'SELECT count(*) FROM planned_use')" \
+  "$BEFORE_ORDERS $BEFORE_USES"
+
+echo "上げ直す"
+BOUQUET_VERSION=unit6again bouquet upgrade
+check "上げ直す" succeeded
+check "表の変更があるため、写しが増える" same "$(backups)" 3
+check "履歴の表は空" same "$(sql 'SELECT count(*) FROM order_delivery_change')" 0
+bouquet check-orders
+check "ずれの確認が 0 で終わる" succeeded_saying "ずれはありません"
+AGAIN_DATE="$(sql "SELECT $TODAY + 10")"
+send /orders/O000001/delivery --data-urlencode "_csrf=$(hidden "/orders/O000001?newDate=$AGAIN_DATE" _csrf)" \
+  --data-urlencode "newDate=$AGAIN_DATE" --data-urlencode "version=$(sql "SELECT version FROM shop_order WHERE order_number = 'O000001'")"
+check "新しい変更ができる" says "/orders/O000001?changed=true"
+check "通し番号は 1 から始まる" same "$(sql 'SELECT max(change_no) FROM order_delivery_change')" 1
+
+echo "pg_dump と pg_restore（Unit ⑥）"
+docker stop "$APP" >/dev/null
+run docker exec -i "$DB" pg_restore --username=bouquet_owner --dbname=postgres \
+  --clean --create --exit-on-error <"$COPY/backups/manual-trial.dump"
+check "手で取った写しを入れる" succeeded
+bouquet rollback unit6again
+check "写しを取ったときの版で起動する" succeeded
+check "履歴は 1 件で、最初の変更のものだけ（上げ直した後の変更は失われる）" same \
+  "$(sql "SELECT count(*) || ':' || max(new_delivery_date) FROM order_delivery_change")" "1:$NEW_DATE"
+check "O000001 の届け日が、履歴の最新と合う" same "$(sql "SELECT delivery_date FROM shop_order WHERE order_number = 'O000001'")" "$NEW_DATE"
+check "O000002 の使用予定がない" same "$(sql "SELECT count(*) FROM planned_use WHERE order_number = 'O000002'")" 0
+bouquet check-orders
+check "ずれの確認が 0 で終わる" succeeded_saying "ずれはありません"
+check "操作の記録の件数が、写しのときと同じ" same "$(sql 'SELECT count(*) FROM operation_entry')" "$OPERATIONS"
+
+echo "待ち受けの口（Unit ⑥）"
+check "画面は 127.0.0.1 だけで待つ" same "$(docker port "$APP")" "8080/tcp -> 127.0.0.1:$PORT"
+check "保存場所は公開しない" same "$(docker port "$DB")" ""
+check "版は 3 つに収まる" same "$(images | tr '\n' ' ')" "unit5base unit6 unit6again "
 
 # ---- 終わり ----
 

@@ -217,6 +217,40 @@
 
 限り: 完全に戻して上げ直すと、連番は 1 から始まる（`O000001`）。前の写しにある受注の番号と重なるため、写しの受注を見るときは、上げ直す前の写しを別に取っておく。
 
+### 届け日の変更と取り消しがない版（Unit ⑤、`4630030`）に戻したとき
+
+6 番の表の変更（`V6`）は、届け日の変更の履歴の表（`order_delivery_change`）を 1 つ足す。前の版は、この表を使わないため、新しい表のままで起動する。
+
+| もの | 戻している間 | もう一度上げたとき |
+|---|---|---|
+| 変更した後の届け日、取り消した後の状態 | 受注の表に残る。前の版の画面にも、そのまま出る | 変わらない |
+| 履歴のデータ | 表に残る（前の版は読まない） | 変わらない |
+| 受注の画面の「届け日の変更」「取り消し」 | 出ない | また使える |
+| 戻している間の変更と取り消し | できない。得意先へは、人が別の方法で伝える | |
+
+#### 履歴の表まで完全に戻す
+
+表そのものを無くしたいときだけ行う。**変更の履歴は失われる**（手順 1 の写しにだけ残る）。変更した後の届け日と、取り消した状態は、受注の表に残る。
+
+1. 先に、今の状態の写しを手で取る（「写しを手で取る」）。
+2. 仕組みだけを止める（`docker stop bouquet-pure-app-1`）。
+3. 履歴の表を落とす。
+
+   ```sh
+   docker exec bouquet-pure-db-1 psql -U bouquet_owner -d bouquet -c "DROP TABLE order_delivery_change"
+   ```
+
+4. 履歴の番号 6 の行を消す。
+
+   ```sh
+   docker exec bouquet-pure-db-1 psql -U bouquet_owner -d bouquet \
+     -c "DELETE FROM flyway_schema_history WHERE version = '6'"
+   ```
+
+5. Unit ⑤ の版を起動して確かめる（`./bouquet rollback <Unit ⑤ の版>`。受注と使用予定の件数が戻す前と同じであること、`/health/ready` が 200 であること）。
+
+限り: 完全に戻して上げ直すと、履歴は空から始まり、通し番号は 1 から始まる。取った写しから受注を戻したときだけ、前の履歴が戻る。
+
 ## 得意先の画面と受注の使い方
 
 得意先は、`http://127.0.0.1:<番号>/shop/login` から入る（担当者の画面とは、Cookie も入口も別である）。流れは、登録、花束の一覧、花束を選んで届け日を暦から選ぶ、届け先を入れる、確かめの画面、確定、注文の履歴である。確定の前に、材料が足りない日は選べず、近い日が案内される。**この PC の中だけで動き、カード情報、メール、送信はない。** 得意先へは、人が連絡する。
@@ -272,6 +306,45 @@ docker exec bouquet-pure-db-1 psql -U bouquet_owner -d bouquet -tAc "SELECT reln
 5. `/health/ready` が 200 で、`/shop/login` が開く。
 
 写しの後に確定して失われた注文は、得意先から連絡を受けて、人が確かめる。
+
+## 届け日の変更と取り消しの使い方
+
+得意先から電話で頼まれたとき、社内の担当者が、S6 の受注の詳細（「受注」の一覧から開く）で行う。担当者なら、役割にかかわらず、だれでも使える。得意先へは、画面の知らせもメールも出ない。人が電話で伝える。
+
+| したいこと | 手順 | 見ること |
+|---|---|---|
+| 届け日を変える | 詳細の「新しい届け日」を入れ、「変えられるか調べる」を押す。「変更できます。」と出たら「届け日を変更する」を押す | 調べる段では何も変わらない。範囲は今日の 2 日後から 90 日後。今の届け日と同じ日は変更にならない |
+| 材料が間に合わない日に変えたい | 調べると、理由と、変更できる近い日（最大 3 つ）が出る。近い日を押すと、その日を調べ直す | 近い日を選んでも、確定するまでは何も変わらない |
+| 注文を取り消す | 詳細の「この注文を取り消す」を押し、注文番号と得意先の氏名を確かめて「この注文を取り消す」を押す | 取り消すと、使用予定が外れ、材料は余りに戻る。理由は残らない。受付済み以外（結束済み、出荷済み、取り消し、出荷できず）は取り消せない |
+| 変更の履歴を見る | 詳細の下の「届け日の変更の履歴」 | 前の届け日、新しい届け日、担当者の ID、時刻が新しい順に出る。読めないときは「履歴を読めませんでした。」と、その欄だけに出る |
+
+ほかの人が先に変えていたとき（二重の送信、取り消しとの競合）は、「先に変わっています」と出て、何も変わらない。最新の状態を開き直して、もう一度行う。出荷日を過ぎて受付済みのままの受注も、同じ範囲で変更でき、取り消せる。
+
+### 履歴と受注のずれを確かめる
+
+`./bouquet check-orders` は、受注と使用予定の確かめに続けて、履歴も確かめる。最新の履歴の新しい届け日が受注の届け日と違うと「届け日の履歴と受注の届け日が合いません」、通し番号が 1 から続かないか、前の日が前回の新しい日と違うと「届け日の履歴の通し番号か前の日が続いていません」と、その注文番号を出す。終了番号は 1 で、記録に `order.reconciliation-gap` が残る。ずれがなければ、これまでと同じ「ずれはありません。」が出る。
+
+履歴の件数と最大の通し番号は、次で見る。
+
+```sh
+docker exec bouquet-pure-db-1 psql -U bouquet_owner -d bouquet -tAc "SELECT count(*), max(change_no) FROM order_delivery_change"
+```
+
+### 足した出来事の数え方（届け日の変更と取り消し）
+
+```sh
+week | grep -c '"event":"order.delivery-changed"'            # 変更の数（orderNumber、staffId、millis）
+week | grep -c '"event":"order.cancel-completed"'            # 取り消しの数（orderNumber、staffId、millis）
+week | grep '"event":"order.change-rejected"' | cut -c10-19 | uniq -c   # 断った変更と取り消し（reason、millis）
+week | grep '"event":"order.change-rejected"' | grep -c '"reason":"lock-timeout"'   # 待ちきれた数（cause、waited を見る）
+week | grep '"event":"order.delivery-change-checked"' | grep -cE '"millis":[0-9]{4,}'  # 1 秒を超えた確かめ（outcome、nearCount、waitMillis）
+```
+
+`order.delivery-change-checked` の `outcome` は変更できるか（`changeable`、`not_changeable`、`out_of_range`、`same_date`、`not_accepted`）を示し、`waitMillis` が暦の門の待ちである。確かめが 3 秒を超えると警告になる。`order.delivery-changed` と `order.cancel-completed` の `millis` が全体、`waitMillis` が共通の門と接続の待ち、`txMillis` が取引の中の時間である（取引の中の平均は 0.1 秒以内が目安）。`order.change-rejected` には、`operation`（`change` か `cancel`）が入り、待ちきれなかったときは `cause` と `waitedMillis` も入る。`reason` は、`changed-by-other`、`transition-not-allowed`、`out-of-range`、`invalid-input`、`materials-not-available`、`lock-timeout` などである。どの行にも、氏名、住所、検索の語、単品の名前は入らない。目安は、`lock-timeout` が通常の場合に 1 件以上、確かめの警告が続くとき、である。
+
+### 写しから戻した後の確かめ（届け日の変更）
+
+上の「写しから戻した後の確かめ」に加えて、`./bouquet check-orders` が履歴も含めてずれなしで終わること、変更した受注の届け日が履歴の最新と合うことを確かめる。写しの後に行った変更と取り消しは失われるため、得意先から連絡を受けて、人が確かめる。
 
 ## 発注と入荷の使い方
 

@@ -1,0 +1,43 @@
+{
+  "stage": "functional-design",
+  "unit": "u6-delivery-change",
+  "upstream_ids": [
+    "AC1.4.1",
+    "AC3.2.2",
+    "AC6.1.1", "AC6.1.2", "AC6.1.3", "AC6.1.4", "AC6.1.5",
+    "AC6.2.1", "AC6.2.2", "AC6.2.3", "AC6.2.4", "AC6.2.5",
+    "AC6.3.1", "AC6.3.2", "AC6.3.3",
+    "BR37.3", "BR39.1", "BR39.2",
+    "FR7", "FR15", "FR16.2", "FR17.1"
+  ],
+  "coverage": [
+    { "id": "AC1.4.1", "status": "OK", "target": "BR36.1" },
+    { "id": "AC3.2.2", "status": "OK", "target": "BR38.2" },
+    { "id": "AC6.1.1", "status": "N/A", "target": "u5-customer-ordering" },
+    { "id": "AC6.1.2", "status": "OK", "target": "BR36.2" },
+    { "id": "AC6.1.3", "status": "OK", "target": "BR36.3" },
+    { "id": "AC6.1.4", "status": "OK", "target": "BR36.2" },
+    { "id": "AC6.1.5", "status": "OK", "target": "BR36.4" },
+    { "id": "AC6.2.1", "status": "OK", "target": "BR37.1" },
+    { "id": "AC6.2.2", "status": "OK", "target": "BR37.1" },
+    { "id": "AC6.2.3", "status": "OK", "target": "BR36.1" },
+    { "id": "AC6.2.4", "status": "OK", "target": "BR37.2" },
+    { "id": "AC6.2.5", "status": "OK", "target": "BR37.1" },
+    { "id": "AC6.3.1", "status": "OK", "target": "BR38.1" },
+    { "id": "AC6.3.2", "status": "OK", "target": "BR38.2" },
+    { "id": "AC6.3.3", "status": "OK", "target": "BR38.1" },
+    { "id": "FR7", "status": "OK", "target": "BR37.1" },
+    { "id": "FR15", "status": "OK", "target": "BR38.2" },
+    { "id": "FR16.2", "status": "OK", "target": "BR37.2" },
+    { "id": "FR17.1", "status": "OK", "target": "BR37.2" },
+    { "id": "BR37.3", "status": "N/A", "target": "AC を持たない規則。出どころは NFR1、NFR7、NFR8（rules_without_ac を参照）" },
+    { "id": "BR39.1", "status": "N/A", "target": "AC を持たない規則。出どころは U6 の確認 Q4、NFR3（rules_without_ac を参照）" },
+    { "id": "BR39.2", "status": "N/A", "target": "AC を持たない規則。出どころは FR16.2、NFR3（rules_without_ac を参照）" }
+  ],
+  "rules_without_ac": [
+    { "id": "BR37.3", "origin": "NFR1、NFR7、NFR8", "note": "共通の門だけを通り確定専用の門を通らないこと、待ちきれの扱い、同時の操作の順。門の選び方は設計者の仮置き（NFR の設計で確かめる）。待ちの数字は未測定の見積もり" },
+    { "id": "BR39.1", "origin": "確認 Q4 の A、NFR3", "note": "得意先には今の届け日、出荷日、状態だけを見せ、変更の履歴を社内だけに置くこと" },
+    { "id": "BR39.2", "origin": "FR16.2、NFR3", "note": "社内の担当者だけが使えること。受注担当以外の役割に許すかは未決の問い（仮は誰でも許す）" }
+  ],
+  "merged_rules": []
+}

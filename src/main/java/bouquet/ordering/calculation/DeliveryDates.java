@@ -25,6 +25,13 @@ public final class DeliveryDates {
     return !deliveryDate.isBefore(earliest(today)) && !deliveryDate.isAfter(latest(today));
   }
 
+  /** 範囲の外の届け日を断るときの文言。 */
+  public static String rangeMessage(LocalDate today) {
+    var format = java.time.format.DateTimeFormatter.ofPattern("M月d日");
+    return "お届け日は %s から %s の間で選んでください。"
+        .formatted(earliest(today).format(format), latest(today).format(format));
+  }
+
   /** 届け日の前日が、出荷日。 */
   public static LocalDate shipDateOf(LocalDate deliveryDate) {
     return deliveryDate.minusDays(1);

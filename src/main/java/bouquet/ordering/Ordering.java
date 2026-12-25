@@ -1,5 +1,6 @@
 package bouquet.ordering;
 
+import bouquet.ordering.calculation.DeliveryChangeRules;
 import bouquet.ordering.calculation.OrderLimits;
 import bouquet.ordering.calculation.OrderStates;
 import bouquet.shared.Actor;
@@ -11,7 +12,9 @@ import bouquet.shared.Result;
 import bouquet.shared.database.Transactions;
 import bouquet.stockplanning.StockPlanning;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -36,6 +39,9 @@ public class Ordering {
   private final OrderNumbers numbers;
   private final Transactions transactions;
   private final BusinessCalendar calendar;
+  private final DeliveryChangeReader changeReader;
+  private final DeliveryChanges changes;
+  private final DeliveryChangeStore changeHistory;
 
   Ordering(
       OrderConfirmation confirmation,
@@ -43,13 +49,118 @@ public class Ordering {
       OrderSearch search,
       OrderNumbers numbers,
       Transactions transactions,
-      BusinessCalendar calendar) {
+      BusinessCalendar calendar,
+      DeliveryChangeReader changeReader,
+      DeliveryChanges changes,
+      DeliveryChangeStore changeHistory) {
     this.confirmation = confirmation;
     this.store = store;
     this.search = search;
     this.numbers = numbers;
     this.transactions = transactions;
     this.calendar = calendar;
+    this.changeReader = changeReader;
+    this.changes = changes;
+    this.changeHistory = changeHistory;
+  }
+
+  // ---- 届け日の変更と取り消し（U6。社内の担当者だけ） ----
+
+  /** 担当者の確かめ。得意先やログインなしは、何もせずに断る（1 つの関数に集める）。 */
+  private static <T> @Nullable Result<T> requireStaff(Actor actor) {
+    return actor.isStaff() ? null : Result.refused(Refusal.NOT_LOGGED_IN);
+  }
+
+  /** 新しい届け日に変えられるかを調べる（BR36.2）。何も変えない。 */
+  public Result<DeliveryChangeCheck> checkDeliveryChange(
+      Actor actor, String orderNumber, LocalDate newDate) {
+    var denied = Ordering.<DeliveryChangeCheck>requireStaff(actor);
+    if (denied != null) {
+      return denied;
+    }
+    try {
+      return changeReader.check(actor, orderNumber, newDate);
+    } catch (RuntimeException e) {
+      return busyOrThrow(e);
+    }
+  }
+
+  /** 希望の日に近い、変更できる届け日を最大 3 つ示す（BR36.3）。 */
+  public Result<List<NearDate>> suggestNearDates(
+      Actor actor, String orderNumber, LocalDate wanted) {
+    var denied = Ordering.<List<NearDate>>requireStaff(actor);
+    if (denied != null) {
+      return denied;
+    }
+    try {
+      return changeReader.suggest(orderNumber, wanted);
+    } catch (RuntimeException e) {
+      return busyOrThrow(e);
+    }
+  }
+
+  /** 受注の届け日の変更の履歴。新しい順（BR37.2）。 */
+  public Result<List<OrderDeliveryChange>> listDeliveryChanges(Actor actor, String orderNumber) {
+    var denied = Ordering.<List<OrderDeliveryChange>>requireStaff(actor);
+    if (denied != null) {
+      return denied;
+    }
+    if (store.find(orderNumber).isEmpty()) {
+      return Result.refused(Refusal.NOT_FOUND);
+    }
+    return Result.done(changeHistory.list(orderNumber));
+  }
+
+  /** 届け日を変える（BR36.4、BR37.1 から BR37.3）。 */
+  public Result<Order> changeDeliveryDate(
+      Actor actor, String orderNumber, LocalDate newDate, int version) {
+    var denied = Ordering.<Order>requireStaff(actor);
+    if (denied != null) {
+      return denied;
+    }
+    return changes.change(actor, orderNumber, newDate, version);
+  }
+
+  /** 注文を取り消し、使用予定を外す（BR38.2）。 */
+  public Result<Order> cancelOrder(Actor actor, String orderNumber, int version) {
+    var denied = Ordering.<Order>requireStaff(actor);
+    if (denied != null) {
+      return denied;
+    }
+    return changes.cancel(
+        actor,
+        orderNumber,
+        version,
+        (number, expected) -> changeStatus(actor, number, OrderStates.CANCELLED, expected));
+  }
+
+  /** 履歴と受注のずれ（確認用の命令が数える）。 */
+  public List<DeliveryChangeGap> deliveryChangeGaps() {
+    var gaps = new ArrayList<DeliveryChangeGap>();
+    changeHistory
+        .mismatchedOrders()
+        .forEach(number -> gaps.add(new DeliveryChangeGap(number, DeliveryChangeGap.MISMATCH)));
+    changeHistory
+        .chains()
+        .forEach((number, links) -> {
+          if (!DeliveryChangeRules.isChainIntact(links)) {
+            gaps.add(new DeliveryChangeGap(number, DeliveryChangeGap.CHAIN_BROKEN));
+          }
+        });
+    return gaps;
+  }
+
+  private static <T> Result<T> busyOrThrow(RuntimeException e) {
+    var cause = BusyFailures.causeOf(e);
+    if (cause == null) {
+      throw e;
+    }
+    LOG.atInfo()
+        .addKeyValue("event", "order.change-rejected")
+        .addKeyValue("reason", BusyFailures.LOCK_TIMEOUT)
+        .addKeyValue("cause", cause)
+        .log("確かめを待ちきれず、断りました。");
+    return Result.refused(BusyFailures.LOCK_TIMEOUT, cause);
   }
 
   /** 注文を確定する（BR31.2）。得意先がログインしてから呼ぶ。 */

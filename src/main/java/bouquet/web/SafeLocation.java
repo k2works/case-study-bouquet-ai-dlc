@@ -3,6 +3,8 @@ package bouquet.web;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -16,6 +18,7 @@ import org.jspecify.annotations.Nullable;
  * 失敗の画面の再読み込みの先、ログイン後の戻り先、社内の枠の現在地が、この場所を使う。
  */
 public final class SafeLocation {
+  private static final String NEW_DATE = "newDate";
   private static final Pattern NUMBER = Pattern.compile("[0-9]{1,6}");
   private static final Pattern FLAG = Pattern.compile("true|false");
   private static final Pattern DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
@@ -63,6 +66,10 @@ public final class SafeLocation {
             "shipTo")) {
       kept.put(name, DATE);
     }
+    // U6: 届け日の変更の新しい日（実在する日付だけ。isKept で確かめる）と、変更、取り消しの完了の印。
+    kept.put(NEW_DATE, DATE);
+    kept.put("changed", FLAG);
+    kept.put("cancelled", FLAG);
     // U5: 注文の入力へ進む商品、前の届け先の写し、注文の完了の印。
     kept.put("copy", WORD);
     kept.put("placed", FLAG);
@@ -135,7 +142,20 @@ public final class SafeLocation {
       return false;
     }
     var pattern = KEPT.get(name);
-    return pattern != null && pattern.matcher(value).matches();
+    if (pattern == null || !pattern.matcher(value).matches()) {
+      return false;
+    }
+    return !name.equals(NEW_DATE) || isRealDate(value);
+  }
+
+  /** 形が合っていても、2 月 30 日のような実在しない日付は残さない。 */
+  private static boolean isRealDate(String value) {
+    try {
+      LocalDate.parse(value);
+      return true;
+    } catch (DateTimeException e) {
+      return false;
+    }
   }
 
   private static @Nullable String decode(String raw) {

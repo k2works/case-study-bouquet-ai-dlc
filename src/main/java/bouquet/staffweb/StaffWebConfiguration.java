@@ -109,5 +109,7 @@ class StaffWebConfiguration {
     registry.registerOperationKind("purchase.received", "入荷の記録");
     registry.registerOperationKind("purchase.arrival-changed", "入荷予定日の変更");
     registry.registerOperationKind("customer.temporary-password-issued", "得意先の仮のパスワードを発行");
+    registry.registerOperationKind("order.delivery-date-changed", "届け日を変更");
+    registry.registerOperationKind("order.cancelled", "注文を取り消し");
   }
 }

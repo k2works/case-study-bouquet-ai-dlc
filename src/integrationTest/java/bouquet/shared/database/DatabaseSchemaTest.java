@@ -58,7 +58,7 @@ class DatabaseSchemaTest {
       """;
 
   @Test
-  @DisplayName("空の PostgreSQL 18 に、計画した 22 の表ができる（Unit 5 で得意先と受注まわりの 6 つを足した）")
+  @DisplayName("空の PostgreSQL 18 に、計画した 23 の表ができる（Unit 5 で得意先と受注まわりの 6 つを、Unit 6 で履歴の 1 つを足した）")
   void createsAllTables() {
     var tables =
         database
@@ -92,7 +92,8 @@ class DatabaseSchemaTest {
             "customer_login_attempt",
             "shop_order",
             "shop_order_material",
-            "order_draft");
+            "order_draft",
+            "order_delivery_change");
   }
 
   @Test

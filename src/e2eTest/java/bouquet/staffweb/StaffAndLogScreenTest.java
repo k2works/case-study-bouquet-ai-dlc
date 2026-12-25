@@ -66,7 +66,7 @@ class StaffAndLogScreenTest extends ScreenTest {
     // 送った結果の画面なので、ブラウザは戻ることを断るか、もう一度送るかを尋ねる。どちらでも見えない。
     page.evaluate("history.back()");
     page.waitForTimeout(300);
-    assertThat(page.content()).doesNotContain(password);
+    assertThat(settledContent()).doesNotContain(password);
 
     try (var other = context.browser().newContext(contextOptions())) {
       var tanaka = other.newPage();
@@ -77,6 +77,20 @@ class StaffAndLogScreenTest extends ScreenTest {
       assertThat(tanaka.getByTestId("staff-name")).hasText("ログイン中: 田中");
       assertThat(tanaka.locator("nav.menu a"))
           .hasText(new String[] {"今日の作業", "在庫予定", "発注", "入荷", "受注", "得意先", "基本情報", "操作の記録"});
+    }
+  }
+
+  /** 遷移の最中は、画面の中身を読めない。荷が重いときに遷移が長引くため、落ち着くまで読み直す。確かめる内容は変えない。 */
+  private String settledContent() {
+    for (var attempt = 1; ; attempt++) {
+      try {
+        return page.content();
+      } catch (com.microsoft.playwright.PlaywrightException e) {
+        if (attempt >= 20 || !String.valueOf(e.getMessage()).contains("navigating")) {
+          throw e;
+        }
+        page.waitForTimeout(250);
+      }
     }
   }
 

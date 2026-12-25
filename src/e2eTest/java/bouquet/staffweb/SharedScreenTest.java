@@ -106,6 +106,9 @@ class SharedScreenTest extends ScreenTest {
     var titles = new HashSet<String>();
     for (var path : STAFF_SCREENS) {
       page.navigate(path);
+      // 荷が重いと、遷移が終わる前の画面の題を読むことがあった。着いた画面の URL を待ってから読む。
+      assertThat(page)
+          .hasURL(java.util.regex.Pattern.compile(".*" + path.replace("?", "\\?") + "$"));
       assertAccessible(path);
       titles.add(page.title());
       assertThat(page.locator("html")).hasAttribute("lang", "ja");

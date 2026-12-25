@@ -36,10 +36,12 @@ class OrderSearchController {
 
   private final Ordering ordering;
   private final CustomerAccounts customers;
+  private final OrderChangeView changes;
 
-  OrderSearchController(Ordering ordering, CustomerAccounts customers) {
+  OrderSearchController(Ordering ordering, CustomerAccounts customers, OrderChangeView changes) {
     this.ordering = ordering;
     this.customers = customers;
+    this.changes = changes;
   }
 
   /** 検索の条件の文字。日付として読めない値も、直せるようにそのまま残す。 */
@@ -139,7 +141,10 @@ class OrderSearchController {
   @GetMapping(PATH + "/{orderNumber}")
   ModelAndView show(
       @RequestAttribute(RequestFacts.IDENTITY) StaffIdentity identity,
-      @PathVariable String orderNumber) {
+      @PathVariable String orderNumber,
+      @RequestParam(required = false) @Nullable String newDate,
+      @RequestParam(defaultValue = "") String changed,
+      @RequestParam(defaultValue = "") String cancelled) {
     var result = ordering.getOrder(identity.actor(), orderNumber);
     if (!result.isDone()) {
       throw new FailureException(
@@ -162,7 +167,22 @@ class OrderSearchController {
     model.put("statusLabel", OrderStates.labelOf(order.status()));
     model.put("orderedAt", JapaneseText.dateTime(order.orderedAt()));
     model.put("isAnonymized", order.anonymizedAt() != null);
-    return Pages.show("orders/order", model);
+    var status = changes.addTo(model, identity.actor(), order, newDate);
+    model.put("notice", noticeOf(order, changed.equals("true"), cancelled.equals("true")));
+    return Pages.show("orders/order", status, model);
+  }
+
+  /** 変更か取り消しの後の知らせ。実際の状態と合うときだけ出す。 */
+  private static @Nullable String noticeOf(Order order, boolean changed, boolean cancelled) {
+    if (changed && order.status().equals(OrderStates.ACCEPTED)) {
+      var date = order.deliveryDate();
+      return "受注 %s の届け日を %d月%d日に変更しました。"
+          .formatted(order.orderNumber(), date.getMonthValue(), date.getDayOfMonth());
+    }
+    if (cancelled && order.status().equals(OrderStates.CANCELLED)) {
+      return "受注 %s を取り消しました。".formatted(order.orderNumber());
+    }
+    return null;
   }
 
   private static List<Map<String, String>> states() {

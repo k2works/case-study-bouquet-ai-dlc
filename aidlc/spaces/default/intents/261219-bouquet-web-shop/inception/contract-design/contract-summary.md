@@ -694,3 +694,48 @@ operation_kinds_added: [purchase.recorded, purchase.cancelled, purchase.received
 events_added: [purchase.rejected, purchase.duplicate-submission, purchase.compare-skipped, purchase.failed, purchase.forecast-failed]
 health: "/health/ready は、更新と、発注の表と数え場所の表の読み取りを 1 つの文で確かめる。失敗の記録（health.failed）に probe を付ける"
 ```
+
+## U6 が足した名前（Code Generation、Unit ⑥）
+
+```yaml
+contracts_added_by: U6
+  K8:                              # Ordering に 5 つの入口と 1 つの読み取りを足した。担当者の Actor だけが呼べる（得意先と SYSTEM は not-logged-in）
+    entries:
+      - name: checkDeliveryChange
+        input: { actor: Actor, orderNumber: text, newDate: date }
+        output: DeliveryChangeCheck { outcome, status, currentDeliveryDate, newDeliveryDate, orderVersion, blockers, nearDates }
+        refusals: [not-found, not-logged-in, lock-timeout]    # 範囲外、同じ日、受付済みでないは、断りではなく outcome で返す
+      - name: suggestNearDates
+        input: { actor: Actor, orderNumber: text, wanted: date }
+        output: List<NearDate>      # 最大 3 つ。今の届け日は除く
+        refusals: [not-found, not-logged-in, lock-timeout]
+      - name: listDeliveryChanges
+        input: { actor: Actor, orderNumber: text }
+        output: List<OrderDeliveryChange>      # 新しい順。受注（Order）には持たせない
+        refusals: [not-found, not-logged-in]
+      - name: changeDeliveryDate
+        input: { actor: Actor, orderNumber: text, newDate: date, version: int }
+        output: Order
+        refusals: [not-found, not-logged-in, changed-by-other, transition-not-allowed, out-of-range, invalid-input, materials-not-available, lock-timeout]
+      - name: cancelOrder
+        input: { actor: Actor, orderNumber: text, version: int }
+        output: Order
+        refusals: [not-found, not-logged-in, changed-by-other, transition-not-allowed, lock-timeout]
+    reads: [deliveryChangeGaps]       # DeliveryChangeGap { orderNumber, kind }。kind は history-mismatch か history-chain-broken（設計書で足した確かめで、要件にはない）
+  K7:
+    added: [plannedItemsOf]           # 受注の今の使用予定の単品コード。押さえずに読む。呼んだ側が、押さえた単品の集合と比べる（added_by U6）
+  K3:
+    operation_kinds_added: [order.delivery-date-changed, order.cancelled]   # 内容は注文番号と日付だけ。理由、氏名、住所は入れない
+  K1:
+    Transactions.runChangingStock: 変更と取り消しも使う（確定の門 OrderGate は使わない）
+  calculation_added: [DeliveryChangeRules, DeliveryChangeOutcome, DeliveryDates.rangeMessage]   # 行の通過 95% 以上をクラス単位でも守る
+  public_records_added: [OrderDeliveryChange, DeliveryChangeCheck, NearDate, DeliveryChangeGap]
+  lock_order: "単品（コード順）、受注の行。確定の取引（得意先、単品、商品、受注）の部分の順と矛盾しない"
+  tables_added: [order_delivery_change]      # V6。アプリは SELECT と INSERT だけ
+refusal_reasons_added: []                    # lock-timeout、invalid-input、out-of-range は U5 までに決めた名前をそのまま使う（details は cause: gate、lock、deadlock、connection）
+operation_kinds_added: [order.delivery-date-changed, order.cancelled]
+events_added: [order.delivery-change-checked, order.delivery-changed, order.cancel-completed, order.change-rejected, order.delivery-check-failed, order.history-read-failed, order.change-failed, order.cancel-failed]
+cli: "check-orders は、受注と使用予定の確かめに続けて、履歴のずれ（history-mismatch、history-chain-broken）も数える。ずれがなければ、これまでと同じ文を出す"
+health: "/health/ready は、履歴の表の読み取りも同じ 1 つの文で確かめる（probe: order_delivery_change）"
+web: "S6 の詳細に、確かめ（GET /orders/{n}?newDate=）、確定（POST /orders/{n}/delivery）、取り消しの確かめと確定（GET、POST /orders/{n}/cancel）、履歴の欄を足した。場所に残す問い合わせは newDate（実在する日付だけ）、changed、cancelled"
+```

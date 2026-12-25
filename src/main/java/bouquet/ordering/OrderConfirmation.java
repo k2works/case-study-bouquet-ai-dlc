@@ -20,14 +20,12 @@ import bouquet.shared.database.BusyException;
 import bouquet.shared.database.Transactions;
 import bouquet.stockplanning.ItemQuantity;
 import bouquet.stockplanning.StockPlanning;
-import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
-import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
@@ -225,7 +223,7 @@ class OrderConfirmation {
     } catch (ExhaustedException e) {
       return Result.refused(EXHAUSTED);
     } catch (RuntimeException e) {
-      var cause = causeOf(e);
+      var cause = BusyFailures.causeOf(e);
       if (cause != null) {
         return busy(cause, started);
       }
@@ -405,12 +403,7 @@ class OrderConfirmation {
   }
 
   private static String rangeMessage(java.time.LocalDate today) {
-    return "お届け日は %s から %s の間で選んでください。"
-        .formatted(
-            DeliveryDates.earliest(today)
-                .format(java.time.format.DateTimeFormatter.ofPattern("M月d日")),
-            DeliveryDates.latest(today)
-                .format(java.time.format.DateTimeFormatter.ofPattern("M月d日")));
+    return DeliveryDates.rangeMessage(today);
   }
 
   private void keepDraft(Actor actor, OrderRequest request) {
@@ -464,24 +457,6 @@ class OrderConfirmation {
         .addKeyValue("waited", waited)
         .log("注文の確定を断りました。");
     return Result.refused(LOCK_TIMEOUT, cause);
-  }
-
-  private static @Nullable String causeOf(Throwable failure) {
-    for (var cause = failure; cause != null; cause = cause.getCause()) {
-      if (cause instanceof SQLException sql && sql.getSQLState() != null) {
-        var state = sql.getSQLState();
-        if (state.equals("55P03")) {
-          return "lock";
-        }
-        if (state.equals("40P01")) {
-          return "deadlock";
-        }
-        if (state.startsWith("08")) {
-          return "connection";
-        }
-      }
-    }
-    return null;
   }
 
   /** 使わない参照を残さないための、断りの種類の確認。 */

@@ -104,7 +104,8 @@ class FifthMigrationTest {
         .update();
     var migration = new DatabaseMigration(target.ownerDataSource());
 
-    assertThat(migration.migrate()).isEqualTo(1);
+    // 番号 5 と 6 の 2 つ（Unit 6 で番号 6 が足されたため、1 から 2 に直した）。
+    assertThat(migration.migrate()).isEqualTo(2);
     assertThat(migration.migrate()).isZero();
 
     assertThat(owner.sql("SELECT count(*) FROM planned_use").query(Integer.class).single())

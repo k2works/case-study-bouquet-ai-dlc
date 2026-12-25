@@ -108,6 +108,26 @@ class OrderStore {
         == 1;
   }
 
+  /**
+   * 届け日と出荷日（届け日の前日）を、版つきで変える（U6）。受付済みの受注だけ。表の制約のため、2 つの日付は同じ 1 回の更新で書く。
+   *
+   * @return 1 行変えたとき true。版か状態が違えば何も変えず false
+   */
+  boolean updateDelivery(String orderNumber, int version, LocalDate deliveryDate) {
+    return jdbc.sql(
+                """
+                /* ordering.updateDelivery */
+                UPDATE shop_order
+                SET delivery_date = :delivery, ship_date = :delivery - 1, version = version + 1
+                WHERE order_number = :number AND version = :version AND status = 'accepted'
+                """)
+            .param("delivery", deliveryDate)
+            .param("number", orderNumber)
+            .param("version", version)
+            .update()
+        == 1;
+  }
+
   /** 得意先の履歴。新しい注文を先に、offset から limit 件。 */
   List<Order> listOfCustomer(String customerId, int offset, int limit) {
     var rows =

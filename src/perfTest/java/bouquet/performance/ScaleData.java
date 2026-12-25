@@ -44,6 +44,8 @@ final class ScaleData {
     COUNTS.put("shop_order_material", 114_500);
     COUNTS.put("customer_session WHERE last_used_at < now() - interval '1 day'", 300);
     COUNTS.put("order_draft", 50);
+    // U6: 届け日の変更の履歴。番号の余りが 0、1、2 の受注に 1 行ずつ 10,950 行と、10 件の受注に 20 行ずつ 200 行。
+    COUNTS.put("order_delivery_change", 11_150);
   }
 
   private static final List<String> STATEMENTS =
@@ -215,6 +217,28 @@ final class ScaleData {
           INSERT INTO shop_order_material (order_number, item_code, quantity)
           SELECT order_number, 'LOAD-' || lpad((substr(order_number, 2)::int % 90)::text, 3, '0'), 2
           FROM shop_order WHERE order_number > 'O036500'
+          """,
+          // U6: 届け日の変更の履歴。番号の余りが 0、1、2 の受注（O000001 から O036500 のうち 10,950 件）に 1 行ずつ。
+          // 前の日は届け日の 3 日前で、新しい日が受注の届け日と一致する。
+          """
+          INSERT INTO order_delivery_change
+            (order_number, change_no, previous_delivery_date, new_delivery_date, staff_id,
+             changed_at)
+          SELECT order_number, 1, delivery_date - 3, delivery_date, 'load-staff',
+                 ordered_at + interval '1 hour'
+          FROM shop_order
+          WHERE order_number <= 'O036500' AND substr(order_number, 2)::int % 10 IN (0, 1, 2)
+          """,
+          // U6: 何度も変えた受注 10 件（余りが 3 で、O036401 から O036500 のうち）に 20 行ずつ。鎖がつながり、最後の新しい日が届け日と一致する。
+          """
+          INSERT INTO order_delivery_change
+            (order_number, change_no, previous_delivery_date, new_delivery_date, staff_id,
+             changed_at)
+          SELECT o.order_number, k, o.delivery_date - (21 - k), o.delivery_date - (20 - k),
+                 'load-staff', o.ordered_at + interval '1 hour' + k * interval '1 minute'
+          FROM shop_order o, generate_series(1, 20) k
+          WHERE o.order_number > 'O036400' AND o.order_number <= 'O036500'
+            AND substr(o.order_number, 2)::int % 10 = 3
           """,
           // U5: ログインの状態。使用中 200 人の続いている入り口、期限が切れた 300 人の入り口、鍵のかかった 20 人。
           """

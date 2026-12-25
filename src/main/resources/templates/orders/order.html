@@ -4,6 +4,7 @@
 <main id="main" tabindex="-1">
   <p><a th:href="@{/orders}" data-testid="back">受注の検索へ戻る</a></p>
   <h1>受注 <span th:text="${order.orderNumber()}" data-testid="order-number"></span></h1>
+  <p th:if="${notice}" class="notice notice-success" role="status" data-testid="notice"><span aria-hidden="true">v</span> <span th:text="${notice}"></span></p>
   <dl class="summary" data-testid="order">
     <dt>状態</dt><dd th:text="${statusLabel}" data-testid="status"></dd>
     <dt>得意先</dt><dd th:text="${customerName}" data-testid="customer-name"></dd>
@@ -29,6 +30,54 @@
       <dt>個人情報</dt><dd>消去済みです。</dd>
     </th:block>
   </dl>
+
+  <section th:if="${canChange}" aria-labelledby="change-heading" data-testid="change">
+    <h2 id="change-heading">届け日の変更</h2>
+    <form method="get" th:action="@{/orders/{number}(number=${order.orderNumber()})}">
+      <label for="newDate">新しい届け日</label>
+      <input id="newDate" name="newDate" type="date" required th:value="${newDateValue}" data-testid="new-date">
+      <button type="submit" data-testid="check">変えられるか調べる</button>
+    </form>
+    <p th:if="${checkMessage}" class="notice notice-error" role="alert" data-testid="check-message"><span aria-hidden="true">x</span> <span th:text="${checkMessage}"></span></p>
+    <div th:if="${check}" data-testid="check-result" th:attr="data-outcome=${check.outcome()}">
+      <p th:class="${check.canConfirm()} ? 'notice notice-success' : 'notice notice-error'" role="status" data-testid="check-text"><span aria-hidden="true" th:text="${check.canConfirm()} ? 'v' : 'x'"></span> <span th:text="${check.message()}"></span></p>
+      <ul th:if="${!check.blockers().isEmpty()}" data-testid="blockers">
+        <li th:each="line : ${check.blockers()}" th:text="${line}"></li>
+      </ul>
+      <form th:if="${check.canConfirm()}" method="post" th:action="@{/orders/{number}/delivery(number=${order.orderNumber()})}">
+        <input type="hidden" name="newDate" th:value="${check.newDate()}">
+        <input type="hidden" name="version" th:value="${check.version()}">
+        <button type="submit" class="primary" data-testid="change-confirm">届け日を変更する</button>
+      </form>
+      <div th:if="${!check.near().isEmpty()}" data-testid="near-dates">
+        <p>変更できる近い日</p>
+        <ul class="actions">
+          <li th:each="near : ${check.near()}"><a class="button" th:href="@{/orders/{number}(number=${order.orderNumber()}, newDate=${near.value()})}" th:text="${near.label()}" data-testid="near-date"></a></li>
+        </ul>
+      </div>
+    </div>
+    <p><a class="button" th:href="@{/orders/{number}/cancel(number=${order.orderNumber()})}" data-testid="cancel-order">この注文を取り消す</a></p>
+  </section>
+  <p th:unless="${canChange}" data-testid="cannot-change">この受注は「<span th:text="${statusLabel}"></span>」のため、届け日の変更も取り消しもできません。</p>
+
+  <section aria-labelledby="history-heading" data-testid="history">
+    <h2 id="history-heading">届け日の変更の履歴</h2>
+    <p th:if="${historyMessage}" class="notice notice-error" role="alert" data-testid="history-message"><span aria-hidden="true">x</span> <span th:text="${historyMessage}"></span></p>
+    <p th:if="${historyMessage == null and history.isEmpty()}" data-testid="history-empty">変更はありません。</p>
+    <table th:if="${!history.isEmpty()}" data-testid="history-table">
+      <caption class="visually-hidden">届け日の変更の履歴（新しい順）</caption>
+      <thead><tr><th scope="col">回</th><th scope="col">前の届け日</th><th scope="col">新しい届け日</th><th scope="col">担当者</th><th scope="col">変更した日時</th></tr></thead>
+      <tbody>
+        <tr th:each="row : ${history}">
+          <td th:text="${row.changeNo()}"></td>
+          <td th:text="${row.previous()}"></td>
+          <td th:text="${row.next()}"></td>
+          <td th:text="${row.staffId()}"></td>
+          <td th:text="${row.changedAt()}"></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
 </main>
 </body>
 </html>

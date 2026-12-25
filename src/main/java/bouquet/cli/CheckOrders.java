@@ -1,5 +1,6 @@
 package bouquet.cli;
 
+import bouquet.ordering.DeliveryChangeGap;
 import bouquet.ordering.OrderTotal;
 import bouquet.ordering.Ordering;
 import bouquet.shared.BusinessCalendar;
@@ -53,6 +54,10 @@ class CheckOrders {
         gaps.add(gap);
       }
     }
+    // U6: 届け日の変更の履歴と受注の届け日のずれ。受付済み以外や過去の受注も含めて数える。
+    for (var gap : ordering.deliveryChangeGaps()) {
+      gaps.add(describe(gap));
+    }
     if (gaps.isEmpty()) {
       return Result.done("受注 %d件 と使用予定 %d件 に、ずれはありません。\n".formatted(orders.size(), uses.size()));
     }
@@ -66,6 +71,13 @@ class CheckOrders {
 
   private static List<String> firstTen(List<String> gaps) {
     return gaps.stream().limit(10).map(gap -> gap.substring(0, gap.indexOf(' '))).toList();
+  }
+
+  private static String describe(DeliveryChangeGap gap) {
+    return gap.orderNumber()
+        + (gap.kind().equals(DeliveryChangeGap.MISMATCH)
+            ? " 届け日の履歴と受注の届け日が合いません"
+            : " 届け日の履歴の通し番号か前の日が続いていません");
   }
 
   private static String describe(String number, OrderTotal order, PlannedUseTotal use) {
