@@ -1,5 +1,6 @@
 package com.example.bouquet.account.adapter.security;
 
+import com.example.bouquet.customer.application.CustomerService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -9,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
@@ -30,20 +32,27 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * 許可されたロールは「403 でも、ログイン画面への転送でもない」ことで確かめる（画面の中身は、各画面のテストが見る）。
  */
 @SpringBootTest
+@Transactional
 class AccessControlTest {
+
+    private static final String CUSTOMER_LOGIN_ID = "access-control-customer";
 
     @Autowired
     WebApplicationContext context;
+    @Autowired
+    CustomerService customers;
 
     MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        // 得意先の画面は、認証された ID が実在の得意先であることも要る。テストごとに巻き戻す
+        customers.register("検査用の得意先", CUSTOMER_LOGIN_ID, "correct-horse-1", null);
     }
 
     private boolean reachable(String path, String role) throws Exception {
-        MvcResult result = mvc.perform(get(path).with(user("u").roles(role))).andReturn();
+        MvcResult result = mvc.perform(get(path).with(user(CUSTOMER_LOGIN_ID).roles(role))).andReturn();
         int status = result.getResponse().getStatus();
         return status != 403 && !(status == 302 && result.getResponse().getHeader("Location").endsWith("/login"));
     }
