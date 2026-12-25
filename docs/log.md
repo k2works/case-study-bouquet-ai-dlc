@@ -1,6 +1,7 @@
 # Docs Update Log
 
 ## 2026-12-25
+* **Update**: [デモ環境の運用手順書](/operation/bouquet/demo_environment.md) に、開発・デモ環境のログイン自動入力（ログイン ID・パスワード・認証コード。`dev` のみ、`prod` では起動を止める）を追記（k2works の指示。claude-code/claude-sonnet-5-5）
 * **Update**: [Bolt 3 計画](/development/bouquet/bolt_3_plan.md) のゲート（ステップ 4・5・8）を、最後の承認の一覧（A: 実装済みの事後承認、B: AI の提案どおりの方針）への「承認」として記録（k2works）。push・CI・デモ反映・Heroku の環境変数（C）は承認の対象外。claude-code/claude-sonnet-5-5
 * **Creation**: [Bolt 3 の開発成果物のレビュー](/review/bouquet/bolt_3_review_20261225.md) を作成（XP エージェント 5 名。高 12 件のうち 6 件を修正）。[Bolt 3 計画](/development/bouquet/bolt_3_plan.md) にふりかえり（第 10 章）、[リリース計画](/development/bouquet/release_plan.md) に Bolt 3 の実績と Bolt 4 の前提（第 13 章）を記録。[データモデル](/design/bouquet/data-model.md)・[ドメインモデル](/design/bouquet/domain-model.md) を注文キー・締め時刻・スキーマの版に合わせた。
 * **Update**: [Bolt 3 計画](/development/bouquet/bolt_3_plan.md) の Plan Approval を記録（k2works が提案どおりで承認）。[ADR-0007](/adr/bouquet/0007-authentication.md) の細部を確定し、[ADR-0004](/adr/bouquet/0004-modular-monolith-and-ports-adapters.md) と [Unit 定義](/requirements/bouquet/unit_definition.md) に unit-account を追加。claude-code/claude-sonnet-5-5
