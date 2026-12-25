@@ -1,0 +1,59 @@
+package com.example.bouquet.catalog.adapter.persistence;
+
+import com.example.bouquet.catalog.domain.model.item.Item;
+import com.example.bouquet.catalog.domain.model.item.ItemId;
+import com.example.bouquet.catalog.domain.model.item.ItemName;
+import com.example.bouquet.catalog.domain.model.item.ItemRepository;
+import com.example.bouquet.catalog.domain.model.item.LeadTimeDays;
+import com.example.bouquet.catalog.domain.model.item.PurchaseUnit;
+import com.example.bouquet.catalog.domain.model.item.ShelfLifeDays;
+import com.example.bouquet.catalog.domain.model.supplier.SupplierId;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+
+/**
+ * 単品リポジトリの MyBatis 実装
+ */
+@Repository
+public class MyBatisItemRepository implements ItemRepository {
+
+    private final ItemMapper mapper;
+
+    public MyBatisItemRepository(ItemMapper mapper) {
+        this.mapper = mapper;
+    }
+
+    @Override
+    public Item save(Item item) {
+        ItemRow row = new ItemRow();
+        row.setName(item.name().value());
+        row.setShelfLifeDays(item.shelfLifeDays().value());
+        row.setPurchaseUnit(item.purchaseUnit().value());
+        row.setLeadTimeDays(item.leadTimeDays().value());
+        row.setSupplierId(item.supplierId().value());
+        mapper.insert(row);
+        return item.withId(new ItemId(row.getItemId()));
+    }
+
+    @Override
+    public boolean existsByName(String name) {
+        return mapper.countByName(name == null ? "" : name.strip()) > 0;
+    }
+
+    @Override
+    public boolean existsById(ItemId id) {
+        return mapper.countById(id.value()) > 0;
+    }
+
+    @Override
+    public List<Item> findAll() {
+        return mapper.selectAll().stream().map(MyBatisItemRepository::toDomain).toList();
+    }
+
+    private static Item toDomain(ItemRow row) {
+        return new Item(new ItemId(row.getItemId()), new ItemName(row.getName()),
+                new ShelfLifeDays(row.getShelfLifeDays()), new PurchaseUnit(row.getPurchaseUnit()),
+                new LeadTimeDays(row.getLeadTimeDays()), new SupplierId(row.getSupplierId()));
+    }
+}

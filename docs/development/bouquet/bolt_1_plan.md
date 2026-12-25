@@ -157,8 +157,8 @@ A5 --> A5 : 誤り（入力を保持）
 
 ### 永続化
 
-- [ ] 8. **（確認必須: スキーマの作成）** `V1__catalog.sql` の案を提示し、承認を得る。表: 仕入先、単品、商品、商品構成。外部キー、一意制約（単品名）、`COMMENT ON`。H2（PostgreSQL 互換）と PostgreSQL の両方で通る SQL にする
-- [ ] 9. MyBatis のマッパーとリポジトリの結合テストを書き（Red、`@MybatisTest`、H2）、実装する（Green）。重複・外部キーの違反の扱い
+- [x] 8. **（確認必須: スキーマの作成）** `V1__catalog.sql` の案を提示し、承認を得る。表: 仕入先、単品、商品、商品構成。外部キー、一意制約（単品名）、`COMMENT ON`。H2（PostgreSQL 互換）と PostgreSQL の両方で通る SQL にする
+- [x] 9. MyBatis のマッパーとリポジトリの結合テストを書き（Red、`@MybatisTest`、H2）、実装する（Green）。重複・外部キーの違反の扱い
 - [ ] 10. `./gradlew schemaspy` を実行し、ER 図と表の説明を確認する（PostgreSQL にも同じマイグレーションが通ること）
 
 ### 画面と受入
