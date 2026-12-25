@@ -4,7 +4,7 @@ package com.example.bouquet.stock.adapter.web;
 public class DisposalForm {
     private String lotId = "";
     private String quantity = "";
-    private String reason = "DAMAGED";
+    private String reason = "";
     private String note = "";
 
     public String getLotId() { return lotId; }

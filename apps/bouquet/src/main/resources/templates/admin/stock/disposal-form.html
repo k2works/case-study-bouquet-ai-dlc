@@ -27,8 +27,9 @@
     <input type="text" id="quantity" inputmode="numeric" th:field="*{quantity}">
     <span class="error" th:errors="*{quantity}"></span>
 
-    <label for="reason">理由</label>
+    <label for="reason">理由（必須）</label>
     <select id="reason" th:field="*{reason}">
+      <option value="">選択してください</option>
       <option th:each="r : ${reasons}" th:value="${r.name()}" th:text="${r.label()}">傷み</option>
     </select>
     <span class="error" th:errors="*{reason}"></span>

@@ -140,6 +140,27 @@ class AdminStockControllerTest {
     }
 
     @Test
+    void 廃棄の理由は未選択から始まり_選び忘れに気づける() throws Exception {
+        String html = mvc.perform(get("/admin/stock/1/disposals"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // 先頭は「選択してください」（空の値）で、それが選ばれている。実際の理由は最初から選ばれていない
+        org.assertj.core.api.Assertions.assertThat(html)
+                .contains("<option value=\"\" selected=\"selected\">選択してください</option>")
+                .doesNotContainPattern("<option value=\"[A-Z_]+\" selected");
+    }
+
+    @Test
+    void 理由を選ばずに送ると誤りを示し_登録しない() throws Exception {
+        mvc.perform(post("/admin/stock/1/disposals")
+                        .param("lotId", "11").param("quantity", "3").param("reason", "").param("note", ""))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("理由を選んでください")));
+        verify(stock, never()).dispose(anyLong(), anyLong(), anyInt(), any(), any());
+    }
+
+    @Test
     void 廃棄を登録すると在庫推移へ戻り_成功メッセージを一度だけ示す() throws Exception {
         mvc.perform(post("/admin/stock/1/disposals")
                         .param("lotId", "11").param("quantity", "3").param("reason", "DAMAGED").param("note", ""))
