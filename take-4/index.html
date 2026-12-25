@@ -571,7 +571,7 @@
   <a href="#_4" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ドキュメント構成
+        デモ環境
       
     </span>
   </a>
@@ -580,6 +580,17 @@
       
         <li class="md-nav__item">
   <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ドキュメント構成
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         補足
@@ -2049,6 +2060,41 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="operation/bouquet/demo_environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    デモ環境手順書
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
     
     
     
@@ -2061,10 +2107,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" >
         
           
-          <label class="md-nav__link" for="__nav_6_2" id="__nav_6_2_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
             
   
   
@@ -2082,8 +2128,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_2">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_3">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5595,7 +5641,12 @@
 <li><a href="./schemaspy/index.html" rel="noopener" target="_blank">SchemaSpy（ER 図・表定義）</a> - PostgreSQL に Flyway のマイグレーションを適用して、ER 図と表の説明を生成します。</li>
 </ul>
 <p>公開サイトでのみ表示されます（ローカルの <code>mkdocs serve</code> では、生成物を <code>site/</code> に置いたときのみ）。</p>
-<h2 id="_4">ドキュメント構成<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<h2 id="_4">デモ環境<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<p>実装済みの管理画面を、ブラウザで触って確かめられます。認証なしで公開しており、データは再起動で初期状態に戻ります。実データは入れないでください。手順は <a href="operation/bouquet/demo_environment/">デモ環境手順書</a> にあります。</p>
+<ul>
+<li><a href="https://bouquet-demo-2ecb835da2ba.herokuapp.com/admin/items" rel="noopener" target="_blank">デモ環境（単品一覧）</a> - Heroku の Eco dyno。スリープ明けの最初のアクセスは遅くなります。</li>
+</ul>
+<h2 id="_5">ドキュメント構成<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -5662,7 +5713,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="_5">補足<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
+<h2 id="_6">補足<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>strategy/</code> は企業で 1 つの統合戦略として管理し、プロジェクト別のサブディレクトリは作りません。</li>
 <li><code>requirements/</code>、<code>design/</code>、<code>development/</code>、<code>operation/</code>、<code>adr/</code>、<code>journal/</code>、<code>review/</code> はプロジェクト別に管理します。カテゴリ直下の <code>index.md</code> はプロジェクト一覧の索引で、実ドキュメントとその一覧は <code>&lt;category&gt;/&lt;project&gt;/index.md</code> 配下に置きます。</li>
