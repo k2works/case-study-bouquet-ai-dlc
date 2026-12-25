@@ -11,3 +11,6 @@
 | `@postgres` | 実 PostgreSQL（Testcontainers）で実行する |
 | `@wip` | 作業中。完了時に外す |
 | `@pending-<論点>` | 未決の論点（例: `@pending-論点7`）の合意待ち。解消したら外す |
+| `@example-n` | ADR-0003 の例 n（確保の判定） |
+| `@P1` `@P2` | Bolt 2 の決定（入荷の差異。P1: 受取数量で登録、P2: 差異で不足に転じても拒否しない） |
+| `@concurrency` `@performance` `@atomicity` | 排他、性能（NFR-P-03）、原子性 |
