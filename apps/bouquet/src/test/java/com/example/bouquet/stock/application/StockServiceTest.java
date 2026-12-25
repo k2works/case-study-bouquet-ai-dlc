@@ -147,6 +147,18 @@ class StockServiceTest {
     }
 
     @Test
+    void 単品の在庫推移は単品名を添えて求める() {
+        stock.receive(501L, roseId, d(1), 10);
+
+        StockService.ItemProjection projection = stock.projectionOf(roseId, d(1), d(3));
+
+        assertThat(projection.itemId()).isEqualTo(roseId);
+        assertThat(projection.itemName()).isEqualTo("在庫試験のバラ");
+        assertThat(projection.projection().day(d(2)).projectedQuantity()).isEqualTo(10);
+        assertThatThrownBy(() -> stock.projectionOf(987654L, d(1), d(3))).isInstanceOf(DomainViolation.class);
+    }
+
+    @Test
     void すべての単品の在庫推移を求める() {
         stock.receive(501L, roseId, d(1), 10);
 

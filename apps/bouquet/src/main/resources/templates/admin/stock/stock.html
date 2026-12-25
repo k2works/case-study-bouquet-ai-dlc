@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>在庫推移</title></head>
+<body>
+<main>
+  <h2>在庫推移</h2>
+  <div th:replace="~{fragments/messages :: flash}"></div>
+
+  <form method="get" th:action="${itemId != null} ? @{/admin/stock/{id}(id=${itemId})} : @{/admin/stock}">
+    <label for="from">期間（開始）</label>
+    <input type="text" id="from" name="from" th:value="${from}" inputmode="numeric" placeholder="2026-06-01">
+    <label for="to">期間（終了）</label>
+    <input type="text" id="to" name="to" th:value="${to}" inputmode="numeric" placeholder="2026-06-30">
+    <div><button type="submit">表示</button></div>
+  </form>
+
+  <section th:each="item : ${items}">
+    <h3>
+      <a th:href="@{/admin/stock/{id}(id=${item.itemId()})}" th:text="${item.itemName()}">バラ</a>
+    </h3>
+    <table>
+      <thead>
+      <tr><th>日付</th><th>在庫予定数</th><th>入荷予定</th><th>出庫予定</th><th>廃棄予定</th><th>状態</th></tr>
+      </thead>
+      <tbody>
+      <tr th:each="day : ${item.projection().days()}">
+        <td th:text="${day.date()}">2026-06-01</td>
+        <td th:text="${day.projectedQuantity()}">10</td>
+        <td th:text="${day.arrivalQuantity()}">0</td>
+        <td th:text="${day.reservedQuantity()}">0</td>
+        <td th:text="${day.expiringQuantity()}">0</td>
+        <td><span th:if="${item.projection().shortageDates().contains(day.date())}">▲ 不足</span></td>
+      </tr>
+      </tbody>
+    </table>
+  </section>
+  <p th:if="${#lists.isEmpty(items)}">単品が登録されていません。</p>
+
+  <section th:if="${itemId != null}">
+    <h3>ロット（残りがあるもの）</h3>
+    <table>
+      <thead><tr><th>入荷日</th><th>品質維持期限</th><th>残りの数量</th></tr></thead>
+      <tbody>
+      <tr th:each="lot : ${lots}">
+        <td th:text="${lot.arrivalDate()}">2026-06-01</td>
+        <td th:text="${lot.expiryDate()}">2026-06-08</td>
+        <td th:text="${lot.quantity()}">10</td>
+      </tr>
+      </tbody>
+    </table>
+    <p><a class="button" th:href="@{/admin/stock/{id}/disposals(id=${itemId})}">廃棄を登録する</a>
+      <a th:href="@{/admin/stock}">全単品へ戻る</a></p>
+  </section>
+</main>
+</body>
+</html>

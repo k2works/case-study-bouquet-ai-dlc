@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>廃棄を登録する</title></head>
+<body>
+<main>
+  <h2>廃棄を登録する</h2>
+  <p>単品：<strong th:text="${itemName}">バラ</strong></p>
+  <form th:action="@{/admin/stock/{id}/disposals(id=${itemId})}" th:object="${form}" method="post" novalidate>
+    <div th:replace="~{fragments/messages :: errors}"></div>
+
+    <fieldset>
+      <legend>ロット（残りがあるもの）</legend>
+      <div th:each="lot : ${lots}">
+        <label>
+          <input type="radio" name="lotId" th:value="${lot.id()}" th:checked="${form.lotId == lot.id().toString()}">
+          入荷日 <span th:text="${lot.arrivalDate()}">2026-06-01</span>、
+          品質維持期限 <span th:text="${lot.expiryDate()}">2026-06-08</span>、
+          残り <span th:text="${lot.quantity()}">10</span>
+        </label>
+      </div>
+      <p th:if="${#lists.isEmpty(lots)}">廃棄できるロットがありません。</p>
+      <span class="error" th:errors="*{lotId}"></span>
+    </fieldset>
+
+    <label for="quantity">数量（必須。1 以上で、ロットの残り以下）</label>
+    <input type="text" id="quantity" inputmode="numeric" th:field="*{quantity}">
+    <span class="error" th:errors="*{quantity}"></span>
+
+    <label for="reason">理由</label>
+    <select id="reason" th:field="*{reason}">
+      <option th:each="r : ${reasons}" th:value="${r.name()}" th:text="${r.label()}">傷み</option>
+    </select>
+    <span class="error" th:errors="*{reason}"></span>
+
+    <label for="note">説明（理由が「その他」のとき必須）</label>
+    <input type="text" id="note" th:field="*{note}">
+    <span class="error" th:errors="*{note}"></span>
+
+    <div><button type="submit">廃棄を登録</button> <a th:href="@{/admin/stock/{id}(id=${itemId})}">在庫推移へ戻る</a></div>
+  </form>
+</main>
+</body>
+</html>

@@ -130,6 +130,13 @@ public class StockService {
         return stocks.load(new ItemStockId(itemId)).project(from, to);
     }
 
+    /** 単品の在庫推移を、単品名を添えて求める。表示用。 */
+    @Transactional(readOnly = true)
+    public ItemProjection projectionOf(long itemId, LocalDate from, LocalDate to) {
+        ItemInfo item = requireItem(itemId);
+        return new ItemProjection(itemId, item.name(), stocks.load(new ItemStockId(itemId)).project(from, to));
+    }
+
     /** 単品の在庫計画（ロット・入荷予定・確保・廃棄）を読む。表示用。 */
     @Transactional(readOnly = true)
     public ItemStock stockOf(long itemId) {
