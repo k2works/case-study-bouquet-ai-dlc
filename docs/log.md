@@ -1,5 +1,9 @@
 # Docs Update Log
 
+## 2026-12-25
+* **Creation**: [ユースケース作成計画](/requirements/bouquet/usecase_plan.md)・[ビジネスユースケース](/requirements/bouquet/business_usecase.md)・[システムユースケース](/requirements/bouquet/system_usecase.md)・[ユーザーストーリー](/requirements/bouquet/user_story.md)・[Unit 定義](/requirements/bouquet/unit_definition.md) の初稿を作成。UC-01〜12 を完全形式で記述し、18 のストーリーを 7 つの Unit にまとめて依存 DAG を作った。人の判断が必要な論点 5 件は Unit 定義に集約（claude-code/claude-sonnet-5-5）
+* **Creation**: [レビュー結果](/review/bouquet/requirements_usecase_review_20261225.md) を作成。XP エージェント 5 名のレビューを統合し、高 15 件・中 12 件・低 8 件を整理。Unit 定義に論点 6〜10 を追加し、UC-06・UC-08・US-08・US-17・US-18 と Unit 間の契約の食い違いを修正（claude-code/claude-sonnet-5-5）
+
 ## 2026-12-18
 * **Creation**: [要件定義](/requirements/bouquet/requirements_definition.md) の初稿を作成。bouquet プロジェクトのディレクトリ一式（7 カテゴリと apps/bouquet）を追加（claude-code/claude-fable-5-2）
 * **Creation**: [インセプションデッキ](/strategy/inception_deck.md) を作成（human:k2works）
