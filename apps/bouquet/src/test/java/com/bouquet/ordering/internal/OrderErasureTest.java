@@ -170,6 +170,39 @@ class OrderErasureTest extends DatabaseTest {
   }
 
   @Test
+  void ログインの状態が残った会員は_消えていないとして返す() {
+    long number = scenes.webOrder(customerId, "ACCEPTED", PAST, null);
+    erasure.eraseCustomer("taro@example.com");
+    assertThat(erasure.remaining(List.of(number), customerId, null))
+        .isEqualTo(Result.ok(List.of()));
+    jdbc.update(
+        "insert into accounts.login_session (session_id, account_kind, account_id, last_activity_at)"
+            + " values (md5('a') || md5('b'), 'CUSTOMER', ?, now())",
+        customerId);
+
+    List<String> places =
+        ((Result.Ok<List<String>>) erasure.remaining(List.of(number), customerId, null)).value();
+
+    assertThat(places).containsExactly("会員 " + customerId + " のログインの状態");
+  }
+
+  @Test
+  void 会員の側と受注の側の_消去済みの値は同じ() {
+    long number = scenes.webOrder(customerId, "ACCEPTED", PAST, "おめでとう");
+    erasure.eraseCustomer("taro@example.com");
+
+    // 片方だけ変わると、消した直後の確かめが「残っている」と誤って返す
+    assertThat(jdbc.queryForObject("select name from accounts.customer", String.class))
+        .isEqualTo(
+            jdbc.queryForObject(
+                "select recipient_name from ordering.customer_order where order_number = ?",
+                String.class,
+                number));
+    assertThat(erasure.remaining(List.of(number), customerId, null))
+        .isEqualTo(Result.ok(List.of()));
+  }
+
+  @Test
   void 対象が何もなければ_形の誤りとして断る() {
     assertThat(erasure.remaining(List.of(), null, ErasureTarget.BOTH))
         .isEqualTo(Result.invalid(List.of(new FieldError("target", FieldReason.EMPTY))));

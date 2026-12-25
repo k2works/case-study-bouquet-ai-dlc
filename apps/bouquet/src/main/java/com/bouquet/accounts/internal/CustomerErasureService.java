@@ -51,11 +51,13 @@ class CustomerErasureService implements CustomerErasing {
     String label = "会員 " + customerId;
     return edits
         .customerById(customerId)
-        .map(customer -> remainingOf(label, customer))
+        .map(customer ->
+            remainingOf(label, customer, edits.hasSession(OperatorKind.CUSTOMER, customerId)))
         .orElseGet(() -> List.of(label + " がない"));
   }
 
-  private static List<String> remainingOf(String label, AccountEdits.CustomerRow customer) {
+  private static List<String> remainingOf(
+      String label, AccountEdits.CustomerRow customer, boolean hasSession) {
     List<String> places = new ArrayList<>();
     if (!ErasedValues.TEXT.equals(customer.name())) {
       places.add(label + " の氏名");
@@ -68,6 +70,9 @@ class CustomerErasureService implements CustomerErasing {
     }
     if (!ErasedValues.PASSWORD_HASH.equals(customer.passwordHash())) {
       places.add(label + " のパスワードの保存用の値");
+    }
+    if (hasSession) {
+      places.add(label + " のログインの状態");
     }
     return places;
   }
