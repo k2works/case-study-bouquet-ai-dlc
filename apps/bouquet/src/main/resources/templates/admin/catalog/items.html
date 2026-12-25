@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>単品一覧</title></head>
+<body>
+<main>
+  <h2>単品一覧</h2>
+  <div th:replace="~{fragments/messages :: flash}"></div>
+  <p><a th:href="@{/admin/items/new}">単品を登録する</a></p>
+  <table>
+    <thead><tr><th>単品名</th><th>品質維持日数</th><th>購入単位</th><th>リードタイム</th><th>仕入先</th></tr></thead>
+    <tbody>
+    <tr th:each="row : ${rows}">
+      <td th:text="${row.item().name().value()}">バラ</td>
+      <td th:text="${row.item().shelfLifeDays().value()}">7</td>
+      <td th:text="${row.item().purchaseUnit().value()}">10</td>
+      <td th:text="${row.item().leadTimeDays().value()}">2</td>
+      <td th:text="${row.supplierName()}">花市場</td>
+    </tr>
+    <tr th:if="${rows.isEmpty()}"><td colspan="5">単品はまだ登録されていません</td></tr>
+    </tbody>
+  </table>
+</main>
+</body>
+</html>

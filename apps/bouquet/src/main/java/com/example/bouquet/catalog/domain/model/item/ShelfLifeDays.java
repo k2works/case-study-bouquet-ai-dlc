@@ -11,7 +11,7 @@ public record ShelfLifeDays(int value) {
 
     public ShelfLifeDays {
         if (value < 1) {
-            throw new DomainViolation("shelfLifeDays", "品質維持日数 は 1 以上の整数にしてください");
+            throw new DomainViolation("shelfLifeDays", "品質維持日数は 1 以上の整数にしてください");
         }
     }
 }

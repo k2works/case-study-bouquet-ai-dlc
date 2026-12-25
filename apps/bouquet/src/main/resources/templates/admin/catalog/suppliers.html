@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>仕入先</title></head>
+<body>
+<main>
+  <h2>仕入先</h2>
+  <div th:replace="~{fragments/messages :: flash}"></div>
+  <table>
+    <thead><tr><th>仕入先名</th><th>連絡先</th></tr></thead>
+    <tbody>
+    <tr th:each="s : ${suppliers}">
+      <td th:text="${s.name().value()}">花市場</td>
+      <td th:text="${s.contact()}">03-0000-0000</td>
+    </tr>
+    <tr th:if="${suppliers.isEmpty()}"><td colspan="2">仕入先はまだ登録されていません</td></tr>
+    </tbody>
+  </table>
+  <h3>仕入先を登録する</h3>
+  <form th:action="@{/admin/suppliers}" th:object="${form}" method="post" novalidate>
+    <div th:replace="~{fragments/messages :: errors}"></div>
+    <label for="name">仕入先名（必須）</label>
+    <input type="text" id="name" th:field="*{name}">
+    <span class="error" th:errors="*{name}"></span>
+    <label for="contact">連絡先</label>
+    <input type="text" id="contact" th:field="*{contact}">
+    <div><button type="submit">登録する</button></div>
+  </form>
+</main>
+</body>
+</html>

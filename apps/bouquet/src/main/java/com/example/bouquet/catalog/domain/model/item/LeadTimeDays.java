@@ -11,7 +11,7 @@ public record LeadTimeDays(int value) {
 
     public LeadTimeDays {
         if (value < 1) {
-            throw new DomainViolation("leadTimeDays", "リードタイム は 1 以上の整数にしてください");
+            throw new DomainViolation("leadTimeDays", "リードタイムは 1 以上の整数にしてください");
         }
     }
 }

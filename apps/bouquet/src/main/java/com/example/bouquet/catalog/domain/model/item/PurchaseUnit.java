@@ -11,7 +11,7 @@ public record PurchaseUnit(int value) {
 
     public PurchaseUnit {
         if (value < 1) {
-            throw new DomainViolation("purchaseUnit", "購入単位 は 1 以上の整数にしてください");
+            throw new DomainViolation("purchaseUnit", "購入単位は 1 以上の整数にしてください");
         }
     }
 }

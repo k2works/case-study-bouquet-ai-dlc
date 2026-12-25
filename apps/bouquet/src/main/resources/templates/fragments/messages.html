@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja">
+<body>
+<div th:fragment="flash" th:if="${message}" class="message" role="status" th:text="${message}">登録しました</div>
+<div th:fragment="errors" th:if="${#fields.hasErrors('*')}" class="errors" role="alert">
+  <p th:text="${#fields.errors('*').size()} + ' 件の入力の誤りがあります'">誤り</p>
+  <ul><li th:each="e : ${#fields.errors('*')}" th:text="${e}">誤り</li></ul>
+</div>
+</body>
+</html>

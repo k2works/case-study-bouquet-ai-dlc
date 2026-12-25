@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>商品を登録する</title></head>
+<body>
+<main>
+  <h2>商品（花束）を登録する</h2>
+  <form th:action="@{/admin/products}" th:object="${form}" method="post" novalidate>
+    <div th:replace="~{fragments/messages :: errors}"></div>
+
+    <label for="name">商品名（必須）</label>
+    <input type="text" id="name" th:field="*{name}">
+    <span class="error" th:errors="*{name}"></span>
+
+    <label for="price">価格（必須。0 以上の整数。円）</label>
+    <input type="text" id="price" inputmode="numeric" th:field="*{price}">
+    <span class="error" th:errors="*{price}"></span>
+
+    <h3>構成（1 行以上）</h3>
+    <table>
+      <thead><tr><th>単品</th><th>数量</th></tr></thead>
+      <tbody>
+      <tr th:each="line, stat : *{lines}">
+        <td>
+          <select th:field="*{lines[__${stat.index}__].itemId}" th:aria-label="'単品 ' + ${stat.count}">
+            <option value="">選択してください</option>
+            <option th:each="i : ${items}" th:value="${i.id().value()}" th:text="${i.name().value()}">バラ</option>
+          </select>
+          <span class="error" th:errors="*{lines[__${stat.index}__].itemId}"></span>
+        </td>
+        <td>
+          <input type="text" inputmode="numeric" th:field="*{lines[__${stat.index}__].quantity}"
+                 th:aria-label="'数量 ' + ${stat.count}">
+          <span class="error" th:errors="*{lines[__${stat.index}__].quantity}"></span>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+    <button type="submit" name="addLine" value="">構成の行を追加</button>
+
+    <div><button type="submit">登録する</button> <a th:href="@{/admin/products}">一覧へ戻る</a></div>
+  </form>
+</main>
+</body>
+</html>

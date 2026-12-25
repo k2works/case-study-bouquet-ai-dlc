@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>単品を登録する</title></head>
+<body>
+<main>
+  <h2>単品を登録する</h2>
+  <form th:action="@{/admin/items}" th:object="${form}" method="post" novalidate>
+    <div th:replace="~{fragments/messages :: errors}"></div>
+
+    <label for="name">単品名（必須）</label>
+    <input type="text" id="name" th:field="*{name}">
+    <span class="error" th:errors="*{name}"></span>
+
+    <label for="shelfLifeDays">品質維持日数（必須。1 以上の整数）</label>
+    <input type="text" id="shelfLifeDays" inputmode="numeric" th:field="*{shelfLifeDays}">
+    <span class="error" th:errors="*{shelfLifeDays}"></span>
+
+    <label for="purchaseUnit">購入単位（必須。1 以上の整数）</label>
+    <input type="text" id="purchaseUnit" inputmode="numeric" th:field="*{purchaseUnit}">
+    <span class="error" th:errors="*{purchaseUnit}"></span>
+
+    <label for="leadTimeDays">リードタイム（必須。1 以上の整数。日）</label>
+    <input type="text" id="leadTimeDays" inputmode="numeric" th:field="*{leadTimeDays}">
+    <span class="error" th:errors="*{leadTimeDays}"></span>
+
+    <label for="supplierId">仕入先（必須）</label>
+    <select id="supplierId" th:field="*{supplierId}">
+      <option value="">選択してください</option>
+      <option th:each="s : ${suppliers}" th:value="${s.id().value()}" th:text="${s.name().value()}">花市場</option>
+    </select>
+    <a th:href="@{/admin/suppliers}">仕入先を登録</a>
+    <span class="error" th:errors="*{supplierId}"></span>
+
+    <div><button type="submit">登録する</button> <a th:href="@{/admin/items}">一覧へ戻る</a></div>
+  </form>
+</main>
+</body>
+</html>

@@ -37,6 +37,7 @@ dependencies {
     runtimeOnly 'org.postgresql:postgresql'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
     testImplementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter-test:4.1.0'
     // Unit 間の依存が依存 DAG に一致することを検査する（ADR-0004）
     testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
