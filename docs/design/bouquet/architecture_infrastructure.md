@@ -9,7 +9,7 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T04:30:00Z }
 
 # インフラストラクチャアーキテクチャ - フレール・メモワール WEB ショップシステム
 
-[ADR-0004](../../adr/bouquet/0004-modular-monolith-and-ports-adapters.md)（提案中）のモジュラーモノリスを前提にした、インフラの大枠です。環境の構築は運用フェーズ（`operating-setup`）で行います。
+[ADR-0004](../../adr/bouquet/0004-modular-monolith-and-ports-adapters.md)（承認済み）のモジュラーモノリスを前提にした、インフラの大枠です。環境の構築は運用フェーズ（`operating-setup`）で行います。
 
 ## 方針
 
