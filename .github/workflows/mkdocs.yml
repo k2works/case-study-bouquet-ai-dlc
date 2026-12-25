@@ -33,6 +33,26 @@ jobs:
       - name: Build documentation
         run: npm run docs:build
 
+      # 生成ドキュメント（JIG・SchemaSpy）を、公開サイトの jig/・schemaspy/ に置く
+      - name: Use Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+
+      - name: Generate JIG and SchemaSpy
+        working-directory: apps/bouquet
+        run: |
+          chmod +x gradlew
+          ./gradlew jigReports schemaspy --no-daemon
+
+      - name: Add generated documents to the site
+        run: |
+          mkdir -p site/jig site/schemaspy
+          cp -r apps/bouquet/build/jig/. site/jig/
+          cp -r apps/bouquet/build/schemaspy/. site/schemaspy/
+
       # main は公開先のルート、take-4 は take-4/ に公開する。
       # keep_files で、互いの公開内容を消さない（gh-pages ブランチを共有するため）
       - name: Deploy to GitHub Pages

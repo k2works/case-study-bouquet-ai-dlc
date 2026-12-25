@@ -15,6 +15,15 @@ okf_version: "0.2"
 - [運用](./operation/index.md) - 環境構築、デプロイ、運用関連の入口です。
 - [記事](./article/index.md) - 学習用の記事シリーズの入口です。
 
+## 生成ドキュメント（コードから生成）
+
+実装（`apps/bouquet`）から、ビルドのたびに生成します。手で書き換えません。別タブで開きます。
+
+- [JIG（ドメイン・用語集・入出力の解析）](./jig/index.html){ target=_blank rel="noopener" } - 日本語名のモデル、用語集、入口と出力を、コードから解析します。
+- [SchemaSpy（ER 図・表定義）](./schemaspy/index.html){ target=_blank rel="noopener" } - PostgreSQL に Flyway のマイグレーションを適用して、ER 図と表の説明を生成します。
+
+公開サイトでのみ表示されます（ローカルの `mkdocs serve` では、生成物を `site/` に置いたときのみ）。
+
 ## ドキュメント構成
 
 | カテゴリ | 概要                                  | 状況 |
