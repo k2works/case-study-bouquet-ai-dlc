@@ -104,24 +104,6 @@
                                 </thead>
                                 <tbody>
                                     <tr>
-                                        <td>fk_cat_item_supplier</td>
-                                        <td>
-                                            <table border='0' cellspacing='0' cellpadding='0'>
-                                                <tr>
-                                                    <td><a href='tables/cat_item.html'>cat_item</a><span>.supplier_id</span></td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                        <td>
-                                            <table border='0' cellspacing='0' cellpadding='0'>
-                                                <tr>
-                                                    <td><a href='tables/cat_supplier.html'>cat_supplier</a><span>.supplier_id</span></td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                        <td><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>Restrict delete</span></td>
-                                    </tr>
-                                    <tr>
                                         <td>fk_cat_composition_item</td>
                                         <td>
                                             <table border='0' cellspacing='0' cellpadding='0'>
@@ -152,6 +134,24 @@
                                             <table border='0' cellspacing='0' cellpadding='0'>
                                                 <tr>
                                                     <td><a href='tables/cat_product.html'>cat_product</a><span>.product_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>Restrict delete</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>fk_cat_item_supplier</td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/cat_item.html'>cat_item</a><span>.supplier_id</span></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td>
+                                            <table border='0' cellspacing='0' cellpadding='0'>
+                                                <tr>
+                                                    <td><a href='tables/cat_supplier.html'>cat_supplier</a><span>.supplier_id</span></td>
                                                 </tr>
                                             </table>
                                         </td>
@@ -331,6 +331,11 @@
                                 </thead>
                                 <tbody>
                                     <tr>
+                                        <td><a href='tables/cat_product_composition.html'>cat_product_composition</a></td>
+                                        <td>ck_cat_composition_quantity</td>
+                                        <td>(quantity &gt;&#61; 1)</td>
+                                    </tr>
+                                    <tr>
                                         <td><a href='tables/cat_item.html'>cat_item</a></td>
                                         <td>ck_cat_item_lead_time</td>
                                         <td>(lead_time_days &gt;&#61; 1)</td>
@@ -344,11 +349,6 @@
                                         <td><a href='tables/cat_item.html'>cat_item</a></td>
                                         <td>ck_cat_item_shelf_life</td>
                                         <td>(shelf_life_days &gt;&#61; 1)</td>
-                                    </tr>
-                                    <tr>
-                                        <td><a href='tables/cat_product_composition.html'>cat_product_composition</a></td>
-                                        <td>ck_cat_composition_quantity</td>
-                                        <td>(quantity &gt;&#61; 1)</td>
                                     </tr>
                                     <tr>
                                         <td><a href='tables/prc_arrival.html'>prc_arrival</a></td>

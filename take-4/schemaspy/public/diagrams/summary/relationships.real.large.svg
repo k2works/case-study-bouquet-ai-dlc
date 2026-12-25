@@ -37,10 +37,40 @@
 </a>
 </g>
 </g>
-<!-- cat_item -->
+<!-- cat_product_composition -->
 <g id="node2" class="node">
+<title>cat_product_composition</title>
+<g id="a_node2"><a xlink:href="../../tables/cat_product_composition.html" xlink:title="cat_product_composition" target="_top">
+<polygon fill="#ffffff" stroke="transparent" points="565,-1063.2 565,-1171.2 786,-1171.2 786,-1063.2 565,-1063.2"/>
+<polygon fill="#f5f5f5" stroke="transparent" points="565.5,-1148.2 565.5,-1171.2 786.5,-1171.2 786.5,-1148.2 565.5,-1148.2"/>
+<polygon fill="none" stroke="#000000" points="565.5,-1148.2 565.5,-1171.2 786.5,-1171.2 786.5,-1148.2 565.5,-1148.2"/>
+<text text-anchor="start" x="570.5" y="-1156.8" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00" fill="#000000">cat_product_composition</text>
+<text text-anchor="start" x="752.0219" y="-1156.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">[table]</text>
+<polygon fill="none" stroke="#000000" points="565.5,-1126.2 565.5,-1148.2 786.5,-1148.2 786.5,-1126.2 565.5,-1126.2"/>
+<image xlink:href="../../images/primaryKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="570.5" y="-1143.2"/>
+<text text-anchor="start" x="594.5" y="-1133.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">product_id</text>
+<polygon fill="none" stroke="#000000" points="565.5,-1104.2 565.5,-1126.2 786.5,-1126.2 786.5,-1104.2 565.5,-1104.2"/>
+<image xlink:href="../../images/primaryKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="570.5" y="-1121.2"/>
+<text text-anchor="start" x="594.5" y="-1111.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">item_id</text>
+<polygon fill="none" stroke="#000000" points="565.5,-1082.2 565.5,-1104.2 786.5,-1104.2 786.5,-1082.2 565.5,-1082.2"/>
+<text text-anchor="start" x="594.5" y="-1089.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">quantity</text>
+<polygon fill="#ffffff" stroke="transparent" points="565.5,-1063.2 565.5,-1082.2 786.5,-1082.2 786.5,-1063.2 565.5,-1063.2"/>
+<polygon fill="none" stroke="#000000" points="565.5,-1063.2 565.5,-1082.2 786.5,-1082.2 786.5,-1063.2 565.5,-1063.2"/>
+<polygon fill="#ffffff" stroke="transparent" points="566.5,-1064.2 566.5,-1081.2 645.5,-1081.2 645.5,-1064.2 566.5,-1064.2"/>
+<text text-anchor="start" x="568.5" y="-1069.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">&lt; 2</text>
+<polygon fill="#ffffff" stroke="transparent" points="645.5,-1064.2 645.5,-1081.2 715.5,-1081.2 715.5,-1064.2 645.5,-1064.2"/>
+<text text-anchor="start" x="677.4431" y="-1069.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
+<polygon fill="#ffffff" stroke="transparent" points="715.5,-1064.2 715.5,-1081.2 785.5,-1081.2 785.5,-1064.2 715.5,-1064.2"/>
+<text text-anchor="start" x="777.3862" y="-1069.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
+<polygon fill="#000000" stroke="#000000" points="645.5,-1064.2 645.5,-1081.2 645.5,-1081.2 645.5,-1064.2 645.5,-1064.2"/>
+<polygon fill="#000000" stroke="#000000" points="715.5,-1064.2 715.5,-1081.2 715.5,-1081.2 715.5,-1064.2 715.5,-1064.2"/>
+</a>
+</g>
+</g>
+<!-- cat_item -->
+<g id="node3" class="node">
 <title>cat_item</title>
-<g id="a_node2"><a xlink:href="../../tables/cat_item.html" xlink:title="cat_item" target="_top">
+<g id="a_node3"><a xlink:href="../../tables/cat_item.html" xlink:title="cat_item" target="_top">
 <polygon fill="#ffffff" stroke="transparent" points="384,-922.2 384,-1096.2 516,-1096.2 516,-922.2 384,-922.2"/>
 <polygon fill="#f5f5f5" stroke="transparent" points="384,-1073.2 384,-1096.2 516,-1096.2 516,-1073.2 384,-1073.2"/>
 <polygon fill="none" stroke="#000000" points="384,-1073.2 384,-1096.2 516,-1096.2 516,-1073.2 384,-1073.2"/>
@@ -71,72 +101,6 @@
 <text text-anchor="start" x="497.4053" y="-928.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">1 &gt;</text>
 <polygon fill="#000000" stroke="#000000" points="432,-923.2 432,-940.2 432,-940.2 432,-923.2 432,-923.2"/>
 <polygon fill="#000000" stroke="#000000" points="469,-923.2 469,-940.2 469,-940.2 469,-923.2 469,-923.2"/>
-</a>
-</g>
-</g>
-<!-- cat_supplier -->
-<g id="node17" class="node">
-<title>cat_supplier</title>
-<g id="a_node17"><a xlink:href="../../tables/cat_supplier.html" xlink:title="cat_supplier" target="_top">
-<polygon fill="#ffffff" stroke="transparent" points="208,-878.2 208,-986.2 335,-986.2 335,-878.2 208,-878.2"/>
-<polygon fill="#f5f5f5" stroke="transparent" points="208.5,-963.2 208.5,-986.2 335.5,-986.2 335.5,-963.2 208.5,-963.2"/>
-<polygon fill="none" stroke="#000000" points="208.5,-963.2 208.5,-986.2 335.5,-986.2 335.5,-963.2 208.5,-963.2"/>
-<text text-anchor="start" x="213.5" y="-971.8" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00" fill="#000000">cat_supplier</text>
-<text text-anchor="start" x="301.0219" y="-971.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">[table]</text>
-<polygon fill="none" stroke="#000000" points="208.5,-941.2 208.5,-963.2 335.5,-963.2 335.5,-941.2 208.5,-941.2"/>
-<image xlink:href="../../images/primaryKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="213.5" y="-958.2"/>
-<text text-anchor="start" x="237.5" y="-948.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">supplier_id</text>
-<polygon fill="none" stroke="#000000" points="208.5,-919.2 208.5,-941.2 335.5,-941.2 335.5,-919.2 208.5,-919.2"/>
-<text text-anchor="start" x="237.5" y="-926.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">name</text>
-<polygon fill="none" stroke="#000000" points="208.5,-897.2 208.5,-919.2 335.5,-919.2 335.5,-897.2 208.5,-897.2"/>
-<text text-anchor="start" x="237.5" y="-904.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">contact</text>
-<polygon fill="#ffffff" stroke="transparent" points="208.5,-878.2 208.5,-897.2 335.5,-897.2 335.5,-878.2 208.5,-878.2"/>
-<polygon fill="none" stroke="#000000" points="208.5,-878.2 208.5,-897.2 335.5,-897.2 335.5,-878.2 208.5,-878.2"/>
-<polygon fill="#ffffff" stroke="transparent" points="209.5,-879.2 209.5,-896.2 248.5,-896.2 248.5,-879.2 209.5,-879.2"/>
-<text text-anchor="start" x="211.5" y="-884.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
-<polygon fill="#ffffff" stroke="transparent" points="248.5,-879.2 248.5,-896.2 287.5,-896.2 287.5,-879.2 248.5,-879.2"/>
-<text text-anchor="start" x="264.9431" y="-884.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
-<polygon fill="#ffffff" stroke="transparent" points="287.5,-879.2 287.5,-896.2 334.5,-896.2 334.5,-879.2 287.5,-879.2"/>
-<text text-anchor="start" x="316.9053" y="-884.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">1 &gt;</text>
-<polygon fill="#000000" stroke="#000000" points="248.5,-879.2 248.5,-896.2 248.5,-896.2 248.5,-879.2 248.5,-879.2"/>
-<polygon fill="#000000" stroke="#000000" points="287.5,-879.2 287.5,-896.2 287.5,-896.2 287.5,-879.2 287.5,-879.2"/>
-</a>
-</g>
-</g>
-<!-- cat_item&#45;&gt;cat_supplier -->
-<g id="edge2" class="edge">
-<title>cat_item:w&#45;&gt;cat_supplier:e</title>
-<path fill="none" stroke="#000000" d="M369.2829,-952.2C358.2886,-952.2 351.1615,-952.2 335.5,-952.2"/>
-<polygon fill="#000000" stroke="#000000" points="376,-952.2001 384,-955.8 380,-952.2 384,-952.2 384,-952.2 384,-952.2 380,-952.2 384,-948.6 376,-952.2001 376,-952.2001"/>
-<ellipse fill="none" stroke="#000000" cx="372.8" cy="-952.2001" rx="3.2" ry="3.2"/>
-</g>
-<!-- cat_product_composition -->
-<g id="node3" class="node">
-<title>cat_product_composition</title>
-<g id="a_node3"><a xlink:href="../../tables/cat_product_composition.html" xlink:title="cat_product_composition" target="_top">
-<polygon fill="#ffffff" stroke="transparent" points="565,-1063.2 565,-1171.2 786,-1171.2 786,-1063.2 565,-1063.2"/>
-<polygon fill="#f5f5f5" stroke="transparent" points="565.5,-1148.2 565.5,-1171.2 786.5,-1171.2 786.5,-1148.2 565.5,-1148.2"/>
-<polygon fill="none" stroke="#000000" points="565.5,-1148.2 565.5,-1171.2 786.5,-1171.2 786.5,-1148.2 565.5,-1148.2"/>
-<text text-anchor="start" x="570.5" y="-1156.8" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00" fill="#000000">cat_product_composition</text>
-<text text-anchor="start" x="752.0219" y="-1156.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">[table]</text>
-<polygon fill="none" stroke="#000000" points="565.5,-1126.2 565.5,-1148.2 786.5,-1148.2 786.5,-1126.2 565.5,-1126.2"/>
-<image xlink:href="../../images/primaryKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="570.5" y="-1143.2"/>
-<text text-anchor="start" x="594.5" y="-1133.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">product_id</text>
-<polygon fill="none" stroke="#000000" points="565.5,-1104.2 565.5,-1126.2 786.5,-1126.2 786.5,-1104.2 565.5,-1104.2"/>
-<image xlink:href="../../images/primaryKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="570.5" y="-1121.2"/>
-<text text-anchor="start" x="594.5" y="-1111.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">item_id</text>
-<polygon fill="none" stroke="#000000" points="565.5,-1082.2 565.5,-1104.2 786.5,-1104.2 786.5,-1082.2 565.5,-1082.2"/>
-<text text-anchor="start" x="594.5" y="-1089.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">quantity</text>
-<polygon fill="#ffffff" stroke="transparent" points="565.5,-1063.2 565.5,-1082.2 786.5,-1082.2 786.5,-1063.2 565.5,-1063.2"/>
-<polygon fill="none" stroke="#000000" points="565.5,-1063.2 565.5,-1082.2 786.5,-1082.2 786.5,-1063.2 565.5,-1063.2"/>
-<polygon fill="#ffffff" stroke="transparent" points="566.5,-1064.2 566.5,-1081.2 645.5,-1081.2 645.5,-1064.2 566.5,-1064.2"/>
-<text text-anchor="start" x="568.5" y="-1069.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">&lt; 2</text>
-<polygon fill="#ffffff" stroke="transparent" points="645.5,-1064.2 645.5,-1081.2 715.5,-1081.2 715.5,-1064.2 645.5,-1064.2"/>
-<text text-anchor="start" x="677.4431" y="-1069.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
-<polygon fill="#ffffff" stroke="transparent" points="715.5,-1064.2 715.5,-1081.2 785.5,-1081.2 785.5,-1064.2 715.5,-1064.2"/>
-<text text-anchor="start" x="777.3862" y="-1069.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
-<polygon fill="#000000" stroke="#000000" points="645.5,-1064.2 645.5,-1081.2 645.5,-1081.2 645.5,-1064.2 645.5,-1064.2"/>
-<polygon fill="#000000" stroke="#000000" points="715.5,-1064.2 715.5,-1081.2 715.5,-1081.2 715.5,-1064.2 715.5,-1064.2"/>
 </a>
 </g>
 </g>
@@ -182,6 +146,42 @@
 <path fill="none" stroke="#000000" d="M551.5415,-1141.804C535.6713,-1154.8627 540.4584,-1191.2 513,-1191.2"/>
 <polygon fill="#000000" stroke="#000000" points="557.9026,-1139.7059 566.6277,-1140.6188 561.7013,-1138.453 565.5,-1137.2 565.5,-1137.2 565.5,-1137.2 561.7013,-1138.453 564.3723,-1133.7812 557.9026,-1139.7059 557.9026,-1139.7059"/>
 <ellipse fill="none" stroke="#000000" cx="554.8636" cy="-1140.7083" rx="3.2" ry="3.2"/>
+</g>
+<!-- cat_supplier -->
+<g id="node17" class="node">
+<title>cat_supplier</title>
+<g id="a_node17"><a xlink:href="../../tables/cat_supplier.html" xlink:title="cat_supplier" target="_top">
+<polygon fill="#ffffff" stroke="transparent" points="208,-878.2 208,-986.2 335,-986.2 335,-878.2 208,-878.2"/>
+<polygon fill="#f5f5f5" stroke="transparent" points="208.5,-963.2 208.5,-986.2 335.5,-986.2 335.5,-963.2 208.5,-963.2"/>
+<polygon fill="none" stroke="#000000" points="208.5,-963.2 208.5,-986.2 335.5,-986.2 335.5,-963.2 208.5,-963.2"/>
+<text text-anchor="start" x="213.5" y="-971.8" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00" fill="#000000">cat_supplier</text>
+<text text-anchor="start" x="301.0219" y="-971.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">[table]</text>
+<polygon fill="none" stroke="#000000" points="208.5,-941.2 208.5,-963.2 335.5,-963.2 335.5,-941.2 208.5,-941.2"/>
+<image xlink:href="../../images/primaryKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="213.5" y="-958.2"/>
+<text text-anchor="start" x="237.5" y="-948.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">supplier_id</text>
+<polygon fill="none" stroke="#000000" points="208.5,-919.2 208.5,-941.2 335.5,-941.2 335.5,-919.2 208.5,-919.2"/>
+<text text-anchor="start" x="237.5" y="-926.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">name</text>
+<polygon fill="none" stroke="#000000" points="208.5,-897.2 208.5,-919.2 335.5,-919.2 335.5,-897.2 208.5,-897.2"/>
+<text text-anchor="start" x="237.5" y="-904.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">contact</text>
+<polygon fill="#ffffff" stroke="transparent" points="208.5,-878.2 208.5,-897.2 335.5,-897.2 335.5,-878.2 208.5,-878.2"/>
+<polygon fill="none" stroke="#000000" points="208.5,-878.2 208.5,-897.2 335.5,-897.2 335.5,-878.2 208.5,-878.2"/>
+<polygon fill="#ffffff" stroke="transparent" points="209.5,-879.2 209.5,-896.2 248.5,-896.2 248.5,-879.2 209.5,-879.2"/>
+<text text-anchor="start" x="211.5" y="-884.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
+<polygon fill="#ffffff" stroke="transparent" points="248.5,-879.2 248.5,-896.2 287.5,-896.2 287.5,-879.2 248.5,-879.2"/>
+<text text-anchor="start" x="264.9431" y="-884.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
+<polygon fill="#ffffff" stroke="transparent" points="287.5,-879.2 287.5,-896.2 334.5,-896.2 334.5,-879.2 287.5,-879.2"/>
+<text text-anchor="start" x="316.9053" y="-884.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">1 &gt;</text>
+<polygon fill="#000000" stroke="#000000" points="248.5,-879.2 248.5,-896.2 248.5,-896.2 248.5,-879.2 248.5,-879.2"/>
+<polygon fill="#000000" stroke="#000000" points="287.5,-879.2 287.5,-896.2 287.5,-896.2 287.5,-879.2 287.5,-879.2"/>
+</a>
+</g>
+</g>
+<!-- cat_item&#45;&gt;cat_supplier -->
+<g id="edge2" class="edge">
+<title>cat_item:w&#45;&gt;cat_supplier:e</title>
+<path fill="none" stroke="#000000" d="M369.2829,-952.2C358.2886,-952.2 351.1615,-952.2 335.5,-952.2"/>
+<polygon fill="#000000" stroke="#000000" points="376,-952.2001 384,-955.8 380,-952.2 384,-952.2 384,-952.2 384,-952.2 380,-952.2 384,-948.6 376,-952.2001 376,-952.2001"/>
+<ellipse fill="none" stroke="#000000" cx="372.8" cy="-952.2001" rx="3.2" ry="3.2"/>
 </g>
 <!-- prc_arrival -->
 <g id="node4" class="node">

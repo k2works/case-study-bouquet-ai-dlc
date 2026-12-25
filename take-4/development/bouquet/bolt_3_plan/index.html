@@ -5712,8 +5712,8 @@
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 1. <strong>（ゲート）Plan Approval</strong>（2026-12-25 承認。「提案どおりで承認」）: この計画と、第 8 章の判断（A2〜A8、A11）を承認する</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 2. ADR-0007 の細部を確定し、ADR を更新する（OTP の方式、認証の置き場、ライブラリ）。ADR-0004 に account の Unit と依存の向きを追記する</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 3. 注文の設計を起案する: 確保の契約（H3: DTO のみ。冪等性と数量の変更の扱い）、受注・届け先のドメインモデル、状態遷移、ER 図、画面遷移。<code>validating-design</code> を実行する</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 4. <strong>（ゲート）受入シナリオの承認</strong>: 認証（パスワード、OTP、ロック、リカバリ、認可）、得意先の識別、注文（US-05〜07）のシナリオを日本語 Gherkin で起案し、承認を得る（<code>@wip</code> 付き）（実装は済み。ゲートの承認は、目標「承認は最後にまとめて」に従い、最後の一覧で求める）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 5. <strong>（ゲート）スキーマ案の承認</strong>（確認必須）: <code>V3__account.sql</code>、<code>V4__customer_order.sql</code> を、docker の使い捨て PostgreSQL 18 と H2 で検査して提示する（実装は済み。ゲートの承認は、目標「承認は最後にまとめて」に従い、最後の一覧で求める）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 4. <strong>（ゲート）受入シナリオの承認</strong>: 認証（パスワード、OTP、ロック、リカバリ、認可）、得意先の識別、注文（US-05〜07）のシナリオを日本語 Gherkin で起案し、承認を得る（<code>@wip</code> 付き）（実装済み。2026-12-25 に最後の一覧で承認。「承認」）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 5. <strong>（ゲート）スキーマ案の承認</strong>（確認必須）: <code>V3__account.sql</code>、<code>V4__customer_order.sql</code> を、docker の使い捨て PostgreSQL 18 と H2 で検査して提示する（実装済み。2026-12-25 に最後の一覧で承認。「承認」）</li>
 </ul>
 <h3 id="bolt-2">前提の整備（Bolt 2 のレビューへの対応）<a class="headerlink" href="#bolt-2" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
@@ -5722,7 +5722,7 @@
 </ul>
 <h3 id="unit-account">認証（unit-account）<a class="headerlink" href="#unit-account" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 8. <strong>（ゲート）Spring Security の導入</strong>（確認必須。新しい依存。承認済みの方針。OTP のライブラリは A3 の決定による）。<code>build.gradle</code> の変更（実装は済み。ゲートの承認は、目標「承認は最後にまとめて」に従い、最後の一覧で求める）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 8. <strong>（ゲート）Spring Security の導入</strong>（確認必須。新しい依存。承認済みの方針。OTP のライブラリは A3 の決定による）。<code>build.gradle</code> の変更（実装済み。2026-12-25 に最後の一覧で承認。「承認」）</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 9. ドメイン: <code>Account</code>、<code>PasswordHash</code>、<code>OtpSecret</code>、<code>Role</code>、<code>RecoveryCode</code>（TDD。ロックアウト、OTP の検証、リカバリコードの使い捨てを、性質テストも含めて）</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 10. 永続化とアプリケーションサービス: アカウントの保存、パスワードのハッシュ（bcrypt）、OTP のシークレットの暗号化（NFR-S-04）、認証の契約</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 11. Spring Security の設定: 二段階の認証フロー（パスワード → OTP）、ロールによる認可、CSRF・セッションの属性（NFR-S-07）、ログイン・OTP 登録・リカバリの画面</li>

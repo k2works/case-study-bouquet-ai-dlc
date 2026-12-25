@@ -2040,6 +2040,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#2026-12-25k2works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        開発・デモ環境のログインの自動入力（2026-12-25、k2works の指示）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5712,6 +5723,36 @@
 </tr>
 </tbody>
 </table>
+<h3 id="2026-12-25k2works">開発・デモ環境のログインの自動入力（2026-12-25、k2works の指示）<a class="headerlink" href="#2026-12-25k2works" title="Permanent link">&para;</a></h3>
+<p><code>dev</code> プロファイル（デモ環境と、<code>./gradlew bootRun</code>）では、ログイン画面に次が入力済みの状態で表示されます。起動時に、このアカウントが OTP 登録済みの経営者として作られます（DB が空の再起動のたびに再作成）。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">項目</th>
+<th style="text-align: left;">値</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">ログイン ID</td>
+<td style="text-align: left;"><code>demo-owner</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">パスワード</td>
+<td style="text-align: left;"><code>demo-owner-password</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">認証コード</td>
+<td style="text-align: left;">認証コードの画面に、現在のコードを入力済み（固定の秘密鍵から計算）</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>値は <code>application.yml</code> の <code>dev</code> プロファイルにあります（<code>bouquet.account.demo-login</code>）。開発・デモ専用の公開の値で、実データを入れない環境に限ります。</li>
+<li><code>prod</code> では有効にできません（有効にすると起動を止めます）。本番の経営者は、従来どおり環境変数（<code>INITIAL_OWNER_LOGIN_ID</code>・<code>INITIAL_OWNER_PASSWORD</code>）から作ります。</li>
+<li>直前のログインから 30 秒以内は、同じ認証コードを再利用できないため拒まれます。少し待ってからページを開き直します。拒まれた回数は、ロックの回数に数えられます（5 回で 15 分）。</li>
+<li>デモ環境へは、配備すると反映されます。デモ環境の URL を知っていれば誰でも経営者として入れるため、<strong>実データを入れないこと</strong>を守ります。</li>
+</ul>
 <blockquote>
 <p>Bolt 1 の前提 P2（認証なし・公開環境に出さない）の<strong>デモ環境に限った例外</strong>です。認証方式（未確定事項 6）の決定後に見直します。</p>
 </blockquote>
