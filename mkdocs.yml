@@ -90,6 +90,7 @@ nav:
           - インフラストラクチャ: design/bouquet/architecture_infrastructure.md
           - ドメインモデル: design/bouquet/domain-model.md
           - データモデル: design/bouquet/data-model.md
+          - UI設計: design/bouquet/ui_design.md
           - 技術スタック: design/bouquet/tech_stack.md
           - テスト戦略: design/bouquet/test_strategy.md
           - 非機能要件: design/bouquet/non_functional.md
