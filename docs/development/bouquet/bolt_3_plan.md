@@ -254,3 +254,93 @@ Account "1" *-- "*" RecoveryCode
 6. **A11**（確保の契約の冪等性と数量の変更の扱い）
 7. **大きさ**（第 7 章。注文を Bolt 4 へ送る判断の基準）
 8. そのほか、A1・A9・A10 に異論があれば。
+
+## 9. 注文の設計（ステップ 3 の起案。承認は Bolt の最後にまとめて受ける）
+
+受注のドメインモデル・不変条件は[ドメインモデル](../../design/bouquet/domain-model.md) 3.3、表は[データモデル](../../design/bouquet/data-model.md)（`ord_order`、`ord_order_line`）にある。ここでは Bolt 3 で決める部分だけを書く。**判断（D1〜D8）は AI の提案で進め、最後の承認でまとめて確認する。**
+
+### 9.1 注文の受付（PlaceOrder）の流れ
+
+```plantuml
+@startuml
+title 注文の受付（1 つのトランザクション）
+actor 得意先
+participant "注文の画面" as UI
+participant "OrderService" as OS
+participant "CatalogService" as CS
+participant "StockService" as SS
+database "ord_order" as DB
+
+得意先 -> UI : 商品・届け日・届け先・メッセージ・注文キー
+UI -> OS : place(customerId, 入力)
+OS -> OS : 注文キーで既存の受注を探す
+alt 既にある（二重の確定）
+  OS --> UI : 既存の受注（何もしない）
+else 初回
+  OS -> CS : 商品の構成を読む（ProductInfo）
+  OS -> OS : 入力・締めの検証、出荷日 = 届け日の前日
+  OS -> DB : 受注を保存（受注 ID を得る）
+  OS -> SS : reserve(受注 ID, 出荷日, 構成の行)
+  alt 足りる
+    SS --> OS : Accepted
+    OS --> UI : 受注済
+  else 足りない
+    SS --> OS : Rejected(単品, 最初の不足日)
+    OS -> DB : ロールバック（受注を残さない）
+    OS --> UI : 受け付けられない理由
+  end
+end
+@enduml
+```
+
+### 9.2 状態遷移
+
+```plantuml
+@startuml
+title 受注の状態（Bolt 3 の範囲）
+[*] --> 受注済 : 注文が受け付けられた
+受注済 --> 出荷済 : 出荷（Bolt 4）
+受注済 --> 受注済 : 届け日の変更（Bolt 6）
+@enduml
+```
+
+### 9.3 画面遷移
+
+```plantuml
+@startuml
+title 注文の画面（認証の下）
+[*] --> ログイン
+ログイン --> 商品一覧 : 得意先
+商品一覧 --> 注文入力 : 商品を選ぶ
+注文入力 --> 注文完了 : 受け付けた
+注文入力 --> 注文入力 : 入力の誤り・在庫不足（理由を示す）
+注文完了 --> 自分の注文一覧
+自分の注文一覧 --> 自分の注文の詳細
+ログイン --> 受注一覧 : スタッフ
+受注一覧 --> 受注の詳細
+@enduml
+```
+
+### 9.4 判断（提案。最後の承認でまとめて確認する）
+
+| # | 判断 | 提案 |
+| :--- | :--- | :--- |
+| D1 | **確保の契約を DTO のみにする（H3）** | `StockService` が domain の型（`Projection`、`ItemStock`）を返さない。画面・他 Unit が使う値は、`StockService` の入れ子の record にする。注文は `reserve` の `Outcome` だけを使う |
+| D2 | **冪等性（二重の確定）** | 注文の入力画面が、注文キー（UUID）を hidden で持つ。`ord_order.order_key`（UNIQUE）に保存する。同じキーの注文は、既存の受注を返し、確保を重ねない（US-05 の最後の受入条件） |
+| D3 | **原子性** | 受注の保存と確保を 1 つのトランザクションで行う。拒否のときは、トランザクションをロールバックし、受注を残さない。受注 ID は先に保存して得る |
+| D4 | **締め時刻（論点 8）** | 店が設定できる（`bouquet.order.cutoff-time`。既定 12:00、`Asia/Tokyo`）。締めの前は出荷日 = 当日以降、締めの後は出荷日 = 翌日以降を受け付ける。届け日は出荷日の翌日以降 |
+| D5 | **電話注文の代理登録（論点 9）** | 受注スタッフ（ロール ORDER_STAFF）が、得意先を選んで同じ入力で注文する。得意先 ID を入力に加えるだけで、受付の処理は同じ。画面は得意先の注文の画面を再利用する |
+| D6 | **現在の得意先の解決** | 認証の利用者のログイン ID から、unit-customer が得意先 ID を引く（customer → account）。unit-order は得意先 ID だけを受け取り、認証の型を知らない |
+| D7 | **他人の注文の参照（NFR-S-02）** | 得意先の注文の詳細・一覧は、得意先 ID が一致するものだけを返す。一致しない ID の詳細は「見つからない」（404）にして、存在を漏らさない |
+| D8 | **出荷日の導出** | 出荷日は `Order` が届け日から導出し、別々に更新できない（BR-02）。日付の演算はドメインで行う（H2 と PostgreSQL の差を避ける） |
+
+### 9.5 スキーマの差分（V3・V4 の案）
+
+データモデルの `ord_order` に **`order_key VARCHAR(40) NOT NULL UNIQUE`**（D2）を足す。そのほかは既存のデータモデルのとおり。
+
+| 版 | ファイル | 内容 |
+| :--- | :--- | :--- |
+| V3 | `V3__account.sql` | `acc_account`、`acc_recovery_code`、`acc_audit_log` |
+| V4 | `V4__customer_order.sql` | `cus_customer`（`account_id` UNIQUE、外部キーなし）、`ord_order`、`ord_order_line` |
+
+データモデルの版の表（V3 = customer_order、V4 = shipping）は、account を足すため、V3 = account、V4 = customer_order、V5 = shipping にずれる。ステップ 5 で `data-model.md` を直す。
