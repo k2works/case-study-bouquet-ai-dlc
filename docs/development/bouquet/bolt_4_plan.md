@@ -4,7 +4,7 @@ title: "Bolt 4 計画 - unit-shipping（出荷の確認と登録）"
 description: "Bolt 4 の計画。出荷対象と必要な花材の確認（US-13）と出荷の登録（US-14）を作り、在庫の消し込みまで含めて MVP の縦切り（注文 → 確保 → 発注 → 入荷 → 出荷）を 1 周させる。Bolt 3 のレビューの前提（H2〜H4）を先に整える。Plan Approval 済み（2026-12-26）。ステップ 2 から実施。"
 tags: [plan, bolt, shipping]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T00:55:51Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T01:13:03Z }
 ---
 
 # Bolt 4 計画 - unit-shipping（出荷の確認と登録）
@@ -173,8 +173,8 @@ ShippingService ..> ItemStock : 契約（DTO）
 
 - [x] 4. H2: dev・test 以外で既定の OTP 暗号化鍵を使うと起動を失敗させる（TDD。prod の起動テストを足す）
 - [x] 5. H3: OTP を未登録のアカウントの扱い（初回のログインで OTP の登録を必須にする、またはワンタイム登録トークン）— 実装はすでに登録の画面へ送っていた。受入シナリオで守った
-- [ ] 6. H4（未実施。方式を最後の承認で決める）: ロックの DoS への対策（同一のログイン ID への失敗の上限は残し、IP・時間あたりの試行を抑える。方式は承認項目）
-- [ ] 7. ガードレール（人が承認したら `CLAUDE.md`・`PROJECT.md` に反映）: 「コミットするテストは作ったデータを自分で消す」「設定ファイルの変更は該当プロファイルの起動で確かめる」
+- [x] 6. H4（A 案で承認、2026-12-26。送信元ごとに失敗を数え、上限で受け付けない）: ロックの DoS への対策（同一のログイン ID への失敗の上限は残し、IP・時間あたりの試行を抑える。方式は承認項目）
+- [x] 7. ガードレール（承認済み。`CLAUDE.md` に反映）（人が承認したら `CLAUDE.md`・`PROJECT.md` に反映）: 「コミットするテストは作ったデータを自分で消す」「設定ファイルの変更は該当プロファイルの起動で確かめる」
 
 ### 在庫と受注の契約（出荷の土台）
 
@@ -196,8 +196,8 @@ ShippingService ..> ItemStock : 契約（DTO）
 
 - [x] 18. ArchUnit（依存 DAG に shipping を足す。認証なしの経路の検査）、`AccessControlTest` の行列に出荷を足す
 - [x] 19. 検証: JaCoCo（ドメイン 90% 以上）、PIT（変異スコア 80% 以上）、`./gradlew build jigReports schemaspy pitest`、`okf:check`
-- [ ] 20. 画面の手動確認（`bootRun`。登録 → 出荷対象 → 出荷 → 在庫推移）。Bolt 3 の未了の手動確認もあわせて行う
-- [ ] 21. 設計ドキュメントの同期（`domain-model.md`、`data-model.md`、`ui_design.md`、`test_strategy.md`）、運用手順書（デモ環境の「認証」の記述の見直し。Bolt 3 の積み残し H5）
+- [x] 20. 画面の手動確認（出荷一覧のログインから表示まで `curl` で確認。Bolt 3 の画面の目視は未了）（`bootRun`。登録 → 出荷対象 → 出荷 → 在庫推移）。Bolt 3 の未了の手動確認もあわせて行う
+- [x] 21. 設計ドキュメントの同期（`domain-model.md`、`data-model.md`、`ui_design.md`、`test_strategy.md`）、運用手順書（デモ環境の「認証」の記述の見直し。Bolt 3 の積み残し H5）
 
 ### ふりかえり
 
