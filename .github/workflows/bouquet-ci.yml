@@ -1,0 +1,85 @@
+# フレール・メモワール WEB ショップ（apps/bouquet）の検査
+# PC で統合先に入れる前に通す `npx gulp bouquet:verify` と同じものを、push のあとに GitHub でも動かす
+# アプリの配置はしない（最初の版は開発用の PC の中だけで動かす）
+name: Bouquet CI
+
+on:
+  push:
+    branches:
+      - claude/windows-aidlc-run
+      - take-2
+    paths:
+      - 'apps/bouquet/**'
+      - 'ops/scripts/bouquet.js'
+      - 'gulpfile.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/bouquet-ci.yml'
+  workflow_dispatch:
+    inputs:
+      perf:
+        description: '速さの試験（bouquet:perf）も動かす。目標は PC で測った値なので、ここでは参考の値として残す'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bouquet-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    # PC と同じ Windows で動かす。Chrome と Edge が最初から入っている
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@v4
+
+      - name: Use Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Use Node.js 26
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify (format, build, tests, screen tests, coverage)
+        run: npx gulp bouquet:verify
+
+      - name: Keep the test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bouquet-verify-reports
+          path: |
+            apps/bouquet/target/surefire-reports/
+            apps/bouquet/target/failsafe-reports/
+            apps/bouquet/target/site/jacoco/
+            apps/bouquet/target/checkstyle-result.xml
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Perf (reference only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.perf }}
+        run: npx gulp bouquet:perf
+
+      - name: Keep the perf reports
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.perf }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: bouquet-perf-reports
+          path: apps/bouquet/target/perf/
+          retention-days: 14
+          if-no-files-found: warn
