@@ -13,6 +13,7 @@ bouquet プロジェクトの ADR ドキュメントです。
 | [ADR-0005](./0005-tech-stack.md) | Java・Spring Boot・MyBatis・Thymeleaf を採用し、JIG と SchemaSpy を導入する | 承認済み |
 | [ADR-0006](./0006-jmolecules-annotations.md) | 設計の役割の宣言に jMolecules のアノテーションを採用する | 承認済み |
 | [ADR-0007](./0007-authentication.md) | 認証に Spring Security を使い、パスワードと OTP の二段階認証とする | 承認済み（方針。細部は Bolt 3 の Plan Approval で確認） |
+| [ADR-0008](./0008-master-update-policy.md) | マスタ（単品・商品）の更新は現在値だけを変え、確定したものは変えない。同時の更新は後勝ち | 承認済み |
 
 ## 補足
 

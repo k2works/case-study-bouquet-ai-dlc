@@ -4,7 +4,7 @@ title: "テスト戦略 - フレール・メモワール WEB ショップシス�
 description: "ピラミッド形のテスト戦略。ドメインのユニットテストを土台に、BDD（日本語 Gherkin + Cucumber）の受入シナリオ、H2 の結合テスト、PostgreSQL の並行確保テスト、Thymeleaf 画面のテスト、少数の E2E を分担する。数値目標は提案値で、人の合意を待つ。"
 tags: [design, test-strategy]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T07:00:00Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T07:17:27Z }
 ---
 
 # テスト戦略 - フレール・メモワール WEB ショップシステム
@@ -36,7 +36,7 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T07:00:00Z }
 [ADR-0005](../../adr/bouquet/0005-tech-stack.md) のとおり、H2 では確保の排他を検証できない。
 
 - **H2 で行う**: マッパーの SQL、マイグレーションが開発と本番で同じ SQL で通ること、通常の読み書き。
-- **PostgreSQL で行う**: 同じ単品・同じ出荷日への同時の確保、確保と取消の原子性、行ロックの挙動。
+- **PostgreSQL で行う**: 同じ単品・同じ出荷日への同時の確保、確保と取消の原子性、行ロックの挙動。受注の絞り込みの動的 SQL が、ドメインの一致の定義（`OrderSearch.matches`）と同じ結果を返すこと（Bolt 5）。
 - マイグレーションは CI で PostgreSQL にも当てる（SchemaSpy のタスクで兼ねられる）。
 
 ## 3. BDD の組み込み
@@ -157,6 +157,7 @@ AI-DLC では、シナリオは Bolt のステップ計画の承認（Plan Appro
 - インサイドアウト: ドメイン → アプリケーション → アダプター → コントローラーの順で、各層を H2 なしのユニットテストから始める。
 - 受入条件 1 つにつき、まず BDD のシナリオ（受入テスト）を書き、内側のユニットテストで満たしていく（外側の Red → 内側の Red-Green-Refactor を繰り返す）。
 - テストデータは、ビルダー（テスト用）で組み立てる。日付と数量が読めるよう、意味のある名前をつける。
+- 結果を画面に出す機能は、flash や model の値だけでなく、**描画された HTML にメッセージ・強調・件数が出ること**まで確かめる（Bolt 4 の学び。Bolt 5 の更新・絞り込み・在庫推移・出荷一覧で適用した）。
 
 ## 7. CI との連携
 
