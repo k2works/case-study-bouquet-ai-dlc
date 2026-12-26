@@ -4,7 +4,7 @@ title: "リリース計画 - フレール・メモワール WEB ショップシ�
 description: "AI-DLC 版のリリース計画。Intent と満足条件、Unit の複雑さとリスク、優先順位、6 つの Bolt の並びと完了条件、Bolt を始める前に決める論点を定める提案。日程は実績のあと確定する。"
 tags: [plan, release]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T07:54:22Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T10:58:09Z }
 ---
 
 # リリース計画 - フレール・メモワール WEB ショップシステム
@@ -141,6 +141,8 @@ AI-DLC ではポイントとベロシティを使わない。代わりに、Unit
 | Issue | #4〜#21（US-01〜US-18 の 18 件。タイトルは `US-nn: 名前`、本文は受入条件） |
 | Milestone | MVP（フェーズ 1）= Bolt 1〜4、フェーズ 2 = Bolt 5、フェーズ 3 = Bolt 6（Bolt 7 に分ける提案。承認待ち） |
 | ラベル | `bolt-1`〜`bolt-6`、`unit-<名前>` |
+
+2026-12-26 に再同期した（k2works の指示）: 完了した Bolt 5・6 の Issue #14〜#19（US-02・04・08・10・15・16）を Project の Status「Done」にし、Issue をクローズした。Done は 16 件、Todo は 2 件（#20・#21。US-17・18。Bolt 7 の分）。同日、Bolt 6 の持ち越し項目を入れたあとの PIT を再実行した: 418 変異中 377 検出（90%）、テスト強度 95%、行カバレッジ 91%（前回と同じ。基準の 80% を満たす）。
 
 Bolt の番号はラベルで表す（AI-DLC では、イテレーションの日付を持たない）。Iteration フィールドは、日程が決まってから設定する。
 
