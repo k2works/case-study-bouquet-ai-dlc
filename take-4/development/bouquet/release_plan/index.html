@@ -2024,6 +2024,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#14-bolt-4-bolt-5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        14. Bolt 4 の実績と、Bolt 5 の前提の更新
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="14. Bolt 4 の実績と、Bolt 5 の前提の更新">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bolt-5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bolt 5 の前提（更新）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2188,6 +2216,41 @@
     
   
     Bolt 4 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bolt_5_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 5 計画
   
 
     
@@ -6584,6 +6647,62 @@
 <td style="text-align: left;">3</td>
 <td style="text-align: left;">同じ注文キーの同時の二重の確定を冪等にするか（レビュー M1）</td>
 <td style="text-align: left;">人の判断待ち</td>
+</tr>
+</tbody>
+</table>
+<h2 id="14-bolt-4-bolt-5">14. Bolt 4 の実績と、Bolt 5 の前提の更新<a class="headerlink" href="#14-bolt-4-bolt-5" title="Permanent link">&para;</a></h2>
+<p>2026-12-26 に Bolt 4（unit-shipping。US-13・US-14）を実装・承認し、<strong>MVP の縦切り（注文 → 確保 → 発注 → 入荷 → 出荷）が 1 周した</strong>。詳細は <a href="../bolt_4_plan/">Bolt 4 計画</a>と<a href="../../../review/bouquet/bolt_4_review_20261226/">レビュー・ふりかえり</a>を参照。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">項目</th>
+<th style="text-align: left;">結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">完了条件</td>
+<td style="text-align: left;">満たした。全体テスト 685 件、失敗 0。変異スコア 88%（基準 80%）。依存の脆弱性検査（OWASP dependency-check）は 119 件を調査して未対応 0 件</td>
+</tr>
+<tr>
+<td style="text-align: left;">差異</td>
+<td style="text-align: left;">出荷漏れの受注の花材を「必要な花材」に含めた（レビューの高 1。人の判断）。デモ環境にシードデータを登録し、そこで見つけた表示の不具合（出荷の拒否理由が出ない）を修正した</td>
+</tr>
+<tr>
+<td style="text-align: left;">学び（Try）</td>
+<td style="text-align: left;">画面のテストは描画された内容まで確かめる。検査・ツールは調査件数まで確かめる。プロファイルで動く部品は全体テストを複数回流す</td>
+</tr>
+</tbody>
+</table>
+<h3 id="bolt-5">Bolt 5 の前提（更新）<a class="headerlink" href="#bolt-5" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">#</th>
+<th style="text-align: left;">前提</th>
+<th style="text-align: left;">状況</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">Bolt 4 のレビューの高（H2〜H4、出荷漏れの花材など）の対応</td>
+<td style="text-align: left;">済み</td>
+</tr>
+<tr>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">Bolt 3 の積み残し（H7・H8・M8・M9）の扱い</td>
+<td style="text-align: left;">人の判断待ち（<a href="../bolt_5_plan/">Bolt 5 計画</a>第 8 章 7。H8 は Bolt 6 の先頭に前倒しする提案）</td>
+</tr>
+<tr>
+<td style="text-align: left;">3</td>
+<td style="text-align: left;">クラウドの選定（運用要件の未決 1。論点 10）</td>
+<td style="text-align: left;">未決のまま。本番移行の前に決める</td>
+</tr>
+<tr>
+<td style="text-align: left;">4</td>
+<td style="text-align: left;">単品の品質維持日数の更新と、入荷予定の期限の求め方（US-02 の「AI の仮定」）</td>
+<td style="text-align: left;">人の判断待ち（<a href="../bolt_5_plan/">Bolt 5 計画</a>第 8 章 1）</td>
 </tr>
 </tbody>
 </table>
