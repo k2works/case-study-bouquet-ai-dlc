@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('結束と出荷', ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <h1>結束と出荷</h1>
+  <p th:if="${message}" class="notice notice-error" role="alert" data-testid="message"><span aria-hidden="true">x</span> <span th:text="${message}"></span></p>
+  <p th:if="${notice}" class="notice notice-success" role="status" data-testid="notice"><span aria-hidden="true">v</span> <span th:text="${notice}"></span></p>
+  <nav aria-label="結束と出荷の画面">
+    <a th:href="@{/bundling(shipDate=${shipDate})}" aria-current="page">結束指示</a>
+    <a th:href="@{/bundling/shipping(shipDate=${shipDate})}" data-testid="to-shipping">出荷</a>
+    <a th:href="@{/bundling/could-not-ship-counts}" data-testid="to-counts">出荷できずの件数</a>
+  </nav>
+  <form method="get" th:action="@{/bundling}">
+    <div class="field">
+      <label for="shipDate">出荷日</label>
+      <input id="shipDate" name="shipDate" type="date" th:value="${shipDate}" data-testid="ship-date">
+      <button type="submit" data-testid="choose-date">この日を見る</button>
+    </div>
+  </form>
+  <th:block th:if="${instruction}">
+    <p data-testid="ship-label"><span th:text="${shipLabel}"></span> に出荷する受付済みの受注です。</p>
+    <p th:if="${instruction.products().isEmpty()}" class="notice" data-testid="empty">この日に出荷する受注はありません。</p>
+
+    <section th:unless="${instruction.products().isEmpty()}" aria-labelledby="products-heading">
+      <h2 id="products-heading">商品ごとに作る数</h2>
+      <table data-testid="products">
+        <thead><tr><th scope="col">商品</th><th scope="col">作る数</th><th scope="col">使う単品</th></tr></thead>
+        <tbody>
+          <tr th:each="product : ${instruction.products()}" th:data-testid="'product-' + ${product.productCode()}">
+            <th scope="row" th:text="${product.productName()} + '（' + ${product.productCode()} + '）'"></th>
+            <td th:text="${product.makeCount()}"></td>
+            <td>
+              <span th:each="line, state : ${product.itemTotals()}"><span th:text="${line.itemCode()} + ' ' + ${line.quantity()} + ' 本'"></span><span th:unless="${state.last}">、</span></span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <h2>単品ごとの合計</h2>
+      <ul data-testid="item-totals">
+        <li th:each="line : ${instruction.itemTotals()}" th:text="${line.itemCode()} + ' ' + ${line.quantity()} + ' 本'"></li>
+      </ul>
+    </section>
+
+    <section th:if="${instruction.today() and !instruction.lotUses().isEmpty()}" aria-labelledby="lots-heading">
+      <h2 id="lots-heading">使う入荷分</h2>
+      <table data-testid="lot-uses">
+        <thead><tr><th scope="col">単品</th><th scope="col">入荷日</th><th scope="col">本数</th></tr></thead>
+        <tbody>
+          <tr th:each="use : ${instruction.lotUses()}">
+            <th scope="row" th:text="${use.itemCode()}"></th>
+            <td th:text="${use.arrivalDate()}"></td>
+            <td th:text="${use.quantity()}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section th:if="${instruction.today() and !instruction.sufficient().isEmpty()}" aria-labelledby="bundle-heading">
+      <h2 id="bundle-heading">結束する（材料が足りる受注）</h2>
+      <form method="post" th:action="@{/bundling/bundle}" data-testid="bundle-form">
+        <input type="hidden" name="shipDate" th:value="${shipDate}">
+        <p>1 回に結束できるのは <span th:text="${maxTargets}"></span> 件までです。</p>
+        <ul>
+          <li th:each="row : ${instruction.sufficient()}">
+            <input type="checkbox" name="target" th:id="'t-' + ${row.orderNumber()}" th:value="${row.orderNumber()} + ':' + ${row.version()}" checked th:attr="data-testid='select-' + ${row.orderNumber()}">
+            <label th:for="'t-' + ${row.orderNumber()}" th:text="${row.orderNumber()} + ' ' + ${row.productName()}"></label>
+          </li>
+        </ul>
+        <div class="actions"><button type="submit" class="primary" data-testid="bundle">選んだ受注を結束する</button></div>
+      </form>
+    </section>
+
+    <section th:if="${!instruction.insufficient().isEmpty()}" aria-labelledby="short-heading">
+      <h2 id="short-heading">材料が足りない受注</h2>
+      <ul data-testid="insufficient">
+        <li th:each="row : ${instruction.insufficient()}" th:data-testid="'short-' + ${row.orderNumber()}">
+          <span th:text="${row.orderNumber()} + ' ' + ${row.productName()}"></span>：
+          <span th:each="item : ${row.shortItems()}">
+            <span th:text="${item.itemCode()} + ' が ' + ${item.quantity()} + ' 本足りません'"></span>
+            <a th:href="@{/items/{code}/lots(code=${item.itemCode()})}">在庫数を直す</a>
+          </span>
+          <a th:href="@{/bundling/could-not-ship/{n}(n=${row.orderNumber()})}">出荷できずにする</a>
+        </li>
+      </ul>
+    </section>
+
+    <section th:if="${!instruction.overdue().isEmpty()}" aria-labelledby="overdue-heading">
+      <h2 id="overdue-heading">出荷日を過ぎた受付済みの受注</h2>
+      <p>結束はできません。出荷できずにする、届け日を変える、取り消すのどれかを選んでください。</p>
+      <ul data-testid="overdue">
+        <li th:each="row : ${instruction.overdue()}">
+          <span th:text="${row.orderNumber()} + ' ' + ${row.productName()}"></span>
+          <a th:href="@{/bundling/could-not-ship/{n}(n=${row.orderNumber()})}">出荷できずにする</a>
+          <a th:href="@{/orders/{n}(n=${row.orderNumber()})}">受注を開く</a>
+        </li>
+      </ul>
+    </section>
+  </th:block>
+</main>
+</body>
+</html>

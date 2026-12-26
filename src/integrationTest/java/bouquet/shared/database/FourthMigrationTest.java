@@ -106,7 +106,7 @@ class FourthMigrationTest {
 
     // 番号 4 と 5 の 2 つ（Unit 5 で番号 5 が足されたため、1 から 2 に直した）。
     // 番号 4、5、6 の 3 つ（Unit 6 で番号 6 が足されたため、2 から 3 に直した）。
-    assertThat(migration.migrate()).isEqualTo(3);
+    assertThat(migration.migrate()).isEqualTo(4);
     assertThat(migration.migrate()).isZero();
 
     assertThat(

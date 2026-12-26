@@ -41,7 +41,7 @@ class OrderNoticesTest {
       assertThat(section.order()).isEqualTo(50);
       assertThat(work.readAll().sections())
           .extracting(TodayWork.Section::kind)
-          .endsWith(OrderNotices.KIND);
+          .endsWith(OrderNotices.KIND, ShipmentNotices.KIND);
 
       owner
           .sql(

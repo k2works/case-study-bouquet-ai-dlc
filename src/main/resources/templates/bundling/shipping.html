@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('出荷', ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <h1>出荷</h1>
+  <p th:if="${message}" class="notice notice-error" role="alert" data-testid="message"><span aria-hidden="true">x</span> <span th:text="${message}"></span></p>
+  <p th:if="${notice}" class="notice notice-success" role="status" data-testid="notice"><span aria-hidden="true">v</span> <span th:text="${notice}"></span></p>
+  <nav aria-label="結束と出荷の画面">
+    <a th:href="@{/bundling(shipDate=${shipDate})}">結束指示</a>
+    <a th:href="@{/bundling/shipping(shipDate=${shipDate})}" aria-current="page">出荷</a>
+  </nav>
+  <form method="get" th:action="@{/bundling/shipping}">
+    <div class="field">
+      <label for="shipDate">出荷日</label>
+      <input id="shipDate" name="shipDate" type="date" th:value="${shipDate}" data-testid="ship-date">
+      <button type="submit">この日を見る</button>
+    </div>
+  </form>
+  <p th:if="${orders.isEmpty() and message == null}" class="notice" data-testid="empty">結束済みで出荷していない受注はありません。</p>
+  <form th:unless="${orders.isEmpty()}" method="post" th:action="@{/bundling/ship}" data-testid="ship-form">
+    <input type="hidden" name="shipDate" th:value="${shipDate}">
+    <table data-testid="bundled-orders">
+      <caption><span th:text="${shipLabel}"></span> に出荷する結束済みの受注（注文番号の順）</caption>
+      <thead><tr><th scope="col">選ぶ</th><th scope="col">注文番号</th><th scope="col">お届け先のお名前</th><th scope="col">住所</th><th scope="col">お電話番号</th><th scope="col">メッセージ</th></tr></thead>
+      <tbody>
+        <tr th:each="order : ${orders}" th:data-testid="'bundled-' + ${order.orderNumber()}">
+          <td><input type="checkbox" name="target" th:id="'s-' + ${order.orderNumber()}" th:value="${order.orderNumber()} + ':' + ${order.version()}" checked th:attr="aria-label=${order.orderNumber()} + ' を選ぶ'"></td>
+          <th scope="row" th:text="${order.orderNumber()}"></th>
+          <td th:text="${order.recipientName()}"></td>
+          <td th:text="${order.recipientAddress()}"></td>
+          <td th:text="${order.recipientPhone()}"></td>
+          <td th:text="${order.message() == null or order.message().isEmpty() ? '（なし）' : order.message()}"></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="actions"><button type="submit" class="primary" data-testid="ship">選んだ受注を出荷済みにする</button></div>
+  </form>
+</main>
+</body>
+</html>

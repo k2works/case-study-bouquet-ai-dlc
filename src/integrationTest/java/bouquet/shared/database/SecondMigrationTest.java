@@ -63,7 +63,7 @@ class SecondMigrationTest {
     // 番号 2、3、4 の 3 つ（Unit 4 で番号 4 が足されたため、2 から 3 に直した）。
     // 番号 2、3、4、5 の 4 つ（Unit 5 で番号 5 が足されたため、3 から 4 に直した）。
     // 番号 2、3、4、5、6 の 5 つ（Unit 6 で番号 6 が足されたため、4 から 5 に直した）。
-    assertThat(migration.migrate()).isEqualTo(5);
+    assertThat(migration.migrate()).isEqualTo(6);
     assertThat(migration.migrate()).isZero();
 
     assertThat(target.asOwner().sql("SELECT name FROM product").query(String.class).list())

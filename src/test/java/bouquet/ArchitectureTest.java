@@ -332,9 +332,168 @@ class ArchitectureTest {
         .resideInAnyPackage("bouquet.ordering..", "bouquet.customerweb..")
         .and()
         .doNotHaveFullyQualifiedName("bouquet.ordering.DeliveryChanges")
+        // U7: 結束、出荷、出荷できずも、操作の記録を足す（BR40.4、BR41.1、BR42.1）。
+        .and()
+        .doNotHaveFullyQualifiedName("bouquet.ordering.Bundling")
+        .and()
+        .doNotHaveFullyQualifiedName("bouquet.ordering.Shipping")
+        .and()
+        .doNotHaveFullyQualifiedName("bouquet.ordering.CouldNotShipping")
         .should()
         .dependOnClassesThat()
         .resideInAPackage("bouquet.operationlog..")
+        .check(CLASSES);
+  }
+
+  @Test
+  @Tag("u7")
+  @DisplayName("結束と出荷できずは、共通の門（runChangingStock）で始め、単品を押さえる。出荷は確定の門を使わない（U7）")
+  void bundlingGoesThroughTheCommonGate() {
+    classes()
+        .that()
+        .haveFullyQualifiedName("bouquet.ordering.Bundling")
+        .or()
+        .haveFullyQualifiedName("bouquet.ordering.CouldNotShipping")
+        .should()
+        .callMethod(
+            bouquet.shared.database.Transactions.class,
+            "runChangingStock",
+            bouquet.shared.Actor.class,
+            java.util.function.Supplier.class)
+        .andShould()
+        .callMethod(bouquet.catalog.Catalog.class, "lockItems", java.util.Collection.class)
+        .check(CLASSES);
+    noClasses()
+        .that()
+        .haveFullyQualifiedName("bouquet.ordering.Bundling")
+        .or()
+        .haveFullyQualifiedName("bouquet.ordering.Shipping")
+        .or()
+        .haveFullyQualifiedName("bouquet.ordering.CouldNotShipping")
+        .should()
+        .dependOnClassesThat()
+        .haveSimpleName("OrderGate")
+        .check(CLASSES);
+  }
+
+  @Test
+  @Tag("u7")
+  @DisplayName("得意先の画面は結束と出荷の入口と型を使わない。入荷分の消費は結束だけが呼ぶ。受注の型は結束の型に頼らない（U7）")
+  void bundlingStaysInsideStaffSide() {
+    noClasses()
+        .that()
+        .resideInAPackage("bouquet.customerweb..")
+        .should()
+        .dependOnClassesThat()
+        .haveSimpleName("BundlingTarget")
+        .orShould()
+        .dependOnClassesThat()
+        .haveSimpleName("BundlingInstruction")
+        .orShould()
+        .dependOnClassesThat()
+        .haveSimpleName("ShipmentSummary")
+        .orShould()
+        .dependOnClassesThat()
+        .haveSimpleName("UnrecordedShipment")
+        .orShould()
+        .dependOnClassesThat()
+        .haveSimpleName("BundlingGap")
+        .orShould()
+        .callMethod(
+            bouquet.stockplanning.StockPlanning.class, "planLotAllocation", java.util.List.class)
+        .orShould()
+        .callMethod(
+            bouquet.stockplanning.StockPlanning.class,
+            "consumeLotsForBundling",
+            bouquet.shared.Actor.class,
+            String.class,
+            java.util.List.class)
+        .check(CLASSES);
+    noClasses()
+        .that()
+        .haveFullyQualifiedName("bouquet.ordering.CouldNotShipping")
+        .or()
+        .haveFullyQualifiedName("bouquet.ordering.Shipping")
+        .should()
+        .dependOnClassesThat()
+        .haveSimpleName("BundlingLane")
+        .check(CLASSES);
+    noClasses()
+        .that()
+        .doNotHaveFullyQualifiedName("bouquet.ordering.Bundling")
+        .and()
+        .doNotHaveFullyQualifiedName("bouquet.stockplanning.StockPlanning")
+        .should()
+        .callMethod(
+            bouquet.stockplanning.StockPlanning.class,
+            "consumeLotsForBundling",
+            bouquet.shared.Actor.class,
+            String.class,
+            java.util.List.class)
+        .check(CLASSES);
+    noClasses()
+        .that()
+        .haveFullyQualifiedName("bouquet.ordering.Order")
+        .should()
+        .dependOnClassesThat()
+        .haveSimpleName("Bundling")
+        .orShould()
+        .dependOnClassesThat()
+        .haveSimpleName("Shipping")
+        .orShould()
+        .dependOnClassesThat()
+        .haveSimpleName("CouldNotShipping")
+        .orShould()
+        .dependOnClassesThat()
+        .haveSimpleName("BundlingReader")
+        .orShould()
+        .dependOnClassesThat()
+        .haveSimpleName("ShipmentSummary")
+        .check(CLASSES);
+  }
+
+  @Test
+  @Tag("u7")
+  @DisplayName("出荷は共通の門と単品の押さえを使わない。結束指示などの読み取りは、書き込みの取引を開始せず、単品を押さえない（U7）")
+  void shippingAndReadingStayLight() {
+    noClasses()
+        .that()
+        .haveFullyQualifiedName("bouquet.ordering.Shipping")
+        .should()
+        .callMethod(
+            bouquet.shared.database.Transactions.class,
+            "runChangingStock",
+            bouquet.shared.Actor.class,
+            java.util.function.Supplier.class)
+        .orShould()
+        .callMethod(bouquet.catalog.Catalog.class, "lockItems", java.util.Collection.class)
+        .check(CLASSES);
+    noClasses()
+        .that()
+        .haveFullyQualifiedName("bouquet.ordering.BundlingReader")
+        .should()
+        .callMethod(
+            bouquet.shared.database.Transactions.class,
+            "runChangingStock",
+            bouquet.shared.Actor.class,
+            java.util.function.Supplier.class)
+        .orShould()
+        .callMethod(
+            bouquet.shared.database.Transactions.class,
+            "runInOneTransaction",
+            bouquet.shared.Actor.class,
+            java.util.function.Supplier.class)
+        .orShould()
+        .callMethod(
+            bouquet.shared.database.Transactions.class,
+            "runKeepingChanges",
+            bouquet.shared.Actor.class,
+            java.util.function.Supplier.class)
+        .orShould()
+        .callMethod(bouquet.catalog.Catalog.class, "lockItems", java.util.Collection.class)
+        .orShould()
+        .dependOnClassesThat()
+        .haveSimpleName("OrderGate")
         .check(CLASSES);
   }
 

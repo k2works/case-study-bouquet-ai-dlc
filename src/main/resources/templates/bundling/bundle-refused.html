@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('結束できませんでした', ~{::main})}">
+<body>
+<main id="main" tabindex="-1" class="narrow">
+  <h1 th:text="${heading}"></h1>
+  <p class="notice notice-error" role="alert" data-testid="refusal"><span aria-hidden="true">x</span> 何も変わっていません。選んだ受注は、そのままです。</p>
+  <ul data-testid="shortages">
+    <li th:each="fact : ${facts}" th:text="${fact}"></li>
+  </ul>
+  <ul>
+    <li th:each="item : ${items}"><a th:href="@{/items/{code}/lots(code=${item})}" th:text="${item} + ' の在庫数を直す'"></a></li>
+  </ul>
+  <div class="actions"><a class="button" th:href="@{${back}}" data-testid="back">指示に戻る</a></div>
+</main>
+</body>
+</html>

@@ -1,0 +1,129 @@
+{
+  "stage": "nfr-design",
+  "unit": "u7-bundling-shipping",
+  "deviations": [
+    {
+      "id": "NFR7.35",
+      "from": "結束と出荷できずは、共通の門（runChangingStock。8 席、待ち 5 秒）だけを通す。確定専用の門は通さない",
+      "to": "結束は、共通の門の前に、結束の列（BundlingLane。1 席、待ち 5 秒）を足して通す。出荷できずは要件のまま（結束の列を通らない）",
+      "reason": "結束は、出荷日が今日の受付済みの全受注の単品の和集合を押さえるので、同じ日の結束は、選んだ受注が違っても互いに待ち合う。列がないと、待つ結束が共通の門の席と接続を持ったまま単品の押さえで待ち、確定専用の門が 6 席を使う中で、U3、U4、U6 の変更が席で待つ",
+      "requirement_text": "nfr-requirements/reliability-requirements.md の NFR7.35 は「共通の門だけを通す」とした。要件の文は直していない。列は共通の門の外側に足すだけで、確定専用の門を通さない点は要件のまま",
+      "human_judgment": "未確認（NFR Design の確認のとき、承認で確定する）"
+    },
+    {
+      "id": "NFR7.36",
+      "from": "社内の読み取り用の同時数の枠は 3 席（足りなければ NFR Design で置く）。基準は接続待ちの 95% が 0.5 秒以内",
+      "to": "StaffReadGate は 2 席（待ち 3 秒）にする。結束指示（今日以外）、出荷の区切り、月ごとの件数、S2 の読み込み、出荷の取引が通る。基準は門の待ちの 95% が 0.5 秒以内（待ちが接続から門に移るため）",
+      "reason": "残りの接続 3 本のすべてを U7 に渡すと、U5 の履歴、ログイン、下書き、S6、S9 と U6 の読み書きが、U7 の列に並んで待つ。2 席なら、U7 が最大 2 本を使い、1 本は U5 と U6 のために残る。出荷（在庫に触れない取引）も接続を持つので、この枠に入れる",
+      "requirement_text": "nfr-requirements/reliability-requirements.md の NFR7.36 の「社内の読み取り用の同時数の枠（3 席）」は、2 席に読み替える。要件の文は直していない。席の数は 1 か所の定数で、測定で変えられる",
+      "human_judgment": "未確認（NFR Design の確認のとき、承認で確定する）"
+    },
+    {
+      "id": "NFR1.38",
+      "from": "結束指示は暦の門を共有し、満席のときの待ちは 3 秒",
+      "to": "結束指示（今日）は、StaffReadGate（待ち 3 秒）に続けて CalendarGate（待ち 3 秒）を通すので、両方が満席のときの待ちは最大で約 6 秒になりうる。通常は StaffReadGate の待ちがほぼ 0 で、待ちは CalendarGate の 3 秒だけ。待ちきれたら lock-timeout（原因 gate）",
+      "reason": "社内が暦の門の席を同時に持つ数を 2 に抑える（要件の「結束指示は同時に 2 席まで」）には、StaffReadGate が要る。2 つの門の待ちを合算して 3 秒に抑える部品（残りの時間を引き継ぐ待ち）は、既存の ConcurrencyLimit にない",
+      "requirement_text": "nfr-requirements/performance-requirements.md の NFR1.38 の「待ちは 3 秒まで」は、通常の場合の読み取りとする。両方が満席の最悪を、通しの測定（NFR1.46）で測る。要件の文は直していない",
+      "human_judgment": "未確認（NFR Design の確認のとき、承認で確定する）"
+    },
+    {
+      "id": "NFR10.31",
+      "from": "S2 の 2 つの読み込みの失敗は、`notice.failed` として残す",
+      "to": "新しい名前を足さず、既存の出来事 `todo.source-failed`（TodayWork が知らせの読み込みの失敗で出す）に、種類 `shipment-unrecorded` と `shipping-count` を足して使う",
+      "reason": "知らせの読み込みの失敗は、U1 から TodayWork が `todo.source-failed` で残す。同じ意味の出来事を 2 つ作ると、数え方が分かれる",
+      "requirement_text": "nfr-requirements/observability-requirements.md の NFR10.31 の `notice.failed` は、`todo.source-failed` に読み替える。要件の文は直していない",
+      "human_judgment": "未確認（NFR Design の確認のとき、承認で確定する）"
+    },
+    {
+      "id": "NFR11.16",
+      "from": "出荷できずの小窓は閉じ込められ、Esc で閉じる",
+      "to": "出荷できずの確かめは、小窓でなく独立した画面（GET /bundling/could-not-ship/{orderNumber}）にする。最初のフォーカスを「戻る」のリンクに置き、確定のボタンは Tab で 1 つ進んだところに置く。Esc では閉じない（ブラウザの戻るで戻る）",
+      "reason": "画面は JavaScript を使わない（U1 から U6 の決まり）。小窓の開閉と Esc と閉じ込めは JavaScript が要る。U6 の取り消しの確かめも、独立した画面にした",
+      "requirement_text": "nfr-requirements/observability-requirements.md の NFR11.16 の「小窓は閉じ込められ、Esc で閉じる」は、独立した確かめの画面に読み替える。キーボードだけで終えられる点は要件のまま。要件の文は直していない",
+      "human_judgment": "未確認（NFR Design の確認のとき、承認で確定する）"
+    },
+    {
+      "id": "NFR1.45",
+      "from": "機能設計: S2 の知らせと件数は K10 と searchOrders を使い、出荷の区切りも searchOrders を使う",
+      "to": "StaffReadGate を通すため、Ordering に入口を 3 つ足す: listBundledOrders（出荷の区切り）、readShipmentSummary（S2 の知らせと件数を 1 回の席、1 本の接続で読む。2 つの登録が SingleFlight（直近 2 秒）で共有）、bundlingGaps（確認用。cli から）。contract-summary.md の K8 に added_by: U7 で書き足す",
+      "reason": "searchOrders は門を通らない。S2 と出荷の区切りの読み取りが、残りの接続 3 本を使い切らないよう、U7 の読み取りを 1 か所の枠（StaffReadGate）に集める。TodayWork は 4 本のスレッドで並列に読むので、S2 の 2 つの読み込みを別々に門へ通すと 2 席を同時に取りうる。1 回にまとめて席を同時に 1 つにする。bundlingGaps は、結束の整合の確認（BR44.3）を cli から呼ぶ入口",
+      "requirement_text": "functional-design/functional-spec.md の入口の表と「画面と入口」の表に、3 つの入口を足す。Code Generation の最初の手順（契約の足し）で直す。NFR 要件の文は直していない",
+      "human_judgment": "未確認（NFR Design の確認のとき、承認で確定する）"
+    },
+    {
+      "id": "BR43.1",
+      "from": "機能設計の BR43.1: S2 の知らせの並べる順は 50",
+      "to": "U5 の `shop-contact` の知らせの順（50）と同じ値になる。TodayWork は順の値で並べ替える（同じ値のときは、登録の順を保つ並べ替え）ので、そのまま 50 を使い、同じ値のときの並びを TodayWork の並べ替えのテストで確かめる。重なって困るときは、U7 の順を 55 にする（定数 1 か所）",
+      "reason": "`shop-contact` は「店の連絡先が未登録」の注意で、出荷の記録がない受注より先に出ても、後に出ても、害は小さい",
+      "requirement_text": "functional-design/rules.md の BR43.1 の「並べる順 50」は、同じ値のときの並びを確かめた上で使う。要件の文は直していない",
+      "human_judgment": "未確認（NFR Design の確認のとき、承認で確定する）"
+    },
+    {
+      "id": "NFR1.45",
+      "from": "設計の最初の版の前提: S2 は知らせの読み込みを 1 つずつ順に動かすので、U7 が持つ StaffReadGate の席は同時に 1 つ。要件の文: 出荷の記録がない受注の知らせと今日の件数が、S2 の表示を遅くしない",
+      "to": "実コードの TodayWork.readAll() は 4 本のスレッド（PARALLEL_READS = 4）で並列に読み、動き始めから 1.5 秒（LIMIT）で打ち切る。前提を取り下げ、U7 の 2 つの登録を 1 回の読み取り（readShipmentSummary。1 席、1 接続、SingleFlight 2 秒）にまとめる。1.5 秒の打ち切りは StaffReadGate の待ち 3 秒より短いので、S2 での U7 の失敗は lock-timeout でなく todo.source-failed（cause = timeout）になる。打ち切りは割り込みで門の待ちも止め、席は残らない",
+      "reason": "S2 の 1 回の表示で U7 が 2 席を同時に取ると、残りの接続 3 本の見積もり（U7 は最大 2 本、1 本は U5 と U6 のために残る）が成り立たない。失敗の扱いは todo.source-failed に統一し、ほかの知らせは出す",
+      "requirement_text": "nfr-requirements/performance-requirements.md の NFR1.45 の文は直していない。nfr-requirements/reliability-requirements.md の NFR7.36 の見積もりの注記は、この設計に合わせて同期した",
+      "human_judgment": "未確認（NFR Design の確認のとき、承認で確定する）"
+    }
+  ],
+  "upstream_ids": [
+    "NFR1.38", "NFR1.39", "NFR1.40", "NFR1.41", "NFR1.42", "NFR1.43", "NFR1.44", "NFR1.45", "NFR1.46",
+    "NFR2.23", "NFR2.24", "NFR2.25", "NFR2.26", "NFR2.27",
+    "NFR3.38", "NFR3.39", "NFR3.40", "NFR3.41", "NFR3.42", "NFR3.43",
+    "NFR4.14", "NFR5.12", "NFR6.7",
+    "NFR7.31", "NFR7.32", "NFR7.33", "NFR7.34", "NFR7.35", "NFR7.36", "NFR7.37", "NFR7.38", "NFR7.39", "NFR7.40",
+    "NFR8.9", "NFR9.13",
+    "NFR10.29", "NFR10.30", "NFR10.31", "NFR10.32", "NFR10.33", "NFR10.34",
+    "NFR11.15", "NFR11.16", "NFR12.8", "NFR13.9", "NFR14.10", "NFR15.8"
+  ],
+  "coverage": [
+    { "id": "NFR1.38", "status": "OK", "target": "performance-design 2: 結束指示は 1 つの読み取りで 1 回の計算（取り置きなし）。reliability-design 5: StaffReadGate（2 席）に続けて CalendarGate を通し、満席は lock-timeout（原因 gate）。5.3: 得意先の暦を守る基準" },
+    { "id": "NFR1.39", "status": "OK", "target": "performance-design 3: 結束の取引の段ごとの時間を T(n) = F + n × c に当てはめた。往復は約 8 × n + 10 回。reliability-design 2.2: 取引の組み方" },
+    { "id": "NFR1.40", "status": "OK", "target": "performance-design 3: 退き道（上限の定数を下げる、まとめ書き）。上限は測るまで 100 件、測定で決める。logical-components 5 の 11: 通しの測定で定数を決める" },
+    { "id": "NFR1.41", "status": "OK", "target": "performance-design 3: 衝突した確定と変更の答え = 結束の取引の残り + 自分の処理（95% で 1.8 秒、20 件で 1.4 秒）。reliability-design 2.1: 押さえる単品の範囲" },
+    { "id": "NFR1.42", "status": "OK", "target": "performance-design 4: 出荷の取引は受注の押さえだけ（F' + n × c'）。StaffReadGate を通る" },
+    { "id": "NFR1.43", "status": "OK", "target": "performance-design 5: 出荷できずの取引の段ごとの時間（約 0.03 から 0.04 秒）" },
+    { "id": "NFR1.44", "status": "OK", "target": "performance-design 6: 月ごとの件数は V7 の部分索引で数え、0 件の月を補う。reliability-design 9.1: shop_order_could_not_ship_idx" },
+    { "id": "NFR1.45", "status": "OK", "target": "performance-design 7: S2 の 2 つの読み込みは状態と出荷日の索引で読み、StaffReadGate を通る。deviations: 入口 4 つの追加、知らせの順 50" },
+    { "id": "NFR1.46", "status": "OK", "target": "performance-design 8: 通しの負荷と追加の測定項目。reliability-design 5.2: 接続の内訳 17 本（書き込み 8、暦 6、掃除 1、担当者の確かめ 2）と、残り 3 本のうち U7 は最大 2 本" },
+    { "id": "NFR2.23", "status": "OK", "target": "scalability-design 2: ScaleData に結束済み、出荷済み、出荷できずの受注と結束の在庫の増減（約 365,000 行）を、連鎖の整合を保って足す" },
+    { "id": "NFR2.24", "status": "OK", "target": "scalability-design 2: V7 の部分索引と実行の計画のテスト。reliability-design 9.1" },
+    { "id": "NFR2.25", "status": "OK", "target": "scalability-design 2: stock_change_order_idx（V7）と実行の計画のテスト。書き込みの費用は c に入れた" },
+    { "id": "NFR2.26", "status": "OK", "target": "scalability-design 2: 押さえる行の数は、その日の受付済みの単品の種類と選んだ件数で決まり、履歴の総数に増えない。order.bundle-completed に数を残す" },
+    { "id": "NFR2.27", "status": "OK", "target": "scalability-design 2: S2 の読み込みは状態と出荷日の索引で、1,000 件でも全件の読み取りにならない" },
+    { "id": "NFR3.38", "status": "OK", "target": "security-design 1: 入口は社内の鎖の下の /bundling。Ordering の入口が最初に identifyStaff を呼ぶ。ArchUnit で得意先から呼べない" },
+    { "id": "NFR3.39", "status": "OK", "target": "security-design 2: 読み取りは GET、変更は合言葉つきの POST。PRG と受注の版で二重の送信を防ぐ" },
+    { "id": "NFR3.40", "status": "OK", "target": "security-design 3: BundlingRules で形、件数の上限、重なり、月の範囲を受け付ける側で確かめる。日付と状態と版は取引の中で確かめる" },
+    { "id": "NFR3.41", "status": "OK", "target": "security-design 4: SafeLocation に shipDate、fromMonth、toMonth、month、bundledCount、shippedCount、couldNotShipped を足し、target は残さない名前に足す。洗い出しのテストに足す" },
+    { "id": "NFR3.42", "status": "OK", "target": "security-design 5: 個人情報を持つ画面は no-store と no-referrer。th:text だけを使う。ブラウザのテスト" },
+    { "id": "NFR3.43", "status": "OK", "target": "security-design 6: Order に項目を足さない。得意先向けの読み取りは在庫の増減と操作の記録を読まない。ArchUnit" },
+    { "id": "NFR4.14", "status": "OK", "target": "security-design 7: 操作の記録の内容は結果の言葉と注文番号だけ。動作の記録の許す項目の一覧。印を付けた氏名での通しテスト" },
+    { "id": "NFR5.12", "status": "OK", "target": "security-design 8: 期限切れの POST はログインの画面へ。next を使わず、選んだ内容を残さず、版を読み直す" },
+    { "id": "NFR6.7", "status": "OK", "target": "security-design 9: 外へ送るものを持たない。連絡の案内は画面の文字だけ" },
+    { "id": "NFR7.31", "status": "OK", "target": "reliability-design 2.2、2.5: 結束の取引の手順、差し込み点 P1 から P12、前後の比べ方（5 つの表の全行の完全一致）" },
+    { "id": "NFR7.32", "status": "OK", "target": "reliability-design 2.2、2.3、2.4、2.6: 結束の列と押さえで同じ受注を 1 件ずつにし、入荷分の連鎖と不変条件を守る。同じ入力から同じ割り当て" },
+    { "id": "NFR7.33", "status": "OK", "target": "reliability-design 3、4: 出荷と出荷できずの取引の手順と戻し。2.5 の差し込みと比べ方を使う" },
+    { "id": "NFR7.34", "status": "OK", "target": "reliability-design 2.1、2.6: 単品（コードの順）、受注（注文番号の順）。出荷は受注だけ。logical-components 4 の 8: 順のテスト" },
+    { "id": "NFR7.35", "status": "OK", "target": "reliability-design 2.2、5.1、6: 共通の門と結束の列。確定専用の門を通さない。deviations: 結束の列の追加" },
+    { "id": "NFR7.36", "status": "OK", "target": "reliability-design 5.2、5.3、5.4: 接続の内訳、StaffReadGate、退き道。deviations: 席の数 2、最悪の待ち約 6 秒" },
+    { "id": "NFR7.37", "status": "OK", "target": "reliability-design 11: bundlingGaps の 4 つの確認（結束の行がない、本数が違う、孤立、使用予定の残り）。CHECK- を除く" },
+    { "id": "NFR7.38", "status": "OK", "target": "reliability-design 2.2 の段 0: 件数の上限は 1 か所の定数（測るまで 100）。security-design 3: BundlingRules が確かめる" },
+    { "id": "NFR7.39", "status": "OK", "target": "reliability-design 2.1、2.3: 押さえた後に全受注を取引の中で読み直して割り当て直す。指示と食い違えば断る" },
+    { "id": "NFR7.40", "status": "OK", "target": "reliability-design 6: 残り 2 席の定義、操作頻度の仮置き、占有の見積もり（約 0.007 席）、退き道" },
+    { "id": "NFR8.9", "status": "OK", "target": "reliability-design 2.2、3、4: 版と状態の確かめ。できない受注ごとの理由。security-design 2: 二重の送信" },
+    { "id": "NFR9.13", "status": "OK", "target": "reliability-design 10: pg_dump と pg_restore の後の入荷分の不変条件と結束の整合の確認" },
+    { "id": "NFR10.29", "status": "OK", "target": "observability-design 1: order.bundle-completed の項目（laneWaitMillis、waitMillis、txMillis、件数）" },
+    { "id": "NFR10.30", "status": "OK", "target": "observability-design 1: order.ship-completed、order.could-not-ship-completed" },
+    { "id": "NFR10.31", "status": "OK", "target": "observability-design 1: order.bundling-instruction-read、order.could-not-ship-counted。S2 の失敗は todo.source-failed（deviations）" },
+    { "id": "NFR10.32", "status": "OK", "target": "observability-design 1: order.bundle-rejected（reason、cause、waitedMillis、detail = date-passed）" },
+    { "id": "NFR10.33", "status": "OK", "target": "observability-design 1.1: K3 の種類 order.bundled、order.shipped、order.could-not-ship。受注 1 件ごとに 1 件" },
+    { "id": "NFR10.34", "status": "OK", "target": "observability-design 3: check-orders に bundlingGaps を足す。2: HealthProbe は表を足さないので変えない" },
+    { "id": "NFR11.15", "status": "OK", "target": "observability-design 4: 文字と記号で状態を示す。status の役割。自動の検査（axe）で違反 0 件" },
+    { "id": "NFR11.16", "status": "OK", "target": "observability-design 4: キーボードの流れ、上限を超える選択は確定を押せない。deviations: 小窓を独立した確かめの画面にした" },
+    { "id": "NFR12.8", "status": "OK", "target": "observability-design 4: 幅 1280、1024、768 のテスト。768 でも選ぶ、結束する、出荷するが使える" },
+    { "id": "NFR13.9", "status": "OK", "target": "logical-components 2: LotAllocator、BundlingRules、BundlingInstructionRules、MonthlyCounts を calculation に置く（95%。既存の calculationCoverage の規則に入る）。5: 失敗するテストを先に書く順" },
+    { "id": "NFR14.10", "status": "OK", "target": "reliability-design 9: V7 の索引 2 つ、作成の費用と上げる間の前提、戻し、完全に戻す手順、上げ直し、SeventhMigrationTest" },
+    { "id": "NFR15.8", "status": "OK", "target": "reliability-design 8: 今日の判定は取引の中の日本時間。23:59 の指示と 00:00 の結束のテスト。observability-design 5: 文言" }
+  ]
+}

@@ -158,7 +158,10 @@ class SharedScreenTest extends ScreenTest {
     assertThat(page.locator("main")).isFocused();
     assertThat(page.locator("nav.menu a[aria-current=page]")).hasText("基本情報");
     assertThat(page.locator("nav.menu a"))
-        .hasText(new String[] {"今日の作業", "在庫予定", "発注", "入荷", "受注", "得意先", "基本情報", "担当者", "操作の記録"});
+        .hasText(
+            new String[] {
+              "今日の作業", "在庫予定", "発注", "入荷", "受注", "得意先", "結束と出荷", "基本情報", "担当者", "操作の記録"
+            });
   }
 
   @Test

@@ -38,10 +38,10 @@ class CommandLineTest {
   @Test
   @DisplayName("表を作る。2 回続けて動かしても変わらず、残りの数を前もって調べられる")
   void migrates() {
-    assertThat(run("migrate", "--pending")).isEqualTo(new Outcome(0, "6\n", ""));
+    assertThat(run("migrate", "--pending")).isEqualTo(new Outcome(0, "7\n", ""));
     assertThat(tables()).isZero();
 
-    assertThat(run("migrate").out()).contains("表の変更を 6件 行いました。");
+    assertThat(run("migrate").out()).contains("表の変更を 7件 行いました。");
     assertThat(tables()).isPositive();
     assertThat(run("migrate").out()).contains("表の変更はありません。");
     assertThat(run("migrate", "--pending").out()).isEqualTo("0\n");
@@ -234,6 +234,122 @@ class CommandLineTest {
     owner.sql("UPDATE order_delivery_change SET change_no = 2").update();
     assertThat(run("check-orders").err()).contains("O000007 届け日の履歴の通し番号か前の日が続いていません");
     assertThat(logText()).contains("\"event\":\"order.reconciliation-gap\"");
+  }
+
+  @Test
+  @Tag("u7")
+  @DisplayName("結束の記録と受注のずれを 4 種類数える。確認用の番号は数えず、何も変えない（U7）")
+  void checksBundlingRecords() {
+    run("migrate");
+    var owner = database.asOwner();
+    Fixtures.item(owner, "BA001", 5);
+    Fixtures.product(owner, "PR1", "BA001");
+    owner
+        .sql(
+            "INSERT INTO customer (customer_id, name, email, password_proof, created_at)"
+                + " VALUES ('00000000000000000000000000000001', '得意先', 'a@example.com', 'なし',"
+                + " now())")
+        .update();
+    var today = "(now() AT TIME ZONE 'Asia/Tokyo')::date";
+    owner
+        .sql(
+            """
+            INSERT INTO shop_order (order_number, customer_id, submission_key, product_code,
+                product_name, price, delivery_date, ship_date, recipient_name, recipient_address,
+                recipient_phone, sender_name, message, status, ordered_at)
+            VALUES ('O000007', '00000000000000000000000000000001', 'k7', 'PR1', '花束', 3000,
+                %s + 1, %s, '届け先', '東京都', '0312345678', '贈り主', '', 'bundled', now())
+            """
+                .formatted(today, today))
+        .update();
+    owner.sql("INSERT INTO shop_order_material VALUES ('O000007', 'BA001', 2)").update();
+
+    var missing = run("check-orders");
+    assertThat(missing.status()).isEqualTo(1);
+    assertThat(missing.err()).contains("O000007 結束済みなのに、入荷分の記録がありません");
+
+    owner
+        .sql(
+            "INSERT INTO stock_lot (lot_id, item_code, arrival_date, expiry_date, received_quantity,"
+                + " remaining_quantity, origin, purchase_number) VALUES ('L1', 'BA001',"
+                + " '2026-04-01', '2999-01-01', 5, 3, 'initial', NULL)")
+        .update();
+    var lot = "L1";
+    owner
+        .sql(
+            "INSERT INTO stock_change (stock_change_id, lot_id, kind, quantity, quantity_before,"
+                + " quantity_after, business_date, order_number, recorded_at)"
+                + " VALUES ('sc1', :lot, 'bundled', -1, 5, 4, "
+                + today
+                + ", 'O000007', now())")
+        .param("lot", lot)
+        .update();
+    assertThat(run("check-orders").err()).contains("O000007 結束の記録の本数が、受注の材料の本数と合いません");
+
+    owner.sql("UPDATE stock_change SET quantity = -2, quantity_after = 3").update();
+    assertThat(run("check-orders").out()).contains("ずれはありません。");
+
+    owner.sql("UPDATE shop_order SET status = 'accepted'").update();
+    owner
+        .sql("INSERT INTO planned_use VALUES ('T1', 'O000007', 'BA001', " + today + ", 2)")
+        .update();
+    assertThat(run("check-orders").err()).contains("O000007 結束済みでないのに、結束の記録があります");
+
+    owner
+        .sql("UPDATE shop_order SET status = 'could-not-ship', could_not_ship_on = " + today)
+        .update();
+    owner.sql("DELETE FROM stock_change").update();
+    assertThat(run("check-orders").err()).contains("O000007 結束済みか出荷できずなのに、使用予定が残っています");
+
+    // 確認用の番号 (CHECK-) の使用予定は、受注がないので数えない。
+    owner
+        .sql("INSERT INTO planned_use VALUES ('T20', 'CHECK-1', 'BA001', " + today + ", 1)")
+        .update();
+    assertThat(run("check-orders").err()).doesNotContain("CHECK-1");
+
+    // 索引を落としても、同じ結果 (遅くなるだけ) を返す。
+    owner.sql("DROP INDEX IF EXISTS shop_order_could_not_ship_idx").update();
+    owner.sql("DROP INDEX IF EXISTS stock_change_order_idx").update();
+    var withoutIndexes = run("check-orders");
+    assertThat(withoutIndexes.status()).isEqualTo(1);
+    assertThat(withoutIndexes.err())
+        .contains("O000007 結束済みか出荷できずなのに、使用予定が残っています")
+        .doesNotContain("CHECK-1");
+  }
+
+  @Test
+  @Tag("u7")
+  @DisplayName("受注の確認の実行中に、アプリの利用者の接続は 3 本以内（NFR7.37）")
+  void checkOrdersUsesFewConnections() throws InterruptedException {
+    run("migrate");
+    var owner = database.asOwner();
+    Fixtures.item(owner, "BA001", 5);
+    var user = database.app().username();
+    var highest = new java.util.concurrent.atomic.AtomicInteger();
+    var running = new java.util.concurrent.atomic.AtomicBoolean(true);
+    var sampler =
+        Thread.ofPlatform()
+            .start(() -> {
+              while (running.get()) {
+                var open =
+                    owner
+                        .sql(
+                            "SELECT count(*) FROM pg_stat_activity"
+                                + " WHERE datname = current_database() AND usename = :user")
+                        .param("user", user)
+                        .query(Integer.class)
+                        .single();
+                highest.accumulateAndGet(open, Math::max);
+              }
+            });
+    try {
+      var outcome = run("check-orders");
+      assertThat(outcome.status()).isZero();
+    } finally {
+      running.set(false);
+      sampler.join();
+    }
+    assertThat(highest.get()).as("確認の実行中の、アプリの利用者の接続の最大").isBetween(1, 3);
   }
 
   @Test

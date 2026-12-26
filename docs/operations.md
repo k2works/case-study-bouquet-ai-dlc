@@ -346,6 +346,72 @@ week | grep '"event":"order.delivery-change-checked"' | grep -cE '"millis":[0-9]
 
 上の「写しから戻した後の確かめ」に加えて、`./bouquet check-orders` が履歴も含めてずれなしで終わること、変更した受注の届け日が履歴の最新と合うことを確かめる。写しの後に行った変更と取り消しは失われるため、得意先から連絡を受けて、人が確かめる。
 
+## 結束と出荷の使い方
+
+結束の 1 回の上限 50 件 (出荷は 100 件) は暫定値で、事業責任者の確認待ちである。PC の負荷が高いと 50 件の結束は 1.5 秒の目標を超えることがあり、超えたら 2 回に分けて結束し、上限の見直しは事業責任者に相談する。
+
+| したいこと | 画面 | 見ること |
+|---|---|---|
+| 今日結束する受注を決める | 結束と出荷（`/bundling`） | 商品ごとの作る数、単品ごとの合計、使う入荷分、材料が足りない受注 |
+| 結束済みにする | 結束指示で受注を選び、確かめを通す | 「N 件を結束済みにしました。」。材料が足りないと全部断り、足りない単品と本数を示す |
+| 出荷済みにする | 出荷（`/bundling/shipping`） | 結束済みの受注だけが出る。届け先と電話番号は、この画面にだけ出る |
+| 出荷できずにする | 結束指示の「出荷できずにする」 | 出荷日の当日か過ぎた受付済みだけ。記録した後、得意先へ人が連絡する |
+| 月ごとの件数を見る | `/bundling/could-not-ship-counts` | 出荷できずにした日の月ごと。月を選ぶと受注の一覧 |
+
+出荷日の当日の 0 時（日本時間）を過ぎると、結束済みにはできず、出荷できずにするか、届け日を変えるか、取り消すかを選ぶ。出荷日を過ぎても出荷も出荷できずも記録がない受注は、今日の作業の「対応が必要」に出る。
+
+### 結束の整合の確かめ
+
+`./bouquet check-orders` が、結束の記録のずれも数える。結束済みなのに入荷分の記録がない、記録の本数が材料の本数と合わない、結束済みでないのに記録がある、結束済みか出荷できずなのに使用予定が残っている、の 4 種類で、ずれがあると終了番号 1 で受注番号を示す。ずれを見つけたら、直す前に写しを取り、人が確かめる。
+
+### 写しから戻した後の確かめ（結束と出荷）
+
+上の確かめに加えて、`./bouquet check-orders` が結束の整合も含めてずれなしで終わること、結束済みの受注の入荷分の残りが、入荷の本数から結束の本数を引いた数と合うことを確かめる。写しの後に行った結束と出荷は失われるため、現場の実際の状態と突き合わせて、人が確かめる。
+
+### 結束と出荷の運用の確かめ
+
+入荷分の不変条件（残り = 入荷した本数 + 在庫の増減の合計。`received` と `initial` の行を除く）は、次の SQL が 0 行を返すことで確かめる。
+
+```sh
+docker exec bouquet-pure-db-1 psql -U bouquet_owner -d bouquet -c \
+  "SELECT l.lot_id FROM stock_lot l WHERE l.remaining_quantity <> l.received_quantity + coalesce((SELECT sum(c.quantity) FROM stock_change c WHERE c.lot_id = l.lot_id AND c.kind NOT IN ('received', 'initial')), 0)"
+```
+
+索引が有効かどうかは、次の SQL で 2 行が返ることで確かめる（`indisvalid` が `t`）。
+
+```sh
+docker exec bouquet-pure-db-1 psql -U bouquet_owner -d bouquet -c \
+  "SELECT c.relname, i.indisvalid FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname IN ('shop_order_could_not_ship_idx', 'stock_change_order_idx')"
+```
+
+結束と出荷の待ちは、記録の出来事 `order.bundle-completed`（`laneWaitMillis` が結束の列の待ち、`waitMillis` が共通の門と単品の押さえの待ち、`txMillis` が取引の中の時間、`allocatedOrderCount` と `lockedItemCount`）と、`order.bundle-rejected`（`reason` が `lock-timeout` のときの `cause` が `gate`、`lock`、`connection`、`deadlock`）で見る。件数は、記録の行を出来事の名前で数える。ふだんの `lock-timeout` は 0 件のはずで、続けて出るときは、ほかの人の長い操作が結束の列や共通の門をふさいでいる。
+
+上げている間（`BOUQUET_VERSION=<Unit ⑦ の版> ./bouquet upgrade`）は、アプリを止めるので画面は使えない。V7 を上げる時間は、規模のデータ（在庫の増減 34 万行、うち受注番号つき 24.7 万行、受注 4.3 万件）で 3 回の通しの測定の 9 回すべてが 0.5 から 1.1 秒（目安は 10 秒以内）だった。
+
+#### 索引まで完全に戻す（Unit ⑥ の版へ）
+
+通常の戻し（`./bouquet rollback <Unit ⑥ の版>`）で足りる。索引まで無くしたいときだけ行う。データ（結束済み、出荷済み、出荷できずの受注、種類 `bundled` の在庫の増減、入荷分の残り、操作の記録）は失われない。
+
+1. 先に、今の状態の写しを手で取る（「写しを手で取る」）。
+2. 仕組みだけを止める（`docker stop bouquet-pure-app-1`）。
+3. 索引を 2 つ落とす。
+
+   ```sh
+   docker exec bouquet-pure-db-1 psql -U bouquet_owner -d bouquet \
+     -c "DROP INDEX shop_order_could_not_ship_idx" -c "DROP INDEX stock_change_order_idx"
+   ```
+
+4. 履歴の番号 7 の行を消す。
+
+   ```sh
+   docker exec bouquet-pure-db-1 psql -U bouquet_owner -d bouquet \
+     -c "DELETE FROM flyway_schema_history WHERE version = '7'"
+   ```
+
+5. Unit ⑥ の版を起動して確かめる（`./bouquet rollback <Unit ⑥ の版>`。2 つの索引が無いこと、履歴の番号 7 の行が無いこと、結束済みなどの受注と `bundled` の行と入荷分の残りが残っていること、`./bouquet check-orders` が 0 で終わること、`/health/ready` が 200 であること）。
+
+限り: 索引を落とした後の `check-orders` は、結束の 4 つの確認が遅くなる（結果は同じ）。上げ直すと、索引は作り直される。
+
 ## 発注と入荷の使い方
 
 | したいこと | 画面 | 見ること |

@@ -19,6 +19,8 @@ import org.jspecify.annotations.Nullable;
  */
 public final class SafeLocation {
   private static final String NEW_DATE = "newDate";
+  private static final String SHIP_DATE = "shipDate";
+  private static final Pattern MONTH = Pattern.compile("[0-9]{4}-[0-9]{2}");
   private static final Pattern NUMBER = Pattern.compile("[0-9]{1,6}");
   private static final Pattern FLAG = Pattern.compile("true|false");
   private static final Pattern DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
@@ -46,7 +48,8 @@ public final class SafeLocation {
           "senderName",
           "message",
           "submissionKey",
-          "temporaryPassword");
+          "temporaryPassword",
+          "target");
 
   private SafeLocation() {}
 
@@ -70,6 +73,14 @@ public final class SafeLocation {
     kept.put(NEW_DATE, DATE);
     kept.put("changed", FLAG);
     kept.put("cancelled", FLAG);
+    // U7: 結束と出荷。出荷日、月の範囲（月が 01 から 12 かは読むときに確かめる）、完了の印と件数。target は残さない。
+    kept.put(SHIP_DATE, DATE);
+    for (var name : Set.of("fromMonth", "toMonth", "month")) {
+      kept.put(name, MONTH);
+    }
+    kept.put("bundledCount", NUMBER);
+    kept.put("shippedCount", NUMBER);
+    kept.put("couldNotShipped", FLAG);
     // U5: 注文の入力へ進む商品、前の届け先の写し、注文の完了の印。
     kept.put("copy", WORD);
     kept.put("placed", FLAG);
@@ -145,7 +156,7 @@ public final class SafeLocation {
     if (pattern == null || !pattern.matcher(value).matches()) {
       return false;
     }
-    return !name.equals(NEW_DATE) || isRealDate(value);
+    return !(name.equals(NEW_DATE) || name.equals(SHIP_DATE)) || isRealDate(value);
   }
 
   /** 形が合っていても、2 月 30 日のような実在しない日付は残さない。 */

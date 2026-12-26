@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('出荷できずの件数', ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <p><a th:href="@{/bundling}">結束と出荷へ戻る</a></p>
+  <h1>出荷できずの月ごとの件数</h1>
+  <p th:if="${message}" class="notice notice-error" role="alert" data-testid="message"><span aria-hidden="true">x</span> <span th:text="${message}"></span></p>
+  <form method="get" th:action="@{/bundling/could-not-ship-counts}">
+    <div class="field">
+      <label for="fromMonth">始めの月（2026-04 の形）</label>
+      <input id="fromMonth" name="fromMonth" type="text" th:value="${fromMonth}" placeholder="2026-01" data-testid="from-month">
+    </div>
+    <div class="field">
+      <label for="toMonth">終わりの月</label>
+      <input id="toMonth" name="toMonth" type="text" th:value="${toMonth}" placeholder="2026-04" data-testid="to-month">
+    </div>
+    <div class="actions"><button type="submit" data-testid="search">見る</button></div>
+  </form>
+  <table th:unless="${rows.isEmpty()}" data-testid="counts">
+    <caption>出荷できずにした日の月ごと（新しい月から）</caption>
+    <thead><tr><th scope="col">月</th><th scope="col">件数</th></tr></thead>
+    <tbody>
+      <tr th:each="row : ${rows}" th:data-testid="'month-' + ${row.month()}">
+        <th scope="row"><a th:href="@{/bundling/could-not-ship-counts/{m}(m=${row.month()})}" th:text="${row.month()}"></a></th>
+        <td th:text="${row.count()} + ' 件'"></td>
+      </tr>
+    </tbody>
+  </table>
+</main>
+</body>
+</html>

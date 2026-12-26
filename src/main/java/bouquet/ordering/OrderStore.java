@@ -169,6 +169,152 @@ class OrderStore {
         .list();
   }
 
+  // ---- 結束と出荷（U7） ----
+
+  /** 出荷日が shipDate で、状態が status の受注を、注文番号の順に（材料つきで）読む。 */
+  List<Order> listByShipDate(String status, LocalDate shipDate) {
+    return withMaterials(
+        jdbc.sql(
+                "/* ordering.listByShipDate */ SELECT * FROM shop_order"
+                    + " WHERE status = :status AND ship_date = :shipDate ORDER BY order_number")
+            .param("status", status)
+            .param("shipDate", shipDate)
+            .query((row, n) -> orderOf(row))
+            .list());
+  }
+
+  /** 出荷日が today より前で、出荷も出荷できずも記録されていない受注（受付済みと結束済み）。出荷日の古い順に limit 件。 */
+  List<Order> listUnrecorded(LocalDate today, int limit) {
+    return jdbc.sql(
+            """
+            /* ordering.listUnrecorded */
+            SELECT * FROM shop_order
+            WHERE status IN ('accepted', 'bundled') AND ship_date < :today
+            ORDER BY ship_date, order_number LIMIT :limit
+            """)
+        .param("today", today)
+        .param("limit", limit)
+        .query((row, n) -> orderOf(row))
+        .list();
+  }
+
+  int countUnrecorded(LocalDate today) {
+    return jdbc.sql(
+            "/* ordering.countUnrecorded */ SELECT count(*) FROM shop_order"
+                + " WHERE status IN ('accepted', 'bundled') AND ship_date < :today")
+        .param("today", today)
+        .query(Integer.class)
+        .single();
+  }
+
+  /** 出荷日が today で、まだ終わっていない受注（受付済みと結束済み）の数。 */
+  int countOpenOn(LocalDate today) {
+    return jdbc.sql(
+            "/* ordering.countOpenOn */ SELECT count(*) FROM shop_order"
+                + " WHERE status IN ('accepted', 'bundled') AND ship_date = :today")
+        .param("today", today)
+        .query(Integer.class)
+        .single();
+  }
+
+  /** 出荷できずにした日が from 以上 to 未満の受注の数を、月ごとに。 */
+  java.util.Map<java.time.YearMonth, Integer> couldNotShipByMonth(LocalDate from, LocalDate to) {
+    var found = new java.util.HashMap<java.time.YearMonth, Integer>();
+    jdbc.sql(
+            """
+            /* ordering.couldNotShipByMonth */
+            SELECT to_char(could_not_ship_on, 'YYYY-MM') AS month, count(*) AS total
+            FROM shop_order
+            WHERE status = 'could-not-ship' AND could_not_ship_on >= :from AND could_not_ship_on < :to
+            GROUP BY 1
+            """)
+        .param("from", from)
+        .param("to", to)
+        .query((row, n) ->
+            found.put(java.time.YearMonth.parse(row.getString("month")), row.getInt("total")))
+        .list();
+    return found;
+  }
+
+  /** 出荷できずにした日が from 以上 to 未満の受注を、出荷できずにした日、注文番号の順に。 */
+  List<Order> listCouldNotShip(LocalDate from, LocalDate to) {
+    return withMaterials(
+        jdbc.sql(
+                "/* ordering.listCouldNotShip */ SELECT * FROM shop_order"
+                    + " WHERE status = 'could-not-ship' AND could_not_ship_on >= :from"
+                    + " AND could_not_ship_on < :to ORDER BY could_not_ship_on, order_number")
+            .param("from", from)
+            .param("to", to)
+            .query((row, n) -> orderOf(row))
+            .list());
+  }
+
+  // ---- 結束の整合の確認（BR44.3）。確認用の番号（CHECK-）は数えない。 ----
+
+  /** 結束済みか出荷済みなのに、受注番号つきの結束の行がない受注。 */
+  List<String> bundleRecordMissing() {
+    return jdbc.sql(
+            """
+            /* ordering.bundleRecordMissing */
+            SELECT o.order_number FROM shop_order o
+            WHERE o.status IN ('bundled', 'shipped') AND o.order_number NOT LIKE 'CHECK-%'
+              AND NOT EXISTS (SELECT 1 FROM stock_change c WHERE c.order_number = o.order_number)
+            ORDER BY o.order_number
+            """)
+        .query(String.class)
+        .list();
+  }
+
+  /** 結束した本数の合計が、受注の写した構成の本数の合計と違う受注（結束の行があるものだけ）。 */
+  List<String> bundleQuantityMismatch() {
+    return jdbc.sql(
+            """
+            /* ordering.bundleQuantityMismatch */
+            SELECT o.order_number
+            FROM shop_order o
+            JOIN (SELECT order_number, sum(-quantity) AS bundled
+                    FROM stock_change WHERE order_number IS NOT NULL GROUP BY order_number) b
+              ON b.order_number = o.order_number
+            JOIN (SELECT order_number, sum(quantity) AS wanted
+                    FROM shop_order_material GROUP BY order_number) m
+              ON m.order_number = o.order_number
+            WHERE o.status IN ('bundled', 'shipped') AND o.order_number NOT LIKE 'CHECK-%'
+              AND b.bundled <> m.wanted
+            ORDER BY o.order_number
+            """)
+        .query(String.class)
+        .list();
+  }
+
+  /** 受注番号つきの結束の行が、結束済みでも出荷済みでもない受注（ない受注を含む）のもの。 */
+  List<String> bundleRecordOrphan() {
+    return jdbc.sql(
+            """
+            /* ordering.bundleRecordOrphan */
+            SELECT DISTINCT c.order_number
+            FROM stock_change c LEFT JOIN shop_order o ON o.order_number = c.order_number
+            WHERE c.order_number IS NOT NULL AND c.order_number NOT LIKE 'CHECK-%'
+              AND (o.order_number IS NULL OR o.status NOT IN ('bundled', 'shipped'))
+            ORDER BY c.order_number
+            """)
+        .query(String.class)
+        .list();
+  }
+
+  /** 結束済み、出荷済み、出荷できず、取り消しなのに、使用予定が残っている受注。 */
+  List<String> plannedUseLeft() {
+    return jdbc.sql(
+            """
+            /* ordering.plannedUseLeft */
+            SELECT DISTINCT u.order_number
+            FROM planned_use u JOIN shop_order o ON o.order_number = u.order_number
+            WHERE o.status <> 'accepted' AND u.order_number NOT LIKE 'CHECK-%'
+            ORDER BY u.order_number
+            """)
+        .query(String.class)
+        .list();
+  }
+
   /** 受注の表の最大の注文番号の数。なければ 0。 */
   long maxOrderNumber() {
     return jdbc.sql(

@@ -216,6 +216,10 @@ val calculationPackages = listOf(
 // クラス単位の規則。名前の末尾の $* は、入れ子のクラスも含む。対象の一覧は、規則の includes から作る。
 val calculationClasses = listOf(
     "bouquet.ordering.calculation.DeliveryChangeRules",
+    "bouquet.stockplanning.calculation.LotAllocator",
+    "bouquet.ordering.calculation.BundlingRules",
+    "bouquet.ordering.calculation.BundlingInstructionRules",
+    "bouquet.ordering.calculation.MonthlyCounts",
 )
 
 fun classRuleIncludes(name: String) = listOf(name, "$name\$*")
@@ -226,7 +230,8 @@ val calculationTargetsExist = tasks.register("calculationTargetsExist") {
     dependsOn(tasks.classes)
     val classesDirs = sourceSets.main.get().output.classesDirs
     val packages = calculationPackages
-    val classRules = calculationClasses.flatMap { classRuleIncludes(it) }
+    // 入れ子のクラスを持たない計算のクラスもあるため、存在を確かめるのはクラス本体の名前だけにする（入れ子の規則の includes は、そのまま残す）。
+    val classRules = calculationClasses
     doLast {
         val empty = packages.filter { name ->
             val found = classesDirs.files.sumOf { dir ->

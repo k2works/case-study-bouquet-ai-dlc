@@ -16,9 +16,14 @@ import bouquet.shared.TimeOrderedIds;
 import bouquet.shared.database.Transactions;
 import bouquet.stockplanning.StockLot.Origin;
 import bouquet.stockplanning.calculation.Arrival;
+import bouquet.stockplanning.calculation.AvailableLot;
 import bouquet.stockplanning.calculation.DisposalRates;
 import bouquet.stockplanning.calculation.ForecastCalculator;
+import bouquet.stockplanning.calculation.ItemNeed;
 import bouquet.stockplanning.calculation.Lot;
+import bouquet.stockplanning.calculation.LotAllocation;
+import bouquet.stockplanning.calculation.LotAllocator;
+import bouquet.stockplanning.calculation.OrderNeed;
 import bouquet.stockplanning.calculation.ShipJudgement;
 import bouquet.stockplanning.calculation.ShipJudgement.Judgement;
 import bouquet.stockplanning.calculation.Shortage;
@@ -280,6 +285,73 @@ public class StockPlanning {
   /** 受注の今の使用予定の単品コード（K7。U6 が足した）。押さえずに読む。呼んだ側が、押さえた単品の集合と比べるために使う。 */
   public List<String> plannedItemsOf(String orderNumber) {
     return store.findItemsOfOrder(orderNumber);
+  }
+
+  // ---- 結束の入荷分の割り当て（U7。K5） ----
+
+  /**
+   * 受注ごとの単品と本数から、使う入荷分の割り当てを計算する（BR40.2）。読み取りだけで、何も変えず、取引を使わない。
+   *
+   * <p>結束指示の表示と、結束の確定が、同じ入力から同じ割り当てを得るために、同じ計算を使う。
+   *
+   * @param orders 注文番号の順に並べた受注
+   */
+  public LotAllocation planLotAllocation(List<OrderNeed> orders) {
+    var codes =
+        orders.stream()
+            .flatMap(order -> order.needs().stream())
+            .map(ItemNeed::itemCode)
+            .collect(Collectors.toCollection(TreeSet::new));
+    if (codes.isEmpty()) {
+      return new LotAllocation(List.of(), List.of());
+    }
+    var lots =
+        store.readRemainingLots(codes).stream()
+            .map(lot ->
+                new AvailableLot(
+                    lot.lotId(),
+                    lot.itemCode(),
+                    lot.arrivalDate(),
+                    lot.expiryDate(),
+                    lot.remainingQuantity()))
+            .toList();
+    return LotAllocator.allocate(calendar.today(), orders, lots);
+  }
+
+  /**
+   * 割り当てのとおりに、入荷分の残りを減らし、種類 bundled の在庫の増減（受注番号つき）を入荷分ごとに足す（BR40.4）。
+   *
+   * <p>呼んだ側の取引の中だけで動く（取引の外から呼ぶと、内部の失敗にする）。単品の行は、呼んだ側が先に押さえておく。
+   */
+  public void consumeLotsForBundling(
+      Actor actor, String orderNumber, List<bouquet.stockplanning.calculation.LotPiece> pieces) {
+    if (!org.springframework.transaction.support.TransactionSynchronizationManager
+        .isActualTransactionActive()) {
+      throw new IllegalStateException("結束の入荷分の消費は、取引の中だけで行えます。");
+    }
+    var today = calendar.today();
+    for (var piece : pieces) {
+      var lot =
+          store
+              .lockLot(piece.lotId())
+              .orElseThrow(() -> new IllegalStateException("入荷分がありません: " + piece.lotId()));
+      if (piece.quantity() < 1 || lot.remainingQuantity() < piece.quantity()) {
+        throw new IllegalStateException("入荷分の残りが足りません: " + piece.lotId());
+      }
+      if (!store.updateLot(
+          lot.lotId(), lot.remainingQuantity() - piece.quantity(), lot.version())) {
+        throw new IllegalStateException("入荷分が、読んだ後に変わりました: " + piece.lotId());
+      }
+      store.insertBundledChange(
+          ids.next(),
+          lot.lotId(),
+          -piece.quantity(),
+          lot.remainingQuantity(),
+          today,
+          orderNumber,
+          actor.isStaff() ? actor.id() : null,
+          clock.instant());
+    }
   }
 
   /** 出荷日が今日以降の受注ごとの、使用予定の行数と本数（K7）。確認用の番号（CHECK-）は含めない。 */

@@ -26,6 +26,8 @@ readonly UNIT3=bf35954
 readonly UNIT4=f76d31b
 # Unit ⑤ を終えたときのコード。
 readonly UNIT5=4630030
+# Unit ⑥ を終えたときのコード。
+readonly UNIT6=c5589d8
 # 試しの担当者のパスワード。この試しの中だけで使い、終わると消える。
 readonly PASSPHRASE="試しの 合言葉 2026 花"
 # 試しの得意先のパスワードとメールアドレス。画面と記録には出さない。
@@ -1053,8 +1055,8 @@ bouquet check-orders
 check "Unit ⑤ の版で、ずれの確認が 0 で終わる" succeeded_saying "受注 2件 と使用予定 2件 に、ずれはありません"
 
 echo "Unit ⑥ に上げる"
-rm -r "$COPY/src" "$COPY/docker"
-copy_sources
+# Unit ⑥ の源で上げる。今の源では、番号 7 の表の変更も当たり、番号 6 だけを完全に戻す確かめが成り立たない。
+copy_sources_of "$UNIT6"
 BOUQUET_VERSION=unit6 bouquet upgrade
 check "Unit ⑤ の版から上げる" succeeded
 check "表が変わるため、先に写しを取る" same "$(backups)" 1
@@ -1173,6 +1175,220 @@ echo "待ち受けの口（Unit ⑥）"
 check "画面は 127.0.0.1 だけで待つ" same "$(docker port "$APP")" "8080/tcp -> 127.0.0.1:$PORT"
 check "保存場所は公開しない" same "$(docker port "$DB")" ""
 check "版は 3 つに収まる" same "$(images | tr '\n' ' ')" "unit5base unit6 unit6again "
+
+# ---- Unit ⑥ の版から Unit ⑦ に上げる（NFR14、結束と出荷の索引） ----
+
+contains() { [[ "$1" == *"$2"* ]]; }
+
+echo "Unit ⑥ の版（結束と出荷の前）"
+clean_up
+mkdir -p "$COPY"
+git -C "$ROOT" archive "$UNIT6" bouquet compose.yaml Dockerfile .dockerignore .env.example docker gradle gradlew \
+  build.gradle.kts settings.gradle.kts gradle.lockfile buildscript-gradle.lockfile src/main src/healthCheck |
+  tar -xf - -C "$COPY"
+BOUQUET_VERSION=unit6base bouquet setup
+check "Unit ⑥ の版を用意する" succeeded
+use_port "$PORT"
+bouquet create-admin sato 佐藤
+TEMPORARY="$(printf '%s\n' "$OUTPUT" | sed -n 's/^仮のパスワード: //p')"
+bouquet start
+check "Unit ⑥ の版で起動する" succeeded
+send /login --data-urlencode "_csrf=$(hidden /login _csrf)" \
+  --data-urlencode "staffId=sato" --data-urlencode "password=$TEMPORARY"
+send /password --data-urlencode "_csrf=$(hidden /password _csrf)" \
+  --data-urlencode "newPassword=$PASSPHRASE" --data-urlencode "newPasswordAgain=$PASSPHRASE"
+check "パスワードを決めて入る" says "303 "
+TODAY="(now() AT TIME ZONE 'Asia/Tokyo')::date"
+sql "INSERT INTO supplier (supplier_id, name, contact, updated_by, updated_at) VALUES ('S1', '花の市場', '03', 'sato', now());
+     INSERT INTO item (item_code, name, supplier_id, shelf_life_days, lead_time_days, purchase_unit, updated_by, updated_at)
+     VALUES ('BA001', 'バラ 赤', 'S1', 3, 2, 100, 'sato', now());
+     INSERT INTO stock_lot (lot_id, item_code, arrival_date, expiry_date, received_quantity, remaining_quantity, origin, purchase_number)
+     VALUES ('LOT1', 'BA001', $TODAY - 1, $TODAY + 30, 1000, 1000, 'purchase', 'P000001');
+     INSERT INTO stock_change (stock_change_id, lot_id, kind, quantity, quantity_before, quantity_after, business_date, staff_id, recorded_at)
+     VALUES ('CH1', 'LOT1', 'received', 1000, 0, 1000, $TODAY - 1, 'sato', now())" >/dev/null
+send /basic-info/products/new --data-urlencode "_csrf=$(hidden /basic-info/products/new _csrf)" \
+  --data-urlencode "productCode=HT001" --data-urlencode "name=春のブーケ" --data-urlencode "description=" \
+  --data-urlencode "priceIncludingTax=3300" --data-urlencode "recipeItem=BA001" --data-urlencode "recipeQuantity=4"
+check "Unit ⑥ の版で商品を登録する" says "saved=registered"
+shop_register
+check "得意先として登録できる" says "303 "
+for OFFSET in 6 7 8 9; do
+  shop_place_order "$(sql "SELECT $TODAY + $OFFSET")"
+done
+check "O000004 まで確定する" says "/shop/orders/O000004"
+# O000001 から O000003 は出荷日を今日に、O000004 は 8 日後のまま。
+sql "UPDATE shop_order SET delivery_date = $TODAY + 1, ship_date = $TODAY WHERE order_number IN ('O000001', 'O000002', 'O000003');
+     UPDATE planned_use SET ship_date = $TODAY WHERE order_number IN ('O000001', 'O000002', 'O000003')" >/dev/null
+DAY="$(sql "SELECT $TODAY")"
+bouquet check-orders
+check "Unit ⑥ の版で、ずれの確認が 0 で終わる" succeeded_saying "ずれはありません"
+
+echo "Unit ⑦ に上げる"
+TABLES_BEFORE="$(sql "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")"
+GRANTS_BEFORE="$(sql "SELECT count(*) FROM information_schema.role_table_grants WHERE grantee = 'bouquet_app'")"
+rm -r "$COPY/src" "$COPY/docker"
+copy_sources
+BOUQUET_VERSION=unit7 bouquet upgrade
+check "Unit ⑥ の版から上げる" succeeded
+check "表が変わるため、先に写しを取る" same "$(backups)" 1
+check "表の数が変わらない" same "$(sql "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")" "$TABLES_BEFORE"
+check "アプリの権限が変わらない" same "$(sql "SELECT count(*) FROM information_schema.role_table_grants WHERE grantee = 'bouquet_app'")" "$GRANTS_BEFORE"
+check "版 7 が成功している" same "$(sql "SELECT success FROM flyway_schema_history WHERE version = '7'")" t
+check "2 つの索引が有効" same \
+  "$(sql "SELECT count(*) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname IN ('shop_order_could_not_ship_idx', 'stock_change_order_idx') AND i.indisvalid")" 2
+check "出荷できずの索引は、出荷できずの受注だけ" contains \
+  "$(sql "SELECT pg_get_expr(i.indpred, i.indrelid) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname = 'shop_order_could_not_ship_idx'")" "could-not-ship"
+check "結束の記録の索引は、受注番号のある行だけ" contains \
+  "$(sql "SELECT pg_get_expr(i.indpred, i.indrelid) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname = 'stock_change_order_idx'")" "order_number IS NOT NULL"
+check "/health/ready が通る" is_ready
+bouquet check-orders
+check "ずれの確認が 0 で終わる（結束の整合を含む）" succeeded_saying "ずれはありません"
+run visit "http://127.0.0.1:$PORT/bundling"
+check "結束と出荷の画面が開く" says "結束と出荷"
+
+echo "結束、出荷、出荷できず"
+FINGERPRINT="$(sql "SELECT (SELECT count(*) FROM stock_change) || ':' || (SELECT sum(remaining_quantity) FROM stock_lot) || ':' || (SELECT count(*) FROM planned_use) || ':' || (SELECT count(*) FROM shop_order WHERE status <> 'accepted')")"
+run visit "http://127.0.0.1:$PORT/bundling?shipDate=$DAY"
+check "結束指示に、商品が出る" says "春のブーケ"
+run visit "http://127.0.0.1:$PORT/bundling/shipping?shipDate=$DAY"
+run visit "http://127.0.0.1:$PORT/bundling/could-not-ship-counts"
+check "読み取りでは、表が何も変わらない" same \
+  "$(sql "SELECT (SELECT count(*) FROM stock_change) || ':' || (SELECT sum(remaining_quantity) FROM stock_lot) || ':' || (SELECT count(*) FROM planned_use) || ':' || (SELECT count(*) FROM shop_order WHERE status <> 'accepted')")" "$FINGERPRINT"
+BUNDLE_CSRF="$(hidden "/bundling?shipDate=$DAY" _csrf)"
+send /bundling/bundle --data-urlencode "_csrf=$BUNDLE_CSRF" --data-urlencode "shipDate=$DAY" \
+  --data-urlencode "confirmed=true" --data-urlencode "target=O000001:1" --data-urlencode "target=O000002:1"
+check "O000001 と O000002 を結束する" says "bundledCount=2"
+check "状態が結束済みになる" same \
+  "$(sql "SELECT string_agg(order_number || ':' || status || ':' || version, ',' ORDER BY order_number) FROM shop_order WHERE order_number IN ('O000001', 'O000002')")" \
+  "O000001:bundled:2,O000002:bundled:2"
+check "入荷分の残りが 8 本減る" same "$(sql "SELECT remaining_quantity FROM stock_lot WHERE lot_id = 'LOT1'")" 992
+check "種類 bundled の増減が、受注番号つきで 2 行" same \
+  "$(sql "SELECT count(*) || ':' || sum(quantity) FROM stock_change WHERE kind = 'bundled' AND order_number IN ('O000001', 'O000002')")" "2:-8"
+check "使用予定が外れる" same "$(sql "SELECT count(*) FROM planned_use WHERE order_number IN ('O000001', 'O000002')")" 0
+check "操作の記録が 1 件ずつ" same "$(sql "SELECT count(*) FROM operation_entry WHERE operation_kind = 'order.bundled'")" 2
+send /bundling/bundle --data-urlencode "_csrf=$BUNDLE_CSRF" --data-urlencode "shipDate=$DAY" \
+  --data-urlencode "confirmed=true" --data-urlencode "target=O000001:1" --data-urlencode "target=O000002:1"
+check "同じ送信の 2 回目は、先に変わっていると断られる" says "409 "
+check "2 回目で在庫は変わらない" same "$(sql "SELECT remaining_quantity FROM stock_lot WHERE lot_id = 'LOT1'")" 992
+SHIP_CSRF="$(hidden "/bundling/shipping?shipDate=$DAY" _csrf)"
+send /bundling/bundle --data-urlencode "_csrf=$SHIP_CSRF" --data-urlencode "shipDate=$DAY" \
+  --data-urlencode "confirmed=true" --data-urlencode "target=O000004:1"
+check "出荷日が明日以降の受注の結束は断られる" says "422 "
+send /bundling/ship --data-urlencode "_csrf=$SHIP_CSRF" --data-urlencode "shipDate=$DAY" \
+  --data-urlencode "target=O000001:2"
+check "O000001 を出荷する" says "shippedCount=1"
+check "出荷済みになり、在庫は変わらない" same \
+  "$(sql "SELECT status FROM shop_order WHERE order_number = 'O000001'") $(sql "SELECT remaining_quantity FROM stock_lot WHERE lot_id = 'LOT1'")" "shipped 992"
+send "/bundling/could-not-ship/O000003" --data-urlencode "_csrf=$SHIP_CSRF" --data-urlencode "version=1"
+check "O000003 を出荷できずにする" says "couldNotShipped=true"
+check "出荷できずになり、使用予定が外れ、在庫の本数は変わらない" same \
+  "$(sql "SELECT status FROM shop_order WHERE order_number = 'O000003'") $(sql "SELECT count(*) FROM planned_use WHERE order_number = 'O000003'") $(sql "SELECT remaining_quantity FROM stock_lot WHERE lot_id = 'LOT1'")" "could-not-ship 0 992"
+run visit "http://127.0.0.1:$PORT/bundling/could-not-ship-counts"
+check "月ごとの件数に、今月が出る" says "$(sql "SELECT to_char($TODAY, 'YYYY-MM')")"
+shop_send /shop/orders/O000001
+check "得意先の画面に、在庫の情報が出ない" same "$(grep -c 'LOT1\|入荷分\|在庫' "$COPY/answer")" 0
+mkdir -p "$COPY/backups"
+(umask 077; docker exec "$DB" pg_dump --username=bouquet_owner --format=custom bouquet >"$COPY/backups/manual-trial.dump")
+check "今の状態の写しを手で取る" test -s "$COPY/backups/manual-trial.dump"
+OPERATIONS="$(sql 'SELECT count(*) FROM operation_entry')"
+
+echo "ずれの確認（結束）"
+sql "CREATE TABLE gap_save AS SELECT * FROM stock_change WHERE order_number = 'O000002';
+     DELETE FROM stock_change WHERE order_number = 'O000002'" >/dev/null
+bouquet check-orders
+check "結束の行が無いと、終了番号 1" refused_saying "O000002 結束済みなのに、入荷分の記録がありません"
+sql "INSERT INTO stock_change SELECT * FROM gap_save; DROP TABLE gap_save;
+     UPDATE stock_change SET quantity = -3, quantity_after = quantity_before - 3 WHERE order_number = 'O000002'" >/dev/null
+bouquet check-orders
+check "本数が合わないと、終了番号 1" refused_saying "O000002 結束の記録の本数が、受注の材料の本数と合いません"
+sql "UPDATE stock_change SET quantity = -4, quantity_after = quantity_before - 4 WHERE order_number = 'O000002'" >/dev/null
+sql "INSERT INTO planned_use (planned_use_id, order_number, item_code, ship_date, quantity)
+     VALUES ('GAP1', 'O000001', 'BA001', $TODAY, 4)" >/dev/null
+bouquet check-orders
+check "出荷済みの受注に使用予定が残ると、終了番号 1" refused_saying "O000001 結束済みか出荷できずなのに、使用予定が残っています"
+sql "DELETE FROM planned_use WHERE planned_use_id = 'GAP1';
+     UPDATE stock_change SET order_number = 'O000004' WHERE order_number = 'O000002'" >/dev/null
+bouquet check-orders
+check "受付済みの受注に結束の行があると、終了番号 1" refused_saying "O000004 結束済みでないのに、結束の記録があります"
+sql "UPDATE stock_change SET order_number = 'O000002' WHERE order_number = 'O000004'" >/dev/null
+bouquet check-orders
+check "元に戻すと、0 で終わる" succeeded_saying "ずれはありません"
+
+echo "索引を落とした後の確認"
+sql "DROP INDEX shop_order_could_not_ship_idx; DROP INDEX stock_change_order_idx" >/dev/null
+bouquet check-orders
+check "索引が無くても、ずれの確認が 0 で終わる（遅くなるだけ）" succeeded_saying "ずれはありません"
+run docker exec -i "$DB" psql -U bouquet_owner -d bouquet -v ON_ERROR_STOP=1 \
+  <"$COPY/src/main/resources/db/migration/V7__bundling_shipping_indexes.sql"
+check "番号 7 の SQL を流し直して、索引を作り直す" succeeded
+check "2 つの索引が有効に戻る" same \
+  "$(sql "SELECT count(*) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname IN ('shop_order_could_not_ship_idx', 'stock_change_order_idx') AND i.indisvalid")" 2
+
+echo "Unit ⑥ の版へ通常の戻し"
+bouquet rollback unit6base
+check "Unit ⑥ の版に戻す" succeeded
+check "戻した版が、番号 7 の表のままで起動する" is_ready
+send /bundling
+check "戻した版には、結束の画面がない" says "404 "
+run visit "http://127.0.0.1:$PORT/orders/O000002"
+check "戻した版で、結束済みの受注を読める" says "O000002"
+bouquet check-orders
+check "戻した版の、ずれの確認が 0 で終わる" succeeded_saying "ずれはありません"
+
+echo "索引まで完全に戻す"
+docker stop "$APP" >/dev/null
+BEFORE_ORDERS="$(sql "SELECT string_agg(order_number || ':' || status || ':' || version, ',' ORDER BY order_number) FROM shop_order")"
+BEFORE_BUNDLED="$(sql "SELECT count(*) FROM stock_change WHERE kind = 'bundled'")"
+BEFORE_REMAINING="$(sql "SELECT remaining_quantity FROM stock_lot WHERE lot_id = 'LOT1'")"
+sql "DROP INDEX shop_order_could_not_ship_idx; DROP INDEX stock_change_order_idx;
+     DELETE FROM flyway_schema_history WHERE version = '7'" >/dev/null
+bouquet rollback unit6base
+check "Unit ⑥ の版を起動し直す" succeeded
+check "2 つの索引が無い" same \
+  "$(sql "SELECT count(*) FROM pg_class WHERE relname IN ('shop_order_could_not_ship_idx', 'stock_change_order_idx')")" 0
+check "履歴の番号 7 の行が無い" same "$(sql "SELECT count(*) FROM flyway_schema_history WHERE version = '7'")" 0
+check "受注、結束の行、入荷分の残りは、残っている" same \
+  "$(sql "SELECT string_agg(order_number || ':' || status || ':' || version, ',' ORDER BY order_number) FROM shop_order") $(sql "SELECT count(*) FROM stock_change WHERE kind = 'bundled'") $(sql "SELECT remaining_quantity FROM stock_lot WHERE lot_id = 'LOT1'")" \
+  "$BEFORE_ORDERS $BEFORE_BUNDLED $BEFORE_REMAINING"
+bouquet check-orders
+check "ずれの確認が 0 で終わる" succeeded_saying "ずれはありません"
+
+echo "上げ直す"
+BOUQUET_VERSION=unit7again bouquet upgrade
+check "上げ直す" succeeded
+check "表の変更があるため、写しが増える" same "$(backups)" 3
+check "2 つの索引が作り直される" same \
+  "$(sql "SELECT count(*) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname IN ('shop_order_could_not_ship_idx', 'stock_change_order_idx') AND i.indisvalid")" 2
+bouquet check-orders
+check "ずれの確認が 0 で終わる" succeeded_saying "ずれはありません"
+AGAIN_CSRF="$(hidden "/bundling/shipping?shipDate=$DAY" _csrf)"
+send /bundling/ship --data-urlencode "_csrf=$AGAIN_CSRF" --data-urlencode "shipDate=$DAY" \
+  --data-urlencode "target=O000002:2"
+check "O000002 を出荷できる" says "shippedCount=1"
+
+echo "pg_dump と pg_restore（Unit ⑦）"
+docker stop "$APP" >/dev/null
+run docker exec -i "$DB" pg_restore --username=bouquet_owner --dbname=postgres \
+  --clean --create --exit-on-error <"$COPY/backups/manual-trial.dump"
+check "手で取った写しを入れる" succeeded
+bouquet rollback unit7again
+check "写しを取ったときの版で起動する" succeeded
+check "入荷分の不変条件（received と initial を除く）が成り立つ" same \
+  "$(sql "SELECT count(*) FROM stock_lot l WHERE l.remaining_quantity <> l.received_quantity + coalesce((SELECT sum(c.quantity) FROM stock_change c WHERE c.lot_id = l.lot_id AND c.kind NOT IN ('received', 'initial')), 0)")" 0
+check "種類 bundled の行は、すべて受注番号を持つ" same "$(sql "SELECT count(*) FROM stock_change WHERE kind = 'bundled' AND order_number IS NULL")" 0
+check "材料と結束の行の本数が、受注ごとに合う" same \
+  "$(sql "SELECT count(*) FROM shop_order o WHERE o.status IN ('bundled', 'shipped') AND (SELECT coalesce(sum(-c.quantity), 0) FROM stock_change c WHERE c.order_number = o.order_number AND c.kind = 'bundled') <> (SELECT coalesce(sum(m.quantity), 0) FROM shop_order_material m WHERE m.order_number = o.order_number)")" 0
+check "結束済み、出荷済み、出荷できずの受注に、使用予定がない" same \
+  "$(sql "SELECT count(*) FROM planned_use p JOIN shop_order o ON o.order_number = p.order_number WHERE o.status IN ('bundled', 'shipped', 'could-not-ship')")" 0
+check "写しを取ったときの状態に戻る（O000002 は結束済み）" same "$(sql "SELECT status FROM shop_order WHERE order_number = 'O000002'")" bundled
+bouquet check-orders
+check "ずれの確認が 0 で終わる" succeeded_saying "ずれはありません"
+check "操作の記録の件数が、写しのときと同じ" same "$(sql 'SELECT count(*) FROM operation_entry')" "$OPERATIONS"
+
+echo "待ち受けの口（Unit ⑦）"
+check "画面は 127.0.0.1 だけで待つ" same "$(docker port "$APP")" "8080/tcp -> 127.0.0.1:$PORT"
+check "保存場所は公開しない" same "$(docker port "$DB")" ""
+check "版は 3 つに収まる" same "$(images | tr '\n' ' ')" "unit6base unit7 unit7again "
 
 # ---- 終わり ----
 

@@ -76,7 +76,8 @@ class StaffAndLogScreenTest extends ScreenTest {
       tanaka.getByTestId("decide-password").click();
       assertThat(tanaka.getByTestId("staff-name")).hasText("ログイン中: 田中");
       assertThat(tanaka.locator("nav.menu a"))
-          .hasText(new String[] {"今日の作業", "在庫予定", "発注", "入荷", "受注", "得意先", "基本情報", "操作の記録"});
+          .hasText(
+              new String[] {"今日の作業", "在庫予定", "発注", "入荷", "受注", "得意先", "結束と出荷", "基本情報", "操作の記録"});
     }
   }
 
@@ -173,7 +174,7 @@ class StaffAndLogScreenTest extends ScreenTest {
     assertThat(page).hasURL(Pattern.compile("/basic-info/products"));
     assertThat(at("notice")).containsText("管理者から外れました。");
     assertThat(page.locator("nav.menu a"))
-        .hasText(new String[] {"今日の作業", "在庫予定", "発注", "入荷", "受注", "得意先", "基本情報", "操作の記録"});
+        .hasText(new String[] {"今日の作業", "在庫予定", "発注", "入荷", "受注", "得意先", "結束と出荷", "基本情報", "操作の記録"});
   }
 
   @Test

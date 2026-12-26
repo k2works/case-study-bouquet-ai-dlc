@@ -76,6 +76,38 @@ class StockStore {
         .update();
   }
 
+  /** 結束で使った分の増減（種類 bundled、受注番号つき）を足す。quantity は負で、前と後の本数が合うこと。 */
+  void insertBundledChange(
+      String id,
+      String lotId,
+      int quantity,
+      int before,
+      LocalDate businessDate,
+      String orderNumber,
+      @Nullable String staffId,
+      java.time.Instant recordedAt) {
+    jdbc.sql(
+            """
+            /* stockplanning.insertBundledChange */
+            INSERT INTO stock_change
+              (stock_change_id, lot_id, kind, quantity, quantity_before, quantity_after,
+               business_date, order_number, staff_id, recorded_at)
+            VALUES
+              (:id, :lotId, 'bundled', :quantity, :before, :after, :businessDate, :orderNumber,
+               :staffId, :recordedAt)
+            """)
+        .param("id", id)
+        .param("lotId", lotId)
+        .param("quantity", quantity)
+        .param("before", before)
+        .param("after", before + quantity)
+        .param("businessDate", businessDate)
+        .param("orderNumber", orderNumber)
+        .param("staffId", staffId)
+        .param("recordedAt", SqlTime.toSql(recordedAt))
+        .update();
+  }
+
   /** 残りがある入荷分を読む。期限を過ぎたものも含む。 */
   List<StockLot> readRemainingLots(@Nullable Collection<String> itemCodes) {
     return select(

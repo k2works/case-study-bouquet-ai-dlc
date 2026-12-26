@@ -1,6 +1,8 @@
 package bouquet.ordering;
 
+import bouquet.ordering.calculation.BundlingRules;
 import bouquet.ordering.calculation.DeliveryChangeRules;
+import bouquet.ordering.calculation.MonthCount;
 import bouquet.ordering.calculation.OrderLimits;
 import bouquet.ordering.calculation.OrderStates;
 import bouquet.shared.Actor;
@@ -12,6 +14,7 @@ import bouquet.shared.Result;
 import bouquet.shared.database.Transactions;
 import bouquet.stockplanning.StockPlanning;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -42,6 +45,10 @@ public class Ordering {
   private final DeliveryChangeReader changeReader;
   private final DeliveryChanges changes;
   private final DeliveryChangeStore changeHistory;
+  private final Bundling bundling;
+  private final Shipping shipping;
+  private final CouldNotShipping couldNotShipping;
+  private final BundlingReader bundlingReader;
 
   Ordering(
       OrderConfirmation confirmation,
@@ -52,7 +59,15 @@ public class Ordering {
       BusinessCalendar calendar,
       DeliveryChangeReader changeReader,
       DeliveryChanges changes,
-      DeliveryChangeStore changeHistory) {
+      DeliveryChangeStore changeHistory,
+      Bundling bundling,
+      Shipping shipping,
+      CouldNotShipping couldNotShipping,
+      BundlingReader bundlingReader) {
+    this.bundling = bundling;
+    this.shipping = shipping;
+    this.couldNotShipping = couldNotShipping;
+    this.bundlingReader = bundlingReader;
     this.confirmation = confirmation;
     this.store = store;
     this.search = search;
@@ -147,6 +162,115 @@ public class Ordering {
             gaps.add(new DeliveryChangeGap(number, DeliveryChangeGap.CHAIN_BROKEN));
           }
         });
+    return gaps;
+  }
+
+  // ---- 結束と出荷（U7。社内の担当者だけ） ----
+
+  /** 結束指示（BR40.1）。出荷日が今日のときは、使う入荷分も示す。何も変えない。 */
+  public Result<BundlingInstruction> getBundlingInstruction(Actor actor, LocalDate shipDate) {
+    var denied = Ordering.<BundlingInstruction>requireStaff(actor);
+    if (denied != null) {
+      return denied;
+    }
+    try {
+      return Result.done(bundlingReader.instruction(shipDate));
+    } catch (RuntimeException e) {
+      return busyOrThrow(e);
+    }
+  }
+
+  /** 選んだ受注を結束済みにする（BR40.2 から BR40.5）。全部かゼロ。 */
+  public Result<List<Order>> bundleOrders(Actor actor, List<BundlingTarget> targets) {
+    var denied = Ordering.<List<Order>>requireStaff(actor);
+    if (denied != null) {
+      return denied;
+    }
+    return bundling.bundle(actor, targets);
+  }
+
+  /** 選んだ結束済みの受注を、出荷済みにする（BR41.1）。全部かゼロ。 */
+  public Result<List<Order>> shipOrders(Actor actor, List<BundlingTarget> targets) {
+    var denied = Ordering.<List<Order>>requireStaff(actor);
+    if (denied != null) {
+      return denied;
+    }
+    return shipping.ship(actor, targets);
+  }
+
+  /** 受付済みの受注を、出荷できずにし、使用予定を外す（BR42.1、BR42.2）。 */
+  public Result<Order> markCouldNotShip(Actor actor, String orderNumber, int version) {
+    var denied = Ordering.<Order>requireStaff(actor);
+    if (denied != null) {
+      return denied;
+    }
+    return couldNotShipping.markCouldNotShip(actor, orderNumber, version);
+  }
+
+  /** 出荷できずの月ごとの件数（BR42.3）。0 件の月も含め、新しい月を先に。 */
+  public Result<List<MonthCount>> countCouldNotShipByMonth(
+      Actor actor, @Nullable YearMonth from, @Nullable YearMonth to) {
+    var denied = Ordering.<List<MonthCount>>requireStaff(actor);
+    if (denied != null) {
+      return denied;
+    }
+    var end = to == null ? YearMonth.from(calendar.today()) : to;
+    var begin = from == null ? BundlingRules.defaultFrom(calendar.today()) : from;
+    var problem = BundlingRules.checkMonths(begin, end, calendar.today());
+    if (problem != null) {
+      return Result.refused(Refusal.INVALID_INPUT, problem);
+    }
+    try {
+      return Result.done(bundlingReader.couldNotShipByMonth(begin, end));
+    } catch (RuntimeException e) {
+      return busyOrThrow(e);
+    }
+  }
+
+  /** 出荷できずにした日が、その月の受注（BR42.3）。 */
+  public Result<List<Order>> listCouldNotShipOfMonth(Actor actor, YearMonth month) {
+    var denied = Ordering.<List<Order>>requireStaff(actor);
+    if (denied != null) {
+      return denied;
+    }
+    try {
+      return Result.done(bundlingReader.couldNotShipOf(month));
+    } catch (RuntimeException e) {
+      return busyOrThrow(e);
+    }
+  }
+
+  /** 出荷日が shipDate の、結束済みの受注（出荷の区切り。届け先つき）。 */
+  public Result<List<Order>> listBundledOrders(Actor actor, LocalDate shipDate) {
+    var denied = Ordering.<List<Order>>requireStaff(actor);
+    if (denied != null) {
+      return denied;
+    }
+    try {
+      return Result.done(bundlingReader.bundledOn(shipDate));
+    } catch (RuntimeException e) {
+      return busyOrThrow(e);
+    }
+  }
+
+  /** 今日の作業の、結束と出荷の材料（BR43.1、BR43.2）。待ちきれなければ BusyException を投げる（今日の作業が失敗として扱う）。 */
+  public ShipmentSummary readShipmentSummary() {
+    return bundlingReader.shipmentSummary();
+  }
+
+  /** 結束の行と受注のずれ（確認用の命令が数える。BR44.3）。確認用の番号（CHECK-）は数えない。 */
+  public List<BundlingGap> bundlingGaps() {
+    var gaps = new ArrayList<BundlingGap>();
+    store
+        .bundleRecordMissing()
+        .forEach(n -> gaps.add(new BundlingGap(n, BundlingGap.RECORD_MISSING)));
+    store
+        .bundleQuantityMismatch()
+        .forEach(n -> gaps.add(new BundlingGap(n, BundlingGap.QUANTITY_MISMATCH)));
+    store
+        .bundleRecordOrphan()
+        .forEach(n -> gaps.add(new BundlingGap(n, BundlingGap.RECORD_ORPHAN)));
+    store.plannedUseLeft().forEach(n -> gaps.add(new BundlingGap(n, BundlingGap.PLANNED_USE_LEFT)));
     return gaps;
   }
 

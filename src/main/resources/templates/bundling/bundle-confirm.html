@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('結束の確かめ', ~{::main})}">
+<body>
+<main id="main" tabindex="-1" class="narrow">
+  <h1>この受注を結束しますか</h1>
+  <div data-testid="bundle-confirm">
+    <p th:each="fact : ${facts}" th:text="${fact}"></p>
+  </div>
+  <div class="actions">
+    <a class="button" th:href="@{${back}}" data-testid="cancel">やめる</a>
+    <form method="post" th:action="@{/bundling/bundle}">
+      <input type="hidden" name="shipDate" th:value="${shipDate}">
+      <input type="hidden" name="confirmed" value="true">
+      <input th:each="t : ${targets}" type="hidden" name="target" th:value="${t}">
+      <button type="submit" class="primary" data-testid="confirm">結束する</button>
+    </form>
+  </div>
+</main>
+</body>
+</html>

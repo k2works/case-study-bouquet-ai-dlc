@@ -739,3 +739,59 @@ cli: "check-orders は、受注と使用予定の確かめに続けて、履歴�
 health: "/health/ready は、履歴の表の読み取りも同じ 1 つの文で確かめる（probe: order_delivery_change）"
 web: "S6 の詳細に、確かめ（GET /orders/{n}?newDate=）、確定（POST /orders/{n}/delivery）、取り消しの確かめと確定（GET、POST /orders/{n}/cancel）、履歴の欄を足した。場所に残す問い合わせは newDate（実在する日付だけ）、changed、cancelled"
 ```
+
+## U7 が足した名前（Code Generation、Unit ⑦）
+
+```yaml
+contracts_added_by: U7
+  K8:                              # Ordering に 8 つの入口と 1 つの確認を足した。社内の入口は担当者の Actor だけが呼べる（得意先と SYSTEM は not-logged-in）。確かめは Ordering.requireStaff（U6 と同じ型。設計書の Accounts.identifyStaff(actor) とは違う）
+    entries:
+      - name: getBundlingInstruction
+        input: { actor: Actor, shipDate: date }
+        output: BundlingInstruction { today, products, itemTotals, sufficient, insufficient, lotUses, overdue }
+        refusals: [not-logged-in, lock-timeout]      # 今日以外は入荷分を読まない
+      - name: bundleOrders
+        input: { actor: Actor, targets: List<BundlingTarget { orderNumber, version }> }      # 1 回 50 件まで（BundlingRules.MAX_TARGETS。測って決めた）
+        output: List<Order>
+        refusals: [not-logged-in, not-found, invalid-input, changed-by-other, transition-not-allowed, date-passed, not-yet, materials-not-available, lock-timeout]
+      - name: shipOrders
+        input: { actor: Actor, targets: List<BundlingTarget> }
+        output: List<Order>
+        refusals: [not-logged-in, not-found, invalid-input, changed-by-other, transition-not-allowed, lock-timeout]
+      - name: markCouldNotShip
+        input: { actor: Actor, orderNumber: text, version: int }
+        output: Order
+        refusals: [not-logged-in, not-found, changed-by-other, transition-not-allowed, not-yet, lock-timeout]
+      - name: countCouldNotShipByMonth
+        input: { actor: Actor, fromMonth: month?, toMonth: month? }
+        output: List<MonthCount>      # 0 件の月を含む。既定は過去 12 か月、最大 36 か月
+        refusals: [not-logged-in, invalid-input, lock-timeout]
+      - name: listCouldNotShipOfMonth
+        input: { actor: Actor, month: month }
+        output: List<Order>
+        refusals: [not-logged-in, lock-timeout]
+      - name: listBundledOrders
+        input: { actor: Actor, shipDate: date }
+        output: List<Order>
+        refusals: [not-logged-in, lock-timeout]
+    reads: [readShipmentSummary, bundlingGaps]      # 担当者を持たない。ShipmentSummary { unrecordedTotal, unrecorded（10 件まで）, openToday }、BundlingGap { orderNumber, kind }。kind は bundle-record-missing、bundle-quantity-mismatch、bundle-record-orphan、planned-use-left
+  K5:
+    added: [planLotAllocation, consumeLotsForBundling]      # 前者は読み取り（取引を使わない）、後者は呼んだ取引の中だけ
+    stock_change_kind_added: bundled                          # 受注番号つき（order_number）
+  K3:
+    operation_kinds_added: [order.bundled, order.shipped, order.could-not-ship]      # 内容は注文番号と結果の言葉だけ
+  K10:
+    notice_kinds_added: [shipment-unrecorded]                 # 出荷日が過ぎても出荷も出荷できずも記録がない受注。順序 50
+    today_counts_added: ["結束と出荷"]
+  K1:
+    gates_added: [StaffReadGate（2 席、待ち 3 秒）, BundlingLane（1 席、待ち 5 秒）]      # 結束は列を通ってから共通の門（runChangingStock）へ入る。出荷は StaffReadGate と 1 つの取引だけ
+  calculation_added: [LotAllocator, BundlingRules, BundlingInstructionRules, MonthlyCounts]   # 行の通過 95% 以上をクラス単位でも守る
+  lock_order: "単品（コード順）、受注の行（注文番号順）"
+  tables_added: []
+  indexes_added: [shop_order_could_not_ship_idx, stock_change_order_idx]      # V7
+refusal_reasons_added: [date-passed, not-yet]
+operation_kinds_added: [order.bundled, order.shipped, order.could-not-ship]
+events_added: [order.bundle-completed, order.bundle-rejected, order.bundle-failed, order.ship-completed, order.ship-failed, order.could-not-ship-completed, order.bundling-instruction-read, order.could-not-ship-counted]
+cli: "check-orders は、結束の整合の 4 種類のずれも数える"
+web: "S7: GET /bundling、POST /bundling/bundle、GET /bundling/shipping、POST /bundling/ship、GET/POST /bundling/could-not-ship/{orderNumber}、GET /bundling/could-not-ship-counts と /{month}。場所に残す問い合わせは shipDate、fromMonth、toMonth、month、bundledCount、shippedCount、couldNotShipped（target は残さない）"
+```

@@ -178,7 +178,7 @@ class SixthMigrationTest {
         .update();
     var migration = new DatabaseMigration(target.ownerDataSource());
 
-    assertThat(migration.migrate()).isEqualTo(1);
+    assertThat(migration.migrate()).isEqualTo(2);
     assertThat(migration.migrate()).isZero();
 
     assertThat(

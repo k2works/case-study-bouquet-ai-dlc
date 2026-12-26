@@ -30,6 +30,13 @@ final class OrderCase {
     this.app = TestApp.withoutWeb(database.app(), clock, properties);
   }
 
+  /** 問い合わせの名前を queries に書き留める版。 */
+  OrderCase(TestDatabase database, java.util.List<String> queries) {
+    this.database = database;
+    this.clock = new TestClock(START);
+    this.app = TestApp.recordingQueries(database.app(), clock, queries);
+  }
+
   JdbcClient owner() {
     return database.asOwner();
   }

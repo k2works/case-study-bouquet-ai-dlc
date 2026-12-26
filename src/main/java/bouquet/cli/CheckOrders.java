@@ -1,5 +1,6 @@
 package bouquet.cli;
 
+import bouquet.ordering.BundlingGap;
 import bouquet.ordering.DeliveryChangeGap;
 import bouquet.ordering.OrderTotal;
 import bouquet.ordering.Ordering;
@@ -58,6 +59,10 @@ class CheckOrders {
     for (var gap : ordering.deliveryChangeGaps()) {
       gaps.add(describe(gap));
     }
+    // U7: 結束の記録と受注のずれ（結束済みで入荷分の記録がない、本数が合わない、記録だけが残る、使用予定が残る）。
+    for (var gap : ordering.bundlingGaps()) {
+      gaps.add(describe(gap));
+    }
     if (gaps.isEmpty()) {
       return Result.done("受注 %d件 と使用予定 %d件 に、ずれはありません。\n".formatted(orders.size(), uses.size()));
     }
@@ -71,6 +76,17 @@ class CheckOrders {
 
   private static List<String> firstTen(List<String> gaps) {
     return gaps.stream().limit(10).map(gap -> gap.substring(0, gap.indexOf(' '))).toList();
+  }
+
+  private static String describe(BundlingGap gap) {
+    return gap.orderNumber()
+        + switch (gap.kind()) {
+          case BundlingGap.RECORD_MISSING -> " 結束済みなのに、入荷分の記録がありません";
+          case BundlingGap.QUANTITY_MISMATCH -> " 結束の記録の本数が、受注の材料の本数と合いません";
+          case BundlingGap.RECORD_ORPHAN -> " 結束済みでないのに、結束の記録があります";
+          case BundlingGap.PLANNED_USE_LEFT -> " 結束済みか出荷できずなのに、使用予定が残っています";
+          default -> " 結束の整合にずれがあります（" + gap.kind() + "）";
+        };
   }
 
   private static String describe(DeliveryChangeGap gap) {

@@ -27,7 +27,10 @@ public final class SecurityHeaders {
 
   /** 検索の語を扱う社内の画面（S6 の /orders、S9 の /customers）と、得意先の画面は no-referrer。 */
   public static String referrerPolicyOf(String path) {
-    return isPrivate(path, "/shop") || isPrivate(path, "/orders") || isPrivate(path, "/customers")
+    return isPrivate(path, "/shop")
+            || isPrivate(path, "/orders")
+            || isPrivate(path, "/customers")
+            || isPrivate(path, "/bundling")
         ? "no-referrer"
         : "same-origin";
   }

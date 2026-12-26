@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page('出荷できずの受注', ~{::main})}">
+<body>
+<main id="main" tabindex="-1">
+  <p><a th:href="@{/bundling/could-not-ship-counts}">月ごとの件数へ戻る</a></p>
+  <h1><span th:text="${month}"></span> に出荷できずにした受注</h1>
+  <p th:if="${message}" class="notice notice-error" role="alert" data-testid="message"><span aria-hidden="true">x</span> <span th:text="${message}"></span></p>
+  <p th:if="${orders.isEmpty() and message == null}" class="notice" data-testid="empty">この月に出荷できずにした受注はありません。</p>
+  <ul th:unless="${orders.isEmpty()}" data-testid="orders">
+    <li th:each="order : ${orders}">
+      <a th:href="@{/orders/{n}(n=${order.orderNumber()})}" th:text="${order.orderNumber()}"></a>
+      <span th:text="${order.productName()} + '（' + ${order.couldNotShipOn()} + '）'"></span>
+    </li>
+  </ul>
+</main>
+</body>
+</html>

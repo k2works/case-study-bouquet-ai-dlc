@@ -25,6 +25,8 @@ public record StockChange(
   public enum Kind {
     RECEIVED,
     INITIAL,
+    /** 結束で使った分（U7）。受注番号は、増減の表の列に持つ。 */
+    BUNDLED,
     DISPOSED,
     DAMAGED,
     MISCOUNTED
