@@ -483,12 +483,12 @@
                                 </thead>
                                 <tbody>
                                 <tr>
-                                    <td>ck_ord_order_status</td>
-                                    <td>((status)::text &#61; ANY ((ARRAY[&#39;ORDERED&#39;::character varying, &#39;SHIPPED&#39;::character varying])::text[]))</td>
-                                </tr>
-                                <tr>
                                     <td>ck_ord_order_price</td>
                                     <td>(price &gt;&#61; 0)</td>
+                                </tr>
+                                <tr>
+                                    <td>ck_ord_order_status</td>
+                                    <td>((status)::text &#61; ANY ((ARRAY[&#39;ORDERED&#39;::character varying, &#39;SHIPPED&#39;::character varying])::text[]))</td>
                                 </tr>
                                 <tr>
                                     <td>ck_ord_order_change_count</td>
