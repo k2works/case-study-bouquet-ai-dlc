@@ -215,6 +215,28 @@ class ShippingServiceTest {
     }
 
     @Test
+    void 不足する単品を含まない受注は_影響を受ける受注に数えない() {
+        // もう 1 つの単品（チューリップ）は十分にある。その商品の受注は、バラの不足の影響を受けない
+        long supplierId = catalog.findItemInfo(roseId).orElseThrow().supplierId();
+        long tulipId = catalog.registerItem("出荷試験のチューリップ", 7, 1, 1, supplierId).id().value();
+        long tulipProductId = catalog.registerProduct("出荷試験のチューリップの花束", 3000,
+                List.of(new CompositionLine(new ItemId(tulipId), 2))).id().value();
+        long tulipPurchaseId = procurement.place(tulipId, supplierId, 20, d(2)).id().value();
+        stockUp(10);
+        procurement.receive(tulipPurchaseId, d(2), 20, null);
+        long affected = place("k1");   // バラ 3 本（出荷日 6/9）
+        long unaffected = ((PlaceResult.Placed) orders.place(new PlaceCommand(customerId, "k2", tulipProductId,
+                "山田花子", "東京都千代田区 1-1", "03-0000-0000", d(10), null))).orderId();
+        jdbc.update("UPDATE stk_lot SET quantity = 1 WHERE item_id = ?", roseId);   // バラが傷んで不足する
+        now("2026-06-09T10:00:00");
+
+        var board = shipping.board();
+
+        assertThat(board.due()).extracting(OrderService.OrderView::orderId).containsExactlyInAnyOrder(affected, unaffected);
+        assertThat(board.affectedOrderIds()).containsExactly(affected);
+    }
+
+    @Test
     void 不足がなければ_影響を受ける受注はなく_不足の本数は0() {
         stockUp(10);
         place("k1");
