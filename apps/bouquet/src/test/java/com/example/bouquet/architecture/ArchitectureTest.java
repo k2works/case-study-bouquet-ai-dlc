@@ -165,6 +165,40 @@ class ArchitectureTest {
                     "com.example.bouquet.procurement..")
             .because("受注のドメインは、他の Unit の型を知らない。値（ID・数量）だけで受け取る");
 
+    // ---- Bolt 4 の Unit（shipping）の依存の向き（ADR-0004。shipping → order・stock。逆行しない） ----
+
+    @ArchTest
+    static final ArchRule unit_shippingは受注と在庫の契約だけを使う = noClasses()
+            .that().resideInAPackage("com.example.bouquet.shipping..")
+            .should().dependOnClassesThat().resideInAnyPackage("com.example.bouquet.catalog..",
+                    "com.example.bouquet.order.domain..", "com.example.bouquet.order.adapter..",
+                    "com.example.bouquet.stock.domain..", "com.example.bouquet.stock.adapter..",
+                    "com.example.bouquet.customer..", "com.example.bouquet.account.domain..",
+                    "com.example.bouquet.procurement..");
+
+    @ArchTest
+    static final ArchRule 受注と在庫は出荷に依存しない = noClasses()
+            .that().resideInAnyPackage("com.example.bouquet.order..", "com.example.bouquet.stock..",
+                    "com.example.bouquet.catalog..", "com.example.bouquet.procurement..",
+                    "com.example.bouquet.customer..", "com.example.bouquet.account..")
+            .should().dependOnClassesThat().resideInAPackage("com.example.bouquet.shipping..")
+            .because("依存 DAG は shipping → order・stock。受注と在庫は、出荷を知らない");
+
+    @ArchTest
+    static final ArchRule 出荷のドメインは他のUnitに依存しない = noClasses()
+            .that().resideInAPackage("com.example.bouquet.shipping.domain..")
+            .should().dependOnClassesThat().resideInAnyPackage("com.example.bouquet.order..",
+                    "com.example.bouquet.stock..", "com.example.bouquet.catalog..", "com.example.bouquet.customer..",
+                    "com.example.bouquet.account..", "com.example.bouquet.procurement..")
+            .because("出荷のドメインは、他の Unit の型を知らない。値（受注 ID・日付）だけで持つ");
+
+    @ArchTest
+    static final ArchRule 出荷の消し込みを呼ぶのは出荷のサービスだけ = noClasses()
+            .that().resideOutsideOfPackages("..shipping.application..", "..stock..")
+            .should().callMethod(com.example.bouquet.stock.application.StockService.class,
+                    "consume", long.class, java.util.List.class)
+            .because("在庫の消し込みは出荷の登録と同じトランザクションで行う。出荷のサービスを通してだけ呼ぶ（ADR-0003）");
+
     // ---- 自動発注しない（BR-08。P9） ----
 
     @ArchTest
