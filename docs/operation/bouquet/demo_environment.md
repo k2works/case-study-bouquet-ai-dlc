@@ -4,7 +4,7 @@ title: "デモ環境手順書（Heroku）"
 description: "bouquet のデモ環境（Heroku bouquet-demo、Eco dyno、H2）の構成、配備、確認、停止の手順。Java アプリケーションデモ環境構築ガイドの値を埋めたもの。"
 tags: [operation, demo, heroku]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T00:59:31Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T01:15:25Z }
 ---
 
 # デモ環境手順書（Heroku）
@@ -35,6 +35,8 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T00:59:31Z }
 - `prod` では有効にできません（有効にすると起動を止めます）。本番の経営者は、従来どおり環境変数（`INITIAL_OWNER_LOGIN_ID`・`INITIAL_OWNER_PASSWORD`）から作ります。
 - 直前のログインから 30 秒以内は、同じ認証コードを再利用できないため拒まれます。少し待ってからページを開き直します。拒まれた回数は、ロックの回数に数えられます（5 回で 15 分）。
 - デモ環境へは、配備すると反映されます。デモ環境の URL を知っていれば誰でも経営者として入れるため、**実データを入れないこと**を守ります。
+
+- ログインの失敗は、送信元（IP）ごとにも数えます（Bolt 4・H4）。既定は 10 分で 20 回で、超えると、その送信元からのログインを受け付けず `/login?throttled` へ戻します（設定: `bouquet.account.login-throttle.max-failures`・`window-minutes`）。記録はメモリだけで、再起動で消えます。締め出されたときは、10 分待つか、デモ環境を再起動します。送信元は `X-Forwarded-For` から求めるため、Heroku のルーターが付けた値を信頼しています（他の配備では前提を確かめること）。
 
 > 認証は Bolt 3 で実装済み（ADR-0007）です。この自動入力は、実データのないデモ環境に限った例外で、公開の資格情報を画面に入れています。実データを入れる環境では無効にします（`prod` では起動を止めます）。
 > 出荷（`/admin/shipments`）はフローリストと経営者だけが開けます。デモ環境は経営者で入るので、画面を確かめられます。
