@@ -4,7 +4,7 @@ title: "UI 設計 - フレール・メモワール WEB ショップシステム"
 description: "OOUX によるオブジェクトの整理、画面一覧と URL、画面遷移図、主要画面のイメージ（salt）、入力・拒否・エラーのインタラクション、アクセシビリティの方針を定めた UI 設計。画面は Thymeleaf のサーバー側描画。"
 tags: [design, ui]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T13:00:00Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T00:50:21Z }
 ---
 
 # UI 設計 - フレール・メモワール WEB ショップシステム
@@ -286,6 +286,8 @@ salt 図で、項目と配置を示す。見た目の詳細（色・余白）は
 }
 @endsalt
 ```
+
+実装の補足（Bolt 4）: 一覧は今日の出荷日に固定し、日付の指定は持たない。出荷日が過ぎて受注済のままの受注は「出荷漏れ」として別に示す。単品ごとの必要数量は、今日使える在庫と比べ、足りなければ「不足」と示す。「出荷を登録」は確認の画面（`/admin/shipments/{orderId}/confirm`）を挟み、POST のあと一覧へ戻す（PRG）。フローリストと経営者だけが使える。
 
 ### 4.7 A-09 受注一覧
 
