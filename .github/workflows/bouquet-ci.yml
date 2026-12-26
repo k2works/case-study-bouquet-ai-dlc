@@ -66,8 +66,8 @@ jobs:
     if: ${{ github.ref == 'refs/heads/take-1' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # 配備できるブランチを take-1 だけにした Environment。secret HEROKU_API_KEY と、変数 HEROKU_APP を持ちます
-    environment: demo
+    # 配備できるブランチを take-1 だけにした Environment（demo-take1）。secret HEROKU_API_KEY と、変数 HEROKU_APP を持ちます
+    environment: demo-take1
     # 配備どうしは 1 つずつ動かします。release の途中で止めません
     concurrency:
       group: deploy-demo
