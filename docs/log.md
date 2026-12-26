@@ -1,6 +1,7 @@
 # Docs Update Log
 
 ## 2026-12-26
+* **Update**: [Bolt 4 計画](/development/bouquet/bolt_4_plan.md) の Plan Approval を記録（k2works が第 8 章の 7 項目を提案どおりで承認。US-14 の受入条件の読み替え、冪等な結果での返却、出荷一覧はフローリスト・経営者のみ、H2〜H4 を Bolt 4 に入れる）
 * **Update**: [bolt_4_plan](/development/bouquet/bolt_4_plan.md) を更新（claude-code/claude-sonnet-5-5）
 * **Update**: [release_plan](/development/bouquet/release_plan.md) を更新（claude-code/claude-sonnet-5-5）
 * **Creation**: [Bolt 4 計画](/development/bouquet/bolt_4_plan.md) を初稿として作成（unit-shipping の US-13・14、在庫の消し込み、MVP の縦切り、Bolt 3 のレビューの前提 H2〜H4。22 ステップ。Plan Approval 待ち。claude-code/claude-sonnet-5-5）

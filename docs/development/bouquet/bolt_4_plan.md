@@ -1,7 +1,7 @@
 ---
 type: Plan
 title: "Bolt 4 計画 - unit-shipping（出荷の確認と登録）"
-description: "Bolt 4 の計画。出荷対象と必要な花材の確認（US-13）と出荷の登録（US-14）を作り、在庫の消し込みまで含めて MVP の縦切り（注文 → 確保 → 発注 → 入荷 → 出荷）を 1 周させる。Bolt 3 のレビューの前提（H2〜H4）を先に整える。Plan Approval 待ち。"
+description: "Bolt 4 の計画。出荷対象と必要な花材の確認（US-13）と出荷の登録（US-14）を作り、在庫の消し込みまで含めて MVP の縦切り（注文 → 確保 → 発注 → 入荷 → 出荷）を 1 周させる。Bolt 3 のレビューの前提（H2〜H4）を先に整える。Plan Approval 済み（2026-12-26）。ステップ 2 から実施。"
 tags: [plan, bolt, shipping]
 status: draft
 generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T00:06:12Z }
@@ -165,7 +165,7 @@ ShippingService ..> ItemStock : 契約（DTO）
 
 ### 計画と設計
 
-- [ ] 1. この計画の Plan Approval（人）
+- [x] 1. この計画の Plan Approval（人）。2026-12-26 に、第 8 章の提案どおりで承認（k2works。「Bolt 4 を提案どおりで承認」）
 - [ ] 2. 受入シナリオの起案（Gherkin。US-13・US-14、縦切りの E2E。論点 10 の救済と、不足・出荷済・未来日の拒否を含む）
 - [ ] 3. 設計の反映: `domain-model.md` 3.6（消し込みの契約、救済の規則）、`data-model.md`（V5 の確定）、`ui_design.md` A-11、`user_story.md` の US-14（受入条件の読み替え。B2）
 
@@ -229,6 +229,8 @@ ShippingService ..> ItemStock : 契約（DTO）
 | R6 | Bolt 3 の手動確認が未了のまま、MVP の完成を宣言する | 画面の不具合の見逃し | ステップ 20 で Bolt 3 の分もまとめて確認する |
 
 ## 8. 人の判断が必要な点（Plan Approval で）
+
+**2026-12-26 に、7 項目すべて提案どおりで承認された。** 項目 6（スキーマ V5・認可・認証まわり）は、方針の承認で、実装後の最後の一覧で事後の承認を受ける。項目 7（クラウドの選定）は承認の対象外で、未決のまま。
 
 | # | 判断 | 提案 |
 | :--- | :--- | :--- |
