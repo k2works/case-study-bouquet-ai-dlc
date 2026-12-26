@@ -6,6 +6,7 @@
 <main>
   <h2>出荷一覧（出荷日 <span th:text="${board.date()}">2026-06-09</span>）</h2>
   <div th:replace="~{fragments/messages :: flash}"></div>
+  <div th:if="${error}" class="errors" role="alert" th:text="${error}">誤り</div>
 
   <h3>当日出荷の受注</h3>
   <table>

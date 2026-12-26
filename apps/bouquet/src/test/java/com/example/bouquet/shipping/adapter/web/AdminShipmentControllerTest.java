@@ -67,6 +67,18 @@ class AdminShipmentControllerTest {
     }
 
     @Test
+    void 一覧は_登録を拒んだ理由を画面に表示する() throws Exception {
+        when(shipping.board()).thenReturn(new ShippingBoard(TODAY, List.of(order(1, TODAY)), List.of(),
+                List.of(new NeedView(1L, "バラ", 6, 5))));
+
+        mvc.perform(get("/admin/shipments").with(user("u").roles("FLORIST"))
+                        .flashAttr("error", "「バラ」が足りないため、出荷を登録できません"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("「バラ」が足りないため、出荷を登録できません")));
+    }
+
+
+    @Test
     void 出荷対象がなければ_該当なしと示す() throws Exception {
         when(shipping.board()).thenReturn(new ShippingBoard(TODAY, List.of(), List.of(), List.of()));
 
