@@ -4,7 +4,7 @@ title: "データモデル - フレール・メモワール WEB ショップシ�
 description: "概念データモデルと論理データモデル（テーブル定義・制約・索引・ER 図）。ドメインモデルの集約に対応させ、Unit ごとの表の接頭辞、Unit をまたぐ参照の方針、H2 と PostgreSQL の両方で通る型の方針を定める。"
 tags: [design, data-model]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T11:35:04Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T11:47:33Z }
 ---
 
 # データモデル - フレール・メモワール WEB ショップシステム
@@ -247,6 +247,7 @@ package "unit-date-change（フェーズ 3）" {
     * status : VARCHAR(20)
     * requested_at : TIMESTAMP
     decided_at : TIMESTAMP
+    open_order_id : BIGINT <<UNIQUE>>
   }
 }
 
@@ -482,6 +483,7 @@ UNIQUE (customer_id, name, address, phone)。同じ内容は 1 件にまとま�
 | status | VARCHAR(20) | NOT NULL、CHECK (IN ('REQUESTED','CONFIRMED','REJECTED')) | 申込中 / 確定 / 不可 |
 | requested_at | TIMESTAMP | NOT NULL | 申込日時 |
 | decided_at | TIMESTAMP | NULL 可 | 判断した日時 |
+| open_order_id | BIGINT | NULL 可、UNIQUE | 申込中のときだけ受注 ID（`order_id` と同じ）、判断済みでは NULL。UNIQUE は NULL を複数許すので、「同じ受注の申込中は 1 件まで」だけを H2・PostgreSQL のどちらでも拒める（同時の申込の最後の砦）。CHECK で、状態との食い違い（申込中なのに NULL、判断済みなのに値あり）を拒む（V7） |
 
 - 索引: `(order_id, status)`（申込中の確認）、`(status, requested_at)`（一覧）。`order_id` は Unit をまたぐので外部キーを張らない。
 - 確定・不可になった行は変わらない（終端。ADR-0010）。判断した人は列に持たず、ログに残す（誰が・いつ・どの受注を）。
