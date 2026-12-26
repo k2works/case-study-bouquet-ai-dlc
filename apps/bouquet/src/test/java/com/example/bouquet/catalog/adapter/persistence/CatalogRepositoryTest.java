@@ -151,8 +151,9 @@ class CatalogRepositoryTest {
         assertThat(products.findById(untouched.id())).contains(untouched);
     }
 
+    /** 外部キー違反で失敗すること。巻き戻し（更新前が残ること）は、サービス層の @Transactional で担保する（このテストは、同じトランザクションの中なので確かめない）。 */
     @Test
-    void 構成の更新が外部キー違反で失敗しても_更新前の商品が残る() {
+    void 構成の更新が存在しない単品を指すと_外部キー違反で失敗する() {
         SupplierId supplierId = newSupplier();
         ItemId rose = items.save(Item.register("バラ", 7, 10, 2, supplierId)).id();
         Product saved = products.save(Product.register("バラの花束", 3000,

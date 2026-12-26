@@ -75,6 +75,11 @@ public class MyBatisOrderRepository implements OrderRepository {
     }
 
     @Override
+    public int countShippedOn(LocalDate shipDate) {
+        return mapper.countShippedOn(shipDate);
+    }
+
+    @Override
     public List<Order> search(OrderSearch search) {
         return mapper.search(search.shipDateFrom(), search.shipDateTo(), search.deliveryDateFrom(),
                 search.deliveryDateTo(), search.status() == null ? null : search.status().name())

@@ -136,6 +136,15 @@ class OrderRepositoryTest {
     }
 
     @Test
+    void 出荷済の件数は_出荷日が指定の日の出荷済だけを数える() {
+        seedForSearch();   // 出荷済は s-b（届け日 6/12 → 出荷日 6/11）と s-d（6/15 → 6/14）
+
+        assertThat(repository.countShippedOn(LocalDate.of(2026, 6, 11))).isEqualTo(1);
+        assertThat(repository.countShippedOn(LocalDate.of(2026, 6, 14))).isEqualTo(1);
+        assertThat(repository.countShippedOn(LocalDate.of(2026, 6, 9))).isZero();   // s-a は未出荷
+    }
+
+    @Test
     void 条件がなければ_届け日の昇順ですべての受注を返す() {
         seedForSearch();
 

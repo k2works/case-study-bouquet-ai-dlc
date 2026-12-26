@@ -41,6 +41,9 @@ public interface OrderMapper {
     @Select("SELECT " + COLUMNS + " FROM ord_order ORDER BY delivery_date, order_id")
     List<OrderRow> selectAll();
 
+    @Select("SELECT COUNT(*) FROM ord_order WHERE ship_date = #{shipDate} AND status = 'SHIPPED'")
+    int countShippedOn(@Param("shipDate") LocalDate shipDate);
+
     /** 条件のあるものだけを AND で絞り込む。出荷日の絞り込みは索引 ix_ord_order_ship (ship_date, status) が効く。 */
     @Select("<script>SELECT " + COLUMNS + " FROM ord_order WHERE 1 = 1"
             + "<if test='shipDateFrom != null'> AND ship_date &gt;= #{shipDateFrom}</if>"

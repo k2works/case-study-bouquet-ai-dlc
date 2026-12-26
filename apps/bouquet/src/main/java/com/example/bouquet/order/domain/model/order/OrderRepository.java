@@ -32,6 +32,9 @@ public interface OrderRepository {
     /** 届け日の昇順（同じ日は受注の順）。 */
     List<Order> findAll();
 
+    /** 出荷日が指定の日で、出荷済の受注の件数（SQL で数える。受注を読み込まない）。 */
+    int countShippedOn(LocalDate shipDate);
+
     /** 条件（出荷日・届け日の期間、状態）をすべて満たす受注。届け日の昇順（同じ日は受注の順）。 */
     List<Order> search(OrderSearch search);
 

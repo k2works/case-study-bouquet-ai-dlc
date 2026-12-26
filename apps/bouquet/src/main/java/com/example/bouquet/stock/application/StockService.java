@@ -295,8 +295,9 @@ public class StockService {
     private List<ItemStock> lockAll(List<Long> ascendingIds) {
         List<ItemStock> locked = new ArrayList<>();
         for (long id : ascendingIds) {
+            ItemInfo item = requireItem(id);   // 存在の検査が先。ロックを持ったまま catalog を読まない
             ItemStock stock = stocks.lock(new ItemStockId(id));
-            stock.alignExpectedArrivals(requireItem(id).shelfLifeDays());
+            stock.alignExpectedArrivals(item.shelfLifeDays());
             locked.add(stock);
         }
         return locked;
