@@ -2124,7 +2124,7 @@
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
       
-        構成
+        デモデータ（業務を再現した初期データ）
       
     </span>
   </a>
@@ -2135,7 +2135,7 @@
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
-        初回のセットアップ（実施済み）
+        構成
       
     </span>
   </a>
@@ -2146,7 +2146,7 @@
   <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        配備（手元から）
+        初回のセットアップ（実施済み）
       
     </span>
   </a>
@@ -2157,7 +2157,7 @@
   <a href="#_4" class="md-nav__link">
     <span class="md-ellipsis">
       
-        確認
+        配備（手元から）
       
     </span>
   </a>
@@ -2166,6 +2166,17 @@
       
         <li class="md-nav__item">
   <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        確認
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         デモの前に・ロールバック・停止
@@ -5832,13 +5843,63 @@
 <p>認証は Bolt 3 で実装済み（ADR-0007）です。この自動入力は、実データのないデモ環境に限った例外で、公開の資格情報を画面に入れています。実データを入れる環境では無効にします（<code>prod</code> では起動を止めます）。
 出荷（<code>/admin/shipments</code>）はフローリストと経営者だけが開けます。デモ環境は経営者で入るので、画面を確かめられます。</p>
 </blockquote>
-<h2 id="_1">構成<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<h3 id="_1">デモデータ（業務を再現した初期データ）<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h3>
+<p><code>dev</code> プロファイルでは、起動のたびに、フレール・メモワールの業務を再現したデータを登録します（<code>bouquet.demo-data.enabled</code>。DB が空のときだけ。実装は <code>DemoDataRunner</code>）。表へ直接は書かず、各 Unit のサービスを通して作るので、在庫の確保や出荷の消し込みも本物の経路で成立します。日付は起動した日からの相対です。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">区分</th>
+<th style="text-align: left;">内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">仕入先</td>
+<td style="text-align: left;">花園フラワーマーケット、グリーンファーム南房総（2 件）</td>
+</tr>
+<tr>
+<td style="text-align: left;">単品</td>
+<td style="text-align: left;">赤バラ・ピンクバラ・カーネーション・白ユリ・カスミソウ・ガーベラ・ユーカリ（7 件。品質維持日数・購入単位・リードタイム付き）</td>
+</tr>
+<tr>
+<td style="text-align: left;">商品</td>
+<td style="text-align: left;">記念日の赤バラ花束・母の日のカーネーション・やさしいピンクブーケ・ガーベラのお祝い花束・白ユリの贈答花束（5 件）</td>
+</tr>
+<tr>
+<td style="text-align: left;">在庫</td>
+<td style="text-align: left;">今日入荷した 7 単品のロット。ガーベラは仕入先の欠品で発注より 10 本少ない（入荷の差異）</td>
+</tr>
+<tr>
+<td style="text-align: left;">入荷待ち</td>
+<td style="text-align: left;">赤バラ・ガーベラ・カスミソウ・白ユリの発注済（在庫の推移に入荷予定として出る）</td>
+</tr>
+<tr>
+<td style="text-align: left;">得意先</td>
+<td style="text-align: left;"><code>demo-customer-1</code>〜<code>demo-customer-3</code>（パスワード <code>demo-customer-password</code>。山田・佐藤・鈴木）</td>
+</tr>
+<tr>
+<td style="text-align: left;">受注</td>
+<td style="text-align: left;">8 件。今日出す 5 件（届け日は明日。うち 1 件は出荷済）と、これから出す 3 件</td>
+</tr>
+<tr>
+<td style="text-align: left;">不足</td>
+<td style="text-align: left;">白ユリが輸送中に傷み（廃棄 3 本）、今日出す白ユリの 2 件ぶん（10 本）に足りない。出荷の画面に「不足」が出る</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>デモの流れの例: 出荷の画面で今日出す受注と必要な花材を見る → 白ユリの不足を確かめる → 出荷を登録する（足りる受注は出荷済になり、在庫が減る）→ 在庫の推移・発注・入荷の画面で入荷待ちを見る。</li>
+<li>デモ環境は、いつ起動しても「今日出す受注」を作れるよう、受付の締めを 23:59 にしています（<code>dev</code> の <code>bouquet.order.cutoff-time</code>。既定は 12:00）。このため、デモ環境では、夜まで当日出荷の注文を受け付けます。</li>
+<li>得意先の資格情報も、開発・デモ専用の公開の値です。<code>prod</code> では有効にできません（起動を止めます）。デモデータは再起動で初期状態に戻ります。</li>
+<li>出荷漏れ（出荷日が過ぎた受注）は、受注を過去の日付で作れないため、デモデータには含めません。</li>
+</ul>
+<h2 id="_2">構成<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <ul>
 <li>イメージは <code>apps/bouquet/Dockerfile</code> の <code>demo</code> ステージ（<code>runtime</code> に H2 を足したもの）。本番の成果物（<code>runtime</code>）に H2 は入りません。</li>
 <li>Config Vars: <code>SPRING_PROFILES_ACTIVE=dev</code>、<code>JAVA_TOOL_OPTIONS</code>（<code>-Xmx300m</code> など。512 MB に収める）、<code>DEMO_REVISION</code>（配備したコミット）。</li>
 <li><code>log-runtime-metrics</code> を有効化済み。メモリは約 260 MB（2026-12-25 の確認）。</li>
 </ul>
-<h2 id="_2">初回のセットアップ（実施済み）<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
+<h2 id="_3">初回のセットアップ（実施済み）<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>heroku<span class="w"> </span>login
 heroku<span class="w"> </span>container:login
 heroku<span class="w"> </span>apps:create<span class="w"> </span>bouquet-demo<span class="w"> </span>--stack<span class="w"> </span>container<span class="w"> </span>--region<span class="w"> </span>us
@@ -5847,7 +5908,7 @@ heroku<span class="w"> </span>config:set<span class="w"> </span>-a<span class="w
 heroku<span class="w"> </span>labs:enable<span class="w"> </span>log-runtime-metrics<span class="w"> </span>-a<span class="w"> </span>bouquet-demo
 </code></pre></div>
 <p>Windows では、<code>JAVA_TOOL_OPTIONS</code> の値の空白を含む引数は PowerShell から渡します（Git Bash では <code>C:\Program</code> のエラーで設定されないことがあった）。設定後は <code>heroku config -a bouquet-demo</code> で確かめます。</p>
-<h2 id="_3">配備（手元から）<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
+<h2 id="_4">配備（手元から）<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <p>develop ではなく <strong>take-4 の先頭</strong>（<code>origin/take-4</code> に push 済み、CI が緑）から配備します。</p>
 <div class="highlight"><pre><span></span><code><span class="nv">SHA</span><span class="o">=</span><span class="k">$(</span>git<span class="w"> </span>rev-parse<span class="w"> </span>HEAD<span class="k">)</span>
 docker<span class="w"> </span>buildx<span class="w"> </span>build<span class="w"> </span>--target<span class="w"> </span>demo<span class="w"> </span>--provenance<span class="o">=</span><span class="nb">false</span><span class="w"> </span>--sbom<span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="se">\</span>
@@ -5863,7 +5924,7 @@ heroku<span class="w"> </span>config:set<span class="w"> </span>-a<span class="w
 <li><code>buildx</code> に <code>oci-mediatypes=false</code>・<code>--provenance=false</code>・<code>--sbom=false</code> が必要です（Heroku は Docker v2 の manifest だけを受ける）。</li>
 <li>初回のビルドは数分かかります。</li>
 </ul>
-<h2 id="_4">確認<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<h2 id="_5">確認<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>heroku<span class="w"> </span>ps<span class="w"> </span>-a<span class="w"> </span>bouquet-demo
 heroku<span class="w"> </span>config<span class="w"> </span>-a<span class="w"> </span>bouquet-demo
 </code></pre></div>
@@ -5893,7 +5954,7 @@ heroku<span class="w"> </span>config<span class="w"> </span>-a<span class="w"> <
 </tr>
 </tbody>
 </table>
-<h2 id="_5">デモの前に・ロールバック・停止<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
+<h2 id="_6">デモの前に・ロールバック・停止<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>heroku<span class="w"> </span>restart<span class="w"> </span>-a<span class="w"> </span>bouquet-demo<span class="w">           </span><span class="c1"># データを初期状態に戻す（デモの前）</span>
 heroku<span class="w"> </span>releases<span class="w"> </span>-a<span class="w"> </span>bouquet-demo
 heroku<span class="w"> </span>rollback<span class="w"> </span>v&lt;番号&gt;<span class="w"> </span>-a<span class="w"> </span>bouquet-demo
