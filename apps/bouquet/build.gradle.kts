@@ -458,6 +458,19 @@ tasks.named<BootRun>("bootRun") {
     useLocalSettings()
 }
 
+tasks.register<BootRun>("bootRunDemo") {
+    group = "bouquet"
+    description = "デモを http://127.0.0.1:8080 で動かします。開発用のデータベースを、架空のデータで作り直します。"
+    mainClass = "com.bouquet.BouquetApplication"
+    classpath = sourceSets.main.get().runtimeClasspath
+    maxHeapSize = "1g"
+    useLocalSettings()
+    // dev に demo を重ねます。手元では、PC の中だけで受け付け、http でも Cookie が使えるようにします
+    environment("SPRING_PROFILES_ACTIVE", "dev,demo")
+    environment("SERVER_ADDRESS", "127.0.0.1")
+    environment("BOUQUET_COOKIES_SECURE", "false")
+}
+
 tasks.register<JavaExec>("seedStaff") {
     group = "bouquet"
     description = "開発用のスタッフ 4 人を作ります。2 回動かしても増えません。"

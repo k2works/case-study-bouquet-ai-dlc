@@ -11,9 +11,24 @@
       <form method="post" th:action="@{/staff/login}" novalidate data-busy="ログインしています…">
         <input type="hidden" name="return" th:value="${returnAddress}" />
         <th:block th:replace="~{web/parts :: field('email', 'メールアドレス', 'email', null, 'username')}"></th:block>
-        <th:block
-          th:replace="~{web/parts :: field('password', 'パスワード', 'password', null, 'current-password')}"
-        ></th:block>
+        <th:block th:unless="${demoPassword}">
+          <th:block
+            th:replace="~{web/parts :: field('password', 'パスワード', 'password', null, 'current-password')}"
+          ></th:block>
+        </th:block>
+        <!--/* デモ起動のときだけ、架空のスタッフのパスワードを入れておく */-->
+        <div th:if="${demoPassword}" class="field">
+          <label for="password">パスワード<span class="need">必須</span></label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            th:value="${demoPassword}"
+            autocomplete="current-password"
+            data-testid="password"
+            required
+          />
+        </div>
         <div class="actions">
           <button type="submit" class="primary" data-testid="login">ログインする</button>
         </div>
