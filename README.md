@@ -17,6 +17,22 @@
 
 - [花束問題V1.2](https://www.benkyoenkai.org/contents/Practice/Bouquet1-2)
 
+### take-2 ブランチの目的
+
+このブランチ（`take-2`）は、**AI-DLC の比較検証**のために、花束問題を AI-DLC（`/aidlc`）で作った版です。
+
+| 項目 | 内容 |
+| :--- | :--- |
+| 検証すること | AI が計画・生成し、人が承認ゲートで検証する進め方で、同じ花束問題をどこまで作れるか |
+| 条件 | claude-code-booster **あり**（ガイドは `docs/reference`、要約は `aidlc/spaces/default/knowledge/documents/booster`）、チームの知識（`aidlc/spaces/default/knowledge`）**あり** |
+| 進め方 | scope は mvp。Intent `261218-bouquet-web-shop` を Unit（U1 ウォーキングスケルトン〜U9 受注の取り消し）に分け、Unit ごとに設計、計画の承認、TDD でのコード生成、Build and Test、CI Pipeline まで進めた |
+| 記録 | AI-DLC の記録は `aidlc/spaces/default/intents/261218-bouquet-web-shop/`（監査の記録は公開しないため除く） |
+| 作るもの | WEB 受注、商品マスタ（花材・花束）、在庫推移の表示、電話注文、注文の取り消し、スタッフのログインを持つ Java 25 / Spring Boot のアプリ（`apps/bouquet/`） |
+| 品質の基準 | 行カバレッジは全体で 80% 以上、業務の規則は 90% 以上。書き方の検査の警告は 0 件 |
+| 範囲 | 最初の版は開発用の PC で動かす。デモ環境だけは Heroku に置く（架空のデータのみ） |
+
+`main` にはマージしません。ほかの条件の版とは、フェーズの区切りごとに成果物を比べるだけにします。
+
 ### 目的
 
 ### 前提
