@@ -256,6 +256,19 @@ public class CustomerManagementSteps {
         assertThat(destinations).extracting(DestinationView::name).containsOnly(name);
     }
 
+    @もし("^「([^」]*)」が「([^」]*)」の過去の届け先の ID を指定して注文画面を開く$")
+    public void 他人の届け先のIDを指定して開く(String who, String owner) throws Exception {
+        long foreignId = customers.destinations(actors.actor(owner).customerId).get(0).destinationId();
+        result = actors.open(actors.actor(who),
+                "/shop/products/" + ctx.productId(PRODUCT) + "/order?destinationId=" + foreignId);
+    }
+
+    @ならば("^注文画面に「([^」]*)」「([^」]*)」は入力されていない$")
+    public void 入力されていない(String name, String address) throws Exception {
+        assertThat(result.getResponse().getStatus()).isEqualTo(200);
+        assertThat(page()).doesNotContain(name).doesNotContain(address);
+    }
+
     @ならば("コピーできる届け先がないと示される")
     public void コピーできる届け先がない() throws Exception {
         assertThat(page()).contains("コピーできる届け先がありません");

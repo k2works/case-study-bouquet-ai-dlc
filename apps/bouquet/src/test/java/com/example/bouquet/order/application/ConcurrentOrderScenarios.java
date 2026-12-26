@@ -135,6 +135,8 @@ abstract class ConcurrentOrderScenarios {
         assertThat(results.stream().filter(r -> r instanceof PlaceResult.Rejected).count())
                 .isEqualTo(THREADS - stockQuantity);
         assertThat(ordersOfProduct()).isEqualTo(stockQuantity);
+        // 同じ届け先の同時の保存でも、1 件にまとまる（行ロックと NOT EXISTS・UNIQUE）
+        assertThat(customers.destinations(customerId)).hasSize(1);
         assertThat(jdbc.queryForObject("SELECT COALESCE(SUM(quantity), 0) FROM stk_reservation WHERE item_id = ?",
                 Integer.class, itemId)).isEqualTo(stockQuantity);
     }
@@ -165,6 +167,7 @@ abstract class ConcurrentOrderScenarios {
                 .allSatisfy(r -> assertThat(r).isInstanceOfSatisfying(OrderService.OrderViolation.class,
                         e -> assertThat(e.field()).isEqualTo("orderKey")));
         assertThat(ordersOfProduct()).isEqualTo(1);
+        assertThat(customers.destinations(customerId)).hasSize(1);
         assertThat(jdbc.queryForObject("SELECT COALESCE(SUM(quantity), 0) FROM stk_reservation WHERE item_id = ?",
                 Integer.class, itemId)).isEqualTo(1);
     }

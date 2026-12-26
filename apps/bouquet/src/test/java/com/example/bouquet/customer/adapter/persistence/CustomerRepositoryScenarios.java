@@ -79,10 +79,11 @@ abstract class CustomerRepositoryScenarios {
                 saved(null, "鈴木一郎", "080-1111-2222"),
                 saved(null, "John SMITH", "03-0000-0000"),
                 saved(null, "高橋 100%_花", "070-0000-0000"),
-                saved(null, "田中", "０９０－１２３４－０００１"));   // 全角の数字・ハイフンは、そのまま比べる（正規化は空白とハイフンだけ）
+                saved(null, "円\\記号", "070-0000-0001"),   // バックスラッシュ（LIKE のエスケープ文字）を含む氏名
+                saved(null, "田中", "０９０－１２３４－０００１"));   // 全角の数字は、そのまま比べる（無視するのは空白と、ハイフン（- と －）だけ）
 
         for (String keyword : List.of("佐藤", "花子", "佐藤花子", "佐藤 花子", "09012345678", "090-1234", "1234-56",
-                "1111", "smith", "SMITH", "john", "100%", "%", "_", "100%_花", "０９０", "－", "-", "  ", "",
+                "1111", "smith", "SMITH", "john", "100%", "%", "_", "\\", "円\\", "100%_花", "０９０", "－", "-", "  ", "",
                 "山本", "鈴木 一郎", "080 1111", "田中")) {
             CustomerSearch search = CustomerSearch.of(keyword);
             List<Long> expected = all.stream().filter(search::matches).map(c -> c.id().value()).sorted().toList();
