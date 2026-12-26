@@ -202,7 +202,8 @@ class ShippingServiceTest {
 
         assertThat(board.due()).isEmpty();
         assertThat(board.overdue()).extracting(OrderService.OrderView::orderId).containsExactly(orderId);
-        assertThat(board.needs()).isEmpty();
+        // 出荷漏れの受注も、今日出すなら花材が要る。必要な花材の合計に含める
+        assertThat(board.needs()).singleElement().satisfies(n -> assertThat(n.required()).isPositive());
     }
 
     @Test

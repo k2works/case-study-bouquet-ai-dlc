@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * 出荷の契約
@@ -58,7 +59,7 @@ public class ShippingService {
 
     /**
      * 出荷一覧。{@code due} は出荷日が今日の受注済、{@code overdue} は出荷日が過ぎて受注済のまま残った受注（出荷漏れ）、
-     * {@code needs} は {@code due} の単品ごとの必要数量。
+     * {@code needs} は {@code due} と {@code overdue} を今日出す場合の単品ごとの必要数量。
      */
     public record ShippingBoard(LocalDate date, List<OrderView> due, List<OrderView> overdue, List<NeedView> needs) {
     }
@@ -97,13 +98,14 @@ public class ShippingService {
         for (OrderView order : orders.shippableUpTo(today)) {
             (order.shipDate().equals(today) ? due : overdue).add(order);
         }
-        return new ShippingBoard(today, due, overdue, needs(due));
+        return new ShippingBoard(today, due, overdue, needs(due, overdue));
     }
 
-    private List<NeedView> needs(List<OrderView> due) {
+    /** 今日出す受注（当日分と出荷漏れ）の単品ごとの必要数量。出荷漏れも、今日出すなら花材が要る。 */
+    private List<NeedView> needs(List<OrderView> due, List<OrderView> overdue) {
         Map<Long, Integer> required = new LinkedHashMap<>();
         Map<Long, String> names = new LinkedHashMap<>();
-        for (OrderView order : due) {
+        for (OrderView order : Stream.concat(due.stream(), overdue.stream()).toList()) {
             for (LineView line : order.lines()) {
                 required.merge(line.itemId(), line.quantity(), Integer::sum);
                 names.putIfAbsent(line.itemId(), line.itemName());
