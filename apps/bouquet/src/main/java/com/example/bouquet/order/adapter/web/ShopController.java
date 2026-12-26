@@ -54,7 +54,7 @@ public class ShopController {
                             @RequestParam(required = false) String destinationId, Model model) {
         OrderForm form = OrderFormSupport.newForm(productId);
         long customerId = customerId(principal);
-        copyDestination(customerId, destinationId, form);
+        OrderFormSupport.copyDestination(customers, customerId, destinationId, form);
         showForm(model, customerId, productId, form);
         return "order/shop-order-form";
     }
@@ -96,22 +96,6 @@ public class ShopController {
         model.addAttribute("form", form);
         model.addAttribute("product", product);
         model.addAttribute("destinations", customers.destinations(customerId));
-    }
-
-    /** 選んだ届け先を入力済みにする。自分の届け先だけが読める（他の得意先の届け先は、読めない扱い）。 */
-    private void copyDestination(long customerId, String destinationId, OrderForm form) {
-        if (destinationId == null) {
-            return;
-        }
-        try {
-            customers.findDestination(customerId, Long.parseLong(destinationId.strip())).ifPresent(d -> {
-                form.setDestinationName(d.name());
-                form.setDestinationAddress(d.address());
-                form.setDestinationPhone(d.phone());
-            });
-        } catch (NumberFormatException e) {
-            // 数でない指定は、コピーしない
-        }
     }
 
     private long customerId(Principal principal) {

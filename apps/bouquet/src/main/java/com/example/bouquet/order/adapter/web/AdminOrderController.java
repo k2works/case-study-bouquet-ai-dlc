@@ -70,7 +70,7 @@ public class AdminOrderController {
         OrderForm form = OrderFormSupport.newForm(0);
         form.setProductId("");
         form.setCustomerId(Long.toString(detail.summary().customerId()));
-        copyDestination(detail.summary().customerId(), destinationId, form);
+        OrderFormSupport.copyDestination(customers, detail.summary().customerId(), destinationId, form);
         showOrderForm(model, form, detail);
         return "order/admin-order-form";
     }
@@ -107,22 +107,6 @@ public class AdminOrderController {
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         } catch (NumberFormatException e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
-    }
-
-    /** 選んだ届け先を入力済みにする。得意先のものだけが読める（他の得意先の届け先は、見つからない扱い）。 */
-    private void copyDestination(long customerId, String destinationId, OrderForm form) {
-        if (destinationId == null) {
-            return;
-        }
-        try {
-            customers.findDestination(customerId, Long.parseLong(destinationId.strip())).ifPresent(d -> {
-                form.setDestinationName(d.name());
-                form.setDestinationAddress(d.address());
-                form.setDestinationPhone(d.phone());
-            });
-        } catch (NumberFormatException e) {
-            // 数でない指定は、コピーしない
         }
     }
 

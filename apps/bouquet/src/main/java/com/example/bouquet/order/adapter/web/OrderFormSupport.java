@@ -27,6 +27,25 @@ final class OrderFormSupport {
         return form;
     }
 
+    /**
+     * 選んだ届け先を入力済みにする。得意先自身の届け先だけが読める（他の得意先の届け先・数でない指定は、コピーしない）。
+     */
+    static void copyDestination(com.example.bouquet.customer.application.CustomerService customers, long customerId,
+                                String destinationId, OrderForm form) {
+        if (destinationId == null) {
+            return;
+        }
+        try {
+            customers.findDestination(customerId, Long.parseLong(destinationId.strip())).ifPresent(d -> {
+                form.setDestinationName(d.name());
+                form.setDestinationAddress(d.address());
+                form.setDestinationPhone(d.phone());
+            });
+        } catch (NumberFormatException e) {
+            // 数でない指定は、コピーしない
+        }
+    }
+
     /** 注文を受け付ける。受け付けられなければ誤りを記録して null を返す。 */
     static PlaceResult.Placed place(OrderService orders, long customerId, OrderForm form, BindingResult errors,
                                     RejectionSink rejection) {

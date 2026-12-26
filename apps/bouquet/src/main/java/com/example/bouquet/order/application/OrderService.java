@@ -149,8 +149,9 @@ public class OrderService {
         // 届け先を得意先に保存する（次の注文でコピーして使う。US-15）。同じトランザクションなので、
         // 保存に失敗すれば注文も成立しない。拒否された注文はここに来ないので、届け先を残さない。
         try {
-            customers.rememberDestination(order.customerId(), command.destinationName(),
-                    command.destinationAddress(), command.destinationPhone());
+            // 受注に複写した届け先と同じ値を保存する（検証・strip 済み）
+            customers.rememberDestination(order.customerId(), order.destination().name(),
+                    order.destination().address(), order.destination().phone());
         } catch (CustomerService.CustomerViolation e) {
             throw new OrderViolation(e.field(), e.getMessage());
         }
