@@ -168,6 +168,27 @@ public class DateChangeService {
         return new DecisionResult.Rejected();
     }
 
+    /**
+     * 届け日の変更を申し込めない理由（申込の画面で示す）。申し込めるなら空。
+     * 受注の規則は、いまの届け日の翌日を仮の新しい届け日にして、受注に確かめさせる（規則を複製しない）。
+     */
+    @Transactional(readOnly = true)
+    public Optional<String> obstacle(long customerId, long orderId) {
+        Optional<OrderView> order = orders.findForCustomer(customerId, orderId);
+        if (order.isEmpty()) {
+            return Optional.of("受注が見つかりません");
+        }
+        Optional<String> byOrder = orders.deliveryDateChangeObstacle(customerId, orderId,
+                order.get().deliveryDate().plusDays(1));
+        if (byOrder.isPresent()) {
+            return byOrder;
+        }
+        if (requests.findOpenByOrderId(orderId).isPresent()) {
+            return Optional.of("この受注には、すでに届け日の変更が申込中です。結果をお待ちください");
+        }
+        return Optional.empty();
+    }
+
     /** 申込を読む。 */
     @Transactional(readOnly = true)
     public Optional<RequestView> findRequest(long requestId) {

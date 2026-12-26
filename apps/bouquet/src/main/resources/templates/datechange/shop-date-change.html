@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/shop :: shop(~{::title}, ~{::main})}">
+<head><title>届け日の変更</title></head>
+<body>
+<main>
+  <h2>届け日の変更</h2>
+  <dl>
+    <dt>受注番号</dt><dd th:text="${order.orderId()}">1</dd>
+    <dt>商品</dt><dd th:text="${order.productName()}">バラの花束</dd>
+    <dt>現在の届け日</dt><dd th:text="${order.deliveryDate()}">2026-06-10</dd>
+    <dt>届け日の変更回数</dt><dd th:text="${order.changeCount()} + ' 回（3 回まで）'">0 回（3 回まで）</dd>
+  </dl>
+  <section th:if="${latest}" class="notice" role="status">
+    <p>直近の申込：<span th:text="${latest.statusLabel()}">申込中</span>
+      （希望の届け日 <span th:text="${latest.requestedDeliveryDate()}">2026-06-12</span>）</p>
+  </section>
+  <div th:if="${obstacle}" class="errors" role="alert" th:text="${obstacle}">変更できません</div>
+  <form th:unless="${obstacle}" th:action="@{/shop/orders/{id}/date-change(id=${order.orderId()})}" th:object="${form}"
+        method="post">
+    <div th:replace="~{fragments/messages :: errors}"></div>
+    <label for="deliveryDate">新しい届け日（必須。出荷日は届け日の前日）</label>
+    <input type="text" id="deliveryDate" th:field="*{deliveryDate}" placeholder="2026-06-12" inputmode="numeric">
+    <span class="error" th:errors="*{deliveryDate}"></span>
+    <p>申し込んだあと、お店が在庫を確かめて、結果を注文の詳細でお知らせします。</p>
+    <button type="submit">申し込む</button>
+  </form>
+  <p><a th:href="@{/shop/orders/{id}(id=${order.orderId()})}">注文の詳細へ戻る</a></p>
+</main>
+</body>
+</html>

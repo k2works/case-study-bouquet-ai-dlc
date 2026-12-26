@@ -7,6 +7,7 @@
   <h2>注文の詳細</h2>
   <div th:replace="~{fragments/messages :: flash}"></div>
   <section th:replace="~{fragments/order-detail :: detail(${order})}"></section>
+  <p th:if="${order.changeable()}"><a th:href="@{/shop/orders/{id}/date-change(id=${order.orderId()})}">届け日を変更する</a></p>
   <p><a th:href="@{/shop/orders}">注文履歴へ戻る</a></p>
 </main>
 </body>

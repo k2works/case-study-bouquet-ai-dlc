@@ -6,6 +6,7 @@ import com.example.bouquet.customer.application.CustomerService;
 import com.example.bouquet.order.domain.model.DomainViolation;
 import com.example.bouquet.order.domain.model.order.Destination;
 import com.example.bouquet.order.domain.model.order.Order;
+import com.example.bouquet.order.domain.model.order.OrderStatus;
 import com.example.bouquet.order.domain.model.order.OrderId;
 import com.example.bouquet.order.domain.model.order.OrderRepository;
 import com.example.bouquet.order.domain.model.order.OrderSearch;
@@ -85,6 +86,14 @@ public class OrderService {
                             int price, LocalDate deliveryDate, LocalDate shipDate, String destinationName,
                             String destinationAddress, String destinationPhone, String message, String statusLabel,
                             int changeCount, LocalDateTime orderedAt, List<LineView> lines) {
+
+        /**
+         * 届け日の変更を申し込める候補か（受注済で、変更回数が上限未満）。画面が「届け日を変更する」を出す条件。
+         * 期限（元の出荷日）と申込中は、申込の画面で理由つきで確かめる。
+         */
+        public boolean changeable() {
+            return OrderStatus.ORDERED.label().equals(statusLabel) && changeCount < Order.MAX_CHANGES;
+        }
     }
 
     private final OrderRepository orders;
@@ -249,6 +258,24 @@ public class OrderService {
         Order order = orders.findById(new OrderId(orderId)).filter(o -> o.customerId() == customerId)
                 .orElseThrow(() -> new OrderViolation("orderId", "受注が見つかりません"));
         return checked(order, newDeliveryDate);
+    }
+
+    /**
+     * 得意先の受注の届け日を変更できない理由。変更できるなら空。例外を投げない（画面が理由を示すための読み取り）。
+     * 他の得意先の受注は、存在しないものとして理由を返す。
+     */
+    @Transactional(readOnly = true)
+    public Optional<String> deliveryDateChangeObstacle(long customerId, long orderId, LocalDate newDeliveryDate) {
+        Optional<Order> order = orders.findById(new OrderId(orderId)).filter(o -> o.customerId() == customerId);
+        if (order.isEmpty()) {
+            return Optional.of("受注が見つかりません");
+        }
+        try {
+            order.get().changeDeliveryDate(newDeliveryDate, LocalDate.now(clock));
+            return Optional.empty();
+        } catch (DomainViolation e) {
+            return Optional.of(e.getMessage());
+        }
     }
 
     /** 届け日の変更ができるかを検査する（スタッフの判断。得意先の絞り込みなし）。 */

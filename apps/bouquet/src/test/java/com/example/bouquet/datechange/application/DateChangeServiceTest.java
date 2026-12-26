@@ -265,4 +265,20 @@ class DateChangeServiceTest {
                 .isEqualTo(requestId);
         assertThat(changes.latestFor(otherCustomerId, orderId)).isEmpty();
     }
+
+    @Test
+    void 申し込めない理由は_申し込めるなら空_申込中_回数の上限_他人の受注で示される() {
+        // 同じトランザクション内の MyBatis の一次キャッシュを避けるため、シナリオごとに別の受注を使う
+        long free = placedOrder("o1");
+        assertThat(changes.obstacle(customerId, free)).isEmpty();
+        assertThat(changes.obstacle(otherCustomerId, free)).get().asString().contains("見つかりません");
+
+        long maxed = placedOrder("o2");
+        jdbc.update("UPDATE ord_order SET change_count = 3 WHERE order_id = ?", maxed);
+        assertThat(changes.obstacle(customerId, maxed)).get().asString().contains("3 回");
+
+        long open = placedOrder("o3");
+        changes.request(customerId, open, d(12));
+        assertThat(changes.obstacle(customerId, open)).get().asString().contains("申込中");
+    }
 }

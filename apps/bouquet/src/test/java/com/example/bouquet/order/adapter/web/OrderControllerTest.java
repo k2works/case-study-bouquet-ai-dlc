@@ -205,6 +205,32 @@ class OrderControllerTest {
     }
 
     @Test
+    void 変更できる受注には_届け日を変更するリンクを出し_出荷済や3回変更済には出さない() throws Exception {
+        OrderView ordered = view(7L, 5L, LocalDate.of(2026, 6, 10));
+        OrderView shipped = new OrderView(8L, 5L, "花子", 10L, "バラの花束", 5000, LocalDate.of(2026, 6, 10),
+                LocalDate.of(2026, 6, 9), "山田花子", "東京都千代田区 1-1", "03-0000-0000", null, "出荷済", 0,
+                LocalDateTime.of(2026, 6, 1, 10, 0), List.of(new LineView(1L, "バラ", 3)));
+        OrderView maxed = new OrderView(9L, 5L, "花子", 10L, "バラの花束", 5000, LocalDate.of(2026, 6, 10),
+                LocalDate.of(2026, 6, 9), "山田花子", "東京都千代田区 1-1", "03-0000-0000", null, "受注済", 3,
+                LocalDateTime.of(2026, 6, 1, 10, 0), List.of(new LineView(1L, "バラ", 3)));
+        when(orders.listByCustomer(5L)).thenReturn(List.of(ordered, shipped, maxed));
+        when(orders.findForCustomer(5L, 7L)).thenReturn(Optional.of(ordered));
+        when(orders.findForCustomer(5L, 8L)).thenReturn(Optional.of(shipped));
+        when(orders.findForCustomer(5L, 9L)).thenReturn(Optional.of(maxed));
+
+        mvc.perform(get("/shop/orders").with(user("hana")))
+                .andExpect(content().string(containsString("/shop/orders/7/date-change")))
+                .andExpect(content().string(not(containsString("/shop/orders/8/date-change"))))
+                .andExpect(content().string(not(containsString("/shop/orders/9/date-change"))));
+        mvc.perform(get("/shop/orders/7").with(user("hana")))
+                .andExpect(content().string(containsString("/shop/orders/7/date-change")));
+        mvc.perform(get("/shop/orders/8").with(user("hana")))
+                .andExpect(content().string(not(containsString("/date-change"))));
+        mvc.perform(get("/shop/orders/9").with(user("hana")))
+                .andExpect(content().string(not(containsString("/date-change"))));
+    }
+
+    @Test
     void 他人の注文の詳細は見つからない() throws Exception {
         when(orders.findForCustomer(5L, 8L)).thenReturn(Optional.empty());
 
