@@ -19,6 +19,7 @@ apps/bouquet/target/
 
 # アプリのデータと動作の記録
 apps/bouquet/var/
+apps/bouquet/var-demo/
 
 # ログ・一時ファイル
 *.log

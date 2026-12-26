@@ -113,8 +113,9 @@ function isRunning(pid) {
  * アプリを組み立てて動かす
  * 動いている jar は上書きできないため、写しを動かす。終わったら写しを消す
  * @param {string[]} args - アプリに渡す指定
+ * @param {Object} [env] - 足す環境変数
  */
-async function buildAndRun(args) {
+async function buildAndRun(args, env = {}) {
   if (await maven(['-q', 'package', '-DskipTests'])) {
     return;
   }
@@ -123,7 +124,9 @@ async function buildAndRun(args) {
   const jar = path.join(RUN_DIR, `bouquet-${process.pid}.jar`);
   fs.copyFileSync(BUILT_JAR, jar);
   try {
-    await run('java', [...JAVA_OPTIONS, '-jar', jar, ...args]);
+    await run('java', [...JAVA_OPTIONS, '-jar', jar, ...args], {
+      env: { ...process.env, ...env },
+    });
   } finally {
     fs.rmSync(jar, { force: true });
   }
@@ -139,6 +142,16 @@ export default function (gulp) {
    * BOUQUET_PORT で番号、BOUQUET_VAR_DIR でデータと記録の置き場所を変えられる
    */
   gulp.task('bouquet:start', () => buildAndRun([]));
+
+  /**
+   * デモを起動する（Ctrl+C で止める）。デモ専用の置き場所に、架空のデータを毎回作り直し、架空のスタッフを登録する。
+   * ログイン画面には、そのスタッフのログイン名とパスワードが入った状態で出る。ふだんのデータには触れない
+   */
+  gulp.task('bouquet:demo', () =>
+    buildAndRun(['demo'], {
+      BOUQUET_VAR_DIR: path.join(APP_DIR, 'var-demo'),
+    })
+  );
 
   /**
    * スタッフを登録する。アプリを止めてから動かす

@@ -1,5 +1,6 @@
 package com.example.bouquet.bootstrap;
 
+import com.example.bouquet.shared.DemoMode;
 import com.example.bouquet.shared.operationlog.OperationLog;
 import com.example.bouquet.staffaccess.application.StaffAccess;
 import com.example.bouquet.staffui.StaffAddresses;
@@ -23,13 +24,14 @@ import org.springframework.core.annotation.Order;
 @Configuration
 class StartupConfiguration {
 
-  /** 待ち受ける場所を 127.0.0.1 に決める。環境変数で広げられないように、ほかの設定のあとに上書きする（NFR6.1）。 */
+  /** 待ち受ける場所を 127.0.0.1 に決める。環境変数で広げられないように、ほかの設定のあとに上書きする（NFR6.1）。デモ起動を外に開いたときだけ、どこからでも受ける。 */
   @Bean
   @Order(Ordered.LOWEST_PRECEDENCE)
   WebServerFactoryCustomizer<ConfigurableWebServerFactory> listenOnlyInsideThePc()
       throws UnknownHostException {
     InetAddress insideThePc = InetAddress.getByName("127.0.0.1");
-    return factory -> factory.setAddress(insideThePc);
+    InetAddress anywhere = InetAddress.getByName("0.0.0.0");
+    return factory -> factory.setAddress(DemoMode.isOpen() ? anywhere : insideThePc);
   }
 
   /** 受け付けを始める前に、店の連絡先があることを確かめる。 */

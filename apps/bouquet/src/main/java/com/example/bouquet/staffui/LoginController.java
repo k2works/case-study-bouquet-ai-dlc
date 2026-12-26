@@ -1,5 +1,6 @@
 package com.example.bouquet.staffui;
 
+import com.example.bouquet.shared.DemoMode;
 import com.example.bouquet.shared.JapanClock;
 import com.example.bouquet.shared.SecretText;
 import com.example.bouquet.shared.operationlog.OperationLog;
@@ -59,7 +60,12 @@ class LoginController {
       pendingPhotos.drop(sessionId);
     }
     boolean expired = check instanceof SessionCheck.Expired || "expired".equals(reason);
-    return new ModelAndView(VIEW).addObject("expired", expired);
+    ModelAndView screen = new ModelAndView(VIEW).addObject("expired", expired);
+    // デモ起動のときだけ、架空のスタッフのログイン名とパスワードを入れておく
+    DemoMode.login()
+        .ifPresent(login ->
+            screen.addObject("loginName", login.name()).addObject("demoSecret", login.secret()));
+    return screen;
   }
 
   @PostMapping(StaffAddresses.LOGIN)

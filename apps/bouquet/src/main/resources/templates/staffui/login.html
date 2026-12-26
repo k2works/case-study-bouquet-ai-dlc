@@ -19,7 +19,7 @@
       </div>
       <div class="field">
         <label for="password">パスワード</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" data-testid="login-password">
+        <input id="password" name="password" type="password" autocomplete="current-password" th:value="${demoSecret}" data-testid="login-password">
       </div>
       <button type="submit" class="button primary" data-testid="login-submit" data-sending="ログインしています…">ログインする</button>
     </form>
