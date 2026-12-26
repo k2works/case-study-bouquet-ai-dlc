@@ -39,11 +39,14 @@ public class AdminOrderController {
     private final OrderService orders;
     private final CatalogService catalog;
     private final CustomerService customers;
+    private final java.time.Clock clock;
 
-    public AdminOrderController(OrderService orders, CatalogService catalog, CustomerService customers) {
+    public AdminOrderController(OrderService orders, CatalogService catalog, CustomerService customers,
+                                java.time.Clock clock) {
         this.orders = orders;
         this.catalog = catalog;
         this.customers = customers;
+        this.clock = clock;
     }
 
     /** 一覧と絞り込み（A-09、A-14）。条件は GET のクエリで渡す。条件の誤りは示して、全件を出さない。 */
@@ -53,6 +56,10 @@ public class AdminOrderController {
         model.addAttribute("orders", search == null ? List.<OrderView>of() : orders.search(search));
         model.addAttribute("invalid", search == null);
         model.addAttribute("statuses", OrderStatus.values());
+        // 出荷日の定型リンク（本日・明日）。日付はアプリの時計から求める
+        java.time.LocalDate today = java.time.LocalDate.now(clock);
+        model.addAttribute("today", today);
+        model.addAttribute("tomorrow", today.plusDays(1));
         return "order/admin-orders";
     }
 

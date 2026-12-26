@@ -7,6 +7,9 @@
   <h2>受注（届け日の昇順）</h2>
   <div th:replace="~{fragments/messages :: flash}"></div>
   <p><a th:href="@{/admin/orders/new}">電話注文を登録する</a></p>
+  <p>出荷日で絞り込む:
+    <a th:href="@{/admin/orders(shipFrom=${today}, shipTo=${today})}">本日出荷</a>
+    <a th:href="@{/admin/orders(shipFrom=${tomorrow}, shipTo=${tomorrow})}">明日出荷</a></p>
   <form th:action="@{/admin/orders}" th:object="${search}" method="get" class="search" novalidate>
     <div th:replace="~{fragments/messages :: errors}"></div>
     <fieldset>

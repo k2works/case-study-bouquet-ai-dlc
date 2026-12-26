@@ -44,8 +44,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** 注文の画面（得意先・スタッフ）の Web 層テスト。業務ロジックは各 Service のモックで置き換える。 */
 @WebMvcTest({ShopController.class, AdminOrderController.class})
-@Import(PermitAllSecurityTestConfig.class)
+@Import({PermitAllSecurityTestConfig.class, OrderControllerTest.FixedClockConfig.class})
 class OrderControllerTest {
+
+    /** 「本日」を固定する（受注一覧の「本日出荷」「明日出荷」のリンクの日付を確かめるため）。 */
+    @org.springframework.boot.test.context.TestConfiguration
+    static class FixedClockConfig {
+        @org.springframework.context.annotation.Bean
+        java.time.Clock clock() {
+            return java.time.Clock.fixed(java.time.Instant.parse("2026-06-01T01:00:00Z"),
+                    java.time.ZoneId.of("Asia/Tokyo"));
+        }
+    }
 
     @Autowired
     MockMvc mvc;
@@ -379,6 +389,18 @@ class OrderControllerTest {
                         .param("contact", "080-1111-2222"))
                 .andExpect(redirectedUrl("/admin/orders/new?customerId=8"))
                 .andExpect(flash().attribute("message", "電話の客を登録しました。注文を入力してください"));
+    }
+
+    @Test
+    void 受注一覧には_本日出荷と明日出荷の定型リンクがある() throws Exception {
+        when(orders.search(org.mockito.ArgumentMatchers.any())).thenReturn(List.of());
+
+        mvc.perform(get("/admin/orders").with(user("staff")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("本日出荷")))
+                .andExpect(content().string(containsString("shipFrom=2026-06-01&amp;shipTo=2026-06-01")))
+                .andExpect(content().string(containsString("明日出荷")))
+                .andExpect(content().string(containsString("shipFrom=2026-06-02&amp;shipTo=2026-06-02")));
     }
 
     @Test
