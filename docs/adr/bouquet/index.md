@@ -15,6 +15,7 @@ bouquet プロジェクトの ADR ドキュメントです。
 | [ADR-0007](./0007-authentication.md) | 認証に Spring Security を使い、パスワードと OTP の二段階認証とする | 承認済み（方針。細部は Bolt 3 の Plan Approval で確認） |
 | [ADR-0008](./0008-master-update-policy.md) | マスタ（単品・商品）の更新は現在値だけを変え、確定したものは変えない。同時の更新は後勝ち | 承認済み |
 | [ADR-0009](./0009-customer-without-login-and-destinations.md) | 電話の客はアカウントを持たない得意先として登録し、届け先は得意先ごとの履歴にして注文の成立で保存する | 承認済み |
+| [ADR-0010](./0010-delivery-date-change.md) | 届け日の変更は申込と判断の 2 段。確定は申込 → 在庫 → 受注の条件つき更新を 1 トランザクションで行い、不可は変更回数に数えない | 承認済み |
 
 ## 補足
 

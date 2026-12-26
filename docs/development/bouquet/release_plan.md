@@ -4,7 +4,7 @@ title: "リリース計画 - フレール・メモワール WEB ショップシ�
 description: "AI-DLC 版のリリース計画。Intent と満足条件、Unit の複雑さとリスク、優先順位、6 つの Bolt の並びと完了条件、Bolt を始める前に決める論点を定める提案。日程は実績のあと確定する。"
 tags: [plan, release]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T11:00:59Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T11:35:04Z }
 ---
 
 # リリース計画 - フレール・メモワール WEB ショップシステム
@@ -43,7 +43,7 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T11:00:59Z }
 | unit-customer（識別） | S | MED | LOW | LOW | MED | **HIGH** | 認証方式（未確定事項 6）が未決 |
 | unit-order | L | MED | MED | MED | MED | **HIGH** | 締め時刻と現在日（論点 8）、電話注文（論点 9）が未決。個人情報 |
 | unit-shipping | M | LOW | LOW | LOW | MED | MED | 過ぎた出荷の救済（論点 10）が未決 |
-| unit-date-change | M | **HIGH** | MED | MED | MED | **HIGH** | 確定の主体と期限（論点 4）が未決 |
+| unit-date-change | M | **HIGH** | MED | MED | MED | **HIGH** | 確定の主体と期限（論点 4）は 2026-12-26 に決定（ADR-0010） |
 | unit-customer（管理） | S | LOW | LOW | LOW | LOW | LOW | US-15・16。フェーズ 3 |
 
 ## 4. スコープ・深さ・テスト戦略

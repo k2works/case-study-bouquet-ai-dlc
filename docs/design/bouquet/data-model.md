@@ -4,7 +4,7 @@ title: "データモデル - フレール・メモワール WEB ショップシ�
 description: "概念データモデルと論理データモデル（テーブル定義・制約・索引・ER 図）。ドメインモデルの集約に対応させ、Unit ごとの表の接頭辞、Unit をまたぐ参照の方針、H2 と PostgreSQL の両方で通る型の方針を定める。"
 tags: [design, data-model]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T08:52:33Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T11:35:04Z }
 ---
 
 # データモデル - フレール・メモワール WEB ショップシステム
@@ -130,6 +130,7 @@ package "unit-customer" {
     * name : VARCHAR(100)
     * address : VARCHAR(300)
     * phone : VARCHAR(30)
+    * last_used_at : TIMESTAMP
   }
   cus_customer ||--o{ cus_destination
 }
@@ -337,6 +338,7 @@ Unit をまたぐ参照（外部キーなし。方針 2）:
 | name | VARCHAR(100) | NOT NULL | 届け先の氏名 |
 | address | VARCHAR(300) | NOT NULL | 届け先の住所 |
 | phone | VARCHAR(30) | NOT NULL | 届け先の電話番号 |
+| last_used_at | TIMESTAMP | NOT NULL | 最後に注文で使った日時（Bolt 7。V7。D-3）。注文の成立のたびに更新し、一覧は新しい順に並べる。既存の行は V7 の実行時刻 |
 
 UNIQUE (customer_id, name, address, phone)。同じ内容は 1 件にまとまる（注文の同時成立でも重複しない最後の砦。保存は得意先の行ロックで直列にする）。V6 で、既存の受注（`ord_order`）の届け先を、得意先ごとに初期化する。
 
@@ -481,6 +483,9 @@ UNIQUE (customer_id, name, address, phone)。同じ内容は 1 件にまとま�
 | requested_at | TIMESTAMP | NOT NULL | 申込日時 |
 | decided_at | TIMESTAMP | NULL 可 | 判断した日時 |
 
+- 索引: `(order_id, status)`（申込中の確認）、`(status, requested_at)`（一覧）。`order_id` は Unit をまたぐので外部キーを張らない。
+- 確定・不可になった行は変わらない（終端。ADR-0010）。判断した人は列に持たず、ログに残す（誰が・いつ・どの受注を）。
+
 ### 3.3 索引
 
 主キー・一意制約・外部キーの索引に加え、次を設ける（検索の用途から）。
@@ -515,7 +520,8 @@ Flyway（`src/main/resources/db/migration`）。**各ファイルの作成は、
 | V4 | `V4__customer_order.sql` | cus_customer、ord_order（`order_key` UNIQUE、受注 ID は `ord_order_id_seq` で先に採番）、ord_order_line | 3 |
 | V5 | `V5__shipping.sql` | shp_shipment | 4 |
 | V6 | `V6__customer_management.sql` | cus_customer.account_id を NULL 可に、cus_destination（既存の受注の届け先で初期化） | 6 |
-| V7 以降 | フェーズ 2・3 | 論点の決定後（dch_date_change_request など） | 7 |
+| V7 | `V7__date_change_request.sql` | dch_date_change_request（届け日変更の申込。索引 `(order_id, status)`・`(status, requested_at)`）、cus_destination.last_used_at（最近使った順。既存の行は V7 の実行時刻で初期化） | 7 |
+| V8 以降 | フェーズ 2・3 | 論点の決定後 | — |
 
 - 開発（H2）と本番（PostgreSQL）で同じ SQL。ファイルごとに、PostgreSQL（SchemaSpy のタスク）と H2（結合テスト）の両方で通ることを確かめる。
 - 破壊的な変更（列の削除、型の変更）は、2 段階（利用をやめる → 削除）に分ける（運用要件）。
