@@ -5661,7 +5661,7 @@
 <h2 id="_1">レビュー対象<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p><code>4fa7cd0</code>〜HEAD の <code>apps/bouquet</code>（V6、<code>Customer</code>・<code>CustomerSearch</code>・<code>Destination</code>、<code>CustomerService</code>、<code>AdminCustomerController</code>、<code>AdminOrderController</code>、<code>ShopController</code>、<code>OrderService.place</code> の届け先の保存）、設計文書（ADR-0009、<code>domain-model.md</code>、<code>data-model.md</code>、<code>ui_design.md</code>）、テストと受入シナリオ。</p>
 <h2 id="_2">総合評価<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
-<p>依存の向き（customer は order を知らない）、個人情報を <code>toString</code> に出さないこと、行ロック・<code>NOT EXISTS</code>・UNIQUE による届け先の冪等な保存、SQL の検索をドメインの一致の定義と突き合わせる設計は堅い。V6 は H2・PostgreSQL の両方で安全に流れる。弱いのは次の 3 点。(1) 電話の客の二重登録を防ぐ手当てがない（利用者視点）、(2) 他の得意先の届け先を URL で読めないことと、同時保存で届け先が 1 件にまとまることを、システムレベルで固定していなかった（テスト視点。<strong>今回修正</strong>）、(3) 届け先を選ぶと入力済みの商品・届け日が消える（利用者視点）。</p>
+<p>依存の向き（customer は order を知らない）、個人情報を <code>toString</code> に出さないこと、行ロック・<code>NOT EXISTS</code>・UNIQUE による届け先の冪等な保存、SQL の検索をドメインの一致の定義と突き合わせる設計は堅い。V6 は H2・PostgreSQL の両方で安全に流れる。弱いのは次の 3 点（いずれも修正済み）。(1) 電話の客の二重登録を防ぐ手当てがない（利用者視点）、(2) 他の得意先の届け先を URL で読めないことと、同時保存で届け先が 1 件にまとまることを、システムレベルで固定していなかった（テスト視点。<strong>今回修正</strong>）、(3) 届け先を選ぶと入力済みの商品・届け日が消える（利用者視点）。</p>
 <h2 id="_3">高重要度の指摘と対応方針<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -5689,13 +5689,13 @@
 <td style="text-align: left;">3</td>
 <td style="text-align: left;">電話の客の登録で、同じ連絡先の得意先があっても知らせない。二重になると履歴が割れ、US-16 の目的が崩れる</td>
 <td style="text-align: left;">user-representative</td>
-<td style="text-align: left;"><strong>Bolt 7 の先頭で扱う</strong>（重複の警告。名寄せは範囲外）。持ち越し D-1</td>
+<td style="text-align: left;"><strong>修正済み（2026-12-26）</strong>。<code>CustomerService.findSameContact</code>（ハイフン・空白の違いは同じ、部分一致は別）。登録の前に知らせ、「この得意先で注文する」か「それでも登録」を選ぶ。受入シナリオ 2 件。名寄せ（統合）は範囲外</td>
 </tr>
 <tr>
 <td style="text-align: left;">4</td>
 <td style="text-align: left;">届け先を選ぶと画面を読み直し、入力済みの商品・届け日が消える</td>
 <td style="text-align: left;">user-representative</td>
-<td style="text-align: left;"><strong>Bolt 7 の先頭で扱う</strong>（届け先を先に選ぶ並びにするか、値を引き継ぐ）。持ち越し D-2</td>
+<td style="text-align: left;"><strong>修正済み（2026-12-26）</strong>。届け先の選択をフォームの送信ボタン（GET）にして、入力済みの値（商品・届け日・メッセージ・注文キー）を引き継ぐ。管理・ショップの両方。画面のテスト 2 件</td>
 </tr>
 </tbody>
 </table>

@@ -5864,19 +5864,19 @@
 </ul>
 <h3 id="8-6">小さな改善（余力があれば。第 8 章 6）<a class="headerlink" href="#8-6" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 16. 出荷一覧の「▲ 花材が不足」の印に、原因の単品名を添える（描画の確認）（実施せず。余力なし。Bolt 7 以降で必要になったら）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 17. 受注一覧に「本日出荷」「明日出荷」の定型リンクを置く（描画の確認）（実施せず。余力なし。Bolt 7 以降で必要になったら）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 16. 出荷一覧の「▲ 花材が不足」の印に、原因の単品名を添える（描画の確認）（2026-12-26 完了。<code>ShippingBoard.shortItemNames</code>。「▲ 花材が不足（バラ）」と描画されることを画面のテストで確認）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 17. 受注一覧に「本日出荷」「明日出荷」の定型リンクを置く（描画の確認）（2026-12-26 完了。受注一覧に「本日出荷」「明日出荷」のリンク。日付はアプリの時計から求め、画面のテストで確認）</li>
 </ul>
 <h3 id="_2">検証と仕上げ<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 18. 検証: JaCoCo（ドメイン 90% 以上）、PIT（変異スコア 80% 以上）、<code>./gradlew build jigReports schemaspy pitest</code>、<code>./gradlew dependencyCheckAnalyze --rerun</code>（調査件数を確かめる）、<code>okf:check</code>、<strong>全体テストを複数回流して実行順の揺れがないか見る</strong>、<strong>実 PostgreSQL のテストがスキップされていないこと</strong>を、レポートで確かめる（全体テスト・PIT 90%・JaCoCo 検証成功。全体テスト 940 件を修正後に 2 回流して失敗 0、PIT 90%、<code>dependencyCheckAnalyze</code> は 119 件（一意 118）を調査して脆弱性 0 件、<code>okf:check</code> ERROR 0、<code>schemaspy</code> は出力を確認）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 18. 検証: JaCoCo（ドメイン 90% 以上）、PIT（変異スコア 80% 以上）、<code>./gradlew build jigReports schemaspy pitest</code>、<code>./gradlew dependencyCheckAnalyze --rerun</code>（調査件数を確かめる）、<code>okf:check</code>、<strong>全体テストを複数回流して実行順の揺れがないか見る</strong>、<strong>実 PostgreSQL のテストがスキップされていないこと</strong>を、レポートで確かめる（全体テスト・PIT 90%・JaCoCo 検証成功。全体テスト 948 件（持ち越しの 4 項目を足した後。失敗 0・skipped 0）、PIT 90%、<code>dependencyCheckAnalyze</code> は 119 件（一意 118）を調査して脆弱性 0 件、<code>okf:check</code> ERROR 0、<code>schemaspy</code> は出力を確認）</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 19. ArchUnit（依存 DAG に変更がないことの確認）、<code>AccessControlTest</code> の行列（<code>/admin/customers/**</code>）（2026-12-26 完了。ArchUnit・<code>AccessControlTest</code> が通る）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 20. デモ環境のシードに、電話の客・複数の届け先を持つリピーターを足す（<code>DemoDataRunner</code>。Bolt 3 のふりかえりに従い、コミットするテストは作ったデータを自分で消し、全体テストを複数回流す）。<strong>配備してブラウザで確かめる（Bolt 5 のステップ 20 と一緒に。配備は指示を待つ）</strong>（シードは完了 <code>bd584ea</code>。配備とブラウザ確認は指示待ち）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 20. デモ環境のシードに、電話の客・複数の届け先を持つリピーターを足す（<code>DemoDataRunner</code>。Bolt 3 のふりかえりに従い、コミットするテストは作ったデータを自分で消し、全体テストを複数回流す）。<strong>配備してブラウザで確かめる（Bolt 5 のステップ 20 と一緒に。配備は指示を待つ）</strong>（シードは完了 <code>bd584ea</code>。2026-12-26 に <code>c6da5b9</code> を Heroku <code>bouquet-demo</code> へ配備（release v17、<code>DEMO_REVISION</code> 設定済み）。dyno は up、<code>/login</code> は 200、保護された画面は未認証で 303、メモリ約 311 MB・R14/R15 なし。ログインは人が行い（私はパスワードを入力できない）、ログイン後の画面は IDE ブラウザで確認した（2026-12-26）: 得意先の一覧で電話番号 <code>090-0000-0009</code> から「高田 聡」（ログインなし＝電話の客）が出る、詳細・電話注文の画面が描画される、「山田 花子」の詳細に届け先 3 件と注文履歴 3 件が出る、電話注文画面で届け先を選ぶと氏名・住所・電話番号が入力済みになる。注文の登録（書き込み）は行っていない）</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 21. 設計ドキュメントの同期（<code>domain-model.md</code>、<code>data-model.md</code>、<code>ui_design.md</code>、<code>test_strategy.md</code>）、運用手順書（デモ環境の「デモデータ」に、電話注文とコピーのデモの流れ。個人情報の取り扱いの注意）（2026-12-26 完了。実装の後にまとめて行った）</li>
 </ul>
 <h3 id="_3">ふりかえり<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 22. 開発成果物のレビュー（<code>developing-review</code>）と、ふりかえり。仮説（電話注文が完結するか、リピーターの手間が減るか）の評価と、Bolt 7（届け日変更）の計画への引き継ぎ（2026-12-26 完了。<a href="../../../review/bouquet/bolt_6_review_20261226/">レビュー結果</a>。高 4 件のうち 2 件を修正、残り 2 件は Bolt 7 の先頭へ）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 22. 開発成果物のレビュー（<code>developing-review</code>）と、ふりかえり。仮説（電話注文が完結するか、リピーターの手間が減るか）の評価と、Bolt 7（届け日変更）の計画への引き継ぎ（2026-12-26 完了。<a href="../../../review/bouquet/bolt_6_review_20261226/">レビュー結果</a>。高 4 件をすべて修正。二重登録の警告と届け先選択の値の保持は、再レビューの後に追加）</li>
 </ul>
 <h2 id="6-dod">6. 完了条件（DoD）<a class="headerlink" href="#6-dod" title="Permanent link">&para;</a></h2>
 <ul class="task-list">
@@ -5891,7 +5891,7 @@
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> ドメインの変異スコアが 80% 以上、ドメインの行カバレッジが 90% 以上、ArchUnit が通る</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>./gradlew build jigReports schemaspy</code> が成功し、<code>dependencyCheckAnalyze</code> が調査件数つきで未対応 0 件、<code>okf:check</code> が ERROR 0。全体テストを複数回流して、結果が揺れない</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 設計ドキュメントが実装と一致している（V6、<code>Destination</code>、A-16、US-15・16 の受入条件）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> デモ環境に配備し、ブラウザで一通り操作して確かめている（Bolt 5 の分も含む）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> デモ環境に配備し、ブラウザで一通り操作して確かめている（読み取りの確認まで。上のステップ 20）（Bolt 5 の分も含む）</li>
 </ul>
 <h2 id="7">7. リスク<a class="headerlink" href="#7" title="Permanent link">&para;</a></h2>
 <table>

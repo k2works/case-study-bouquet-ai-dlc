@@ -321,16 +321,16 @@
                                 </thead>
                                 <tbody>
                                 <tr>
-                                    <td>ck_stk_disposal_quantity</td>
-                                    <td>(quantity &gt;&#61; 1)</td>
-                                </tr>
-                                <tr>
                                     <td>ck_stk_disposal_reason</td>
                                     <td>((reason)::text &#61; ANY ((ARRAY[&#39;EXPIRED&#39;::character varying, &#39;DAMAGED&#39;::character varying, &#39;STOCKTAKE_DIFFERENCE&#39;::character varying, &#39;OTHER&#39;::character varying])::text[]))</td>
                                 </tr>
                                 <tr>
                                     <td>ck_stk_disposal_note</td>
                                     <td>(((reason)::text &lt;&gt; &#39;OTHER&#39;::text) OR (note IS NOT NULL))</td>
+                                </tr>
+                                <tr>
+                                    <td>ck_stk_disposal_quantity</td>
+                                    <td>(quantity &gt;&#61; 1)</td>
                                 </tr>
                                 </tbody>
                             </table>
