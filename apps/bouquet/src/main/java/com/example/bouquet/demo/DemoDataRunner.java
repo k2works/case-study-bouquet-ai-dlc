@@ -186,7 +186,8 @@ class DemoDataRunner implements ApplicationRunner {
      */
     private void registerPhoneCustomerAndDestinations(long[] customerIds) {
         customers.registerPhoneCustomer("高田 聡", "090-0000-0009");
-        customers.rememberDestination(customerIds[0], "山田 太郎", "大阪府大阪市サンプル区 9-8-7", "06-0000-0010");
+        customers.rememberDestination(customerIds[0], "山田 太郎", "大阪府大阪市サンプル区 9-8-7", "06-0000-0010",
+                java.time.LocalDateTime.now());
     }
 
     /** 受注を作る。今日出す 5 件（届け日は明日）と、これから出す 3 件。 */

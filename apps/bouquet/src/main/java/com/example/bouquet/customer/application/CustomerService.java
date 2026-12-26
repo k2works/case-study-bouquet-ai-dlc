@@ -166,7 +166,8 @@ public class CustomerService {
      * 届け先を得意先に保存する（注文の成立時に、unit-order が呼ぶ）。同じ内容は 1 件にまとまる（冪等）。
      * 注文と同じトランザクションの中で呼ばれる。
      */
-    public void rememberDestination(long customerId, String name, String address, String phone) {
+    public void rememberDestination(long customerId, String name, String address, String phone,
+                                    java.time.LocalDateTime usedAt) {
         Destination destination;
         try {
             destination = new Destination(name, address, phone);
@@ -176,7 +177,7 @@ public class CustomerService {
         if (customers.findById(new CustomerId(customerId)).isEmpty()) {
             throw new CustomerViolation("customerId", "得意先が見つかりません");
         }
-        customers.rememberDestination(new CustomerId(customerId), destination);
+        customers.rememberDestination(new CustomerId(customerId), destination, usedAt);
     }
 
     /** 得意先の届け先。新しく保存した順。 */

@@ -68,7 +68,8 @@ public class MyBatisCustomerRepository implements CustomerRepository {
     }
 
     @Override
-    public void rememberDestination(CustomerId customerId, Destination destination) {
+    public void rememberDestination(CustomerId customerId, Destination destination,
+                                    java.time.LocalDateTime usedAt) {
         if (mapper.lockCustomer(customerId.value()) == null) {
             throw new EmptyResultDataAccessException("届け先を保存する得意先が見つかりません: " + customerId.value(), 1);
         }
@@ -77,7 +78,9 @@ public class MyBatisCustomerRepository implements CustomerRepository {
         row.setName(destination.name());
         row.setAddress(destination.address());
         row.setPhone(destination.phone());
+        row.setLastUsedAt(usedAt);
         mapper.insertDestinationIfAbsent(row);
+        mapper.touchDestination(row);
     }
 
     @Override

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.EmptyResultDataAccessException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,6 +21,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * （{@link CustomerSearch#matches}）との一致で確かめる（SQL とドメインの 2 か所に定義があるため。Bolt 5 のレビュー）。
  */
 abstract class CustomerRepositoryScenarios {
+
+    private static final LocalDateTime T1 = LocalDateTime.of(2026, 6, 1, 10, 0);
 
     @Autowired
     CustomerRepository customers;
@@ -105,17 +108,21 @@ abstract class CustomerRepositoryScenarios {
     }
 
     @Test
-    void 届け先は_同じ内容なら1件にまとまり_新しい順に返る() {
+    void 届け先は_同じ内容なら1件にまとまり_最近使った順に返る() {
         Customer a = saved(null, "佐藤花子", "090-1234-5678");
         Destination yamada = new Destination("山田花子", "東京都千代田区 1-1", "03-0000-0000");
         Destination suzuki = new Destination("鈴木太郎", "大阪府大阪市 2-2", "06-0000-0000");
 
-        customers.rememberDestination(a.id(), yamada);
-        customers.rememberDestination(a.id(), suzuki);
-        customers.rememberDestination(a.id(), yamada);   // 同じ内容。増えない（冪等）
+        customers.rememberDestination(a.id(), yamada, T1);
+        customers.rememberDestination(a.id(), suzuki, T1.plusHours(1));
+        assertThat(customers.destinationsOf(a.id())).extracting(SavedDestination::destination)
+                .containsExactly(suzuki, yamada);
+
+        // 同じ内容を使い直すと、増えず、最近使った順の先頭に来る（冪等）
+        customers.rememberDestination(a.id(), yamada, T1.plusHours(2));
 
         List<SavedDestination> list = customers.destinationsOf(a.id());
-        assertThat(list).extracting(SavedDestination::destination).containsExactly(suzuki, yamada);
+        assertThat(list).extracting(SavedDestination::destination).containsExactly(yamada, suzuki);
     }
 
     @Test
@@ -124,8 +131,8 @@ abstract class CustomerRepositoryScenarios {
         Customer b = saved(null, "鈴木一郎", "080-1111-2222");
         Destination yamada = new Destination("山田花子", "東京都千代田区 1-1", "03-0000-0000");
 
-        customers.rememberDestination(a.id(), yamada);
-        customers.rememberDestination(b.id(), yamada);
+        customers.rememberDestination(a.id(), yamada, T1);
+        customers.rememberDestination(b.id(), yamada, T1);
 
         assertThat(customers.destinationsOf(a.id())).hasSize(1);
         assertThat(customers.destinationsOf(b.id())).hasSize(1);
@@ -136,7 +143,7 @@ abstract class CustomerRepositoryScenarios {
         Customer a = saved(null, "佐藤花子", "090-1234-5678");
         Customer b = saved(null, "鈴木一郎", "080-1111-2222");
         Destination yamada = new Destination("山田花子", "東京都千代田区 1-1", "03-0000-0000");
-        customers.rememberDestination(a.id(), yamada);
+        customers.rememberDestination(a.id(), yamada, T1);
         long id = customers.destinationsOf(a.id()).get(0).id();
 
         assertThat(customers.deleteDestination(b.id(), id)).isFalse();   // 他人の届け先は消せない

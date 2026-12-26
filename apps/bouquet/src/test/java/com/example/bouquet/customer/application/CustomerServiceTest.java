@@ -15,6 +15,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Transactional
 class CustomerServiceTest {
 
+    private static final java.time.LocalDateTime USED = java.time.LocalDateTime.of(2026, 6, 1, 10, 0);
+
     private static final String PASSWORD = "correct-horse-1";
 
     @Autowired
@@ -141,21 +143,21 @@ class CustomerServiceTest {
     void 届け先を保存すると_一覧に出る_同じ内容は1件にまとまる() {
         long id = service.registerPhoneCustomer("佐藤花子", "090-1234-5678");
 
-        service.rememberDestination(id, "山田花子", "東京都千代田区 1-1", "03-0000-0000");
-        service.rememberDestination(id, "山田花子", "東京都千代田区 1-1", "03-0000-0000");
-        service.rememberDestination(id, "鈴木太郎", "大阪府大阪市 2-2", "06-0000-0000");
+        service.rememberDestination(id, "山田花子", "東京都千代田区 1-1", "03-0000-0000", USED);
+        service.rememberDestination(id, "鈴木太郎", "大阪府大阪市 2-2", "06-0000-0000", USED.plusHours(1));
+        service.rememberDestination(id, "山田花子", "東京都千代田区 1-1", "03-0000-0000", USED.plusHours(2));
 
         assertThat(service.destinations(id)).extracting(CustomerService.DestinationView::name)
-                .containsExactly("鈴木太郎", "山田花子");
+                .containsExactly("山田花子", "鈴木太郎");
     }
 
     @Test
     void 届け先の保存は_内容の誤りと存在しない得意先を拒む() {
         long id = service.registerPhoneCustomer("佐藤花子", "090-1234-5678");
 
-        assertThatThrownBy(() -> service.rememberDestination(id, "", "住所", "電話")).isInstanceOf(CustomerViolation.class)
+        assertThatThrownBy(() -> service.rememberDestination(id, "", "住所", "電話", USED)).isInstanceOf(CustomerViolation.class)
                 .extracting("field").isEqualTo("destinationName");
-        assertThatThrownBy(() -> service.rememberDestination(9_999_999L, "山田花子", "住所", "電話"))
+        assertThatThrownBy(() -> service.rememberDestination(9_999_999L, "山田花子", "住所", "電話", USED))
                 .isInstanceOf(CustomerViolation.class).extracting("field").isEqualTo("customerId");
     }
 
@@ -163,7 +165,7 @@ class CustomerServiceTest {
     void 届け先を削除できる_他の得意先の届け先は読めず消せない() {
         long a = service.registerPhoneCustomer("佐藤花子", "090-1234-5678");
         long b = service.registerPhoneCustomer("鈴木一郎", "080-1111-2222");
-        service.rememberDestination(a, "山田花子", "東京都千代田区 1-1", "03-0000-0000");
+        service.rememberDestination(a, "山田花子", "東京都千代田区 1-1", "03-0000-0000", USED);
         long destinationId = service.destinations(a).get(0).destinationId();
 
         assertThat(service.findDestination(b, destinationId)).isEmpty();

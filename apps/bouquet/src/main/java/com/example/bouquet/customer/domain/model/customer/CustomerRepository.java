@@ -29,7 +29,7 @@ public interface CustomerRepository {
     List<Customer> search(CustomerSearch search);
 
     /** 届け先を得意先に保存する。同じ内容がすでにあれば何もしない（冪等。同時の保存で重複しない）。 */
-    void rememberDestination(CustomerId customerId, Destination destination);
+    void rememberDestination(CustomerId customerId, Destination destination, java.time.LocalDateTime usedAt);
 
     /** 得意先の届け先。新しく保存した順。 */
     List<SavedDestination> destinationsOf(CustomerId customerId);

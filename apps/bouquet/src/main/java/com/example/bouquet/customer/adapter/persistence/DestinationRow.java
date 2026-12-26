@@ -18,4 +18,14 @@ public class DestinationRow {
     public void setAddress(String address) { this.address = address; }
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
+
+    private java.time.LocalDateTime lastUsedAt;
+
+    public java.time.LocalDateTime getLastUsedAt() {
+        return lastUsedAt;
+    }
+
+    public void setLastUsedAt(java.time.LocalDateTime lastUsedAt) {
+        this.lastUsedAt = lastUsedAt;
+    }
 }

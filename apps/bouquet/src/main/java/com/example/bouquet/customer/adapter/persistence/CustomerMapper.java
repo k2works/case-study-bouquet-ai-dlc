@@ -47,15 +47,20 @@ public interface CustomerMapper {
      * 同じ内容がなければ保存する。H2 と PostgreSQL の両方で通る書き方（ON CONFLICT は H2 にない）。
      * SELECT の値は、PostgreSQL が型を決められるよう CAST する。同時の保存は、呼び出し側が得意先の行ロックで直列にする。
      */
-    @Insert("INSERT INTO cus_destination (customer_id, name, address, phone) "
+    @Insert("INSERT INTO cus_destination (customer_id, name, address, phone, last_used_at) "
             + "SELECT CAST(#{customerId} AS BIGINT), CAST(#{name} AS VARCHAR(100)), "
-            + "CAST(#{address} AS VARCHAR(300)), CAST(#{phone} AS VARCHAR(30)) "
+            + "CAST(#{address} AS VARCHAR(300)), CAST(#{phone} AS VARCHAR(30)), CAST(#{lastUsedAt} AS TIMESTAMP) "
             + "WHERE NOT EXISTS (SELECT 1 FROM cus_destination WHERE customer_id = #{customerId} "
             + "AND name = #{name} AND address = #{address} AND phone = #{phone})")
     void insertDestinationIfAbsent(DestinationRow row);
 
+    /** 使い直した届け先の使った日時を新しくする（新しく入れた行は同じ値なので変わらない）。一覧の並びは最近使った順。 */
+    @Update("UPDATE cus_destination SET last_used_at = #{lastUsedAt} WHERE customer_id = #{customerId} "
+            + "AND name = #{name} AND address = #{address} AND phone = #{phone} AND last_used_at < #{lastUsedAt}")
+    void touchDestination(DestinationRow row);
+
     @Select("SELECT destination_id, customer_id, name, address, phone FROM cus_destination "
-            + "WHERE customer_id = #{customerId} ORDER BY destination_id DESC")
+            + "WHERE customer_id = #{customerId} ORDER BY last_used_at DESC, destination_id DESC")
     List<DestinationRow> selectDestinations(long customerId);
 
     @Select("SELECT destination_id, customer_id, name, address, phone FROM cus_destination "
