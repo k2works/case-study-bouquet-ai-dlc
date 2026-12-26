@@ -230,7 +230,7 @@ end note
 
 ### 検証と仕上げ
 
-- [ ] 18. 検証: JaCoCo（ドメイン 90% 以上）、PIT（変異スコア 80% 以上）、`./gradlew build jigReports schemaspy pitest`、`./gradlew dependencyCheckAnalyze --rerun`（調査件数を確かめる）、`okf:check`、**全体テストを複数回流して実行順の揺れがないか見る**、**実 PostgreSQL のテストがスキップされていないこと**を、レポートで確かめる（全体テスト・PIT 90%・JaCoCo 検証成功。`dependencyCheckAnalyze` は `NVD_API_KEY` がこのシェルに未設定のため未実施。下記の完了条件を参照）
+- [x] 18. 検証: JaCoCo（ドメイン 90% 以上）、PIT（変異スコア 80% 以上）、`./gradlew build jigReports schemaspy pitest`、`./gradlew dependencyCheckAnalyze --rerun`（調査件数を確かめる）、`okf:check`、**全体テストを複数回流して実行順の揺れがないか見る**、**実 PostgreSQL のテストがスキップされていないこと**を、レポートで確かめる（全体テスト・PIT 90%・JaCoCo 検証成功。全体テスト 940 件を修正後に 2 回流して失敗 0、PIT 90%、`dependencyCheckAnalyze` は 119 件（一意 118）を調査して脆弱性 0 件、`okf:check` ERROR 0、`schemaspy` は出力を確認）
 - [x] 19. ArchUnit（依存 DAG に変更がないことの確認）、`AccessControlTest` の行列（`/admin/customers/**`）（2026-12-26 完了。ArchUnit・`AccessControlTest` が通る）
 - [ ] 20. デモ環境のシードに、電話の客・複数の届け先を持つリピーターを足す（`DemoDataRunner`。Bolt 3 のふりかえりに従い、コミットするテストは作ったデータを自分で消し、全体テストを複数回流す）。**配備してブラウザで確かめる（Bolt 5 のステップ 20 と一緒に。配備は指示を待つ）**（シードは完了 `bd584ea`。配備とブラウザ確認は指示待ち）
 - [x] 21. 設計ドキュメントの同期（`domain-model.md`、`data-model.md`、`ui_design.md`、`test_strategy.md`）、運用手順書（デモ環境の「デモデータ」に、電話注文とコピーのデモの流れ。個人情報の取り扱いの注意）（2026-12-26 完了。実装の後にまとめて行った）
