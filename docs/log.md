@@ -1,5 +1,12 @@
 # Docs Update Log
 
+## 2026-12-26
+* **Update**: [bolt_4_plan](/development/bouquet/bolt_4_plan.md) を更新（claude-code/claude-sonnet-5-5）
+* **Update**: [release_plan](/development/bouquet/release_plan.md) を更新（claude-code/claude-sonnet-5-5）
+* **Creation**: [Bolt 4 計画](/development/bouquet/bolt_4_plan.md) を初稿として作成（unit-shipping の US-13・14、在庫の消し込み、MVP の縦切り、Bolt 3 のレビューの前提 H2〜H4。22 ステップ。Plan Approval 待ち。claude-code/claude-sonnet-5-5）
+* **Update**: [技術スタック](/design/bouquet/tech_stack.md) の JIG の版を 2026.9.1 から 2026.11.1 に更新（k2works の指示。`jigReports` の成功を確認。claude-code/claude-sonnet-5-5）
+* **Update**: [リリース計画](/development/bouquet/release_plan.md)・[Bolt 一覧](/development/bouquet/index.md)・`mkdocs.yml` に Bolt 4 計画を追加（nav に抜けていた Bolt 3 計画も追加）
+
 ## 2026-12-25
 * **Update**: [デモ環境の運用手順書](/operation/bouquet/demo_environment.md) に、開発・デモ環境のログイン自動入力（ログイン ID・パスワード・認証コード。`dev` のみ、`prod` では起動を止める）を追記（k2works の指示。claude-code/claude-sonnet-5-5）
 * **Update**: [Bolt 3 計画](/development/bouquet/bolt_3_plan.md) のゲート（ステップ 4・5・8）を、最後の承認の一覧（A: 実装済みの事後承認、B: AI の提案どおりの方針）への「承認」として記録（k2works）。push・CI・デモ反映・Heroku の環境変数（C）は承認の対象外。claude-code/claude-sonnet-5-5
