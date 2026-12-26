@@ -17,6 +17,9 @@ import java.util.List;
 @AggregateRoot
 public class Order {
 
+    /** 届け日の変更の上限（1 受注につき 3 回。要件の決定 A-35）。DB の CHECK と同じ値。 */
+    public static final int MAX_CHANGES = 3;
+
     private final OrderId id;
     private final String orderKey;
     private final long customerId;
@@ -111,6 +114,38 @@ public class Order {
         }
         return new Order(id, orderKey, customerId, productId, productName, price, lines, destination, deliveryDate,
                 message, OrderStatus.SHIPPED, changeCount, orderedAt, version);
+    }
+
+    /**
+     * 届け日を変更する（変更の申込を確定したとき）。届け日・出荷日が新しくなり、変更回数が 1 増える。
+     *
+     * <p>受注済で、変更回数が 3 回未満で、元の出荷日が今日より後のときだけ変更できる（出荷日の当日以降は、
+     * 期限を過ぎている）。新しい出荷日は今日以降で、元の届け日とは別の日にする（在庫が足りるかは、在庫の
+     * 確保の契約が判断する）。条件を満たさなければ {@link DomainViolation}。
+     */
+    public Order changeDeliveryDate(LocalDate newDeliveryDate, LocalDate today) {
+        if (status != OrderStatus.ORDERED) {
+            throw new DomainViolation("status", "出荷済の受注は、届け日を変更できません");
+        }
+        if (changeCount >= MAX_CHANGES) {
+            throw new DomainViolation("changeCount", "届け日の変更は " + MAX_CHANGES
+                    + " 回までです。これ以上変更できません");
+        }
+        if (!shipDate().isAfter(today)) {
+            throw new DomainViolation("shipDate", "出荷日（" + shipDate() + "）の当日以降は、届け日の変更を申し込めません");
+        }
+        if (newDeliveryDate == null) {
+            throw new DomainViolation("deliveryDate", "届け日を入力してください");
+        }
+        if (newDeliveryDate.minusDays(1).isBefore(today)) {
+            throw new DomainViolation("deliveryDate", "届け日が早すぎます。" + today.plusDays(1)
+                    + " 以降を指定してください");
+        }
+        if (newDeliveryDate.equals(deliveryDate)) {
+            throw new DomainViolation("deliveryDate", "いまの届け日と同じです。別の日を指定してください");
+        }
+        return new Order(id, orderKey, customerId, productId, productName, price, lines, destination,
+                newDeliveryDate, message, status, changeCount + 1, orderedAt, version);
     }
 
     /** 出荷日。届け日の前日（BR-02）。 */

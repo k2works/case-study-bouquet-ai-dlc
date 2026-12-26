@@ -216,4 +216,109 @@ class OrderTest {
         assertThatThrownBy(() -> shipped.ship(LocalDate.of(2026, 6, 9))).isInstanceOf(DomainViolation.class)
                 .hasMessageContaining("出荷済");
     }
+
+    // ---- 届け日の変更（US-17・18。変更を確定したときだけ回数が増える）----
+
+    private static final LocalDate TODAY = LocalDate.of(2026, 6, 1);
+
+    private Order restored(LocalDate delivery, OrderStatus status, int changeCount) {
+        return Order.restore(new OrderId(7L), "key-9", 5L, 10L, "バラの花束", 5000, LINES, DESTINATION,
+                delivery, null, status, changeCount, MORNING, 0L);
+    }
+
+    @Test
+    void 届け日を変更すると_届け日と出荷日が新しくなり_変更回数が1増える() {
+        Order changed = restored(LocalDate.of(2026, 6, 10), OrderStatus.ORDERED, 0)
+                .changeDeliveryDate(LocalDate.of(2026, 6, 12), TODAY);
+
+        assertThat(changed.deliveryDate()).isEqualTo(LocalDate.of(2026, 6, 12));
+        assertThat(changed.shipDate()).isEqualTo(LocalDate.of(2026, 6, 11));
+        assertThat(changed.changeCount()).isEqualTo(1);
+        assertThat(changed.status()).isEqualTo(OrderStatus.ORDERED);
+        assertThat(changed.id()).isEqualTo(new OrderId(7L));
+        assertThat(changed.lines()).containsExactly(new OrderedLine(1L, 3));
+    }
+
+    @Test
+    void 変更回数が2回なら_3回目の変更ができる() {
+        Order changed = restored(LocalDate.of(2026, 6, 10), OrderStatus.ORDERED, 2)
+                .changeDeliveryDate(LocalDate.of(2026, 6, 12), TODAY);
+
+        assertThat(changed.changeCount()).isEqualTo(3);
+    }
+
+    @Test
+    void 変更回数が3回なら_これ以上変更できない() {
+        Order order = restored(LocalDate.of(2026, 6, 10), OrderStatus.ORDERED, 3);
+
+        assertThatThrownBy(() -> order.changeDeliveryDate(LocalDate.of(2026, 6, 12), TODAY))
+                .isInstanceOf(DomainViolation.class)
+                .satisfies(e -> assertThat(((DomainViolation) e).field()).isEqualTo("changeCount"))
+                .hasMessageContaining("3 回");
+    }
+
+    @Test
+    void 出荷済の受注は変更できない() {
+        Order order = restored(LocalDate.of(2026, 6, 10), OrderStatus.SHIPPED, 0);
+
+        assertThatThrownBy(() -> order.changeDeliveryDate(LocalDate.of(2026, 6, 12), TODAY))
+                .isInstanceOf(DomainViolation.class)
+                .satisfies(e -> assertThat(((DomainViolation) e).field()).isEqualTo("status"));
+    }
+
+    @Test
+    void 元の出荷日が今日なら_期限を過ぎているので変更できない() {
+        // 届け日 6/2 の出荷日は 6/1（今日）。計画 B4: 元の出荷日が今日より後のあいだだけ
+        Order order = restored(LocalDate.of(2026, 6, 2), OrderStatus.ORDERED, 0);
+
+        assertThatThrownBy(() -> order.changeDeliveryDate(LocalDate.of(2026, 6, 12), TODAY))
+                .isInstanceOf(DomainViolation.class)
+                .satisfies(e -> assertThat(((DomainViolation) e).field()).isEqualTo("shipDate"));
+    }
+
+    @Test
+    void 元の出荷日が明日なら_変更できる() {
+        Order changed = restored(LocalDate.of(2026, 6, 3), OrderStatus.ORDERED, 0)
+                .changeDeliveryDate(LocalDate.of(2026, 6, 12), TODAY);
+
+        assertThat(changed.deliveryDate()).isEqualTo(LocalDate.of(2026, 6, 12));
+    }
+
+    @Test
+    void 新しい出荷日が今日なら_変更できる() {
+        // 新しい届け日 6/2 の出荷日は 6/1（今日）
+        Order changed = restored(LocalDate.of(2026, 6, 10), OrderStatus.ORDERED, 0)
+                .changeDeliveryDate(LocalDate.of(2026, 6, 2), TODAY);
+
+        assertThat(changed.shipDate()).isEqualTo(TODAY);
+    }
+
+    @Test
+    void 新しい出荷日が今日より前なら_指定できる最短の届け日を示して変更できない() {
+        Order order = restored(LocalDate.of(2026, 6, 10), OrderStatus.ORDERED, 0);
+
+        assertThatThrownBy(() -> order.changeDeliveryDate(LocalDate.of(2026, 6, 1), TODAY))
+                .isInstanceOf(DomainViolation.class)
+                .satisfies(e -> assertThat(((DomainViolation) e).field()).isEqualTo("deliveryDate"))
+                .hasMessageContaining("2026-06-02");
+    }
+
+    @Test
+    void 届け日が空なら変更できない() {
+        Order order = restored(LocalDate.of(2026, 6, 10), OrderStatus.ORDERED, 0);
+
+        assertThatThrownBy(() -> order.changeDeliveryDate(null, TODAY))
+                .isInstanceOf(DomainViolation.class)
+                .satisfies(e -> assertThat(((DomainViolation) e).field()).isEqualTo("deliveryDate"));
+    }
+
+    @Test
+    void 元と同じ届け日には変更できない() {
+        Order order = restored(LocalDate.of(2026, 6, 10), OrderStatus.ORDERED, 0);
+
+        assertThatThrownBy(() -> order.changeDeliveryDate(LocalDate.of(2026, 6, 10), TODAY))
+                .isInstanceOf(DomainViolation.class)
+                .satisfies(e -> assertThat(((DomainViolation) e).field()).isEqualTo("deliveryDate"))
+                .hasMessageContaining("同じ");
+    }
 }
