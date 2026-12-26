@@ -32,6 +32,9 @@ public interface OrderRepository {
     /** 届け日の昇順（同じ日は受注の順）。 */
     List<Order> findAll();
 
+    /** 条件（出荷日・届け日の期間、状態）をすべて満たす受注。届け日の昇順（同じ日は受注の順）。 */
+    List<Order> search(OrderSearch search);
+
     /** 得意先の受注。注文日時の新しい順。 */
     List<Order> findByCustomerId(long customerId);
 

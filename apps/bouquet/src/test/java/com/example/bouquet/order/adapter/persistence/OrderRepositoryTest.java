@@ -4,6 +4,7 @@ import com.example.bouquet.order.domain.model.order.Destination;
 import com.example.bouquet.order.domain.model.order.Order;
 import com.example.bouquet.order.domain.model.order.OrderId;
 import com.example.bouquet.order.domain.model.order.OrderRepository;
+import com.example.bouquet.order.domain.model.order.OrderSearch;
 import com.example.bouquet.order.domain.model.order.OrderStatus;
 import com.example.bouquet.order.domain.model.order.OrderedLine;
 import com.example.bouquet.order.domain.model.order.OrderingWindow;
@@ -120,5 +121,64 @@ class OrderRepositoryTest {
 
         assertThat(targets).extracting(Order::id).containsExactly(today.id(), late.id());
         assertThat(targets).doesNotContain(future, shipped);
+    }
+
+    // ---- 絞り込み（US-08） ----
+
+    private List<Order> seedForSearch() {
+        Order a = saved("s-a", 5L, LocalDate.of(2026, 6, 10), AT);
+        Order b = saved("s-b", 5L, LocalDate.of(2026, 6, 12), AT);
+        Order c = saved("s-c", 6L, LocalDate.of(2026, 6, 12), AT);
+        Order d = saved("s-d", 6L, LocalDate.of(2026, 6, 15), AT);
+        repository.markShipped(b.id());
+        repository.markShipped(d.id());
+        return repository.findAll();
+    }
+
+    @Test
+    void 条件がなければ_届け日の昇順ですべての受注を返す() {
+        seedForSearch();
+
+        assertThat(repository.search(OrderSearch.none())).extracting(o -> o.orderKey())
+                .containsExactly("s-a", "s-b", "s-c", "s-d");
+    }
+
+    @Test
+    void 絞り込みの結果は_ドメインの一致の定義と同じである() {
+        List<Order> all = seedForSearch();
+        LocalDate d10 = LocalDate.of(2026, 6, 10);
+        LocalDate d11 = LocalDate.of(2026, 6, 11);
+        LocalDate d12 = LocalDate.of(2026, 6, 12);
+        LocalDate d13 = LocalDate.of(2026, 6, 13);
+        LocalDate d16 = LocalDate.of(2026, 6, 16);
+        List<OrderSearch> searches = List.of(
+                OrderSearch.of(d11, d11, null, null, null),
+                OrderSearch.of(d11, null, null, null, null),
+                OrderSearch.of(null, d11, null, null, null),
+                OrderSearch.of(null, null, d12, d12, null),
+                OrderSearch.of(null, null, d12, null, null),
+                OrderSearch.of(null, null, null, d12, null),
+                OrderSearch.of(null, null, null, null, OrderStatus.SHIPPED),
+                OrderSearch.of(null, null, null, null, OrderStatus.ORDERED),
+                OrderSearch.of(d11, d11, d12, d12, OrderStatus.SHIPPED),
+                OrderSearch.of(d10, d16, d10, d16, OrderStatus.ORDERED),
+                OrderSearch.of(d13, d16, null, null, null));
+
+        for (OrderSearch search : searches) {
+            assertThat(repository.search(search)).as(search.toString())
+                    .extracting(o -> o.id().value())
+                    .containsExactlyElementsOf(all.stream().filter(search::matches).map(o -> o.id().value()).toList());
+        }
+    }
+
+    @Test
+    void 絞り込みの結果は_構成と届け先を含めて復元される() {
+        seedForSearch();
+
+        Order found = repository.search(OrderSearch.of(null, null, LocalDate.of(2026, 6, 10),
+                LocalDate.of(2026, 6, 10), null)).getFirst();
+
+        assertThat(found.lines()).containsExactlyInAnyOrder(new OrderedLine(1L, 3), new OrderedLine(2L, 2));
+        assertThat(found.destination().name()).isEqualTo("山田花子");
     }
 }

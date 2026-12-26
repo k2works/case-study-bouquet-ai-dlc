@@ -7,6 +7,8 @@ import com.example.bouquet.customer.application.CustomerService;
 import com.example.bouquet.order.application.OrderService.OrderViolation;
 import com.example.bouquet.order.application.OrderService.PlaceCommand;
 import com.example.bouquet.order.application.OrderService.PlaceResult;
+import com.example.bouquet.order.domain.model.order.OrderSearch;
+import com.example.bouquet.order.domain.model.order.OrderStatus;
 import com.example.bouquet.procurement.application.ProcurementService;
 import com.example.bouquet.stock.application.StockService;
 import org.junit.jupiter.api.BeforeEach;
@@ -307,5 +309,29 @@ class OrderServiceTest {
         orders.markShipped(orderId);
 
         assertThat(orders.checkShippable(orderId)).isInstanceOf(OrderService.ShipResult.AlreadyShipped.class);
+    }
+
+    @Test
+    void 絞り込みは_出荷日と状態を組み合わせ_届け日の昇順で返す() {
+        stockUp(20);
+        long first = ((PlaceResult.Placed) orders.place(command("k1", customerId, d(9)))).orderId();
+        long second = ((PlaceResult.Placed) orders.place(command("k2", otherCustomerId, d(8)))).orderId();
+        now("2026-06-07T10:00:00");
+        orders.markShipped(second);
+
+        assertThat(orders.search(OrderSearch.none())).extracting(OrderService.OrderView::orderId)
+                .containsExactly(second, first);
+        assertThat(orders.search(OrderSearch.of(d(8), d(8), null, null, null)))
+                .extracting(OrderService.OrderView::orderId).containsExactly(first);
+        assertThat(orders.search(OrderSearch.of(null, null, null, null, OrderStatus.SHIPPED)))
+                .extracting(OrderService.OrderView::orderId).containsExactly(second);
+        assertThat(orders.search(OrderSearch.of(d(8), d(8), null, null, OrderStatus.SHIPPED))).isEmpty();
+    }
+
+    @Test
+    void 受注の詳細は_届け日の変更回数を持つ() {
+        long orderId = placedOrderId();
+
+        assertThat(orders.findById(orderId).orElseThrow().changeCount()).isZero();
     }
 }

@@ -41,6 +41,18 @@ public interface OrderMapper {
     @Select("SELECT " + COLUMNS + " FROM ord_order ORDER BY delivery_date, order_id")
     List<OrderRow> selectAll();
 
+    /** 条件のあるものだけを AND で絞り込む。出荷日の絞り込みは索引 ix_ord_order_ship (ship_date, status) が効く。 */
+    @Select("<script>SELECT " + COLUMNS + " FROM ord_order WHERE 1 = 1"
+            + "<if test='shipDateFrom != null'> AND ship_date &gt;= #{shipDateFrom}</if>"
+            + "<if test='shipDateTo != null'> AND ship_date &lt;= #{shipDateTo}</if>"
+            + "<if test='deliveryDateFrom != null'> AND delivery_date &gt;= #{deliveryDateFrom}</if>"
+            + "<if test='deliveryDateTo != null'> AND delivery_date &lt;= #{deliveryDateTo}</if>"
+            + "<if test='status != null'> AND status = #{status}</if>"
+            + " ORDER BY delivery_date, order_id</script>")
+    List<OrderRow> search(@Param("shipDateFrom") LocalDate shipDateFrom, @Param("shipDateTo") LocalDate shipDateTo,
+                          @Param("deliveryDateFrom") LocalDate deliveryDateFrom,
+                          @Param("deliveryDateTo") LocalDate deliveryDateTo, @Param("status") String status);
+
     @Select("SELECT " + COLUMNS + " FROM ord_order WHERE customer_id = #{customerId} "
             + "ORDER BY ordered_at DESC, order_id DESC")
     List<OrderRow> selectByCustomerId(long customerId);

@@ -48,7 +48,7 @@ class AdminShipmentControllerTest {
 
     private static OrderView order(long id, LocalDate shipDate) {
         return new OrderView(id, 5L, "花子", 10L, "バラの花束", 5000, shipDate.plusDays(1), shipDate, "山田花子",
-                "東京都千代田区 1-1", "03-0000-0000", "おめでとう", "受注済", LocalDateTime.of(2026, 6, 1, 10, 0),
+                "東京都千代田区 1-1", "03-0000-0000", "おめでとう", "受注済", 0, LocalDateTime.of(2026, 6, 1, 10, 0),
                 List.of(new LineView(1L, "バラ", 3)));
     }
 

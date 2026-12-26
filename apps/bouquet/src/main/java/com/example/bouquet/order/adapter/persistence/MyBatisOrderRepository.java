@@ -4,6 +4,7 @@ import com.example.bouquet.order.domain.model.order.Destination;
 import com.example.bouquet.order.domain.model.order.Order;
 import com.example.bouquet.order.domain.model.order.OrderId;
 import com.example.bouquet.order.domain.model.order.OrderRepository;
+import com.example.bouquet.order.domain.model.order.OrderSearch;
 import com.example.bouquet.order.domain.model.order.OrderStatus;
 import com.example.bouquet.order.domain.model.order.OrderedLine;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
@@ -71,6 +72,13 @@ public class MyBatisOrderRepository implements OrderRepository {
     @Override
     public List<Order> findAll() {
         return mapper.selectAll().stream().map(this::toDomain).toList();
+    }
+
+    @Override
+    public List<Order> search(OrderSearch search) {
+        return mapper.search(search.shipDateFrom(), search.shipDateTo(), search.deliveryDateFrom(),
+                search.deliveryDateTo(), search.status() == null ? null : search.status().name())
+                .stream().map(this::toDomain).toList();
     }
 
     @Override

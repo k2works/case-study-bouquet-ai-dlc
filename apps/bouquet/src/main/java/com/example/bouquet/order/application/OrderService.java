@@ -8,6 +8,7 @@ import com.example.bouquet.order.domain.model.order.Destination;
 import com.example.bouquet.order.domain.model.order.Order;
 import com.example.bouquet.order.domain.model.order.OrderId;
 import com.example.bouquet.order.domain.model.order.OrderRepository;
+import com.example.bouquet.order.domain.model.order.OrderSearch;
 import com.example.bouquet.order.domain.model.order.OrderedLine;
 import com.example.bouquet.order.domain.model.order.OrderingWindow;
 import com.example.bouquet.stock.application.StockService;
@@ -83,7 +84,7 @@ public class OrderService {
     public record OrderView(long orderId, long customerId, String customerName, long productId, String productName,
                             int price, LocalDate deliveryDate, LocalDate shipDate, String destinationName,
                             String destinationAddress, String destinationPhone, String message, String statusLabel,
-                            LocalDateTime orderedAt, List<LineView> lines) {
+                            int changeCount, LocalDateTime orderedAt, List<LineView> lines) {
     }
 
     private final OrderRepository orders;
@@ -197,6 +198,15 @@ public class OrderService {
         return orders.findAll().stream().map(this::toView).toList();
     }
 
+    /**
+     * 条件（出荷日・届け日の期間、状態）をすべて満たす受注を、届け日の昇順で読む（スタッフ。US-08）。
+     * 条件がなければ、すべての受注。
+     */
+    @Transactional(readOnly = true)
+    public List<OrderView> search(OrderSearch search) {
+        return orders.search(search).stream().map(this::toView).toList();
+    }
+
     /** 得意先自身の受注を、新しい順に読む。 */
     @Transactional(readOnly = true)
     public List<OrderView> listByCustomer(long customerId) {
@@ -226,6 +236,6 @@ public class OrderService {
         return new OrderView(order.id().value(), order.customerId(), customerName, order.productId(),
                 order.productName(), order.price(), order.deliveryDate(), order.shipDate(),
                 order.destination().name(), order.destination().address(), order.destination().phone(),
-                order.message(), order.status().label(), order.orderedAt(), lines);
+                order.message(), order.status().label(), order.changeCount(), order.orderedAt(), lines);
     }
 }

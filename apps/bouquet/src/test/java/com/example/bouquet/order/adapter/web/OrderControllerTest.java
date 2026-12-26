@@ -57,7 +57,7 @@ class OrderControllerTest {
 
     private static OrderView view(long id, long customerId, LocalDate delivery) {
         return new OrderView(id, customerId, "花子", 10L, "バラの花束", 5000, delivery, delivery.minusDays(1),
-                "山田花子", "東京都千代田区 1-1", "03-0000-0000", "おめでとう", "受注済",
+                "山田花子", "東京都千代田区 1-1", "03-0000-0000", "おめでとう", "受注済", 0,
                 LocalDateTime.of(2026, 6, 1, 10, 0), List.of(new LineView(1L, "バラ", 3)));
     }
 
