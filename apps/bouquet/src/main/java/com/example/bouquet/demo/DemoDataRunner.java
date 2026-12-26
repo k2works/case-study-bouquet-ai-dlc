@@ -82,6 +82,7 @@ class DemoDataRunner implements ApplicationRunner {
         receiveStock(items, today);
         long[] customerIds = registerCustomers();
         List<Long> orderIds = placeOrders(customerIds, products, today);
+        registerPhoneCustomerAndDestinations(customerIds);
         // 今日出す 1 件目は出荷済にし、出荷の画面に「出荷済」の受注がある状態にする
         shipping.register(orderIds.get(0));
         // 白ユリが輸送中に傷み、今日出す 2 件ぶんに足りなくなる（出荷の画面の「不足」を見せる）
@@ -177,6 +178,15 @@ class DemoDataRunner implements ApplicationRunner {
             customers.register("佐藤 健", "demo-customer-2", CUSTOMER_PASSWORD, "sato@example.com"),
             customers.register("鈴木 みどり", "demo-customer-3", CUSTOMER_PASSWORD, "suzuki@example.com"),
         };
+    }
+
+    /**
+     * 電話の客（ログインなし）と、リピーターの複数の届け先を作る（Bolt 6。得意先の管理・電話注文・届け先のコピーの確認用）。
+     * 在庫を使わないよう、注文ではなく契約で届け先を保存する。値はすべて架空のサンプル。
+     */
+    private void registerPhoneCustomerAndDestinations(long[] customerIds) {
+        customers.registerPhoneCustomer("高田 聡", "090-0000-0009");
+        customers.rememberDestination(customerIds[0], "山田 太郎", "大阪府大阪市サンプル区 9-8-7", "06-0000-0010");
     }
 
     /** 受注を作る。今日出す 5 件（届け日は明日）と、これから出す 3 件。 */

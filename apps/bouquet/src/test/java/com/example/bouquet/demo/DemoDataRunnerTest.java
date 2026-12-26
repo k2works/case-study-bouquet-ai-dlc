@@ -62,6 +62,18 @@ class DemoDataRunnerTest {
     }
 
     @Test
+    void 電話の客と_リピーターの複数の届け先がある() {
+        assertThat(customers.search("090-0000-0009")).singleElement().satisfies(c -> {
+            assertThat(c.name()).isEqualTo("高田 聡");
+            assertThat(c.hasAccount()).isFalse();
+        });
+        long repeater = customers.findCustomerId("demo-customer-1").orElseThrow();
+        // 注文で保存された 2 件（山田 一郎・山田 春子）に、契約で足した 1 件
+        assertThat(customers.destinations(repeater)).extracting(CustomerService.DestinationView::name)
+                .containsExactlyInAnyOrder("山田 一郎", "山田 春子", "山田 太郎");
+    }
+
+    @Test
     void 今日出す受注と出荷済の受注がある() {
         var board = shipping.board();
 
