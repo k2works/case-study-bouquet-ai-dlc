@@ -24,6 +24,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
@@ -127,53 +129,64 @@ class ProjectionReadingTest extends EntryTestApp {
   @DisplayName(
       "「入荷した」と同時に開いても、20 回とも、同じ花を 2 回数えず、数え落としもしない。1 回ごとに、続けて開く 3 人の間で、予定を 5 回在庫に移す（NFR3.10）")
   void neitherDoublesNorLosesArrival() throws Exception {
-    for (int time = 0; time < TIMES; time++) {
-      String materialId = registerMaterial("同時に開く花材 " + time);
-      saveStock(materialId, "40");
-      savePlan(
-          materialId,
-          Collections.nCopies(RECEIPTS, new ArrivalInput("", "2026-12-19", "15"))
-              .toArray(ArrivalInput[]::new));
-      AtomicBoolean receiving = new AtomicBoolean(true);
-      CyclicBarrier start = new CyclicBarrier(READERS + 1);
-
-      // 開く人は、移し終わるまで開き直し続ける。移すたびの保存が、どこかの読み取りの途中に入るようにするため
-      List<CompletableFuture<List<MaterialProjection>>> readings = new ArrayList<>();
-      for (int reader = 0; reader < READERS; reader++) {
-        readings.add(
-            CompletableFuture.supplyAsync(() -> {
-              await(start);
-              List<MaterialProjection> results = new ArrayList<>();
-              do {
-                results.add(of(materialId, projection));
-              } while (receiving.get());
-              return results;
-            }));
+    // 4 人が全員そろうまで待つので、共通のスレッドの集まり（CPU の数で決まる）ではなく、4 本の専用の集まりで動かす
+    try (ExecutorService executor = Executors.newFixedThreadPool(READERS + 1)) {
+      for (int time = 0; time < TIMES; time++) {
+        runOnce(executor, time);
       }
-      CompletableFuture<Void> receipts =
-          CompletableFuture.runAsync(() -> {
-            await(start);
-            try {
-              receiveAll(materialId);
-            } finally {
-              receiving.set(false);
-            }
-          });
-      receipts.get(30, TimeUnit.SECONDS);
+    }
+  }
 
-      for (CompletableFuture<List<MaterialProjection>> reading : readings) {
-        for (MaterialProjection result : reading.get(30, TimeUnit.SECONDS)) {
-          DayFigure today = result.days().getFirst();
-          assertThat(today.available()).as("%d 回目の今日の見込み", time).hasValue(ALL_ARRIVED);
-          long stock =
-              result.lots().stream()
-                  .filter(lot -> lot.source() == MaterialProjection.LotFigure.Source.STOCK)
-                  .mapToLong(MaterialProjection.LotFigure::quantity)
-                  .sum();
-          assertThat(stock + today.arrival().orElseThrow())
-              .as("%d 回目の在庫と今日の入荷予定", time)
-              .isEqualTo(ALL_ARRIVED);
-        }
+  private void runOnce(ExecutorService executor, int time) throws Exception {
+    String materialId = registerMaterial("同時に開く花材 " + time);
+    saveStock(materialId, "40");
+    savePlan(
+        materialId,
+        Collections.nCopies(RECEIPTS, new ArrivalInput("", "2026-12-19", "15"))
+            .toArray(ArrivalInput[]::new));
+    AtomicBoolean receiving = new AtomicBoolean(true);
+    CyclicBarrier start = new CyclicBarrier(READERS + 1);
+
+    // 開く人は、移し終わるまで開き直し続ける。移すたびの保存が、どこかの読み取りの途中に入るようにするため
+    List<CompletableFuture<List<MaterialProjection>>> readings = new ArrayList<>();
+    for (int reader = 0; reader < READERS; reader++) {
+      readings.add(
+          CompletableFuture.supplyAsync(
+              () -> {
+                await(start);
+                List<MaterialProjection> results = new ArrayList<>();
+                do {
+                  results.add(of(materialId, projection));
+                } while (receiving.get());
+                return results;
+              },
+              executor));
+    }
+    CompletableFuture<Void> receipts =
+        CompletableFuture.runAsync(
+            () -> {
+              await(start);
+              try {
+                receiveAll(materialId);
+              } finally {
+                receiving.set(false);
+              }
+            },
+            executor);
+    receipts.get(30, TimeUnit.SECONDS);
+
+    for (CompletableFuture<List<MaterialProjection>> reading : readings) {
+      for (MaterialProjection result : reading.get(30, TimeUnit.SECONDS)) {
+        DayFigure today = result.days().getFirst();
+        assertThat(today.available()).as("%d 回目の今日の見込み", time).hasValue(ALL_ARRIVED);
+        long stock =
+            result.lots().stream()
+                .filter(lot -> lot.source() == MaterialProjection.LotFigure.Source.STOCK)
+                .mapToLong(MaterialProjection.LotFigure::quantity)
+                .sum();
+        assertThat(stock + today.arrival().orElseThrow())
+            .as("%d 回目の在庫と今日の入荷予定", time)
+            .isEqualTo(ALL_ARRIVED);
       }
     }
   }
