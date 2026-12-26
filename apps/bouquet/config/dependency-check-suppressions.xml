@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  依存の脆弱性検査（dependencyCheckAnalyze）の誤検知の抑制。2026-12-26 に、検査のレポートの記述で確かめた。
+  抑制は、CVE と依存を 1 件ずつ指定する。新しい検出まで隠さないため、広い指定はしない。
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <suppress>
+        <notes>
+            CVE-2022-31691 の対象は「Spring Tools 4 for Eclipse」と VS Code 拡張（Spring Boot Tools など）。
+            ライブラリの spring-boot-devtools ではない。名前の近い製品の CPE に取り違えて一致した誤検知。
+            さらに devtools は developmentOnly で、本番の実行物には入らない。
+        </notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework\.boot/spring-boot-devtools@.*$</packageUrl>
+        <cve>CVE-2022-31691</cve>
+    </suppress>
+    <suppress>
+        <notes>
+            CVE-2015-0897 の対象は、メッセンジャーアプリ「LINE」の Android・iOS 版。
+            pitest-command-line の「line」に名前だけで一致した誤検知。pitest は変異テスト用で、本番の実行物には入らない。
+        </notes>
+        <packageUrl regex="true">^pkg:maven/org\.pitest/pitest-command-line@.*$</packageUrl>
+        <cve>CVE-2015-0897</cve>
+    </suppress>
+</suppressions>

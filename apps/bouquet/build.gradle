@@ -170,6 +170,7 @@ dependencyCheck {
         apiKey = System.getenv('NVD_API_KEY')
     }
     formats = ['HTML']
-    // 検査の対象は、本番で動く実行時の依存だけ（テスト用の依存は対象外）
-    scanConfigurations = ['runtimeClasspath']
+    // 誤検知の抑制（CVE と依存を 1 件ずつ、根拠付き）
+    suppressionFile = file('config/dependency-check-suppressions.xml').absolutePath
+    // 対象は、プラグインの既定のまま（テスト用の構成は既定で除外される）。構成名を指定すると、何にも一致せず 0 件になった
 }
