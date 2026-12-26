@@ -7,6 +7,7 @@ import com.example.bouquet.catalog.domain.model.product.Product;
 import com.example.bouquet.catalog.domain.model.product.ProductId;
 import com.example.bouquet.catalog.domain.model.product.ProductName;
 import com.example.bouquet.catalog.domain.model.product.ProductRepository;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
@@ -56,9 +57,17 @@ public class MyBatisProductRepository implements ProductRepository {
                 new Price(row.getPrice()), lines));
     }
 
-    /** 名前・価格の更新と、構成の置き換え（削除して挿入）。呼び出し元のトランザクションの中で全部成功するか全部失敗する。 */
+    /**
+     * 名前・価格の更新と、構成の置き換え（削除して挿入）。呼び出し元のトランザクションの中で全部成功するか全部失敗する。
+     *
+     * <p>最初に商品の行をロックして、同じ商品の更新を直列にする。ロックなしでは、2 つの更新の「削除」と「挿入」が
+     * 入り混じり、両方の構成が混ざって残りうる（Bolt 5 のレビュー C-4）。
+     */
     @Override
     public Product update(Product product) {
+        if (mapper.lockProduct(product.id().value()) == null) {
+            throw new EmptyResultDataAccessException("更新する商品が見つかりません: " + product.id().value(), 1);
+        }
         ProductRow row = new ProductRow();
         row.setProductId(product.id().value());
         row.setName(product.name().value());

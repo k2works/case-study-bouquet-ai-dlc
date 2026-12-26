@@ -165,6 +165,29 @@ class CatalogRepositoryTest {
     }
 
     @Test
+    void 存在しない単品の更新は_更新件数が0なので例外になる() {
+        SupplierId supplierId = newSupplier();
+        Item saved = items.save(Item.register("バラ", 7, 10, 2, supplierId));
+        Item ghost = saved.update("幽霊", 7, 10, 2, supplierId).withId(new ItemId(9999L));
+
+        assertThatThrownBy(() -> items.update(ghost))
+                .isInstanceOf(org.springframework.dao.EmptyResultDataAccessException.class);
+    }
+
+    @Test
+    void 存在しない商品の更新は_更新件数が0なので例外になり構成も触らない() {
+        SupplierId supplierId = newSupplier();
+        ItemId rose = items.save(Item.register("バラ", 7, 10, 2, supplierId)).id();
+        Product saved = products.save(Product.register("バラの花束", 3000, List.of(new CompositionLine(rose, 5))));
+        Product ghost = saved.update("幽霊", 1, List.of(new CompositionLine(rose, 1)))
+                .withId(new com.example.bouquet.catalog.domain.model.product.ProductId(9999L));
+
+        assertThatThrownBy(() -> products.update(ghost))
+                .isInstanceOf(org.springframework.dao.EmptyResultDataAccessException.class);
+        assertThat(products.findById(saved.id())).contains(saved);
+    }
+
+    @Test
     void 存在しない商品は空で返る() {
         assertThat(products.findById(new com.example.bouquet.catalog.domain.model.product.ProductId(9999L)))
                 .isEmpty();

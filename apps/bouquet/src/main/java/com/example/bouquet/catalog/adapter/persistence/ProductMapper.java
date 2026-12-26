@@ -20,6 +20,10 @@ public interface ProductMapper {
             + "VALUES (#{productId}, #{itemId}, #{quantity})")
     void insertComposition(CompositionRow row);
 
+    /** 商品の行をロックして読む（構成の置き換えを直列にする）。商品がなければ null。 */
+    @Select("SELECT product_id FROM cat_product WHERE product_id = #{productId} FOR UPDATE")
+    Long lockProduct(long productId);
+
     @Update("UPDATE cat_product SET name = #{name}, price = #{price} WHERE product_id = #{productId}")
     int update(ProductRow row);
 

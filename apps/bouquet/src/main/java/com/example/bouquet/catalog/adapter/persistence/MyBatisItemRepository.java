@@ -8,6 +8,7 @@ import com.example.bouquet.catalog.domain.model.item.LeadTimeDays;
 import com.example.bouquet.catalog.domain.model.item.PurchaseUnit;
 import com.example.bouquet.catalog.domain.model.item.ShelfLifeDays;
 import com.example.bouquet.catalog.domain.model.supplier.SupplierId;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -47,7 +48,9 @@ public class MyBatisItemRepository implements ItemRepository {
         row.setPurchaseUnit(item.purchaseUnit().value());
         row.setLeadTimeDays(item.leadTimeDays().value());
         row.setSupplierId(item.supplierId().value());
-        mapper.update(row);
+        if (mapper.update(row) == 0) {
+            throw new EmptyResultDataAccessException("更新する単品が見つかりません: " + item.id().value(), 1);
+        }
         return item;
     }
 
