@@ -26,7 +26,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  *
  * <p>起動時に作られるデモの経営者（DB に残る）は、最後に消す。共有の H2 に残すと、他のテストの件数を狂わせる。
  */
-@SpringBootTest
+// dev ではデモデータも登録されるが、このテストはログインの流れだけを見る。共有の H2 に業務データを残さないよう、登録しない
+@SpringBootTest(properties = "bouquet.demo-data.enabled=false")
 @ActiveProfiles("dev")
 class DemoLoginFlowTest {
 

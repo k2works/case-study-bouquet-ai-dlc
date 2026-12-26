@@ -72,3 +72,9 @@ bouquet:
       login-id: demo-owner
       password: demo-owner-password
       otp-secret: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
+  order:
+    # デモ環境は、いつ起動しても「今日出す受注」を作れるよう、受付の締めを 1 日の終わりにする（既定は 12:00）
+    cutoff-time: "23:59"
+  # 業務を再現した初期データ（仕入先・単品・商品・在庫・得意先・受注）を登録する。本番（prod）では有効にできない
+  demo-data:
+    enabled: true

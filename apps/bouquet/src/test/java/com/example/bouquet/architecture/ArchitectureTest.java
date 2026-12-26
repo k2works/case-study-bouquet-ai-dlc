@@ -227,8 +227,9 @@ class ArchitectureTest {
 
     @ArchTest
     static final ArchRule 発注のサービスの登録を呼ぶのは画面だけ = noClasses()
-            .that().resideOutsideOfPackages("..procurement.adapter.web..", "..procurement.application..")
+            .that().resideOutsideOfPackages("..procurement.adapter.web..", "..procurement.application..",
+                    "com.example.bouquet.demo..")
             .should().callMethod(com.example.bouquet.procurement.application.ProcurementService.class,
                     "place", long.class, long.class, int.class, java.time.LocalDate.class)
-            .because("発注の登録は、人の操作の入口（画面）だけが呼ぶ（BR-08）");
+            .because("発注の登録は、人の操作の入口（画面）だけが呼ぶ（BR-08）。例外は、開発・デモ環境の初期データの登録（demo。prod では起動を止める）");
 }
