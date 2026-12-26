@@ -35,8 +35,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** 受注の絞り込み（A-14）と詳細の変更回数（A-10）の Web 層テスト。結果は描画された内容まで確かめる。 */
 @WebMvcTest(AdminOrderController.class)
-@Import(PermitAllSecurityTestConfig.class)
+@Import({PermitAllSecurityTestConfig.class, AdminOrderSearchControllerTest.FixedClockConfig.class})
 class AdminOrderSearchControllerTest {
+
+    /** 受注一覧の「本日出荷」「明日出荷」の日付に使う時計（このテストでは日付は確かめない）。 */
+    @org.springframework.boot.test.context.TestConfiguration
+    static class FixedClockConfig {
+        @org.springframework.context.annotation.Bean
+        java.time.Clock clock() {
+            return java.time.Clock.fixed(java.time.Instant.parse("2026-06-01T01:00:00Z"),
+                    java.time.ZoneId.of("Asia/Tokyo"));
+        }
+    }
 
     @Autowired
     MockMvc mvc;

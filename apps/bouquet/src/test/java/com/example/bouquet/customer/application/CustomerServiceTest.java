@@ -80,12 +80,15 @@ class CustomerServiceTest {
 
     @Test
     void 同じ連絡先の得意先を探せる_ハイフンと空白の違いは同じとみなし_部分一致は同じとみなさない() {
-        long id = service.registerPhoneCustomer("佐藤花子", "090-1234-5678");
-        service.registerPhoneCustomer("鈴木一郎", "090-1234-56789");   // 連絡先が長いだけの別の客
+        // 共有の DB に、ほかのテストの得意先が残っていても影響されないよう、このテストだけの連絡先を使う
+        String unique = String.format("%08d", System.nanoTime() % 100_000_000L);
+        String contact = "070-" + unique.substring(0, 4) + "-" + unique.substring(4);
+        long id = service.registerPhoneCustomer("佐藤花子", contact);
+        service.registerPhoneCustomer("鈴木一郎", contact + "9");   // 連絡先が長いだけの別の客
 
-        assertThat(service.findSameContact("090 1234 5678")).extracting(CustomerService.CustomerSummary::customerId)
-                .containsExactly(id);
-        assertThat(service.findSameContact("09012345678")).extracting(CustomerService.CustomerSummary::customerId)
+        assertThat(service.findSameContact("070 " + unique.substring(0, 4) + " " + unique.substring(4)))
+                .extracting(CustomerService.CustomerSummary::customerId).containsExactly(id);
+        assertThat(service.findSameContact("070" + unique)).extracting(CustomerService.CustomerSummary::customerId)
                 .containsExactly(id);
         assertThat(service.findSameContact("090-0000-0000")).isEmpty();
         assertThat(service.findSameContact(" ")).isEmpty();
