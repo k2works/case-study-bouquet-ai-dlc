@@ -1,5 +1,9 @@
 # Docs Update Log
 
+## 2026-12-26
+* **Creation**: [デモ環境セットアップ手順書](/operation/bouquet/デモ環境セットアップ手順書.md) を作成。架空のデータだけのデモ環境（PC の中と Heroku）の構築・配備・停止の手順（claude-code/claude-sonnet-5-5）
+* **Update**: [bouquet 運用の索引](/operation/bouquet/index.md) と MkDocs のナビゲーションに、デモ環境セットアップ手順書と `bootRunDemo` を登録（claude-code/claude-sonnet-5-5）
+
 ## 2026-12-18
 * **Creation**: [要件定義](/requirements/bouquet/requirements_definition.md) の初稿を作成。bouquet プロジェクトのディレクトリ一式（7 カテゴリと apps/bouquet）を追加（claude-code/claude-fable-5-2）
 * **Creation**: [インセプションデッキ](/strategy/inception_deck.md) を作成（human:k2works）
