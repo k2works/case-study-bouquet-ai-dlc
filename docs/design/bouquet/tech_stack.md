@@ -55,11 +55,11 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T06:00:00Z }
 
 | カテゴリ | 技術 | バージョン | 用途 | 出力 |
 | :--- | :--- | :--- | :--- | :--- |
-| 設計ドキュメント | JIG（Gradle プラグイン `org.dddjava.jig-gradle-plugin`） | 2026.9.1 | 用語集・ドメインモデル・ユースケース・入出力の一覧をコードから生成 | `apps/bouquet/build/jig/index.html`。`./gradlew jigReports` |
+| 設計ドキュメント | JIG（Gradle プラグイン `org.dddjava.jig-gradle-plugin`） | 2026.11.1 | 用語集・ドメインモデル・ユースケース・入出力の一覧をコードから生成 | `apps/bouquet/build/jig/index.html`。`./gradlew jigReports` |
 | ER 図 | SchemaSpy | 7.0.2（Docker） | 表定義と ER 図を、使い捨ての PostgreSQL 18 に Flyway を当てて生成 | `apps/bouquet/build/schemaspy/index.html`。`./gradlew schemaspy` |
 | 導入ガイド | [JIG 導入ガイド](../../reference/JIG導入ガイド.md)、[SchemaSpy 導入ガイド](../../reference/SchemaSpy導入ガイド.md) | — | 手順と検査の根拠 | |
 
-JIG は、確認済みの版 2026.9.1（ガイドが認識条件を確かめた版）を使っています。プラグインポータルには新しい版（2026.11.1）もあります。上げるときは、認識条件の変更を確かめてから行います。
+JIG は 2026.11.1 を使っています（2026-12-26 に 2026.9.1 から更新。2026.11.1 の変更は Javadoc の doc-files への対応で、認識条件は変わらない。`./gradlew jigReports` の成功と、用語集・ドメイン・ユースケースの出力を確かめた）。ガイド（`JIG導入ガイド.md`）が確認した版は 2026.9.1 のままで、上げるときは認識条件の変更を確かめてから行う。
 
 ### インフラ
 
