@@ -141,10 +141,14 @@ package "shipping" {
   }
 }
 package "order" {
-  class Order { + ship() }
+  class Order {
+    + ship()
+  }
 }
 package "stock" {
-  class ItemStock { + consume(orderId, today) }
+  class ItemStock {
+    + consume(orderId, today)
+  }
 }
 ShippingService --> Shipment
 ShippingService ..> Order : 契約（DTO）
