@@ -37,6 +37,7 @@ public class CommonSteps {
 
     private void 在庫と発注を消す() {
         // 受注・得意先・アカウントは、Unit をまたぐ外部キーがないため、順序によらず消せる
+        jdbc.update("DELETE FROM shp_shipment");
         jdbc.update("DELETE FROM ord_order_line");
         jdbc.update("DELETE FROM ord_order");
         jdbc.update("DELETE FROM cus_customer");

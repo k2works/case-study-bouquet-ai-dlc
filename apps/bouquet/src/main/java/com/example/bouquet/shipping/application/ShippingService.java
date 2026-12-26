@@ -137,15 +137,13 @@ public class ShippingService {
         if (!(orders.checkShippable(orderId) instanceof ShipResult.Shipped shippable)) {
             return new RegisterResult.AlreadyShipped();
         }
-        ConsumeOutcome outcome;
-        try {
-            outcome = stock.consume(orderId, shippable.itemIds());
-        } catch (StockViolation e) {
-            // 同時に別の出荷が先に消し込んだ（確保がない）。出荷済なら冪等な結果で返す
+        ConsumeOutcome outcome = stock.consume(orderId, shippable.itemIds());
+        if (outcome instanceof ConsumeOutcome.NotReserved) {
+            // 同時に別の出荷が先に消し込んだ。出荷済なら冪等な結果で返し、そうでなければ確保の欠落として扱う
             if (orders.checkShippable(orderId) instanceof ShipResult.AlreadyShipped) {
                 return new RegisterResult.AlreadyShipped();
             }
-            throw e;
+            throw new ShippingViolation("orderId", "この受注の確保がありません");
         }
         if (outcome instanceof ConsumeOutcome.Insufficient insufficient) {
             return new RegisterResult.Insufficient(itemName(orderId, insufficient.itemId()), insufficient.available(),

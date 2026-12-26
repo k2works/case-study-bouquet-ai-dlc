@@ -56,6 +56,13 @@ public class StockService {
 
         record Insufficient(long itemId, int available, int required) implements ConsumeOutcome {
         }
+
+        /**
+         * 受注の確保がない。すでに出荷で消し込まれた（同時の二重の出荷で負けた）場合など。
+         * 例外にしないのは、呼び出し側のトランザクションを rollback-only にしないため。
+         */
+        record NotReserved() implements ConsumeOutcome {
+        }
     }
 
     /** 単品ごとの在庫推移。 */
@@ -209,7 +216,15 @@ public class StockService {
         LocalDate today = LocalDate.now(clock);
         List<ItemStock> locked = lockAll(ids);
         for (int i = 0; i < ids.size(); i++) {
-            ConsumeResult result = locked.get(i).consume(orderId, today);
+            ConsumeResult result;
+            try {
+                result = locked.get(i).consume(orderId, today);
+            } catch (DomainViolation e) {
+                if ("orderId".equals(e.field())) {
+                    return new ConsumeOutcome.NotReserved();
+                }
+                throw e;
+            }
             if (result instanceof ConsumeResult.Insufficient insufficient) {
                 return new ConsumeOutcome.Insufficient(ids.get(i), insufficient.available(), insufficient.required());
             }

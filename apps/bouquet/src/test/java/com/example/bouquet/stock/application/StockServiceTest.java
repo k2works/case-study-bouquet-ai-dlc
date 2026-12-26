@@ -215,10 +215,10 @@ class StockServiceTest {
     }
 
     @Test
-    void 確保のない受注の消し込みは契約の例外になる() {
+    void 確保のない受注の消し込みは_例外にせず_確保がないという結果を返す() {
         stock.receive(605L, roseId, d(1), 10);
 
-        assertThatThrownBy(() -> stock.consume(72L, List.of(roseId))).isInstanceOf(StockViolation.class);
+        assertThat(stock.consume(72L, List.of(roseId))).isInstanceOf(StockService.ConsumeOutcome.NotReserved.class);
     }
 
     @Test
