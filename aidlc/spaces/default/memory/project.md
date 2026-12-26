@@ -76,3 +76,4 @@
 
 <!-- Project-specific corrections from human feedback. -->
 <!-- Format: NEVER/ALWAYS [behavior] (learned [date]) -->
+- デモ環境に限り、依頼者の指示（2026-12-26）で、Forbidden の「アプリを PC の外に置かない」と「有料のサービスを新しく契約しない」の例外として、架空のデータだけのデモ用アプリを Heroku に配備してよい。Eco の契約と Heroku のログインは依頼者が行い、AI は契約しない。それ以外の配置は引き続き禁止 (learned 2026-12-26) <!-- cid:261218-bouquet-web-shop:ci-pipeline:fc9070ccbae94e99f88e10ce941975b37f1407a77ac8e1fb62dba90044b49469 -->
