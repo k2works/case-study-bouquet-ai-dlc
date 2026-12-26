@@ -5,12 +5,19 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 import com.bouquet.accounts.screen.Credentials;
 import com.bouquet.inventory.parts.InventoryParts;
 import com.bouquet.ordering.parts.OrderingParts;
+import com.bouquet.projection.screen.ProjectionView.Day;
 import com.bouquet.shared.Role;
+import com.bouquet.staffconsole.StockChart;
 import com.bouquet.testing.Concurrently;
 import com.bouquet.testing.TestClock;
 import com.microsoft.playwright.Page;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.assertj.core.api.SoftAssertions;
@@ -20,6 +27,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.thymeleaf.context.Context;
+import org.thymeleaf.spring6.SpringTemplateEngine;
 
 /**
  * 画面と保存の速さを測ります（NFR1.1、NFR1.2、NFR1.6、NFR1.7、NFR1.12、NFR1.13、performance-design.md）。
@@ -44,6 +53,7 @@ class SpeedTest extends BrowserTest {
   @Autowired private OrderingParts parts;
   @Autowired private InventoryParts inventoryParts;
   @Autowired private PlatformTransactionManager transactions;
+  @Autowired private SpringTemplateEngine templates;
 
   private final SoftAssertions softly = new SoftAssertions();
   private final AtomicInteger serial = new AtomicInteger();
@@ -349,6 +359,60 @@ class SpeedTest extends BrowserTest {
         () -> staff.navigate("/staff/projection?itemId=1"),
         () -> {});
     softly.assertAll();
+  }
+
+  /**
+   * グラフ用の値を作る時間と、テンプレートが SVG を書き出す時間を、画面の外で、S-07
+   * 全体とは別に測ります（NFR1.45）。条件の値は置かず、報告だけです。遅いときに、読み取り、計算、グラフのどれが原因かを分けて見るためです。
+   *
+   * <p>1 回が短いので、まとめて繰り返した時間を、1 回あたりに直して出します。
+   */
+  @Test
+  @Tag("u9")
+  void グラフ用の値を作る時間と_SVG_を書き出す時間() {
+    List<Day> days = new ArrayList<>();
+    int[] balances = {20, 35, 30, 15, -10, -10, -10, 5, 12, 0, -3, 40, 22, 9};
+    for (int i = 0; i < balances.length; i++) {
+      days.add(new Day(LocalDate.of(2026, 12, 21).plusDays(i), 0, 0, 0, balances[i], 0));
+    }
+    measureBatch("グラフ用の値を作る（14 日分）", 2_000, () -> StockChart.of(days));
+    StockChart chart = StockChart.of(days);
+    measureBatch(
+        "SVG を書き出す（14 日分）",
+        100,
+        () ->
+            templates.process(
+                "staff/projection",
+                Set.of(".chart-block"),
+                new Context(Locale.JAPAN, Map.of("chart", chart))));
+    // 書き出せていることの確かめ。書き出せていなければ、速さの数字に意味がない
+    softly
+        .assertThat(
+            templates.process(
+                "staff/projection",
+                Set.of(".chart-block"),
+                new Context(Locale.JAPAN, Map.of("chart", chart))))
+        .contains("<svg", "<rect");
+    softly.assertAll();
+  }
+
+  /** 同じ作業を決まった回数まとめて動かした時間を、1 回あたりのマイクロ秒に直し、95 番目を報告します。 */
+  private static void measureBatch(String name, int repeat, Runnable work) {
+    double[] times = new double[MEASURED];
+    for (int i = -WARM_UP; i < MEASURED; i++) {
+      long start = System.nanoTime();
+      for (int j = 0; j < repeat; j++) {
+        work.run();
+      }
+      double perCall = (System.nanoTime() - start) / 1_000.0 / repeat;
+      if (i >= 0) {
+        times[i] = perCall;
+      }
+    }
+    Arrays.sort(times);
+    System.out.printf(
+        "速さ | %s | 中央 %.1f μs | 95 番目 %.1f μs | 最大 %.1f μs（1 回あたり）%n",
+        name, times[MEASURED / 2 - 1], times[MEASURED * 95 / 100 - 1], times[MEASURED - 1]);
   }
 
   /** 単品 1〜20 は在庫 50 行と入荷予定 50 件、単品 21 はさらに数えた日より前の入荷予定 1,000 件を持つ状態にします。 */
