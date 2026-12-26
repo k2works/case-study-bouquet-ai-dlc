@@ -1,0 +1,188 @@
+{
+  "stage": "nfr-design",
+  "unit": "u8-phone-order",
+  "upstream_ids": [
+    "NFR1.40",
+    "NFR1.41",
+    "NFR1.18",
+    "NFR2.26",
+    "NFR2.27",
+    "NFR2.28",
+    "NFR3.8",
+    "NFR5.43",
+    "NFR5.44",
+    "NFR5.45",
+    "NFR5.46",
+    "NFR5.47",
+    "NFR5.48",
+    "NFR6.23",
+    "NFR7.7",
+    "NFR1.42",
+    "NFR1.43",
+    "NFR8.65",
+    "NFR8.66",
+    "NFR8.67",
+    "NFR8.68",
+    "NFR8.69",
+    "NFR8.70",
+    "NFR9.9",
+    "NFR10.29",
+    "NFR10.30",
+    "NFR10.31",
+    "NFR11.22",
+    "NFR11.23",
+    "NFR11.24"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.40",
+      "status": "OK",
+      "target": "performance-design.md：S-12 を開く、登録、再送、断り。測り方"
+    },
+    {
+      "id": "NFR1.41",
+      "status": "OK",
+      "target": "performance-design.md：測り方（20 人の負荷）"
+    },
+    {
+      "id": "NFR1.18",
+      "status": "N/A",
+      "target": "U4 の条件。U8 の条件の測り方の参照元で、U4 の設計で満たす"
+    },
+    {
+      "id": "NFR2.26",
+      "status": "OK",
+      "target": "performance-design.md：画面の速さ。logical-components.md：確かめと計測（E2E）"
+    },
+    {
+      "id": "NFR2.27",
+      "status": "OK",
+      "target": "reliability-design.md：届け日を選べない花束。logical-components.md：確かめと計測"
+    },
+    {
+      "id": "NFR2.28",
+      "status": "OK",
+      "target": "logical-components.md：確かめと計測（E2E）"
+    },
+    {
+      "id": "NFR3.8",
+      "status": "OK",
+      "target": "logical-components.md：確かめと計測（E2E）"
+    },
+    {
+      "id": "NFR5.43",
+      "status": "OK",
+      "target": "security-design.md：許可"
+    },
+    {
+      "id": "NFR5.44",
+      "status": "OK",
+      "target": "security-design.md：許可"
+    },
+    {
+      "id": "NFR5.45",
+      "status": "OK",
+      "target": "security-design.md：確定用の番号の取り違え"
+    },
+    {
+      "id": "NFR5.46",
+      "status": "OK",
+      "target": "security-design.md：入力"
+    },
+    {
+      "id": "NFR5.47",
+      "status": "OK",
+      "target": "security-design.md：入力"
+    },
+    {
+      "id": "NFR5.48",
+      "status": "OK",
+      "target": "security-design.md：入力"
+    },
+    {
+      "id": "NFR6.23",
+      "status": "OK",
+      "target": "security-design.md：個人情報。observability-design.md：登録の記録"
+    },
+    {
+      "id": "NFR7.7",
+      "status": "OK",
+      "target": "security-design.md：個人情報（消去）"
+    },
+    {
+      "id": "NFR1.42",
+      "status": "OK",
+      "target": "scalability-design.md：表と索引"
+    },
+    {
+      "id": "NFR1.43",
+      "status": "OK",
+      "target": "scalability-design.md：販売中の花束の数"
+    },
+    {
+      "id": "NFR8.65",
+      "status": "OK",
+      "target": "reliability-design.md：1 回の保存と断り"
+    },
+    {
+      "id": "NFR8.66",
+      "status": "OK",
+      "target": "reliability-design.md：同じ番号の 2 回目"
+    },
+    {
+      "id": "NFR8.67",
+      "status": "OK",
+      "target": "reliability-design.md：1 回の保存と断り（確かめ直し）"
+    },
+    {
+      "id": "NFR8.68",
+      "status": "OK",
+      "target": "reliability-design.md：戻って送り直したとき"
+    },
+    {
+      "id": "NFR8.69",
+      "status": "OK",
+      "target": "reliability-design.md：届け日を選べない花束"
+    },
+    {
+      "id": "NFR8.70",
+      "status": "OK",
+      "target": "reliability-design.md：表の形"
+    },
+    {
+      "id": "NFR9.9",
+      "status": "OK",
+      "target": "reliability-design.md：日付"
+    },
+    {
+      "id": "NFR10.29",
+      "status": "OK",
+      "target": "observability-design.md：登録の記録"
+    },
+    {
+      "id": "NFR10.30",
+      "status": "OK",
+      "target": "observability-design.md：登録の記録（同じ番号の 2 回目）"
+    },
+    {
+      "id": "NFR10.31",
+      "status": "OK",
+      "target": "observability-design.md：登録の記録（断り）"
+    },
+    {
+      "id": "NFR11.22",
+      "status": "OK",
+      "target": "logical-components.md：確かめと計測（行カバレッジ）"
+    },
+    {
+      "id": "NFR11.23",
+      "status": "OK",
+      "target": "logical-components.md：確かめと計測（試験の印）"
+    },
+    {
+      "id": "NFR11.24",
+      "status": "OK",
+      "target": "logical-components.md：確かめと計測（E2E）"
+    }
+  ]
+}

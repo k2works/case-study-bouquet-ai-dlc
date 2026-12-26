@@ -1,0 +1,33 @@
+{
+  "stage": "code-generation",
+  "unit": "u5-inventory",
+  "version": 1,
+  "writes": [
+    { "path": "apps/bouquet/src/main/java/com/bouquet/inventory/" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/shared/EventLog.java" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/shared/InputCheck.java" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/shared/Limits.java" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/InventoryController.java" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/PlainText.java" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/StaffMenu.java" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/StockEntry.java" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/StockErrors.java" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/StockField.java" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/package-info.java" },
+    { "path": "apps/bouquet/src/main/resources/db/migration/V7__inventory.sql" },
+    { "path": "apps/bouquet/src/main/resources/static/app.css" },
+    { "path": "apps/bouquet/src/main/resources/static/app.js" },
+    { "path": "apps/bouquet/src/main/resources/templates/staff/inventory.html" },
+    { "path": "apps/bouquet/src/e2eTest/java/com/bouquet/RoleMenuTest.java" },
+    { "path": "apps/bouquet/src/e2eTest/java/com/bouquet/SpeedTest.java" },
+    { "path": "apps/bouquet/src/e2eTest/java/com/bouquet/StockEntryTest.java" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/inventory/" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/MigrationTest.java" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/ModuleBoundaryTest.java" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/PermissionTableTest.java" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/RoleScreenTest.java" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/ScreenExpiryTest.java" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/SourceRulesTest.java" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/testing/DatabaseTest.java" }
+  ]
+}

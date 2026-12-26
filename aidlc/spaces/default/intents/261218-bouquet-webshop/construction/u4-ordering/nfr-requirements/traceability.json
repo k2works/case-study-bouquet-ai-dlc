@@ -1,0 +1,18 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u4-ordering",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.17, NFR1.18, NFR1.19, NFR1.20, NFR1.21, NFR1.22, NFR1.23, NFR1.24（20 人、90 日分の負荷テストは Build and Test）" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.12, NFR2.13, NFR2.14, NFR2.15, NFR2.16" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.5（Chrome、Safari、Edge での確認は Build and Test）" },
+    { "id": "NFR4", "status": "N/A", "target": "U2 のログインの仕組みをそのまま使い、U4 では認証を変えない" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.21, NFR5.22, NFR5.23, NFR5.24, NFR5.25, NFR5.26, NFR5.27, NFR5.28, NFR5.29" },
+    { "id": "NFR6", "status": "OK", "target": "NFR6.11, NFR6.12, NFR6.13" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.3（消す操作は U7。U4 は、消した後の表示と集計の条件だけ）" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.25, NFR8.26, NFR8.27, NFR8.28, NFR8.29, NFR8.30, NFR8.31, NFR8.32, NFR8.33, NFR8.34, NFR8.35, NFR8.36, NFR8.37, NFR8.38" },
+    { "id": "NFR9", "status": "OK", "target": "NFR9.5" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.13, NFR10.14, NFR10.15, NFR10.16, NFR10.17, NFR10.18" },
+    { "id": "NFR11", "status": "OK", "target": "NFR11.10, NFR11.11, NFR11.12" }
+  ]
+}

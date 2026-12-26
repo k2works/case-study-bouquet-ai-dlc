@@ -1,0 +1,302 @@
+{
+  "stage": "code-generation",
+  "unit": "u8-phone-order",
+  "upstream_ids": [
+    "AC3.4.1",
+    "AC3.4.2",
+    "AC3.4.3",
+    "AC3.4.4",
+    "AC3.4.5",
+    "AC3.4.6",
+    "AC3.4.7",
+    "AC5.2.1",
+    "AC5.2.2",
+    "AC5.2.3",
+    "AC5.2.4",
+    "BR38.1",
+    "BR38.2",
+    "BR38.3",
+    "BR38.4",
+    "BR38.5",
+    "BR38.6",
+    "BR38.7",
+    "BR38.8",
+    "NFR1.40",
+    "NFR1.42",
+    "NFR1.43",
+    "NFR2.26",
+    "NFR2.28",
+    "NFR3.8",
+    "NFR5.43",
+    "NFR5.44",
+    "NFR5.45",
+    "NFR5.46",
+    "NFR5.47",
+    "NFR5.48",
+    "NFR6.23",
+    "NFR7.7",
+    "NFR8.65",
+    "NFR8.66",
+    "NFR8.67",
+    "NFR8.68",
+    "NFR8.69",
+    "NFR8.70",
+    "NFR10.29",
+    "NFR10.30",
+    "NFR10.31",
+    "NFR11.22",
+    "NFR11.23",
+    "NFR11.24",
+    "NFR1.18",
+    "NFR1.41",
+    "NFR2.27",
+    "NFR9.9"
+  ],
+  "coverage": [
+    {
+      "id": "AC3.4.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneOrderTest.java"
+    },
+    {
+      "id": "AC3.4.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneRefusalTest.java"
+    },
+    {
+      "id": "AC3.4.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/PhoneIntakeTest.java"
+    },
+    {
+      "id": "AC3.4.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/PhoneOrderScreenTest.java"
+    },
+    {
+      "id": "AC3.4.5",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneRefusalTest.java"
+    },
+    {
+      "id": "AC3.4.6",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneRefusalTest.java"
+    },
+    {
+      "id": "AC3.4.7",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneOrderEffectsTest.java"
+    },
+    {
+      "id": "AC5.2.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/PermissionTableTest.java"
+    },
+    {
+      "id": "AC5.2.2",
+      "status": "N/A",
+      "target": "メニューの表示は U8 では変えない（S-03 のボタンだけ足した。NFR5.44）"
+    },
+    {
+      "id": "AC5.2.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/PermissionTableTest.java"
+    },
+    {
+      "id": "AC5.2.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/PermissionTableTest.java"
+    },
+    {
+      "id": "BR38.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/PermissionTableTest.java"
+    },
+    {
+      "id": "BR38.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/PhoneIntakeTest.java"
+    },
+    {
+      "id": "BR38.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneRefusalTest.java"
+    },
+    {
+      "id": "BR38.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneRefusalTest.java"
+    },
+    {
+      "id": "BR38.5",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneReplayTest.java"
+    },
+    {
+      "id": "BR38.6",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneOrderTest.java"
+    },
+    {
+      "id": "BR38.7",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneOrderEffectsTest.java"
+    },
+    {
+      "id": "BR38.8",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneOrderEffectsTest.java"
+    },
+    {
+      "id": "NFR1.40",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/PhoneOrderSpeedTest.java"
+    },
+    {
+      "id": "NFR1.42",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/PhoneOrderSpeedTest.java"
+    },
+    {
+      "id": "NFR1.43",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/PhoneOrderSpeedTest.java"
+    },
+    {
+      "id": "NFR2.26",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/PhoneOrderScreensTest.java"
+    },
+    {
+      "id": "NFR2.28",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/PhoneOrderScreensTest.java"
+    },
+    {
+      "id": "NFR3.8",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/PhoneOrderScreensTest.java"
+    },
+    {
+      "id": "NFR5.43",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/PermissionTableTest.java"
+    },
+    {
+      "id": "NFR5.44",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/PhoneOrderScreenTest.java"
+    },
+    {
+      "id": "NFR5.45",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneSubmissionKeyTest.java"
+    },
+    {
+      "id": "NFR5.46",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/PhoneIntakeTest.java"
+    },
+    {
+      "id": "NFR5.47",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/PhoneOrderScreenTest.java"
+    },
+    {
+      "id": "NFR5.48",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/PhoneOrderScreenTest.java"
+    },
+    {
+      "id": "NFR6.23",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneLogTest.java"
+    },
+    {
+      "id": "NFR7.7",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneOrderEffectsTest.java"
+    },
+    {
+      "id": "NFR8.65",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneRefusalTest.java"
+    },
+    {
+      "id": "NFR8.66",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneReplayTest.java"
+    },
+    {
+      "id": "NFR8.67",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneRefusalTest.java"
+    },
+    {
+      "id": "NFR8.68",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/PhoneOrderScreenTest.java"
+    },
+    {
+      "id": "NFR8.69",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneRefusalTest.java"
+    },
+    {
+      "id": "NFR8.70",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/PhoneOrderStructureTest.java"
+    },
+    {
+      "id": "NFR10.29",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneLogTest.java"
+    },
+    {
+      "id": "NFR10.30",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneLogTest.java"
+    },
+    {
+      "id": "NFR10.31",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneLogTest.java"
+    },
+    {
+      "id": "NFR11.22",
+      "status": "OK",
+      "target": "apps/bouquet/build.gradle.kts"
+    },
+    {
+      "id": "NFR11.23",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneOrderTest.java"
+    },
+    {
+      "id": "NFR11.24",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/PhoneOrderScreensTest.java"
+    },
+    {
+      "id": "NFR1.18",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/PhoneOrderSpeedTest.java"
+    },
+    {
+      "id": "NFR1.41",
+      "status": "N/A",
+      "target": "u8-phone-order"
+    },
+    {
+      "id": "NFR2.27",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/PhoneOrderScreensTest.java"
+    },
+    {
+      "id": "NFR9.9",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/PhoneOrderTest.java"
+    }
+  ]
+}

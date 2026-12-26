@@ -1,0 +1,23 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u9-stock-chart",
+  "upstream_ids": ["NFR1.44", "NFR1.45", "NFR1.46", "NFR1.34", "NFR5.50", "NFR3.9", "NFR2.29", "NFR2.32", "NFR2.30", "NFR2.31", "NFR5.49", "NFR8.71", "NFR8.56", "NFR10.24", "NFR11.25", "NFR11.26"],
+  "coverage": [
+    { "id": "NFR1.44", "status": "OK", "target": "infrastructure-specification.md：速さの測り方。cicd-pipeline.md：速さを測るテスト" },
+    { "id": "NFR1.45", "status": "OK", "target": "infrastructure-specification.md：速さの測り方。cicd-pipeline.md：速さを測るテスト" },
+    { "id": "NFR1.46", "status": "OK", "target": "infrastructure-specification.md：負荷。cicd-pipeline.md：段階と、足すもの" },
+    { "id": "NFR1.34", "status": "OK", "target": "infrastructure-specification.md：Infrastructure Services（読み書きしない）" },
+    { "id": "NFR5.50", "status": "OK", "target": "cicd-pipeline.md：内訳 C ②③。infrastructure-specification.md：安全の確認" },
+    { "id": "NFR3.9", "status": "OK", "target": "cicd-pipeline.md：内訳 C ⑦" },
+    { "id": "NFR2.29", "status": "OK", "target": "cicd-pipeline.md：内訳 C ④" },
+    { "id": "NFR2.32", "status": "OK", "target": "cicd-pipeline.md：内訳 C ⑥" },
+    { "id": "NFR2.30", "status": "OK", "target": "cicd-pipeline.md：内訳 C ①④" },
+    { "id": "NFR2.31", "status": "OK", "target": "cicd-pipeline.md：内訳 A ③、内訳 C ⑤" },
+    { "id": "NFR5.49", "status": "OK", "target": "cicd-pipeline.md：内訳 A ④、内訳 B ⑤" },
+    { "id": "NFR8.71", "status": "OK", "target": "cicd-pipeline.md：内訳 B ②。monitoring-design.md：Metrics & KPIs" },
+    { "id": "NFR8.56", "status": "OK", "target": "cicd-pipeline.md：内訳 B ③" },
+    { "id": "NFR10.24", "status": "OK", "target": "monitoring-design.md：Logs & Tracing" },
+    { "id": "NFR11.25", "status": "OK", "target": "cicd-pipeline.md：段階と、足すもの、内訳 A ⑥" },
+    { "id": "NFR11.26", "status": "OK", "target": "cicd-pipeline.md：内訳 C ①" }
+  ]
+}

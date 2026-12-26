@@ -1,0 +1,9 @@
+{
+  "stage": "functional-design",
+  "unit": "u9-stock-chart",
+  "upstream_ids": ["AC4.8.1", "AC4.8.2"],
+  "coverage": [
+    { "id": "AC4.8.1", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC4.8.2", "status": "OK", "target": "functional-spec.md" }
+  ]
+}

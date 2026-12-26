@@ -1,0 +1,25 @@
+{
+  "stage": "code-generation",
+  "unit": "u7-operations-tools",
+  "version": 1,
+  "writes": [
+    { "path": "apps/bouquet/src/main/java/com/bouquet/tool/" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/accounts/parts/" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/accounts/internal/" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/ordering/parts/" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/ordering/internal/" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/shared/RefusalReason.java" },
+    { "path": "apps/bouquet/src/main/resources/logback-spring.xml" },
+    { "path": "apps/bouquet/build.gradle.kts" },
+    { "path": "apps/bouquet/README.md" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/tool/" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/ordering/" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/testing/ErasureScenes.java" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/ModuleBoundaryTest.java" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/SourceRulesTest.java" },
+    { "path": "apps/bouquet/src/e2eTest/java/com/bouquet/ToolSpeedTest.java" },
+    { "path": "docs/operation/bouquet/アカウントと受注の運用手順書.md" },
+    { "path": "docs/operation/bouquet/index.md" }
+  ]
+}

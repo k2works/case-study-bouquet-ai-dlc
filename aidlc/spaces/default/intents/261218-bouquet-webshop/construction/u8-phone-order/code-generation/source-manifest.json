@@ -1,0 +1,55 @@
+{
+  "stage": "code-generation",
+  "unit": "u8-phone-order",
+  "version": 1,
+  "writes": [
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/shared/FieldReason.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/shared/DeliveryWindow.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/shared/EventLog.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/storefront/OrderField.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/web/AccountField.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/web/OneTimeNotice.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/staff/phone-order.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/staff/orders.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/staff/order-detail.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/storefront/order-input.html"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/"
+    },
+    {
+      "path": "apps/bouquet/src/e2eTest/java/com/bouquet/"
+    },
+    {
+      "path": "docs/operation/bouquet/アプリケーション開発環境セットアップ手順書.md"
+    },
+    {
+      "path": "docs/operation/bouquet/index.md"
+    }
+  ]
+}

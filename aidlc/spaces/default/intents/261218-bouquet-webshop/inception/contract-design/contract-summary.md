@@ -215,7 +215,7 @@ operations:
     refuses: [LOGIN, ROLE, INVALID_INPUT, NOT_FOUND, BOUQUET_STOPPED]
   - name: 電話注文を登録する
     by: screen
-    input: { sessionId: 受注スタッフのログインの状態の番号, order: orderInput, orderer: "{ name: 氏名, phone: 電話番号 }" }
+    input: { sessionId: 受注スタッフのログインの状態の番号, submissionKey: 確定用の番号（S-12 を開いたときに発行）, order: orderInput, orderer: "{ name: 氏名, phone: 電話番号 }" }
     output: { orderNumber: 注文番号, created: 新しく作ったか }
     refuses: [LOGIN, ROLE, INVALID_INPUT, NOT_FOUND, BOUQUET_STOPPED]
   - name: 自分の注文を読む
@@ -242,6 +242,7 @@ orderListRow:
 - 確定のときに、販売状態と届け日の範囲をもう一度確かめます（FR4.10）。出荷日は届け日の前日、受注は「受注済」で作ります。
 - 花束の名前・価格・構成と、注文した人の氏名・電話番号を受注に写します（ADR-003）。WEB の注文した人の情報は C1 から読みます。
 - 花材が足りない見込みかどうかは見ません（FR4.5）。
+- 確定用の番号の発行は、受注スタッフにも使えます（S-12 を開くとき。U8 の機能設計の Q1）。「電話注文を登録する」は、同じ番号での 2 回目以降を、最初の注文番号と `created: いいえ` で返します。電話の受注の本人の確かめは、受注スタッフであることで足ります（電話の受注は会員の番号を持たず、受注スタッフはすべての受注を読めるため）。WEB の受注の番号を電話注文の登録で使ったときは、発行していない番号と同じに断ります。
 - U1 は、番号の発行、確定、自分の注文を読む呼び出しを、この形で作ります。届け日の範囲、二重の確定、確定のときの確かめ直しは U4 が足します。「電話注文を登録する」は、決まりの部分を U4 のものと共有し、入口を U8 が作ります。
 
 ## C5 出庫予定
@@ -320,12 +321,17 @@ operations:
     by: tool
     input: { email: メールアドレス }
     output: {}
-    refuses: [NOT_FOUND]
+    refuses: [NOT_FOUND, LAST_ACTIVE_STAFF]
   - name: パスワードを再設定する
     by: tool
     input: { kind: customer | staff, email: メールアドレス, password: 12 文字以上 }
     output: {}
     refuses: [NOT_FOUND, INVALID_INPUT]
+  - name: 会員の本人を照合する
+    by: tool
+    input: { email: 会員のメールアドレス, name: 電話で聞いた氏名, phone: 電話で聞いた電話番号 }
+    output: { matched: 登録済みの氏名と電話番号の両方が一致したか。違う理由は返さない }
+    refuses: [INVALID_INPUT]
   - name: 会員の個人情報を消す
     by: tool
     input: { email: 会員のメールアドレス }
@@ -341,10 +347,12 @@ operations:
     input:
       orderNumbers: "[注文番号]"
       customerId?: 会員の ID
+      target?: recipient | orderer | both。受注の確かめに使う。customerId があれば both
     output: { remaining: "[{ 場所, 項目 }]。なければ空。値そのものは出さない" }
     refuses: []
 reasons:
   OPEN_ORDER_EXISTS: 出荷日が今日以降の「受注済」の受注がある。detail に注文番号をすべて入れる
+  LAST_ACTIVE_STAFF: 停止すると、有効なスタッフが 0 人になる（U7 の機能設計の Q4）
 erasedFields:
   Customer: [name, email, phone, passwordHash]
   Order.orderer: [ordererName, ordererPhone]

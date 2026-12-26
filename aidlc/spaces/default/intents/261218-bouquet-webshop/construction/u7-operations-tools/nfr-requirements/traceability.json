@@ -1,0 +1,18 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u7-operations-tools",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.37, NFR1.38, NFR1.39（20 人の負荷テストは、画面がないので行わない）" },
+    { "id": "NFR2", "status": "N/A", "target": "U7 は画面を持たない" },
+    { "id": "NFR3", "status": "N/A", "target": "U7 は画面を持たない" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.15（BR30.1）, NFR4.16（BR31.2、BR32.1、BR33.2）, NFR4.17（BR33.2）" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.39（BR30.1）, NFR5.40（BR31.3）, NFR5.41（BR33.3、BR37.1）, NFR5.42（BR34.1、BR34.2）" },
+    { "id": "NFR6", "status": "OK", "target": "NFR6.20, NFR6.21, NFR6.22（BR30.2、BR37.1）" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.4, NFR7.5（BR33.1、BR33.2）, NFR7.6（BR35.1）" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.58, NFR8.59, NFR8.60（BR37.1）, NFR8.61, NFR8.62, NFR8.63（BR35.1）, NFR8.64" },
+    { "id": "NFR9", "status": "OK", "target": "NFR9.8（BR33.1）" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.26, NFR10.27, NFR10.28（BR30.2、BR37.1）" },
+    { "id": "NFR11", "status": "OK", "target": "NFR11.19, NFR11.20, NFR11.21（FR10.4。契約 C8 の入口は、NFR5.39 と NFR11.19 の境目の検査で守る）" }
+  ]
+}

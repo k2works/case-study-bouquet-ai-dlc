@@ -1,0 +1,33 @@
+{
+  "stage": "functional-design",
+  "unit": "u7-operations-tools",
+  "upstream_ids": ["AC3.4.1", "AC3.4.2", "AC3.4.3", "AC3.4.4", "AC3.4.5", "AC3.4.6", "AC3.4.7", "AC5.3.1", "AC5.3.2", "AC5.3.3", "AC5.3.4", "AC5.3.5", "AC5.4.2", "AC5.4.1", "AC5.4.3", "AC5.4.4", "AC5.4.5", "AC5.4.6"],
+  "coverage": [
+    { "id": "AC3.4.1", "status": "N/A", "target": "u8-phone-order" },
+    { "id": "AC3.4.2", "status": "N/A", "target": "u8-phone-order" },
+    { "id": "AC3.4.3", "status": "N/A", "target": "u8-phone-order" },
+    { "id": "AC3.4.4", "status": "N/A", "target": "u8-phone-order" },
+    { "id": "AC3.4.5", "status": "N/A", "target": "u8-phone-order" },
+    { "id": "AC3.4.6", "status": "N/A", "target": "u8-phone-order" },
+    { "id": "AC3.4.7", "status": "OK", "target": "BR34.1, BR35.1" },
+    { "id": "AC5.3.1", "status": "OK", "target": "BR31.1, BR36.1" },
+    { "id": "AC5.3.2", "status": "OK", "target": "BR31.2" },
+    { "id": "AC5.3.3", "status": "OK", "target": "BR32.1" },
+    { "id": "AC5.3.4", "status": "OK", "target": "BR32.1" },
+    { "id": "AC5.3.5", "status": "OK", "target": "BR32.2, BR36.1" },
+    { "id": "AC5.4.2", "status": "N/A", "target": "欠番。AC3.4.7 に移した" },
+    { "id": "AC5.4.1", "status": "OK", "target": "BR33.2, BR35.1, BR35.2" },
+    { "id": "AC5.4.3", "status": "OK", "target": "BR33.2" },
+    { "id": "AC5.4.4", "status": "OK", "target": "BR33.1, BR34.2" },
+    { "id": "AC5.4.5", "status": "OK", "target": "BR34.1" },
+    { "id": "AC5.4.6", "status": "OK", "target": "BR34.1" }
+  ],
+  "reverse": [
+    { "id": "BR30.1", "status": "N/A", "target": "ADR-006、ADR-008 の決まり。道具だけの入口" },
+    { "id": "BR30.2", "status": "N/A", "target": "NFR6、ADR-008 の決まり。出力とログに個人情報を残さない" },
+    { "id": "BR30.3", "status": "N/A", "target": "ADR-008 の決まり。パスワードの渡し方（Q1）" },
+    { "id": "BR31.3", "status": "N/A", "target": "最後の 1 人の停止を断る決まり（Q4）" },
+    { "id": "BR33.3", "status": "N/A", "target": "消した会員のメールアドレスの形を、登録に使わせない決まり（レビューの指摘）" },
+    { "id": "BR37.1", "status": "N/A", "target": "NFR8、NFR10 の決まり。結果の区別" }
+  ]
+}

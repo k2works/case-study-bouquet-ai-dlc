@@ -1,0 +1,18 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u5-inventory",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.25, NFR1.26, NFR1.27, NFR1.28, NFR1.29, NFR1.30（20 人、90 日分の負荷テストは Build and Test）" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.17, NFR2.18, NFR2.19, NFR2.20, NFR2.21" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.6（Chrome、Safari、Edge での確認は Build and Test）" },
+    { "id": "NFR4", "status": "N/A", "target": "U2 のログインの仕組みをそのまま使い、U5 では認証を変えない" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.30, NFR5.31, NFR5.32, NFR5.33, NFR5.34" },
+    { "id": "NFR6", "status": "OK", "target": "NFR6.14, NFR6.15, NFR6.16" },
+    { "id": "NFR7", "status": "N/A", "target": "U5 は個人情報を持たないので、消去の対象がない" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.39, NFR8.40, NFR8.41, NFR8.42, NFR8.43, NFR8.44, NFR8.45, NFR8.46, NFR8.47, NFR8.48, NFR8.49" },
+    { "id": "NFR9", "status": "OK", "target": "NFR9.6" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.19, NFR10.20, NFR10.21, NFR10.22" },
+    { "id": "NFR11", "status": "OK", "target": "NFR11.13, NFR11.14, NFR11.15" }
+  ]
+}

@@ -1,0 +1,368 @@
+{
+  "stage": "code-generation",
+  "unit": "u7-operations-tools",
+  "upstream_ids": [
+    "AC3.4.1",
+    "AC3.4.2",
+    "AC3.4.3",
+    "AC3.4.4",
+    "AC3.4.5",
+    "AC3.4.6",
+    "AC3.4.7",
+    "AC5.3.1",
+    "AC5.3.2",
+    "AC5.3.3",
+    "AC5.3.4",
+    "AC5.3.5",
+    "AC5.4.2",
+    "AC5.4.1",
+    "AC5.4.3",
+    "AC5.4.4",
+    "AC5.4.5",
+    "AC5.4.6",
+    "NFR1.37",
+    "NFR1.38",
+    "NFR4.15",
+    "NFR4.16",
+    "NFR4.17",
+    "NFR5.39",
+    "NFR5.40",
+    "NFR5.41",
+    "NFR5.42",
+    "NFR6.20",
+    "NFR6.21",
+    "NFR6.22",
+    "NFR7.4",
+    "NFR7.5",
+    "NFR7.6",
+    "NFR1.39",
+    "NFR8.58",
+    "NFR8.59",
+    "NFR8.60",
+    "NFR8.61",
+    "NFR8.62",
+    "NFR8.63",
+    "NFR9.8",
+    "NFR8.64",
+    "BR30.1",
+    "BR30.2",
+    "BR30.3",
+    "BR31.1",
+    "BR31.2",
+    "BR31.3",
+    "BR32.1",
+    "BR32.2",
+    "BR36.1",
+    "BR33.1",
+    "BR33.2",
+    "BR33.3",
+    "BR34.1",
+    "BR34.2",
+    "BR35.1",
+    "BR35.2",
+    "BR37.1",
+    "BR12.5"
+  ],
+  "coverage": [
+    {
+      "id": "AC3.4.1",
+      "status": "N/A",
+      "target": "電話注文の代行登録の画面は U8 の受け持ち。U7 は、電話注文の人の消去だけ（AC3.4.7）"
+    },
+    {
+      "id": "AC3.4.2",
+      "status": "N/A",
+      "target": "代行登録の画面は U8 の受け持ち"
+    },
+    {
+      "id": "AC3.4.3",
+      "status": "N/A",
+      "target": "代行登録の画面は U8 の受け持ち"
+    },
+    {
+      "id": "AC3.4.4",
+      "status": "N/A",
+      "target": "代行登録の画面は U8 の受け持ち"
+    },
+    {
+      "id": "AC3.4.5",
+      "status": "N/A",
+      "target": "代行登録の画面は U8 の受け持ち"
+    },
+    {
+      "id": "AC3.4.6",
+      "status": "N/A",
+      "target": "代行登録の画面は U8 の受け持ち"
+    },
+    {
+      "id": "AC3.4.7",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/OrderErasureTest.java"
+    },
+    {
+      "id": "AC5.3.1",
+      "status": "GAP",
+      "target": "手順書 docs/operation/bouquet/アカウントと受注の運用手順書.md は書き、作った人が 1 回動かして確かめた。書いた人とは別の人（オーナー）の確かめと、確かめの記録の欄は未"
+    },
+    {
+      "id": "AC5.3.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/StaffDeactivationTest.java"
+    },
+    {
+      "id": "AC5.3.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/PasswordRecoveryTest.java"
+    },
+    {
+      "id": "AC5.3.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/PasswordRecoveryTest.java"
+    },
+    {
+      "id": "AC5.3.5",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/CustomerVerificationTest.java"
+    },
+    {
+      "id": "AC5.4.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/CustomerErasureTest.java"
+    },
+    {
+      "id": "AC5.4.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/CustomerErasureTest.java"
+    },
+    {
+      "id": "AC5.4.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/CustomerErasureTest.java"
+    },
+    {
+      "id": "AC5.4.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/CustomerErasureTest.java"
+    },
+    {
+      "id": "AC5.4.5",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/OrderErasureTest.java"
+    },
+    {
+      "id": "AC5.4.6",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/OrderErasureTest.java"
+    },
+    {
+      "id": "NFR1.37",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/ToolSpeedTest.java"
+    },
+    {
+      "id": "NFR1.38",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/tool/ToolProcessTest.java"
+    },
+    {
+      "id": "NFR1.39",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/ToolSpeedTest.java"
+    },
+    {
+      "id": "NFR4.15",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/tool/ToolEntranceTest.java"
+    },
+    {
+      "id": "NFR4.16",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/LoginStateRecheckTest.java"
+    },
+    {
+      "id": "NFR4.17",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/CustomerErasureTest.java"
+    },
+    {
+      "id": "NFR5.39",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/tool/ToolStructureTest.java"
+    },
+    {
+      "id": "NFR5.40",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/StaffDeactivationTest.java"
+    },
+    {
+      "id": "NFR5.41",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/tool/ToolEntranceTest.java"
+    },
+    {
+      "id": "NFR5.42",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/OrderErasureTest.java"
+    },
+    {
+      "id": "NFR6.20",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/tool/ToolEntranceTest.java"
+    },
+    {
+      "id": "NFR6.21",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/tool/ToolEntranceTest.java"
+    },
+    {
+      "id": "NFR6.22",
+      "status": "OK",
+      "target": "docs/operation/bouquet/アカウントと受注の運用手順書.md"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/CustomerErasureTest.java"
+    },
+    {
+      "id": "NFR7.5",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/ErasedCustomerOrderTest.java"
+    },
+    {
+      "id": "NFR7.6",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/ErasedEmailRuleTest.java"
+    },
+    {
+      "id": "NFR8.58",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/PasswordRecoveryTest.java"
+    },
+    {
+      "id": "NFR8.59",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/CustomerErasureTest.java"
+    },
+    {
+      "id": "NFR8.60",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/tool/ToolEntranceTest.java"
+    },
+    {
+      "id": "NFR8.61",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/tool/ToolProcessTest.java"
+    },
+    {
+      "id": "NFR8.62",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/StaffDeactivationTest.java"
+    },
+    {
+      "id": "NFR8.63",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/CustomerErasureTest.java"
+    },
+    {
+      "id": "NFR9.8",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/CustomerErasureTest.java"
+    },
+    {
+      "id": "NFR8.64",
+      "status": "N/A",
+      "target": "表の変更（V8）を作らない決まり。apps/bouquet/src/main/resources/db/migration/ に V8 がないことが確かめ。Flyway を動かさない確かめは apps/bouquet/src/test/java/com/bouquet/tool/ToolStructureTest.java"
+    },
+    {
+      "id": "BR30.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/tool/ToolTasksTest.java"
+    },
+    {
+      "id": "BR30.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/tool/ToolEntranceTest.java"
+    },
+    {
+      "id": "BR30.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/tool/ToolEntranceTest.java"
+    },
+    {
+      "id": "BR31.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/StaffAdditionTest.java"
+    },
+    {
+      "id": "BR31.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/StaffDeactivationTest.java"
+    },
+    {
+      "id": "BR31.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/StaffDeactivationTest.java"
+    },
+    {
+      "id": "BR32.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/PasswordRecoveryTest.java"
+    },
+    {
+      "id": "BR32.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/CustomerVerificationTest.java"
+    },
+    {
+      "id": "BR36.1",
+      "status": "OK",
+      "target": "docs/operation/bouquet/アカウントと受注の運用手順書.md"
+    },
+    {
+      "id": "BR33.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/CustomerErasureTest.java"
+    },
+    {
+      "id": "BR33.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/ErasedCustomerOrderTest.java"
+    },
+    {
+      "id": "BR33.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/ErasedEmailRuleTest.java"
+    },
+    {
+      "id": "BR34.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/OrderErasureTest.java"
+    },
+    {
+      "id": "BR34.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/OrderErasureTest.java"
+    },
+    {
+      "id": "BR35.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/OrderErasureTest.java"
+    },
+    {
+      "id": "BR35.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/ErasedCustomerOrderTest.java"
+    },
+    {
+      "id": "BR37.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/tool/ToolEntranceTest.java"
+    },
+    {
+      "id": "BR12.5",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/ordering/ErasedCustomerOrderTest.java"
+    }
+  ]
+}

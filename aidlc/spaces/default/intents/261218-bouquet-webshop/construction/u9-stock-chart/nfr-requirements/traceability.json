@@ -1,0 +1,18 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u9-stock-chart",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.44, NFR1.45, NFR1.46" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.29, NFR2.30, NFR2.31, NFR2.32" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.9" },
+    { "id": "NFR4", "status": "N/A", "target": "U9 はログインの仕組みを足さない。U6 の入口の許可をそのまま使う" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.49, NFR5.50" },
+    { "id": "NFR6", "status": "N/A", "target": "U9 は個人情報を持たず、ログも足さない（NFR5.49 で混ざらないことを確かめる）" },
+    { "id": "NFR7", "status": "N/A", "target": "U9 は個人情報を持たないので、消去の対象にならない" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.71" },
+    { "id": "NFR9", "status": "N/A", "target": "U9 は日付を求めない。U6 の結果の日付をそのまま使う" },
+    { "id": "NFR10", "status": "N/A", "target": "U9 は新しいログも指標も足さない。U6 の記録のまま" },
+    { "id": "NFR11", "status": "OK", "target": "NFR11.25, NFR11.26" }
+  ]
+}
