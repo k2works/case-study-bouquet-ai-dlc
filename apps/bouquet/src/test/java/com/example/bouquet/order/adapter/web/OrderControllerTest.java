@@ -316,7 +316,27 @@ class OrderControllerTest {
                 .andExpect(content().string(containsString("佐藤花子")))
                 .andExpect(content().string(containsString("name=\"productId\"")))
                 .andExpect(content().string(containsString("山田花子")))
-                .andExpect(content().string(containsString("/admin/orders/new?customerId=7&amp;destinationId=3")));
+                // 入力済みの値を持ったまま選べるよう、リンクではなく、フォームの送信ボタン（GET）にする
+                .andExpect(content().string(containsString("formaction=\"/admin/orders/new\"")))
+                .andExpect(content().string(containsString("name=\"destinationId\"")));
+    }
+
+    @Test
+    void 届け先を選んでも_入力済みの商品_届け日_メッセージは消えない() throws Exception {
+        when(customers.detail(7L)).thenReturn(Optional.of(new CustomerService.CustomerDetail(sato(),
+                List.of(new CustomerService.DestinationView(3L, "山田花子", "東京都千代田区 1-1", "03-0000-0000")))));
+        when(customers.findDestination(7L, 3L)).thenReturn(Optional.of(
+                new CustomerService.DestinationView(3L, "山田花子", "東京都千代田区 1-1", "03-0000-0000")));
+
+        mvc.perform(get("/admin/orders/new").with(user("staff")).param("customerId", "7")
+                        .param("orderKey", "key-1").param("productId", "10").param("deliveryDate", "2027-01-10")
+                        .param("message", "お誕生日おめでとう").param("destinationId", "3"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"10\" selected=\"selected\"")))
+                .andExpect(content().string(containsString("value=\"2027-01-10\"")))
+                .andExpect(content().string(containsString("お誕生日おめでとう")))
+                .andExpect(content().string(containsString("value=\"key-1\"")))
+                .andExpect(content().string(containsString("value=\"山田花子\"")));
     }
 
     @Test
@@ -337,7 +357,7 @@ class OrderControllerTest {
         when(customers.detail(7L)).thenReturn(Optional.of(new CustomerService.CustomerDetail(sato(), List.of())));
 
         mvc.perform(get("/admin/orders/new").with(user("staff")).param("customerId", "7"))
-                .andExpect(content().string(containsString("コピーできる届け先がありません")));
+                .andExpect(content().string(containsString("保存された届け先はまだありません")));
     }
 
     @Test
@@ -402,7 +422,24 @@ class OrderControllerTest {
                 .andExpect(content().string(containsString("過去の届け先から選ぶ")))
                 .andExpect(content().string(containsString("山田花子")))
                 .andExpect(content().string(containsString("東京都千代田区 1-1")))
-                .andExpect(content().string(containsString("/shop/products/10/order?destinationId=3")));
+                .andExpect(content().string(containsString("formaction=\"/shop/products/10/order\"")))
+                .andExpect(content().string(containsString("name=\"destinationId\"")));
+    }
+
+    @Test
+    void 届け先を選んでも_入力済みの届け日とメッセージは消えない() throws Exception {
+        when(customers.destinations(5L)).thenReturn(List.of(
+                new CustomerService.DestinationView(3L, "山田花子", "東京都千代田区 1-1", "03-0000-0000")));
+        when(customers.findDestination(5L, 3L)).thenReturn(Optional.of(
+                new CustomerService.DestinationView(3L, "山田花子", "東京都千代田区 1-1", "03-0000-0000")));
+
+        mvc.perform(get("/shop/products/10/order").with(user("hana")).param("orderKey", "key-2")
+                        .param("deliveryDate", "2027-01-10").param("message", "いつもありがとう")
+                        .param("destinationId", "3"))
+                .andExpect(content().string(containsString("value=\"2027-01-10\"")))
+                .andExpect(content().string(containsString("いつもありがとう")))
+                .andExpect(content().string(containsString("value=\"key-2\"")))
+                .andExpect(content().string(containsString("value=\"山田花子\"")));
     }
 
     @Test
@@ -426,6 +463,6 @@ class OrderControllerTest {
         mvc.perform(get("/shop/products/10/order").with(user("hana")).param("destinationId", "77"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("鈴木太郎"))))
-                .andExpect(content().string(containsString("コピーできる届け先がありません")));
+                .andExpect(content().string(containsString("保存された届け先はまだありません")));
     }
 }

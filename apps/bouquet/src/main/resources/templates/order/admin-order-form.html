@@ -12,21 +12,23 @@
     <a th:href="@{/admin/orders/new}">得意先を選び直す</a></p>
   <div th:if="${rejection}" class="errors" role="alert" th:text="${rejection}">受け付けられません</div>
 
-  <section>
-    <h3>過去の届け先から選ぶ</h3>
-    <ul th:unless="${#lists.isEmpty(destinations)}">
-      <li th:each="d : ${destinations}">
-        <a th:href="@{/admin/orders/new(customerId=${customer.customerId()}, destinationId=${d.destinationId()})}"
-           th:text="${d.name()} + '（' + ${d.address()} + '、' + ${d.phone()} + '）'">山田花子</a>
-      </li>
-    </ul>
-    <p th:if="${#lists.isEmpty(destinations)}">コピーできる届け先がありません。</p>
-  </section>
-
   <form th:action="@{/admin/orders}" th:object="${form}" method="post" novalidate>
     <div th:replace="~{fragments/messages :: errors}"></div>
     <input type="hidden" th:field="*{orderKey}">
     <input type="hidden" th:field="*{customerId}">
+
+    <section>
+      <h3>過去の届け先から選ぶ</h3>
+      <p th:unless="${#lists.isEmpty(destinations)}">選ぶと、入力済みの商品・届け日・メッセージはそのままで、届け先だけが入ります。</p>
+      <ul th:unless="${#lists.isEmpty(destinations)}">
+        <li th:each="d : ${destinations}">
+          <button type="submit" name="destinationId" th:value="${d.destinationId()}" formmethod="get"
+                  th:formaction="@{/admin/orders/new}"
+                  th:text="${d.name()} + '（' + ${d.address()} + '、' + ${d.phone()} + '）'">山田花子</button>
+        </li>
+      </ul>
+      <p th:if="${#lists.isEmpty(destinations)}">保存された届け先はまだありません（注文すると保存されます）。</p>
+    </section>
 
     <label for="productId">商品（必須）</label>
     <select id="productId" th:field="*{productId}">

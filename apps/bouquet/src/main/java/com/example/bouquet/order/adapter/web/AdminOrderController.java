@@ -62,13 +62,16 @@ public class AdminOrderController {
      */
     @GetMapping("/new")
     public String form(@RequestParam(required = false) String q, @RequestParam(required = false) String customerId,
-                       @RequestParam(required = false) String destinationId, Model model) {
+                       @RequestParam(required = false) String destinationId,
+                       @ModelAttribute("form") OrderForm form, Model model) {
         if (customerId == null) {
             return showSelect(model, q, new CustomerForm());
         }
         CustomerService.CustomerDetail detail = customerDetail(customerId);
-        OrderForm form = OrderFormSupport.newForm(0);
-        form.setProductId("");
+        // 届け先を選び直したときは、入力済みの値（商品・届け日・メッセージ・注文キー）を引き継ぐ
+        if (form.getOrderKey().isBlank()) {
+            form.setOrderKey(OrderFormSupport.newForm(0).getOrderKey());
+        }
         form.setCustomerId(Long.toString(detail.summary().customerId()));
         OrderFormSupport.copyDestination(customers, detail.summary().customerId(), destinationId, form);
         showOrderForm(model, form, detail);

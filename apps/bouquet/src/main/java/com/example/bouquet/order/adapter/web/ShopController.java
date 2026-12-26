@@ -51,8 +51,13 @@ public class ShopController {
     /** 注文の入力。destinationId を渡すと、自分の過去の届け先を入力済みにする（US-15）。 */
     @GetMapping("/products/{productId}/order")
     public String orderForm(Principal principal, @PathVariable long productId,
-                            @RequestParam(required = false) String destinationId, Model model) {
-        OrderForm form = OrderFormSupport.newForm(productId);
+                            @RequestParam(required = false) String destinationId,
+                            @ModelAttribute("form") OrderForm form, Model model) {
+        // 届け先を選び直したときは、入力済みの値（届け日・メッセージ・注文キー）を引き継ぐ
+        if (form.getOrderKey().isBlank()) {
+            form.setOrderKey(OrderFormSupport.newForm(productId).getOrderKey());
+        }
+        form.setProductId(Long.toString(productId));
         long customerId = customerId(principal);
         OrderFormSupport.copyDestination(customers, customerId, destinationId, form);
         showForm(model, customerId, productId, form);

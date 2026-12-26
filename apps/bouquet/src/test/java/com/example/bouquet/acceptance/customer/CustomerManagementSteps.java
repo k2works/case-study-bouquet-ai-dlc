@@ -227,11 +227,12 @@ public class CustomerManagementSteps {
 
     @かつ("^一覧から選ぶと、氏名「([^」]*)」、住所「([^」]*)」、電話番号「([^」]*)」が入力されている$")
     public void 選ぶと入力されている(String name, String address, String phone) throws Exception {
-        // 一覧のリンクから、選んだ届け先の ID を取り出して開く（URL を組み立てず、描画されたリンクを辿る）
+        // 描画された「選ぶ」ボタンから、送信先と届け先の ID を取り出して開く（URL を組み立てない）
         String page = page();
-        java.util.regex.Matcher link = java.util.regex.Pattern.compile("href=\"([^\"]*destinationId=\\d+)\"").matcher(page);
-        assertThat(link.find()).as("届け先を選ぶリンクが描画されていること").isTrue();
-        MvcResult selected = actors.open(actors.actor("ハナ"), link.group(1).replace("&amp;", "&"));
+        java.util.regex.Matcher button = java.util.regex.Pattern
+                .compile("name=\"destinationId\" value=\"(\\d+)\"[^>]*formaction=\"([^\"]*)\"").matcher(page);
+        assertThat(button.find()).as("届け先を選ぶボタンが描画されていること").isTrue();
+        MvcResult selected = actors.open(actors.actor("ハナ"), button.group(2) + "?destinationId=" + button.group(1));
         String html = selected.getResponse().getContentAsString();
         assertThat(html).contains("value=\"" + name + "\"").contains("value=\"" + address + "\"")
                 .contains("value=\"" + phone + "\"");
@@ -271,7 +272,7 @@ public class CustomerManagementSteps {
 
     @ならば("コピーできる届け先がないと示される")
     public void コピーできる届け先がない() throws Exception {
-        assertThat(page()).contains("コピーできる届け先がありません");
+        assertThat(page()).contains("保存された届け先はまだありません");
     }
 
     @かつ("^過去の届け先に「([^」]*)」は表示されない$")
