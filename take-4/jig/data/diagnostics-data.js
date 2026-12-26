@@ -1,1 +1,0 @@
-globalThis.diagnosticsData = {"diagnostics":[]}

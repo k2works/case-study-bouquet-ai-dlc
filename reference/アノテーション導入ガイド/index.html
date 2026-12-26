@@ -2586,6 +2586,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#47-jvm-jmolecules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.7 JVM では jMolecules を推奨する
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5167,6 +5178,38 @@
 </code></pre></div>
 <h3 id="46">4.6 アノテーションのパッケージ名<a class="headerlink" href="#46" title="Permanent link">&para;</a></h3>
 <p>名前が意味を持つよう、参照元をパッケージ名に埋め込みます(例: DDD 由来なら <code>annotation.ddd</code>、Gang of Four 由来なら <code>annotation.gof</code>)。読む人が、その語彙の出典をたどれるようになります。</p>
+<h3 id="47-jvm-jmolecules">4.7 JVM では jMolecules を推奨する<a class="headerlink" href="#47-jvm-jmolecules" title="Permanent link">&para;</a></h3>
+<p>JVM（Java・Kotlin など）では、ステレオタイプやレイヤーの語彙を自前で定義せず、<a href="https://github.com/xmolecules/jmolecules">jMolecules</a> を使うことを推奨します。</p>
+<ul>
+<li><strong>語彙が揃っている</strong>: DDD のステレオタイプ（<code>@ValueObject</code>、<code>@Entity</code>、<code>@AggregateRoot</code>、<code>@Repository</code>、<code>@Factory</code>、<code>@Service</code>、<code>@DomainEvent</code> など）と、アーキテクチャスタイル（レイヤード、ヘキサゴナル、オニオン、CQRS など）の注釈が、標準的な語彙として用意されている。4.1・4.3 で述べた独自注釈を一から作る手間が省ける。</li>
+<li><strong>出典をたどれる</strong>: 注釈は DDD などの出典に対応しており、4.6 の「参照元をパッケージ名に埋め込む」方針と一致する。チーム外の人にも通じる。</li>
+<li><strong>ツール連携が使える</strong>: ArchUnit による構造の検証、Spring・JPA・Jackson など技術側の注釈への変換、PlantUML・Asciidoctor による図や文書の生成といった連携が公式に提供されている。6 章の検証や生成を、自作せずに始められる。</li>
+<li><strong>技術への依存を切り離せる</strong>: ドメインのコードには jMolecules の注釈だけを付け、Spring や JPA の注釈は変換に任せる構成にできる。7 章の「標準注釈の流用（JPA など）」を避ける手段になる。</li>
+</ul>
+<p>使い分けの指針は次のとおりです。</p>
+<table>
+<thead>
+<tr>
+<th>場面</th>
+<th>方針</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DDD のステレオタイプ、アーキテクチャスタイル</td>
+<td>jMolecules の注釈を使う</td>
+</tr>
+<tr>
+<td>自分たちの文脈に固有の語彙（根拠の記録、独自の性質など）</td>
+<td>独自の注釈を定義する。必要なら jMolecules の注釈と併用する</td>
+</tr>
+<tr>
+<td>.NET など JVM 以外</td>
+<td>4.5 のとおり、Java 版と命名を揃えた属性を自作する</td>
+</tr>
+</tbody>
+</table>
+<p>導入時は、使う注釈を最初から全部は採用せず、4 章冒頭の 5〜10 個の語彙に絞って試し、モジュールを 1 つ選んで ArchUnit 連携まで動くことを確認します（3 章の手順 4）。バージョンと対応するフレームワークは、導入時に公式ドキュメントで確認します。</p>
 <h2 id="5">5. 命名規約とコミット規約<a class="headerlink" href="#5" title="Permanent link">&para;</a></h2>
 <p>アノテーションが付けにくい場面や、既存コードに手を入れたくない場面では、<strong>規約</strong>が文書の役割を果たします。</p>
 <h3 id="51">5.1 命名・パッケージ規約<a class="headerlink" href="#51" title="Permanent link">&para;</a></h3>
@@ -5378,6 +5421,7 @@ Closes #8125
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 決めたい知識（役割・性質・レイヤー・根拠）を、チームで 3〜5 項目に絞った</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 各項目が本質的な知識か、外在的な知識かを判定した</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 標準文献から借りる語彙と、独自の語彙を分けた</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> JVM の場合、DDD・アーキテクチャスタイルの語彙に jMolecules を使うか判断した（4.7）</li>
 </ul>
 <h3 id="_7">設計時<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
