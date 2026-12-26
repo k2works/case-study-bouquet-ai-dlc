@@ -90,6 +90,21 @@ class AccessControlTest {
             "/admin/accounts,    ORDER_STAFF,       入れない",
             "/admin/accounts,    PROCUREMENT_STAFF, 入れない",
             "/admin/accounts,    CUSTOMER,          入れない",
+            "/admin/items/1/edit,    OWNER,             入れる",
+            "/admin/items/1/edit,    PROCUREMENT_STAFF, 入れる",
+            "/admin/items/1/edit,    FLORIST,           入れる",
+            "/admin/items/1/edit,    ORDER_STAFF,       入れない",
+            "/admin/items/1/edit,    CUSTOMER,          入れない",
+            "/admin/products/1/edit, OWNER,             入れる",
+            "/admin/products/1/edit, FLORIST,           入れる",
+            "/admin/products/1/edit, PROCUREMENT_STAFF, 入れる",
+            "/admin/products/1/edit, ORDER_STAFF,       入れない",
+            "/admin/products/1/edit, CUSTOMER,          入れない",
+            "/admin/orders?status=ORDERED&shipFrom=2026-06-01, OWNER,             入れる",
+            "/admin/orders?status=ORDERED&shipFrom=2026-06-01, ORDER_STAFF,       入れる",
+            "/admin/orders?status=ORDERED&shipFrom=2026-06-01, FLORIST,           入れない",
+            "/admin/orders?status=ORDERED&shipFrom=2026-06-01, PROCUREMENT_STAFF, 入れない",
+            "/admin/orders?status=ORDERED&shipFrom=2026-06-01, CUSTOMER,          入れない",
             "/shop/products,     CUSTOMER,          入れる",
             "/shop/orders,       CUSTOMER,          入れる",
             "/shop/products,     OWNER,             入れない",
@@ -129,7 +144,16 @@ class AccessControlTest {
             "/admin/purchase-orders,       FLORIST,           入れない",
             "/admin/purchase-orders,       CUSTOMER,          入れない",
             "/admin/items,                 ORDER_STAFF,       入れない",
-            "/admin/items,                 CUSTOMER,          入れない"
+            "/admin/items,                 CUSTOMER,          入れない",
+            "/admin/items/1,               OWNER,             入れる",
+            "/admin/items/1,               PROCUREMENT_STAFF, 入れる",
+            "/admin/items/1,               FLORIST,           入れる",
+            "/admin/items/1,               ORDER_STAFF,       入れない",
+            "/admin/items/1,               CUSTOMER,          入れない",
+            "/admin/products/1,            OWNER,             入れる",
+            "/admin/products/1,            FLORIST,           入れる",
+            "/admin/products/1,            ORDER_STAFF,       入れない",
+            "/admin/products/1,            CUSTOMER,          入れない"
     })
     void 状態を変える操作も_ロールごとに許可が決まっている(String path, String role, String expectation) throws Exception {
         assertThat(postReachable(path, role)).isEqualTo("入れる".equals(expectation));
@@ -138,6 +162,7 @@ class AccessControlTest {
     @ParameterizedTest
     @CsvSource({"/admin/items", "/admin/products", "/admin/suppliers", "/admin/stock", "/admin/stock/1",
             "/admin/purchase-orders", "/admin/purchase-orders/1/arrival", "/admin/orders", "/admin/shipments",
+            "/admin/items/1/edit", "/admin/products/1/edit", "/admin/orders?status=ORDERED",
             "/admin/accounts",
             "/shop/products", "/shop/orders", "/", "/unknown", "/actuator/health"})
     void 認証なしでは_ログイン画面へ転送される(String path) throws Exception {
