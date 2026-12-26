@@ -1,6 +1,8 @@
 package com.example.bouquet.account.adapter.persistence;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.Cipher;
@@ -26,7 +28,14 @@ class SecretCipher {
     private final SecretKeySpec key;
     private final SecureRandom random = new SecureRandom();
 
-    SecretCipher(@Value("${bouquet.account.otp-encryption-key}") String base64Key) {
+    /** application.yml の既定の鍵（開発・テスト専用の公開の値）。本番で使うと、秘密鍵が誰でも復号できてしまう。 */
+    private static final String PUBLIC_DEFAULT_KEY = "ZGV2LW9ubHktb3RwLWtleS0zMi1ieXRlcy1sb25nISE=";
+
+    SecretCipher(@Value("${bouquet.account.otp-encryption-key}") String base64Key, Environment environment) {
+        if (PUBLIC_DEFAULT_KEY.equals(base64Key) && environment.acceptsProfiles(Profiles.of("prod"))) {
+            throw new IllegalStateException(
+                    "prod では、公開されている既定の OTP 暗号化鍵を使えません。環境変数 OTP_ENCRYPTION_KEY に固有の鍵を渡してください");
+        }
         byte[] bytes = Base64.getDecoder().decode(base64Key);
         if (bytes.length != 32) {
             throw new IllegalStateException("bouquet.account.otp-encryption-key は 32 バイト（Base64）にしてください");
