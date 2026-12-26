@@ -6,6 +6,7 @@
 <main>
   <h2>ログイン</h2>
   <div class="errors" role="alert" th:if="${param.error}">ログイン ID またはパスワードが正しくありません</div>
+  <div class="errors" role="alert" th:if="${param.throttled}">失敗が続いたため、しばらくしてからやり直してください</div>
   <div class="message" role="status" th:if="${param.logout}">ログアウトしました</div>
   <div class="message" role="status" th:if="${param.registered}">登録しました。ログインして、認証アプリを登録してください</div>
   <form th:action="@{/login}" method="post">

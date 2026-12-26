@@ -1,5 +1,6 @@
 package com.example.bouquet.acceptance;
 
+import com.example.bouquet.account.adapter.security.LoginAttemptLimiter;
 import io.cucumber.java.After;
 import io.cucumber.java.Before;
 import io.cucumber.java.ja.前提;
@@ -21,10 +22,13 @@ public class CommonSteps {
     AcceptanceClock clock;
     @Autowired
     JdbcTemplate jdbc;
+    @Autowired
+    LoginAttemptLimiter limiter;
 
     @Before
     public void 前にクリーンな状態にする() {
         clock.reset();
+        limiter.reset();
         在庫と発注を消す();
     }
 
@@ -33,6 +37,7 @@ public class CommonSteps {
         jdbc.execute("ALTER TABLE stk_lot DROP CONSTRAINT IF EXISTS ck_acceptance_probe");
         在庫と発注を消す();
         clock.reset();
+        limiter.reset();
     }
 
     private void 在庫と発注を消す() {

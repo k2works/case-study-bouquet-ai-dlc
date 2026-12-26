@@ -7,7 +7,9 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 
@@ -35,7 +37,8 @@ class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository repository,
-                                            AuditLogoutHandler logoutHandler) throws Exception {
+                                            AuditLogoutHandler logoutHandler, LoginAttemptLimiter limiter)
+            throws Exception {
         AuthenticationSuccessHandler toSecondStep = (request, response, authentication) -> {
             // セッション固定の防止。パスワードの確認で、セッション ID を作り直す（OTP の確認でも、もう一度作り直す）
             if (request.getSession(false) != null) {
@@ -44,7 +47,13 @@ class SecurityConfig {
             response.sendRedirect(request.getContextPath() + (isOtpEnabled(authentication)
                     ? "/login/otp" : "/login/otp/enroll"));
         };
+        // 失敗は送信元ごとに数える（ロックを使った妨害の対策。H4）。認証の失敗は例外にせず、ここで結果として扱う
+        AuthenticationFailureHandler countFailure = (request, response, exception) -> {
+            limiter.recordFailure(request.getRemoteAddr());
+            response.sendRedirect(request.getContextPath() + "/login?error");
+        };
         http
+                .addFilterBefore(new LoginThrottleFilter(limiter), UsernamePasswordAuthenticationFilter.class)
                 .securityContext(context -> context.securityContextRepository(repository))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/css/**", "/error", "/login", "/register").permitAll()
@@ -66,7 +75,7 @@ class SecurityConfig {
                         .usernameParameter("loginId")
                         .passwordParameter("password")
                         .successHandler(toSecondStep)
-                        .failureUrl("/login?error"))
+                        .failureHandler(countFailure))
                 .logout(logout -> logout
                         .logoutUrl("/logout")
                         .addLogoutHandler(logoutHandler)
