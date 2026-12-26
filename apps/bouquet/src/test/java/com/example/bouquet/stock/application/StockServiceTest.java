@@ -183,4 +183,41 @@ class StockServiceTest {
         assertThat(all.stream().filter(p -> p.itemId() == roseId).findFirst().orElseThrow()
                 .projection().day(d(2)).projectedQuantity()).isEqualTo(10);
     }
+
+    @Test
+    void 出荷の消し込みは全部の単品を減らし確保を消す() {
+        stock.receive(601L, roseId, d(1), 10);
+        stock.receive(602L, babysBreathId, d(1), 10);
+        stock.reserve(70L, d(1), List.of(new ReservationLine(roseId, 3), new ReservationLine(babysBreathId, 2)));
+
+        var outcome = stock.consume(70L, List.of(roseId, babysBreathId));
+
+        assertThat(outcome).isInstanceOf(StockService.ConsumeOutcome.Consumed.class);
+        assertThat(stocks.load(new ItemStockId(roseId)).lots().getFirst().quantity()).isEqualTo(7);
+        assertThat(stocks.load(new ItemStockId(babysBreathId)).lots().getFirst().quantity()).isEqualTo(8);
+        assertThat(stocks.load(new ItemStockId(roseId)).reservations()).isEmpty();
+    }
+
+    @Test
+    void 出荷の消し込みで一つでも足りなければ何も変えず足りない単品を返す() {
+        stock.receive(603L, roseId, d(1), 10);
+        stock.receive(604L, babysBreathId, d(1), 2);
+        stock.reserve(71L, d(1), List.of(new ReservationLine(roseId, 3), new ReservationLine(babysBreathId, 2)));
+        // 廃棄で実在庫が減っても、確保は残る
+        long lot = stocks.load(new ItemStockId(babysBreathId)).lots().getFirst().id();
+        stock.dispose(babysBreathId, lot, 1, DisposalReason.DAMAGED, "");
+
+        var outcome = stock.consume(71L, List.of(roseId, babysBreathId));
+
+        assertThat(outcome).isEqualTo(new StockService.ConsumeOutcome.Insufficient(babysBreathId, 1, 2));
+        assertThat(stocks.load(new ItemStockId(roseId)).lots().getFirst().quantity()).isEqualTo(10);
+        assertThat(stocks.load(new ItemStockId(roseId)).reservations()).hasSize(1);
+    }
+
+    @Test
+    void 確保のない受注の消し込みは契約の例外になる() {
+        stock.receive(605L, roseId, d(1), 10);
+
+        assertThatThrownBy(() -> stock.consume(72L, List.of(roseId))).isInstanceOf(StockViolation.class);
+    }
 }

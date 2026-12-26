@@ -7,6 +7,7 @@ import com.example.bouquet.stock.domain.model.disposal.DisposalReason;
 import com.example.bouquet.stock.domain.model.itemstock.ItemStock;
 import com.example.bouquet.stock.domain.model.itemstock.ItemStockId;
 import com.example.bouquet.stock.domain.model.itemstock.ItemStockRepository;
+import com.example.bouquet.stock.domain.model.itemstock.ConsumeResult;
 import com.example.bouquet.stock.domain.model.itemstock.ReserveResult;
 import com.example.bouquet.stock.domain.model.simulation.Projection;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
@@ -43,6 +44,15 @@ public class StockService {
         }
 
         record Rejected(long itemId, LocalDate firstShortageDate) implements Outcome {
+        }
+    }
+
+    /** 出荷の消し込みの結果。実在庫が足りないことは通常の結果で、足りない単品と数を示す。 */
+    public sealed interface ConsumeOutcome {
+        record Consumed() implements ConsumeOutcome {
+        }
+
+        record Insufficient(long itemId, int available, int required) implements ConsumeOutcome {
         }
     }
 
@@ -176,6 +186,34 @@ public class StockService {
         }
         locked.forEach(stocks::save);
         return new Outcome.Accepted();
+    }
+
+    /**
+     * 出荷で消し込む。受注の確保の分だけ、今日使えるロットから品質維持期限の近い順に減らし、確保を消す。
+     * 全部の単品で足りるときだけ消し込み、足りなければ何も変えない。
+     *
+     * <p>出荷の Unit が呼ぶ。違反は、契約の例外（{@link StockViolation}）で返す。
+     */
+    public ConsumeOutcome consume(long orderId, List<Long> itemIds) {
+        try {
+            return doConsume(orderId, itemIds);
+        } catch (DomainViolation e) {
+            throw new StockViolation(e.field(), e.getMessage());
+        }
+    }
+
+    private ConsumeOutcome doConsume(long orderId, List<Long> itemIds) {
+        List<Long> ids = sortedIds(itemIds);
+        LocalDate today = LocalDate.now(clock);
+        List<ItemStock> locked = lockAll(ids);
+        for (int i = 0; i < ids.size(); i++) {
+            ConsumeResult result = locked.get(i).consume(orderId, today);
+            if (result instanceof ConsumeResult.Insufficient insufficient) {
+                return new ConsumeOutcome.Insufficient(ids.get(i), insufficient.available(), insufficient.required());
+            }
+        }
+        locked.forEach(stocks::save);
+        return new ConsumeOutcome.Consumed();
     }
 
     /** ロットを選んで廃棄する。確保が不足に転じても拒否しない。 */
