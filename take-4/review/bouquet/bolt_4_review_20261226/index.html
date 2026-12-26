@@ -5642,7 +5642,7 @@
 <td style="text-align: left;">1</td>
 <td style="text-align: left;">出荷漏れの受注の花材が「必要な花材」の合計に入らない（<code>needs</code> が当日分だけ）</td>
 <td style="text-align: left;">user-representative</td>
-<td style="text-align: left;"><strong>保留</strong>。人の判断が要る（合計に含めるか、別に出すか）。Bolt 5 の前に決める</td>
+<td style="text-align: left;"><strong>修正済み（2026-12-26）</strong>。人の判断（合計に含める）を受け、<code>ShippingService.board()</code> の <code>needs</code> に出荷漏れの受注も含めた（<code>08cc2cb</code>）。今日出すなら花材が要るため</td>
 </tr>
 <tr>
 <td style="text-align: left;">2</td>
@@ -5666,13 +5666,13 @@
 <td style="text-align: left;">5</td>
 <td style="text-align: left;">計画書 4.4・ステップ 15・4.3 と B4 が、実装・ui_design の補足と食い違う（<code>shippingTargets</code>・日付指定・「業務エラー」）</td>
 <td style="text-align: left;">technical-writer</td>
-<td style="text-align: left;"><strong>修正する</strong>（本コミットで直す）</td>
+<td style="text-align: left;"><strong>修正済み（2026-12-26）</strong>。計画書を実装に合わせた（<code>e2f3d0c</code>）</td>
 </tr>
 <tr>
 <td style="text-align: left;">6</td>
 <td style="text-align: left;">運用手順書に H4（既定は 10 分で 20 回、メモリ内、再起動で消える。デモの利用者が締め出されたときの対処）がない</td>
 <td style="text-align: left;">technical-writer</td>
-<td style="text-align: left;"><strong>修正する</strong>（本コミットで直す）</td>
+<td style="text-align: left;"><strong>修正済み（2026-12-26）</strong>。<code>demo_environment.md</code> に追記した（<code>e2f3d0c</code>）</td>
 </tr>
 </tbody>
 </table>
@@ -5689,20 +5689,56 @@
 <li>画面: 出荷済の行・件数の表示、不足の影響を受ける受注の印、不足の本数、登録のメッセージに届け先の名前。押し間違えたときの手順。</li>
 <li>用語（出荷漏れ・救済）の定義、<code>ShipResult.Shipped</code> の意味の分離、<code>today</code> を 1 回だけ求めて渡す。</li>
 </ul>
+<h2 id="2026-12-26_1">レビュー後に実施した内容（2026-12-26）<a class="headerlink" href="#2026-12-26_1" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">区分</th>
+<th style="text-align: left;">内容</th>
+<th style="text-align: left;">コミット</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">依存の脆弱性検査</td>
+<td style="text-align: left;">OWASP dependency-check（別タスク <code>dependencyCheckAnalyze</code>）を導入。119 件を調査し、未対応は 0 件。誤検知 2 件（CVE-2022-31691 は IDE 拡張、CVE-2015-0897 はメッセンジャーアプリが対象）を、CVE と依存を 1 件ずつ指定して根拠付きで抑制</td>
+<td style="text-align: left;"><code>5361bb8</code>、<code>c507b36</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">デモデータ</td>
+<td style="text-align: left;">起動時に、仕入先・単品・商品・在庫・入荷待ち・得意先・受注・出荷済の 1 件・廃棄を、各 Unit のサービスを通して登録（<code>DemoDataRunner</code>）。prod では起動を止める。デモ環境の受付の締めは 23:59</td>
+<td style="text-align: left;"><code>50d7ffc</code>、<code>4e75f2f</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">表示の不具合</td>
+<td style="text-align: left;">出荷の登録を拒んだ理由（足りない花材と数量）が、出荷一覧に表示されていなかった。デモ環境の操作で発見し、表示を確かめるテストを先に書いて修正</td>
+<td style="text-align: left;"><code>dd783dc</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>脆弱性検査の導入で、「0 件」が「何も調べていない」だった（調べた依存が 0 件）。原因は、検査の対象の構成名の指定が何にも一致しなかったこと。レポートの調査件数まで確かめて見つけた。</li>
+<li>デモデータは、ArchUnit の「発注の登録を呼ぶのは画面だけ」（BR-08）の例外として <code>demo</code> パッケージを明示した。ガードレールを緩めた判断として記録する。</li>
+<li>デモデータの登録は、<code>dev</code> プロファイルを使う既存のテスト（<code>DemoLoginFlowTest</code>）でも動き、共有の H2 に業務データが残って、他のテストが実行のたびに落ちた。そのテストでは登録を止めて直した。</li>
+</ul>
 <h2 id="_5">ふりかえり<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <h3 id="_6">うまくいったこと<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h3>
 <ul>
 <li>不足・出荷済・確保なしを例外にせず結果で返す設計で、同時の二重の出荷でも rollback-only にならず、冪等に返せた（受入シナリオで確認）。</li>
 <li>依存 DAG を ArchUnit で機械的に守れた。承認を最後にまとめる運用で、実装を止めずに進められた。</li>
+<li>本番に近いデモ環境を実際に操作して、テストが見逃していた表示の不具合（拒否の理由が出ない）を見つけられた。出荷漏れの花材や H4 の指摘など、レビューの指摘も、その日のうちに反映できた。</li>
 </ul>
 <h3 id="try">改善すること（Try）<a class="headerlink" href="#try" title="Permanent link">&para;</a></h3>
 <ul>
 <li>ステップ定義を実装の後に書いた（計画のステップ 8 を守れなかった）。次の Bolt では、シナリオとステップ定義の骨格を先に置く。</li>
 <li>共有の H2 に残るデータ、受入テストの送信元（同一 IP）など、テストの前提を壊す変更は、全体テストを流してから気づいた。横断的な部品（リミッタなど）を足すときは、受入テストの後始末を同時に直す。</li>
 <li>設計文書（計画書の設計図・ui_design の salt 図）が実装より先に古くなる。実装で決定が変わったら、その場で直す。</li>
+<li>画面のテストが、コントローラーの flash の値だけを見て、画面への表示を見ていなかった。結果を画面に出す機能は、描画された内容まで確かめる（成功と拒否の両方）。</li>
+<li>検査やツールの導入では、「成功」と「0 件」を信じない。何を対象に調べたか（調査件数）まで確かめる。</li>
+<li>プロファイルで動く部品（デモデータ・ログインの自動入力）は、そのプロファイルを使う既存のテストに影響する。足したら、全体テストを複数回流して、実行順による揺れがないかを見る。</li>
 </ul>
 <h3 id="bolt-5">Bolt 5 の優先順位の見直し<a class="headerlink" href="#bolt-5" title="Permanent link">&para;</a></h3>
-<p>MVP（注文 → 確保 → 入荷 → 出荷）は 1 周した。Bolt 5 の前に、上の高重要度 2〜4 の前提整備と、指摘 1 の判断（出荷漏れの花材）を済ませる。</p>
+<p>MVP（注文 → 確保 → 入荷 → 出荷）は 1 周した。Bolt 5 の前の前提整備（高重要度 1〜6 の指摘、出荷漏れの花材の判断、脆弱性検査）は、すべて済んだ。Bolt 5 は、フェーズ 2（US-02・04・08・10）に加えて、画面の改善（出荷済の行・件数、不足の影響を受ける受注の印、不足の本数、届け先名のメッセージ）を候補に入れて計画する。</p>
 
 
 
