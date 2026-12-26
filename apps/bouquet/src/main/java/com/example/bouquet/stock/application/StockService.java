@@ -255,31 +255,35 @@ public class StockService {
     /** 単品の在庫推移を求める。保存しない。 */
     @Transactional(readOnly = true)
     public Projection projection(long itemId, LocalDate from, LocalDate to) {
-        requireItem(itemId);
-        return stocks.load(new ItemStockId(itemId)).project(from, to);
+        return loadAligned(requireItem(itemId)).project(from, to);
     }
 
     /** 単品の在庫推移を、単品名を添えて求める。表示用。 */
     @Transactional(readOnly = true)
     public ItemProjection projectionOf(long itemId, LocalDate from, LocalDate to) {
         ItemInfo item = requireItem(itemId);
-        return new ItemProjection(itemId, item.name(), stocks.load(new ItemStockId(itemId)).project(from, to));
+        return new ItemProjection(itemId, item.name(), loadAligned(item).project(from, to));
     }
 
     /** 単品の在庫計画（ロット・入荷予定・確保・廃棄）を読む。表示用。 */
     @Transactional(readOnly = true)
     public ItemStock stockOf(long itemId) {
-        requireItem(itemId);
-        return stocks.load(new ItemStockId(itemId));
+        return loadAligned(requireItem(itemId));
     }
 
     /** すべての単品の在庫推移を、単品 ID の順に求める。 */
     @Transactional(readOnly = true)
     public List<ItemProjection> projectAll(LocalDate from, LocalDate to) {
         return catalog.listItemInfos().stream()
-                .map(item -> new ItemProjection(item.itemId(), item.name(),
-                        stocks.load(new ItemStockId(item.itemId())).project(from, to)))
+                .map(item -> new ItemProjection(item.itemId(), item.name(), loadAligned(item).project(from, to)))
                 .toList();
+    }
+
+    /** 在庫を読み、入荷予定の期限を、単品の現在の品質維持日数で数える（US-02）。 */
+    private ItemStock loadAligned(ItemInfo item) {
+        ItemStock stock = stocks.load(new ItemStockId(item.itemId()));
+        stock.alignExpectedArrivals(item.shelfLifeDays());
+        return stock;
     }
 
     private ItemInfo requireItem(long itemId) {
@@ -291,8 +295,9 @@ public class StockService {
     private List<ItemStock> lockAll(List<Long> ascendingIds) {
         List<ItemStock> locked = new ArrayList<>();
         for (long id : ascendingIds) {
-            requireItem(id);
-            locked.add(stocks.lock(new ItemStockId(id)));
+            ItemStock stock = stocks.lock(new ItemStockId(id));
+            stock.alignExpectedArrivals(requireItem(id).shelfLifeDays());
+            locked.add(stock);
         }
         return locked;
     }

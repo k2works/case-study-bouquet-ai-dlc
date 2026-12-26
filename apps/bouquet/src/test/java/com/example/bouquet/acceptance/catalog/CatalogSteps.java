@@ -269,6 +269,58 @@ public class CatalogSteps {
         assertThat(result.getResponse().getContentAsString()).contains(name);
     }
 
+    // ---- 単品・商品の更新（US-02・US-04） ----
+
+    @もし("^単品「([^」]*)」を、単品名「([^」]*)」、品質維持日数 (-?\\d+)、購入単位 (-?\\d+)、リードタイム (-?\\d+)、仕入先「([^」]*)」で更新する$")
+    public void 単品を更新する(String current, String name, int shelfLife, int unit, int leadTime, String supplier)
+            throws Exception {
+        long supplierId = service.listSuppliers().stream().filter(s -> s.name().value().equals(supplier)).findFirst()
+                .map(s -> s.id().value()).orElseGet(() -> service.registerSupplier(supplier, null).id().value());
+        result = mvc.perform(post("/admin/items/" + itemId(current))
+                .param("name", name).param("shelfLifeDays", String.valueOf(shelfLife))
+                .param("purchaseUnit", String.valueOf(unit)).param("leadTimeDays", String.valueOf(leadTime))
+                .param("supplierId", String.valueOf(supplierId))).andReturn();
+    }
+
+    @ならば("^単品「([^」]*)」の属性は、品質維持日数 (\\d+)、購入単位 (\\d+)、リードタイム (\\d+)、仕入先「([^」]*)」(?:になる|のままである)$")
+    public void 単品の属性(String name, int shelfLife, int unit, int leadTime, String supplier) {
+        var info = service.listItemInfos().stream().filter(i -> i.name().equals(name)).findFirst().orElseThrow();
+        assertThat(info.shelfLifeDays()).isEqualTo(shelfLife);
+        assertThat(info.purchaseUnit()).isEqualTo(unit);
+        assertThat(info.leadTimeDays()).isEqualTo(leadTime);
+        assertThat(service.listSuppliers()).filteredOn(s -> s.id().value() == info.supplierId())
+                .extracting(s -> s.name().value()).containsExactly(supplier);
+    }
+
+    @もし("^商品「([^」]*)」を、商品名「([^」]*)」、価格 (-?\\d+) 円、構成(.*)で更新する$")
+    public void 商品を更新する(String current, String name, int price, String composition) throws Exception {
+        updateProduct(current, name, price, composition);
+    }
+
+    @前提("^商品「([^」]*)」を、商品名「([^」]*)」、価格 (-?\\d+) 円、構成(.*)で更新している$")
+    public void 商品を更新している(String current, String name, int price, String composition) throws Exception {
+        updateProduct(current, name, price, composition);
+    }
+
+    @ならば("^商品「([^」]*)」の価格は (\\d+) 円である$")
+    public void 商品の価格(String name, int price) {
+        assertThat(service.listProducts()).filteredOn(p -> p.name().value().equals(name))
+                .singleElement().satisfies(p -> assertThat(p.price().value()).isEqualTo(price));
+    }
+
+    private void updateProduct(String current, String name, int price, String composition) throws Exception {
+        long productId = service.listProducts().stream().filter(p -> p.name().value().equals(current)).findFirst()
+                .orElseThrow().id().value();
+        MockHttpServletRequestBuilder request = post("/admin/products/" + productId)
+                .param("name", name).param("price", String.valueOf(price));
+        List<String[]> lines = parseComposition(composition.strip());
+        for (int i = 0; i < lines.size(); i++) {
+            request.param("lines[" + i + "].itemId", lines.get(i)[0]);
+            request.param("lines[" + i + "].quantity", lines.get(i)[1]);
+        }
+        result = mvc.perform(request).andReturn();
+    }
+
     // ---- 補助 ----
 
     private void registerItem(String name, String shelfLife, String unit, String leadTime, String supplier)

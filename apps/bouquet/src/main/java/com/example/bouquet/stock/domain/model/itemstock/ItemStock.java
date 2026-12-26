@@ -154,6 +154,17 @@ public class ItemStock {
         expectedArrivals.add(new ExpectedArrival(purchaseOrderId, expectedDate, quantity, shelfLifeDays));
     }
 
+    /**
+     * 入荷予定の品質維持期限を、単品の現在の品質維持日数で数え直す（US-02）。
+     *
+     * <p>入荷の登録は入荷時の単品の値で期限を決めるため、入荷予定も現在の値で数えて、在庫推移の期限と実際のロットの
+     * 期限を一致させる。すでにあるロットの期限は入荷の時点で確定しており、変わらない（ADR-0003）。
+     */
+    public void alignExpectedArrivals(int shelfLifeDays) {
+        expectedArrivals.replaceAll(e ->
+                new ExpectedArrival(e.purchaseOrderId(), e.expectedDate(), e.quantity(), shelfLifeDays));
+    }
+
     /** 入荷を受け入れる。入荷予定を実績のロットに置き換える。確保が不足に転じても拒否しない。 */
     public void receive(long purchaseOrderId, LocalDate arrivalDate, int quantity, int shelfLifeDays) {
         expectedArrivals.removeIf(e -> e.purchaseOrderId() == purchaseOrderId);

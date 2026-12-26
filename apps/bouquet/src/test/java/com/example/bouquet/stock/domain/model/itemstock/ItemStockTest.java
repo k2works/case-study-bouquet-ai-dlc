@@ -263,4 +263,28 @@ class ItemStockTest {
 
         assertThat(stock.lots().getFirst().expiryDate()).isEqualTo(d(4));
     }
+
+    @Test
+    void 入荷予定の期限は_単品の現在の品質維持日数に合わせられる() {
+        // 発注時は 3 日。入荷までに単品の品質維持日数が 5 日に更新された
+        stock.registerExpectedArrival(200, d(3), 10, SHELF_LIFE);
+        assertThat(stock.expectedArrivals().get(0).expiryDate()).isEqualTo(d(6));
+
+        stock.alignExpectedArrivals(5);
+
+        assertThat(stock.expectedArrivals()).hasSize(1);
+        assertThat(stock.expectedArrivals().get(0).expiryDate()).isEqualTo(d(8));
+        assertThat(stock.expectedArrivals().get(0).quantity()).isEqualTo(10);
+        assertThat(stock.expectedArrivals().get(0).purchaseOrderId()).isEqualTo(200);
+    }
+
+    @Test
+    void 品質維持日数に合わせても_すでにあるロットの期限は変わらない() {
+        lot(1, 10);
+        stock.registerExpectedArrival(200, d(3), 10, SHELF_LIFE);
+
+        stock.alignExpectedArrivals(30);
+
+        assertThat(stock.lots()).singleElement().satisfies(l -> assertThat(l.expiryDate()).isEqualTo(d(4)));
+    }
 }
