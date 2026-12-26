@@ -37,6 +37,15 @@ public record Product(ProductId id, ProductName name, Price price, List<Composit
     }
 
     /**
+     * 名前・価格・構成を更新した商品を返す（ID は変わらない。検査は登録と同じ）。
+     *
+     * <p>登録済みの受注は、受注時に複写した構成を持つので、この更新の影響を受けない。
+     */
+    public Product update(String newName, int newPrice, List<CompositionLine> newComposition) {
+        return new Product(id, new ProductName(newName), new Price(newPrice), newComposition);
+    }
+
+    /**
      * 採番された ID を持つ商品にする。
      */
     public Product withId(ProductId newId) {

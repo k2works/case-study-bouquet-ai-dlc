@@ -3,7 +3,9 @@ package com.example.bouquet.catalog.adapter.persistence;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Options;
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 
@@ -17,6 +19,14 @@ public interface ItemMapper {
 
     @Select("SELECT COUNT(*) FROM cat_item WHERE name = #{name}")
     int countByName(String name);
+
+    @Update("UPDATE cat_item SET name = #{name}, shelf_life_days = #{shelfLifeDays}, "
+            + "purchase_unit = #{purchaseUnit}, lead_time_days = #{leadTimeDays}, supplier_id = #{supplierId} "
+            + "WHERE item_id = #{itemId}")
+    int update(ItemRow row);
+
+    @Select("SELECT COUNT(*) FROM cat_item WHERE name = #{name} AND item_id <> #{self}")
+    int countByNameExcluding(@Param("name") String name, @Param("self") long self);
 
     @Select("SELECT COUNT(*) FROM cat_item WHERE item_id = #{id}")
     int countById(long id);

@@ -88,4 +88,41 @@ class ItemTest {
                 .isInstanceOfSatisfying(DomainViolation.class,
                         e -> assertThat(e.field()).isEqualTo("supplierId"));
     }
+
+    @Test
+    void 更新するとIDを保ったまま属性が新しい値になる() {
+        Item registered = Item.register("バラ", 7, 10, 2, SUPPLIER).withId(new ItemId(5L));
+        SupplierId other = new SupplierId(9L);
+
+        Item updated = registered.update("赤バラ", 5, 20, 3, other);
+
+        assertThat(updated.id()).isEqualTo(new ItemId(5L));
+        assertThat(updated.name().value()).isEqualTo("赤バラ");
+        assertThat(updated.shelfLifeDays().value()).isEqualTo(5);
+        assertThat(updated.purchaseUnit().value()).isEqualTo(20);
+        assertThat(updated.leadTimeDays().value()).isEqualTo(3);
+        assertThat(updated.supplierId()).isEqualTo(other);
+    }
+
+    @Test
+    void 更新しても元の単品は変わらない() {
+        Item registered = Item.register("バラ", 7, 10, 2, SUPPLIER).withId(new ItemId(5L));
+
+        registered.update("赤バラ", 5, 20, 3, SUPPLIER);
+
+        assertThat(registered.name().value()).isEqualTo("バラ");
+        assertThat(registered.shelfLifeDays().value()).isEqualTo(7);
+    }
+
+    @Test
+    void 更新も登録と同じ検査を通る() {
+        Item registered = Item.register("バラ", 7, 10, 2, SUPPLIER).withId(new ItemId(5L));
+
+        assertThatThrownBy(() -> registered.update(" ", 7, 10, 2, SUPPLIER))
+                .isInstanceOfSatisfying(DomainViolation.class, e -> assertThat(e.field()).isEqualTo("name"));
+        assertThatThrownBy(() -> registered.update("バラ", 0, 10, 2, SUPPLIER))
+                .isInstanceOfSatisfying(DomainViolation.class, e -> assertThat(e.field()).isEqualTo("shelfLifeDays"));
+        assertThatThrownBy(() -> registered.update("バラ", 7, 10, 2, null))
+                .isInstanceOfSatisfying(DomainViolation.class, e -> assertThat(e.field()).isEqualTo("supplierId"));
+    }
 }

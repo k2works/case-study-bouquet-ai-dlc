@@ -108,6 +108,68 @@ class CatalogRepositoryTest {
     }
 
     @Test
+    void 単品を更新すると全属性が新しくなりIDは変わらない() {
+        SupplierId supplierId = newSupplier();
+        SupplierId other = suppliers.save(Supplier.register("南房総", null)).id();
+        Item saved = items.save(Item.register("バラ", 7, 10, 2, supplierId));
+
+        Item updated = items.update(saved.update("赤バラ", 5, 20, 3, other));
+
+        assertThat(items.findById(saved.id())).contains(updated);
+        assertThat(updated.id()).isEqualTo(saved.id());
+        assertThat(items.findAll()).containsExactly(updated);
+    }
+
+    @Test
+    void 単品名の重複は自分自身を除いて調べられる() {
+        SupplierId supplierId = newSupplier();
+        Item rose = items.save(Item.register("バラ", 7, 10, 2, supplierId));
+        Item baby = items.save(Item.register("カスミ草", 5, 10, 2, supplierId));
+
+        assertThat(items.existsByNameExcluding("バラ", rose.id())).isFalse();
+        assertThat(items.existsByNameExcluding("バラ", baby.id())).isTrue();
+        assertThat(items.existsByNameExcluding(" バラ ", baby.id())).isTrue();
+        assertThat(items.existsByNameExcluding("存在しない名前", baby.id())).isFalse();
+    }
+
+    @Test
+    void 商品を更新すると名前と価格と構成が置き換わり_ほかの商品は変わらない() {
+        SupplierId supplierId = newSupplier();
+        ItemId rose = items.save(Item.register("バラ", 7, 10, 2, supplierId)).id();
+        ItemId baby = items.save(Item.register("カスミ草", 5, 10, 2, supplierId)).id();
+        Product target = products.save(Product.register("バラの花束", 3000,
+                List.of(new CompositionLine(rose, 5), new CompositionLine(baby, 2))));
+        Product untouched = products.save(Product.register("カスミの花束", 1000,
+                List.of(new CompositionLine(baby, 9))));
+
+        Product updated = products.update(target.update("豪華なバラの花束", 4000,
+                List.of(new CompositionLine(rose, 8))));
+
+        assertThat(products.findById(target.id())).contains(updated);
+        assertThat(products.findById(target.id()).orElseThrow().composition())
+                .containsExactly(new CompositionLine(rose, 8));
+        assertThat(products.findById(untouched.id())).contains(untouched);
+    }
+
+    @Test
+    void 構成の更新が外部キー違反で失敗しても_更新前の商品が残る() {
+        SupplierId supplierId = newSupplier();
+        ItemId rose = items.save(Item.register("バラ", 7, 10, 2, supplierId)).id();
+        Product saved = products.save(Product.register("バラの花束", 3000,
+                List.of(new CompositionLine(rose, 5))));
+
+        assertThatThrownBy(() -> products.update(saved.update("新名称", 1,
+                List.of(new CompositionLine(new ItemId(9999L), 1)))))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void 存在しない商品は空で返る() {
+        assertThat(products.findById(new com.example.bouquet.catalog.domain.model.product.ProductId(9999L)))
+                .isEmpty();
+    }
+
+    @Test
     void 存在しない単品を指す構成は外部キー違反になる() {
         assertThatThrownBy(() -> products.save(Product.register("謎の花束", 1000,
                 List.of(new CompositionLine(new ItemId(9999L), 1)))))

@@ -83,4 +83,44 @@ class ProductTest {
         assertThatThrownBy(() -> product.composition().add(new CompositionLine(BABYS_BREATH, 1)))
                 .isInstanceOf(UnsupportedOperationException.class);
     }
+
+    @Test
+    void 更新するとIDを保ったまま名前と価格と構成が新しくなる() {
+        Product registered = Product.register("バラの花束", 3000, List.of(new CompositionLine(ROSE, 5)))
+                .withId(new ProductId(7L));
+
+        Product updated = registered.update("豪華なバラの花束", 4000,
+                List.of(new CompositionLine(ROSE, 8), new CompositionLine(BABYS_BREATH, 2)));
+
+        assertThat(updated.id()).isEqualTo(new ProductId(7L));
+        assertThat(updated.name().value()).isEqualTo("豪華なバラの花束");
+        assertThat(updated.price().value()).isEqualTo(4000);
+        assertThat(updated.composition()).containsExactly(new CompositionLine(ROSE, 8),
+                new CompositionLine(BABYS_BREATH, 2));
+    }
+
+    @Test
+    void 更新しても元の商品は変わらない() {
+        Product registered = Product.register("バラの花束", 3000, List.of(new CompositionLine(ROSE, 5)))
+                .withId(new ProductId(7L));
+
+        registered.update("別名", 1, List.of(new CompositionLine(BABYS_BREATH, 1)));
+
+        assertThat(registered.name().value()).isEqualTo("バラの花束");
+        assertThat(registered.composition()).containsExactly(new CompositionLine(ROSE, 5));
+    }
+
+    @Test
+    void 更新も登録と同じ検査を通る() {
+        Product registered = Product.register("バラの花束", 3000, List.of(new CompositionLine(ROSE, 5)))
+                .withId(new ProductId(7L));
+
+        assertThatThrownBy(() -> registered.update("花束", -1, List.of(new CompositionLine(ROSE, 1))))
+                .isInstanceOfSatisfying(DomainViolation.class, e -> assertThat(e.field()).isEqualTo("price"));
+        assertThatThrownBy(() -> registered.update("花束", 100, List.of()))
+                .isInstanceOfSatisfying(DomainViolation.class, e -> assertThat(e.field()).isEqualTo("composition"));
+        assertThatThrownBy(() -> registered.update("花束", 100,
+                List.of(new CompositionLine(ROSE, 1), new CompositionLine(ROSE, 2))))
+                .isInstanceOfSatisfying(DomainViolation.class, e -> assertThat(e.field()).isEqualTo("composition"));
+    }
 }

@@ -45,6 +45,37 @@ public class MyBatisProductRepository implements ProductRepository {
     }
 
     @Override
+    public java.util.Optional<Product> findById(ProductId id) {
+        ProductRow row = mapper.selectById(id.value());
+        if (row == null) {
+            return java.util.Optional.empty();
+        }
+        List<CompositionLine> lines = mapper.selectCompositions(id.value()).stream()
+                .map(r -> new CompositionLine(new ItemId(r.getItemId()), r.getQuantity())).toList();
+        return java.util.Optional.of(new Product(new ProductId(row.getProductId()), new ProductName(row.getName()),
+                new Price(row.getPrice()), lines));
+    }
+
+    /** 名前・価格の更新と、構成の置き換え（削除して挿入）。呼び出し元のトランザクションの中で全部成功するか全部失敗する。 */
+    @Override
+    public Product update(Product product) {
+        ProductRow row = new ProductRow();
+        row.setProductId(product.id().value());
+        row.setName(product.name().value());
+        row.setPrice(product.price().value());
+        mapper.update(row);
+        mapper.deleteCompositions(product.id().value());
+        for (CompositionLine line : product.composition()) {
+            CompositionRow c = new CompositionRow();
+            c.setProductId(product.id().value());
+            c.setItemId(line.itemId().value());
+            c.setQuantity(line.quantity());
+            mapper.insertComposition(c);
+        }
+        return product;
+    }
+
+    @Override
     public List<Product> findAll() {
         Map<Long, List<CompositionLine>> lines = mapper.selectAllCompositions().stream()
                 .collect(Collectors.groupingBy(CompositionRow::getProductId, java.util.LinkedHashMap::new,

@@ -39,6 +39,24 @@ public class MyBatisItemRepository implements ItemRepository {
     }
 
     @Override
+    public Item update(Item item) {
+        ItemRow row = new ItemRow();
+        row.setItemId(item.id().value());
+        row.setName(item.name().value());
+        row.setShelfLifeDays(item.shelfLifeDays().value());
+        row.setPurchaseUnit(item.purchaseUnit().value());
+        row.setLeadTimeDays(item.leadTimeDays().value());
+        row.setSupplierId(item.supplierId().value());
+        mapper.update(row);
+        return item;
+    }
+
+    @Override
+    public boolean existsByNameExcluding(String name, ItemId self) {
+        return mapper.countByNameExcluding(name == null ? "" : name.strip(), self.value()) > 0;
+    }
+
+    @Override
     public boolean existsByName(String name) {
         return mapper.countByName(name == null ? "" : name.strip()) > 0;
     }

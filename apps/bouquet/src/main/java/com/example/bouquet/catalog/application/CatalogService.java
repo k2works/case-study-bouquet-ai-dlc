@@ -2,9 +2,11 @@ package com.example.bouquet.catalog.application;
 
 import com.example.bouquet.catalog.domain.model.DomainViolation;
 import com.example.bouquet.catalog.domain.model.item.Item;
+import com.example.bouquet.catalog.domain.model.item.ItemId;
 import com.example.bouquet.catalog.domain.model.item.ItemRepository;
 import com.example.bouquet.catalog.domain.model.product.CompositionLine;
 import com.example.bouquet.catalog.domain.model.product.Product;
+import com.example.bouquet.catalog.domain.model.product.ProductId;
 import com.example.bouquet.catalog.domain.model.product.ProductRepository;
 import com.example.bouquet.catalog.domain.model.supplier.Supplier;
 import com.example.bouquet.catalog.domain.model.supplier.SupplierId;
@@ -63,6 +65,40 @@ public class CatalogService {
             }
         }
         return products.save(product);
+    }
+
+    /**
+     * 単品の属性を更新する（US-02）。すでにあるロットの期限と確保は変わらない（期限は入荷の時点で確定している）。
+     * 単品名の重複は、自分自身を除いて検査する。
+     */
+    public Item updateItem(long itemId, String name, int shelfLifeDays, int purchaseUnit, int leadTimeDays,
+            Long supplierId) {
+        Item current = items.findById(new ItemId(itemId))
+                .orElseThrow(() -> new DomainViolation("itemId", "登録されていない単品です"));
+        SupplierId supplier = supplierId == null ? null : new SupplierId(supplierId);
+        Item updated = current.update(name, shelfLifeDays, purchaseUnit, leadTimeDays, supplier);
+        if (suppliers.findById(supplier).isEmpty()) {
+            throw new DomainViolation("supplierId", "登録されていない仕入先です");
+        }
+        if (items.existsByNameExcluding(updated.name().value(), updated.id())) {
+            throw new DomainViolation("name", "同じ名前の単品がすでにあります");
+        }
+        return items.update(updated);
+    }
+
+    /**
+     * 商品の名前・価格・構成を更新する（US-04）。登録済みの受注は受注時の構成を複写しているので、影響を受けない。
+     */
+    public Product updateProduct(long productId, String name, int price, List<CompositionLine> composition) {
+        Product current = products.findById(new ProductId(productId))
+                .orElseThrow(() -> new DomainViolation("productId", "登録されていない商品です"));
+        Product updated = current.update(name, price, composition);
+        for (CompositionLine line : updated.composition()) {
+            if (!items.existsById(line.itemId())) {
+                throw new DomainViolation("composition", "登録されていない単品が含まれています");
+            }
+        }
+        return products.update(updated);
     }
 
     /**

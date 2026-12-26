@@ -34,6 +34,17 @@ public record Item(
     }
 
     /**
+     * 属性を更新した単品を返す（ID は変わらない。検査は登録と同じ）。
+     *
+     * <p>すでにあるロットの品質維持期限は、入荷の時点で確定しているため、更新で変わらない（ADR-0003）。
+     */
+    public Item update(String newName, int newShelfLifeDays, int newPurchaseUnit, int newLeadTimeDays,
+            SupplierId newSupplierId) {
+        return new Item(id, new ItemName(newName), new ShelfLifeDays(newShelfLifeDays),
+                new PurchaseUnit(newPurchaseUnit), new LeadTimeDays(newLeadTimeDays), newSupplierId);
+    }
+
+    /**
      * 採番された ID を持つ単品にする。
      */
     public Item withId(ItemId newId) {
