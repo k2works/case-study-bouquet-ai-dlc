@@ -7,7 +7,7 @@ import com.sun.tools.attach.VirtualMachine;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.ServerSocket;
-import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -65,6 +65,9 @@ public final class RunningApp implements AutoCloseable {
               List.of(
                   Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                   "-Djdk.net.unixdomain.tmpdir=" + target,
+                  // ファイルへ出すとき、Java は PC の文字の決まりを使う。英語の Windows（GitHub の CI）では日本語が化けるので、UTF-8 にそろえる
+                  "-Dstdout.encoding=UTF-8",
+                  "-Dstderr.encoding=UTF-8",
                   // 穏やかに止める道具（StopAgent）を、動いているアプリに警告なしで読み込ませる（Q35）
                   "-XX:+EnableDynamicAgentLoading",
                   "-jar",
@@ -145,7 +148,7 @@ public final class RunningApp implements AutoCloseable {
   /** 端末に出した文。 */
   public String output() {
     try {
-      return new String(Files.readAllBytes(output), terminalCharset());
+      return new String(Files.readAllBytes(output), StandardCharsets.UTF_8);
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
@@ -187,11 +190,6 @@ public final class RunningApp implements AutoCloseable {
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
-  }
-
-  /** 端末でないところへ出すとき、Java は PC の文字の決まりを使う。 */
-  private static Charset terminalCharset() {
-    return Charset.forName(System.getProperty("native.encoding"));
   }
 
   private static void pause(int millis) {
