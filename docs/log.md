@@ -1,6 +1,7 @@
 # Docs Update Log
 
 ## 2026-12-26
+* **Update**: [bolt_5_plan](/development/bouquet/bolt_5_plan.md) を更新（claude-code/claude-sonnet-5-5）
 * **Update**: [bolt_5_review_20261226](/review/bouquet/bolt_5_review_20261226.md) を更新（claude-code/claude-sonnet-5-5）
 * **Update**: [bolt_5_plan](/development/bouquet/bolt_5_plan.md) を更新（claude-code/claude-sonnet-5-5）
 * **Update**: [0008-master-update-policy](/adr/bouquet/0008-master-update-policy.md) を更新（claude-code/claude-sonnet-5-5）
