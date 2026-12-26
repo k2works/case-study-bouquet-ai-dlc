@@ -152,6 +152,57 @@
               </tbody>
             </table>
             <p class="hint" data-testid="beyond">15 日目以降の不足は、この画面では分かりません。</p>
+            <!-- 在庫予定数の棒グラフ（US4.8）。表と同じ結果から、サーバーが SVG を書き出す。計算はせず、style 属性も使わない -->
+            <div th:if="${chart != null}" class="chart-block" data-testid="chart-section">
+              <h3 id="chart-heading">在庫予定数のグラフ</h3>
+              <p class="hint">表の「在庫予定数」と同じ値を、棒で表しています。</p>
+              <div class="chart-scroll" role="region" aria-labelledby="chart-heading" tabindex="0" data-testid="chart-scroll">
+                <svg
+                  class="chart"
+                  role="img"
+                  focusable="false"
+                  th:attr="viewBox=${'0 0 ' + chart.width + ' ' + chart.height},width=${chart.width},height=${chart.height},aria-label=${chart.summary}"
+                >
+                  <line
+                    th:each="tick : ${chart.ticks}"
+                    class="axis"
+                    th:attr="x1=${chart.plotLeft},x2=${chart.plotRight},y1=${tick.y},y2=${tick.y}"
+                  />
+                  <text
+                    th:each="tick : ${chart.ticks}"
+                    class="tick"
+                    text-anchor="end"
+                    aria-hidden="true"
+                    th:attr="x=${chart.labelX},y=${tick.textY}"
+                    th:text="${tick.label}"
+                  ></text>
+                  <g th:each="bar : ${chart.bars}">
+                    <rect
+                      th:class="${bar.negative} ? 'bar negative' : 'bar'"
+                      th:attr="x=${bar.x},y=${bar.y},width=${bar.width},height=${bar.height}"
+                    />
+                    <text
+                      class="value"
+                      text-anchor="middle"
+                      aria-hidden="true"
+                      th:attr="x=${bar.centerX},y=${bar.valueY}"
+                      th:text="${bar.valueText}"
+                    ></text>
+                    <text
+                      class="date"
+                      text-anchor="middle"
+                      aria-hidden="true"
+                      th:attr="x=${bar.centerX},y=${bar.dateY}"
+                      th:text="${bar.dateText}"
+                    ></text>
+                  </g>
+                  <line
+                    class="zero"
+                    th:attr="x1=${chart.plotLeft},x2=${chart.plotRight},y1=${chart.zeroY},y2=${chart.zeroY}"
+                  />
+                </svg>
+              </div>
+            </div>
             <div class="actions" th:if="${page.canEnterStock}">
               <a
                 class="btn"

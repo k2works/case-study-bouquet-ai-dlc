@@ -557,3 +557,46 @@ table.projection tr.waste .msg {
 table.projection .msg {
   display: block;
 }
+
+/* ---- 在庫推移のグラフ（US4.8）。色は class で決め、style 属性は使わない ---- */
+.chart-block h3 {
+  margin: 1.25rem 0 0.25rem;
+}
+.chart-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.chart-scroll:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+svg.chart {
+  display: block;
+  max-width: none;
+}
+svg.chart .axis {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+svg.chart .zero {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+svg.chart .bar {
+  fill: var(--green);
+}
+svg.chart .bar.negative {
+  fill: var(--bad);
+}
+svg.chart text {
+  font-size: 12px;
+  fill: var(--text);
+}
+svg.chart text.tick {
+  fill: var(--sub);
+}
+svg.chart text.value {
+  font-weight: 700;
+}
