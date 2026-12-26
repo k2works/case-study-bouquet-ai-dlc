@@ -126,10 +126,15 @@ class StockChartScreenTest extends BrowserTest {
                 > Double.parseDouble(minus.first().getAttribute("y"))
                     + Double.parseDouble(minus.first().getAttribute("height")))
         .isTrue();
-    assertThat(
-            page.locator(CHART + " text.tick").filter(new Locator.FilterOptions().setHasText("0")))
-        .not()
-        .hasCount(0);
+    // 目盛りの「0」は 1 つだけで、文字の位置が 0 の線の位置に合う（文字の位置は、線より 4 下）
+    Locator zeroLabel =
+        page.locator(CHART + " text.tick")
+            .filter(new Locator.FilterOptions().setHasText(Pattern.compile("^0$")));
+    assertThat(zeroLabel).hasCount(1);
+    assertThat(Double.parseDouble(zeroLabel.getAttribute("y")) - 4).isEqualTo(zeroY);
+    assertThat(page.locator(CHART + " line.zero")).hasCount(1);
+    assertThat(page.locator(CHART + " line.zero").getAttribute("y2"))
+        .isEqualTo(page.locator(CHART + " line.zero").getAttribute("y1"));
   }
 
   @Test

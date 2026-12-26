@@ -10,8 +10,10 @@ import com.bouquet.shared.Role;
 import com.bouquet.shared.SessionToken;
 import com.bouquet.staffconsole.StockChart.Bar;
 import com.bouquet.testing.DatabaseTest;
+import com.bouquet.testing.HttpBrowser;
 import com.bouquet.testing.TestAccounts;
 import com.bouquet.testing.TestShop;
+import java.util.Locale;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -22,9 +24,14 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.servlet.DispatcherServlet;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.View;
+import org.thymeleaf.spring6.view.ThymeleafViewResolver;
 
 /**
  * 在庫推移（S-07）の画面の部品が、グラフ用の値をモデルに足す条件と、作れなかったときの動きを確かめます（BR39.1、BR39.2、BR39.6、NFR8.71、NFR10.24）。
@@ -42,6 +49,8 @@ class ProjectionChartTest extends DatabaseTest {
   @Autowired private ProjectionController controller;
   @Autowired private TestAccounts accounts;
   @Autowired private TestShop shop;
+  @Autowired private WebApplicationContext context;
+  @Autowired private ThymeleafViewResolver resolver;
 
   private SessionToken purchaser;
   private long item;
@@ -159,5 +168,61 @@ class ProjectionChartTest extends DatabaseTest {
             controller.open(accounts.loggedInStaff(Role.ORDER_CLERK), null).getModel().get("chart");
 
     assertThat(forClerk).isNotNull().isEqualTo(forPurchaser);
+  }
+
+  @Test
+  void グラフ用の値がなくても_テンプレートを実際に描くと_表の_14_行が出て_グラフの部分は出ない() throws Exception {
+    count();
+    ProjectionController broken =
+        new ProjectionController(
+            pages,
+            screen,
+            days -> {
+              throw new IllegalStateException("グラフだけ失敗");
+            });
+    ModelAndView page = broken.open(purchaser, null);
+    assertThat(page.getModel()).doesNotContainKey("chart");
+
+    String html = render(page);
+
+    assertThat(html.split("data-testid=\"day-row\"", -1)).hasSize(15);
+    assertThat(html).contains("data-testid=\"projection-table\"");
+    assertThat(html).doesNotContain("chart-section", "<svg", "在庫予定数のグラフ");
+  }
+
+  @Test
+  void グラフ用の値があるときは_同じ描き方で_グラフの部分が出る() throws Exception {
+    count();
+
+    String html = render(controller.open(purchaser, null));
+
+    assertThat(html.split("data-testid=\"day-row\"", -1)).hasSize(15);
+    assertThat(html).contains("chart-section", "<svg");
+  }
+
+  @Test
+  void S_07_の応答の内容の安全の方針は_U6_のままで_style_を許す指定を足していない() {
+    count();
+    HttpBrowser browser = new HttpBrowser(port).withSession(purchaser);
+
+    HttpBrowser.Page chartPage = browser.get("/staff/projection");
+
+    assertThat(chartPage.status()).isEqualTo(200);
+    assertThat(chartPage.body()).contains("chart-section");
+    assertThat(chartPage.headers().firstValue("Content-Security-Policy"))
+        .contains(
+            "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';"
+                + " frame-ancestors 'none'");
+  }
+
+  /** 画面の部品が作ったモデルを、本物のテンプレートで描きます。 */
+  private String render(ModelAndView page) throws Exception {
+    MockHttpServletRequest request =
+        new MockHttpServletRequest(context.getServletContext(), "GET", "/staff/projection");
+    request.setAttribute(DispatcherServlet.WEB_APPLICATION_CONTEXT_ATTRIBUTE, context);
+    MockHttpServletResponse response = new MockHttpServletResponse();
+    View view = resolver.resolveViewName(page.getViewName(), Locale.JAPAN);
+    view.render(page.getModel(), request, response);
+    return response.getContentAsString();
   }
 }
