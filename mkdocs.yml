@@ -106,6 +106,8 @@ nav:
           - Bolt 3 計画: development/bouquet/bolt_3_plan.md
           - Bolt 4 計画: development/bouquet/bolt_4_plan.md
           - Bolt 5 計画: development/bouquet/bolt_5_plan.md
+          - Bolt 6 計画: development/bouquet/bolt_6_plan.md
+          - Bolt 7 計画: development/bouquet/bolt_7_plan.md
   - 運用:
       - 概要: operation/index.md
       - デモ環境手順書: operation/bouquet/demo_environment.md

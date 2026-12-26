@@ -1,6 +1,8 @@
 # Docs Update Log
 
 ## 2026-12-26
+* **Update**: [bolt_7_plan](/development/bouquet/bolt_7_plan.md) を更新（claude-code/claude-sonnet-5-5）
+* **Update**: [release_plan](/development/bouquet/release_plan.md) を更新（claude-code/claude-sonnet-5-5）
 * **Update**: [release_plan](/development/bouquet/release_plan.md) を更新（claude-code/claude-sonnet-5-5）
 * **Update**: [bolt_6_plan](/development/bouquet/bolt_6_plan.md) を更新（claude-code/claude-sonnet-5-5）
 * **Update**: [bolt_6_review_20261226](/review/bouquet/bolt_6_review_20261226.md) を更新（claude-code/claude-sonnet-5-5）
