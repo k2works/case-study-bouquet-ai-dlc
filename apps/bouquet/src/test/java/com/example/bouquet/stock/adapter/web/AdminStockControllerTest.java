@@ -12,6 +12,7 @@ import com.example.bouquet.stock.domain.model.simulation.Projection;
 import com.example.bouquet.PermitAllSecurityTestConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -100,6 +101,44 @@ class AdminStockControllerTest {
         mvc.perform(get("/admin/stock/1"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("不足")));
+    }
+
+    @Test
+    void 不足の日と廃棄予定の日の行は_記号と文字で区別して強調する() throws Exception {
+        String html = mvc.perform(get("/admin/stock/1")).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString();
+
+        // 6/3 は不足かつ廃棄予定。6/1・6/2 はどちらでもない。
+        assertThat(rowOf(html, "2026-06-03")).contains("class=\"shortage expiring\"").contains("▲ 不足")
+                .contains("● 廃棄予定");
+        assertThat(rowOf(html, "2026-06-02")).doesNotContain("shortage").doesNotContain("expiring")
+                .doesNotContain("▲").doesNotContain("●");
+        assertThat(rowOf(html, "2026-06-01")).doesNotContain("shortage").doesNotContain("expiring");
+    }
+
+    @Test
+    void 単品ごとの要約は_最初の不足日と廃棄予定の合計を示す() throws Exception {
+        mvc.perform(get("/admin/stock"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("最初の不足日: 2026-06-03")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("廃棄予定の合計: 6")));
+    }
+
+    @Test
+    void 不足も廃棄予定もない単品の要約は_不足なしと0を示す() throws Exception {
+        Projection calm = new Projection(List.of(new DayProjection(d(1), 10, 0, 0, 0)), List.of());
+        when(stock.projectAll(any(), any())).thenReturn(List.of(new ItemProjection(1L, "バラ", calm)));
+
+        mvc.perform(get("/admin/stock"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("最初の不足日: なし")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("廃棄予定の合計: 0")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("class=\"shortage"))));
+    }
+
+    private static String rowOf(String html, String date) {
+        int at = html.indexOf("<td>" + date + "</td>");
+        assertThat(at).as(date + " の行が表示されること").isPositive();
+        int start = html.lastIndexOf("<tr", at);
+        return html.substring(start, html.indexOf("</tr>", at));
     }
 
     @Test

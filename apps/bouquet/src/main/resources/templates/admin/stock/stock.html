@@ -19,18 +19,25 @@
     <h3>
       <a th:href="@{/admin/stock/{id}(id=${item.itemId()})}" th:text="${item.itemName()}">バラ</a>
     </h3>
+    <p class="summary">
+      <span th:text="'最初の不足日: ' + (${item.projection().firstShortageDate().isPresent()} ? ${item.projection().firstShortageDate().get()} : 'なし')">最初の不足日: なし</span>
+      ／ <span th:text="'廃棄予定の合計: ' + ${item.projection().expiringTotal()} + ' 本'">廃棄予定の合計: 0 本</span>
+    </p>
     <table>
       <thead>
       <tr><th>日付</th><th>在庫予定数</th><th>入荷予定</th><th>出庫予定</th><th>廃棄予定</th><th>状態</th></tr>
       </thead>
       <tbody>
-      <tr th:each="day : ${item.projection().days()}">
+      <tr th:each="day : ${item.projection().days()}"
+          th:with="short=${item.projection().shortageDates().contains(day.date())}, expiring=${day.expiringQuantity() > 0}"
+          th:classappend="${short and expiring} ? 'shortage expiring' : (${short} ? 'shortage' : (${expiring} ? 'expiring'))">
         <td th:text="${day.date()}">2026-06-01</td>
         <td th:text="${day.projectedQuantity()}">10</td>
         <td th:text="${day.arrivalQuantity()}">0</td>
         <td th:text="${day.reservedQuantity()}">0</td>
         <td th:text="${day.expiringQuantity()}">0</td>
-        <td><span th:if="${item.projection().shortageDates().contains(day.date())}">▲ 不足</span></td>
+        <td><span th:if="${short}">▲ 不足</span>
+          <span th:if="${expiring}">● 廃棄予定</span></td>
       </tr>
       </tbody>
     </table>

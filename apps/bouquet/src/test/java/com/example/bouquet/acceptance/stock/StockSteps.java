@@ -265,6 +265,41 @@ public class StockSteps {
         assertThat(fixtures.content()).contains("不足");
     }
 
+    @ならば("^(\\S+) の行は不足として強調される$")
+    public void 不足として強調される(String date) throws Exception {
+        String row = rowOf(date);
+        assertThat(row).contains("shortage").contains("▲ 不足");
+    }
+
+    @ならば("^(\\S+) の行は廃棄予定として強調される$")
+    public void 廃棄予定として強調される(String date) throws Exception {
+        String row = rowOf(date);
+        assertThat(row).contains("expiring").contains("● 廃棄予定");
+    }
+
+    @ならば("どの行も強調されない")
+    public void どの行も強調されない() throws Exception {
+        assertThat(fixtures.content()).doesNotContain("class=\"shortage").doesNotContain("class=\"expiring")
+                .doesNotContain("▲ 不足").doesNotContain("● 廃棄予定");
+    }
+
+    @かつ("^単品「([^」]*)」の最初の不足日は (\\S+) と示される$")
+    public void 最初の不足日が示される(String name, String date) throws Exception {
+        assertThat(fixtures.content()).contains("最初の不足日: " + date);
+    }
+
+    @かつ("^単品「([^」]*)」の廃棄予定の合計は (\\d+) と示される$")
+    public void 廃棄予定の合計が示される(String name, int total) throws Exception {
+        assertThat(fixtures.content()).contains("廃棄予定の合計: " + total + " 本");
+    }
+
+    private String rowOf(String date) throws Exception {
+        String html = fixtures.content();
+        int at = html.indexOf("<td>" + date + "</td>");
+        assertThat(at).as(date + " の行が表示されること").isPositive();
+        return html.substring(html.lastIndexOf("<tr", at), html.indexOf("</tr>", at));
+    }
+
     @ならば("^在庫推移は (\\d+) 秒以内に表示される$")
     public void 時間以内に表示される(int seconds) {
         assertThat(ctx.elapsedMillis()).isLessThanOrEqualTo(seconds * 1000L);
