@@ -27,6 +27,12 @@ import static org.mockito.Mockito.mock;
         "spring.datasource.url=jdbc:h2:mem:demo-data-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;"
                 + "DEFAULT_NULL_ORDERING=HIGH",
         "bouquet.demo-data.enabled=true",
+        "bouquet.account.demo-login.enabled=true",
+        "bouquet.account.demo-login.login-id=demo-owner",
+        "bouquet.account.demo-login.password=demo-owner-password",
+        "bouquet.account.demo-login.otp-secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+        "bouquet.account.demo-login.shop-login-id=demo-shop",
+        "bouquet.account.demo-login.shop-password=demo-shop-password",
         "bouquet.order.cutoff-time=23:59"
 })
 class DemoDataRunnerTest {
@@ -41,6 +47,8 @@ class DemoDataRunnerTest {
     StockService stock;
     @Autowired
     CustomerService customers;
+    @Autowired
+    com.example.bouquet.account.application.AccountService accounts;
 
     @Autowired
     javax.sql.DataSource dataSource;
@@ -59,6 +67,14 @@ class DemoDataRunnerTest {
         assertThat(catalog.listProductInfos()).hasSize(5);
         assertThat(customers.findCustomerId("demo-customer-1")).isPresent();
         assertThat(orders.listAll()).hasSize(8);
+    }
+
+    @Test
+    void デモの顧客のdemo_shopがあり_認証コードも登録済みでログインできる() {
+        assertThat(customers.findCustomerId("demo-shop")).isPresent();
+        long accountId = accounts.findAccountId("demo-shop").orElseThrow();
+        assertThat(accounts.otpEnabled(accountId)).isTrue();
+        assertThat(accounts.verifyPassword("demo-shop", "demo-shop-password").verified()).isTrue();
     }
 
     @Test

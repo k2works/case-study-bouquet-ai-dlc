@@ -38,7 +38,7 @@ class DemoLoginAdviceTest {
         DemoLogin demoLogin() {
             return new DemoLogin(new MockEnvironment(),
                     Clock.fixed(Instant.parse("2026-12-25T10:00:10Z"), ZoneOffset.UTC),
-                    true, "demo-owner", "demo-owner-password", SECRET);
+                    true, "demo-owner", "demo-owner-password", SECRET, "demo-shop", "demo-shop-password");
         }
     }
 
@@ -55,6 +55,28 @@ class DemoLoginAdviceTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("value=\"demo-owner\"")))
                 .andExpect(content().string(containsString("value=\"demo-owner-password\"")));
+    }
+
+    @Test
+    void ログイン画面は_顧客として試すリンクを出し_demo_shopを指定するとその資格情報が入力済み() throws Exception {
+        mvc.perform(get("/login"))
+                .andExpect(content().string(containsString("/login?demo=shop")))
+                .andExpect(content().string(not(containsString("value=\"demo-shop\""))));
+        mvc.perform(get("/login").param("demo", "shop"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"demo-shop\"")))
+                .andExpect(content().string(containsString("value=\"demo-shop-password\"")))
+                .andExpect(content().string(not(containsString("value=\"demo-owner\""))));
+    }
+
+    @Test
+    void 認証コードの画面は_顧客のデモのアカウントにも現在のコードが入力済み() throws Exception {
+        String code = com.example.bouquet.account.domain.model.account.Totp.code(
+                new com.example.bouquet.account.domain.model.account.OtpSecret(SECRET),
+                com.example.bouquet.account.domain.model.account.Totp.stepOf(Instant.parse("2026-12-25T10:00:10Z")), 6);
+
+        mvc.perform(get("/login/otp").with(authentication(preAuth("demo-shop"))))
+                .andExpect(content().string(containsString("value=\"" + code + "\"")));
     }
 
     @Test

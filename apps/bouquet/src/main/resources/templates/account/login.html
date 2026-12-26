@@ -19,6 +19,7 @@
     <button type="submit">次へ（認証コードの入力）</button>
   </form>
   <p class="message" role="status" th:if="${demoLoginId}">開発・デモ環境です。ログイン ID とパスワードは入力済みです。</p>
+  <p th:if="${demoShopAvailable}"><a th:href="@{/login(demo=shop)}">顧客（demo-shop）として試す</a></p>
   <p><a th:href="@{/register}">はじめての方は、会員登録</a></p>
 </main>
 </body>

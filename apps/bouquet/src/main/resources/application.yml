@@ -72,6 +72,9 @@ bouquet:
       login-id: demo-owner
       password: demo-owner-password
       otp-secret: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
+      # 顧客のデモのアカウント（顧客向けの商品一覧・注文を試す）。ログイン画面の「顧客として試す」で入力済みになる
+      shop-login-id: demo-shop
+      shop-password: demo-shop-password
   order:
     # デモ環境は、いつ起動しても「今日出す受注」を作れるよう、受付の締めを 1 日の終わりにする（既定は 12:00）
     cutoff-time: "23:59"

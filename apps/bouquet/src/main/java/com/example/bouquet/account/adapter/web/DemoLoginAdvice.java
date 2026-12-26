@@ -5,6 +5,7 @@ import com.example.bouquet.account.adapter.security.DemoLogin;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
@@ -23,13 +24,16 @@ class DemoLoginAdvice {
     }
 
     @ModelAttribute
-    void prefill(Model model, @AuthenticationPrincipal AccountPrincipal principal) {
+    void prefill(Model model, @AuthenticationPrincipal AccountPrincipal principal,
+                 @RequestParam(name = "demo", required = false) String as) {
         DemoLogin demo = demoLogin.getIfAvailable();
         if (demo == null || !demo.enabled()) {
             return;
         }
-        model.addAttribute("demoLoginId", demo.loginId());
-        model.addAttribute("demoPassword", demo.password());
+        boolean shop = "shop".equals(as) && demo.shopEnabled();
+        model.addAttribute("demoLoginId", shop ? demo.shopLoginId() : demo.loginId());
+        model.addAttribute("demoPassword", shop ? demo.shopPassword() : demo.password());
+        model.addAttribute("demoShopAvailable", demo.shopEnabled() && !shop);
         if (principal != null && demo.isDemoAccount(principal.loginId())) {
             demo.currentCode().ifPresent(code -> model.addAttribute("demoCode", code));
         }
