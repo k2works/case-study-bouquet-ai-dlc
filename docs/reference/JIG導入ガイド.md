@@ -110,6 +110,28 @@ package com.example.ordering.domain.model.aggregates;
 - 1 行目は名前だけにし、ユビキタス言語の用語とそろえます
 - 層や分類の呼び名（ドメイン層、集約、値オブジェクトなど）は、すべてのパッケージで統一します
 
+#### パッケージのルートにも置く
+
+`package-info.java` は、型を持つ末端のパッケージだけでなく、**中間のパッケージ（Unit のルート、層、`domain.model`）にも置きます**。置かないと、そのパッケージは日本語名を持たず、JIG の用語集に出ません。Unit のルートから末端まで、すべてのパッケージに揃えます。
+
+```text
+com.example.bouquet.catalog                       商品カタログ        ← Unit のルート
+├─ domain                                         ドメイン            ← 層
+│  └─ model                                       ドメインモデル      ← 中間
+│     ├─ item                                     単品                ← 末端
+│     ├─ supplier                                 仕入先
+│     └─ product                                  商品
+├─ application                                    アプリケーション    ← 層
+└─ adapter                                        アダプター          ← 層
+   ├─ persistence                                 商品カタログの永続化
+   └─ web                                         商品カタログの管理画面
+```
+
+- Unit のルートと層（ドメイン、アプリケーション、アダプター）は、**名前だけ**にするか、`<p>` で 1 文の説明を足します。1 行目は名前だけにします
+- 層の呼び名は、Unit をまたいでそろえます（`ドメイン`、`アプリケーション`、`アダプター`）。Unit ごとに別の言い方をしません
+- 新しい Unit や層を足すたびに、**そのルートから** `package-info.java` を作ります（チェックリストで確かめます）
+- 確かめ方: `jigReports` の後、`build/jig/data/glossary-data.js` に、各パッケージの日本語名が出ていることを見ます
+
 ### 3.4 サービスを認識させる
 
 JIG は、`@Service`（Spring か `org.dddjava.jig.annotation.Service`）が付いた型をサービス（ユースケース）と見なします。クラス名では判定しません。
@@ -234,6 +256,7 @@ JIG は生成するだけで、正しさは判定しません。判定はテス�
 - [ ] ログに `Error parsing Mapper XML` などの解析の失敗がない
 - [ ] ドメインのパッケージがすべて `domain.html` に出る
 - [ ] 主要な型と `package-info.java` に日本語名がある
+- [ ] Unit のルート・層・中間のパッケージにも `package-info.java` があり、用語集に出る
 - [ ] サービスが `usecase.html` に出る
 - [ ] 用語集とコードの整合を検査するテストがある
 - [ ] CI で生成し、生成物をコミットしない

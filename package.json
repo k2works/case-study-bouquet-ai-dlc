@@ -40,7 +40,7 @@
     "node": ">=26.0.0"
   },
   "dependencies": {
-    "@k2works/claude-code-booster": "^8.0.0",
+    "@k2works/claude-code-booster": "^8.1.0",
     "dotenv": "^17.2.3",
     "gulp": "^5.0.0",
     "marked": "^18.0.9",
