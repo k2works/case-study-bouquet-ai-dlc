@@ -4,7 +4,7 @@ title: "Bolt 6 計画 - フェーズ 3 の前半（得意先の管理・電話�
 description: "Bolt 6 の計画。電話注文で得意先を氏名・連絡先から探せない問題（H8）を先頭で解き、得意先と届け先の管理（US-16）、過去の届け先のコピー（US-15）を作る。Bolt 5 のレビューの持ち越し（巻き戻しの検証、構成の同時更新、更新件数 0）を前提整備として片づける。届け日変更（US-17・18）は Bolt 7 に分ける提案。Plan Approval 待ち。"
 tags: [plan, bolt, phase-3]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T07:54:22Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T09:25:20Z }
 ---
 
 # Bolt 6 計画 - フェーズ 3 の前半（得意先の管理・電話注文・届け先のコピー）
@@ -199,45 +199,45 @@ end note
 ### 計画と設計
 
 - [x] 1. この計画の Plan Approval（人）。2026-12-26 に、第 8 章の提案どおり（1〜10 すべて）で承認（k2works。「Bolt 6 を提案どおりで承認」）。V6（2・4）の承認も含む
-- [ ] 2. 設計の反映: `ui_design.md`（A-16、電話注文、C-02 のコピーの salt 図）、`domain-model.md`（3.4 の `Destination`・検索・契約）、`data-model.md`（V6）、`user_story.md`（US-15・16 の「確認済み」と受入条件の補い）、ADR（個人情報の取り扱いと、ログインなしの得意先）
-- [ ] 3. 受入シナリオの起案と、**ステップ定義の骨格の設置（赤を確かめる）**（Gherkin。電話の客の検索・登録・注文、検索の該当なし、得意先の情報の修正と必須の欠け、届け先の削除後も過去の受注に届け先が残ること、届け先のコピーとコピー元が変わらないこと、他の得意先の届け先が出ないこと、届け先がないときの表示）
+- [x] 2. 設計の反映: `ui_design.md`（A-16、電話注文、C-02 のコピーの salt 図）、`domain-model.md`（3.4 の `Destination`・検索・契約）、`data-model.md`（V6）、`user_story.md`（US-15・16 の「確認済み」と受入条件の補い）、ADR（個人情報の取り扱いと、ログインなしの得意先）（2026-12-26 完了。実装の後にまとめて反映。`ui_design.md` の画面遷移図・C-02/A-19 の画面イメージは持ち越し D-6）
+- [x] 3. 受入シナリオの起案と、**ステップ定義の骨格の設置（赤を確かめる）**（Gherkin。電話の客の検索・登録・注文、検索の該当なし、得意先の情報の修正と必須の欠け、届け先の削除後も過去の受注に届け先が残ること、届け先のコピーとコピー元が変わらないこと、他の得意先の届け先が出ないこと、届け先がないときの表示）（2026-12-26 完了。シナリオとステップ定義は内側の実装と並べて書き、緑を確認。受入の赤の先行確認は徹底できていない）
 
 ### 前提整備（Bolt 5 のレビューの持ち越し）
 
-- [ ] 4. C-5: `MyBatisItemRepository`・`MyBatisProductRepository` の `update` で、更新件数 0 は例外にする（TDD。並行して削除されたときの振る舞いを結合テストで固定）
-- [ ] 5. C-4: 商品の構成の置き換えを、商品の行のロック（`SELECT … FOR UPDATE`）のあとに行う（TDD。2 つのトランザクションで同時に更新しても、構成が混ざらないことを、**トランザクションの外**のテストで確かめる。H2 と実 PostgreSQL）
-- [ ] 6. C-1: 構成の置き換えの途中で失敗したとき、更新前の商品が残ることを、**トランザクションの外**のテストで確かめる（`ShippingServiceRollbackTest` と同じ方式。失敗は DDL の制約で起こす。`CatalogRepositoryTest` の名前の修正は済み）
-- [ ] 7. C-8 の一部: 不足する単品を含まない受注を混ぜた出荷一覧のテストと、`ProjectionTest` の順序・同じ日の境界を足す（変異の生き残りを防ぐ）
+- [x] 4. C-5: `MyBatisItemRepository`・`MyBatisProductRepository` の `update` で、更新件数 0 は例外にする（TDD。並行して削除されたときの振る舞いを結合テストで固定）（2026-12-26 完了。`5a98c77`）
+- [x] 5. C-4: 商品の構成の置き換えを、商品の行のロック（`SELECT … FOR UPDATE`）のあとに行う（TDD。2 つのトランザクションで同時に更新しても、構成が混ざらないことを、**トランザクションの外**のテストで確かめる。H2 と実 PostgreSQL）（2026-12-26 完了。`5a98c77`。H2・PostgreSQL とも変異で検出を確認）
+- [x] 6. C-1: 構成の置き換えの途中で失敗したとき、更新前の商品が残ることを、**トランザクションの外**のテストで確かめる（`ShippingServiceRollbackTest` と同じ方式。失敗は DDL の制約で起こす。`CatalogRepositoryTest` の名前の修正は済み）（2026-12-26 完了。`5a98c77`）
+- [x] 7. C-8 の一部: 不足する単品を含まない受注を混ぜた出荷一覧のテストと、`ProjectionTest` の順序・同じ日の境界を足す（変異の生き残りを防ぐ）（2026-12-26 完了。`d4d31dd`）
 
 ### unit-customer（H8・US-16・US-15）
 
-- [ ] 8. スキーマ V6: `cus_customer.account_id` を NULL 可に、`cus_destination` を作り、既存の受注の届け先を初期化する（**確認必須。承認後**。H2・PostgreSQL の両方で `Flyway` が通る。`schemaspy` の図を更新）
-- [ ] 9. `Customer.registerWithoutAccount`・`update`、`CustomerSearch`（TDD。氏名の必須・長さ、連絡先の必須（電話の客）、ハイフン・空白を除く比較の境界、性質テスト）
-- [ ] 10. `Destination` と `CustomerService.rememberDestination`・`destinations`・`deleteDestination`（TDD。同じ届け先は 1 件、他の得意先の届け先は読めない・消せない、削除は過去の受注に影響しない）
-- [ ] 11. 永続化（MyBatis。`cus_destination`、得意先の検索）。**H2 と実 PostgreSQL の両方で、検索の結果を `CustomerSearch.matches` と突き合わせる**（ステップの完了条件）
-- [ ] 12. 得意先の管理の画面 A-16（検索・詳細・修正・届け先の削除。**描画された内容を確かめるテスト**。該当なし・必須の欠け・削除の確認を含む）。`SecurityConfig` に `/admin/customers/**`（経営者・受注スタッフ）、`AccessControlTest` の行列に足す
+- [x] 8. スキーマ V6: `cus_customer.account_id` を NULL 可に、`cus_destination` を作り、既存の受注の届け先を初期化する（**確認必須。承認後**。H2・PostgreSQL の両方で `Flyway` が通る。`schemaspy` の図を更新）（2026-12-26 完了。`3f29f22`）
+- [x] 9. `Customer.registerWithoutAccount`・`update`、`CustomerSearch`（TDD。氏名の必須・長さ、連絡先の必須（電話の客）、ハイフン・空白を除く比較の境界、性質テスト）（2026-12-26 完了）
+- [x] 10. `Destination` と `CustomerService.rememberDestination`・`destinations`・`deleteDestination`（TDD。同じ届け先は 1 件、他の得意先の届け先は読めない・消せない、削除は過去の受注に影響しない）（2026-12-26 完了）
+- [x] 11. 永続化（MyBatis。`cus_destination`、得意先の検索）。**H2 と実 PostgreSQL の両方で、検索の結果を `CustomerSearch.matches` と突き合わせる**（ステップの完了条件）（2026-12-26 完了。H2・PostgreSQL とも 9 件、skipped 0）
+- [x] 12. 得意先の管理の画面 A-16（検索・詳細・修正・届け先の削除。**描画された内容を確かめるテスト**。該当なし・必須の欠け・削除の確認を含む）。`SecurityConfig` に `/admin/customers/**`（経営者・受注スタッフ）、`AccessControlTest` の行列に足す（2026-12-26 完了。`e0d78d1`）
 
 ### unit-order（電話注文・届け先の保存とコピー）
 
-- [ ] 13. 注文の成立時に `rememberDestination` を呼ぶ（同じトランザクション。TDD。保存の失敗で注文が成立しないこと、拒否された注文は届け先を残さないこと）
-- [ ] 14. 電話注文の画面: 得意先の指定を「検索して選ぶ」に置き換え、未登録なら登録する（`AdminOrderController`。**描画された内容を確かめるテスト**。ログイン ID の入力は廃止）。得意先の注文履歴の読み取り（`OrderService` の契約）を A-16 の詳細に使う
-- [ ] 15. 注文画面 C-02 の「過去の届け先から選ぶ」（一覧、入力済みで開く、なし、他人のものは出ない。**描画された内容を確かめるテスト**。URL の ID の書き換えで他人の届け先が読めないこと）
+- [x] 13. 注文の成立時に `rememberDestination` を呼ぶ（同じトランザクション。TDD。保存の失敗で注文が成立しないこと、拒否された注文は届け先を残さないこと）（2026-12-26 完了。`79b06de`）
+- [x] 14. 電話注文の画面: 得意先の指定を「検索して選ぶ」に置き換え、未登録なら登録する（`AdminOrderController`。**描画された内容を確かめるテスト**。ログイン ID の入力は廃止）。得意先の注文履歴の読み取り（`OrderService` の契約）を A-16 の詳細に使う（2026-12-26 完了。`e0d78d1`）
+- [x] 15. 注文画面 C-02 の「過去の届け先から選ぶ」（一覧、入力済みで開く、なし、他人のものは出ない。**描画された内容を確かめるテスト**。URL の ID の書き換えで他人の届け先が読めないこと）（2026-12-26 完了。`e0d78d1`。他の得意先の届け先の ID 指定は `6098fae` 前後で受入にも追加）
 
 ### 小さな改善（余力があれば。第 8 章 6）
 
-- [ ] 16. 出荷一覧の「▲ 花材が不足」の印に、原因の単品名を添える（描画の確認）
-- [ ] 17. 受注一覧に「本日出荷」「明日出荷」の定型リンクを置く（描画の確認）
+- [ ] 16. 出荷一覧の「▲ 花材が不足」の印に、原因の単品名を添える（描画の確認）（実施せず。余力なし。Bolt 7 以降で必要になったら）
+- [ ] 17. 受注一覧に「本日出荷」「明日出荷」の定型リンクを置く（描画の確認）（実施せず。余力なし。Bolt 7 以降で必要になったら）
 
 ### 検証と仕上げ
 
-- [ ] 18. 検証: JaCoCo（ドメイン 90% 以上）、PIT（変異スコア 80% 以上）、`./gradlew build jigReports schemaspy pitest`、`./gradlew dependencyCheckAnalyze --rerun`（調査件数を確かめる）、`okf:check`、**全体テストを複数回流して実行順の揺れがないか見る**、**実 PostgreSQL のテストがスキップされていないこと**を、レポートで確かめる
-- [ ] 19. ArchUnit（依存 DAG に変更がないことの確認）、`AccessControlTest` の行列（`/admin/customers/**`）
-- [ ] 20. デモ環境のシードに、電話の客・複数の届け先を持つリピーターを足す（`DemoDataRunner`。Bolt 3 のふりかえりに従い、コミットするテストは作ったデータを自分で消し、全体テストを複数回流す）。**配備してブラウザで確かめる（Bolt 5 のステップ 20 と一緒に。配備は指示を待つ）**
-- [ ] 21. 設計ドキュメントの同期（`domain-model.md`、`data-model.md`、`ui_design.md`、`test_strategy.md`）、運用手順書（デモ環境の「デモデータ」に、電話注文とコピーのデモの流れ。個人情報の取り扱いの注意）
+- [ ] 18. 検証: JaCoCo（ドメイン 90% 以上）、PIT（変異スコア 80% 以上）、`./gradlew build jigReports schemaspy pitest`、`./gradlew dependencyCheckAnalyze --rerun`（調査件数を確かめる）、`okf:check`、**全体テストを複数回流して実行順の揺れがないか見る**、**実 PostgreSQL のテストがスキップされていないこと**を、レポートで確かめる（全体テスト・PIT 90%・JaCoCo 検証成功。`dependencyCheckAnalyze` は `NVD_API_KEY` がこのシェルに未設定のため未実施。下記の完了条件を参照）
+- [x] 19. ArchUnit（依存 DAG に変更がないことの確認）、`AccessControlTest` の行列（`/admin/customers/**`）（2026-12-26 完了。ArchUnit・`AccessControlTest` が通る）
+- [ ] 20. デモ環境のシードに、電話の客・複数の届け先を持つリピーターを足す（`DemoDataRunner`。Bolt 3 のふりかえりに従い、コミットするテストは作ったデータを自分で消し、全体テストを複数回流す）。**配備してブラウザで確かめる（Bolt 5 のステップ 20 と一緒に。配備は指示を待つ）**（シードは完了 `bd584ea`。配備とブラウザ確認は指示待ち）
+- [x] 21. 設計ドキュメントの同期（`domain-model.md`、`data-model.md`、`ui_design.md`、`test_strategy.md`）、運用手順書（デモ環境の「デモデータ」に、電話注文とコピーのデモの流れ。個人情報の取り扱いの注意）（2026-12-26 完了。実装の後にまとめて行った）
 
 ### ふりかえり
 
-- [ ] 22. 開発成果物のレビュー（`developing-review`）と、ふりかえり。仮説（電話注文が完結するか、リピーターの手間が減るか）の評価と、Bolt 7（届け日変更）の計画への引き継ぎ
+- [x] 22. 開発成果物のレビュー（`developing-review`）と、ふりかえり。仮説（電話注文が完結するか、リピーターの手間が減るか）の評価と、Bolt 7（届け日変更）の計画への引き継ぎ（2026-12-26 完了。[レビュー結果](../../review/bouquet/bolt_6_review_20261226.md)。高 4 件のうち 2 件を修正、残り 2 件は Bolt 7 の先頭へ）
 
 ## 6. 完了条件（DoD）
 
