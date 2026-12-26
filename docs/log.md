@@ -1,5 +1,9 @@
 # Docs Update Log
 
+## 2026-12-26
+* **Update**: [デモ環境セットアップ手順書](/operation/bouquet/デモ環境セットアップ手順書.md) を新しく書いた。デモ起動、Heroku への配備、CI からの自動配備、キーの更新、止め方を記録した。
+* **Update**: [運用の一覧](/operation/bouquet/index.md) に、デモ環境セットアップ手順書と `bouquet:demo` を足した。
+
 ## 2026-12-25
 * **Update**: [アプリケーション開発環境セットアップ手順書](/operation/bouquet/アプリケーション開発環境セットアップ手順書.md) の写真の扱いで、プログレッシブの JPEG の画素数の上限を 1,200 万画素から 1,000 万画素に下げた（Build and Test の速さの測りで、1 枚あたりのメモリーが基準の 64 MB を超えたため）
 * **Update**: [アプリケーション開発環境セットアップ手順書](/operation/bouquet/アプリケーション開発環境セットアップ手順書.md) に、最小の流れの受注の取り消しと「取り消し」の目印、受注を取り消すときの注意、記録の `op=cancelOrder kind=done` で取り消した受注を数えること、取り消しの記録の行と測りを足した（process:claude-code）
