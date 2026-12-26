@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>出荷一覧</title></head>
+<body>
+<main>
+  <h2>出荷一覧（出荷日 <span th:text="${board.date()}">2026-06-09</span>）</h2>
+  <div th:replace="~{fragments/messages :: flash}"></div>
+
+  <h3>当日出荷の受注</h3>
+  <table>
+    <thead><tr><th>受注番号</th><th>商品</th><th>届け先</th><th>届け日</th><th>お届けメッセージ</th><th>状態</th><th></th></tr></thead>
+    <tbody>
+    <tr th:each="o : ${board.due()}">
+      <td th:text="${o.orderId()}">1</td>
+      <td th:text="${o.productName()}">バラの花束</td>
+      <td th:text="${o.destinationName()}">山田花子</td>
+      <td th:text="${o.deliveryDate()}">2026-06-10</td>
+      <td th:text="${o.message()}">おめでとう</td>
+      <td th:text="${o.statusLabel()}">受注済</td>
+      <td><a th:href="@{/admin/shipments/{id}/confirm(id=${o.orderId()})}">出荷を登録</a></td>
+    </tr>
+    </tbody>
+  </table>
+  <p th:if="${#lists.isEmpty(board.due())}">該当する受注はありません。</p>
+
+  <h3>必要な花材</h3>
+  <table th:unless="${#lists.isEmpty(board.needs())}">
+    <thead><tr><th>単品</th><th>必要な数量</th><th>今日使える在庫</th><th></th></tr></thead>
+    <tbody>
+    <tr th:each="n : ${board.needs()}" th:classappend="${n.insufficient()} ? 'shortage'">
+      <td th:text="${n.itemName()}">バラ</td>
+      <td th:text="${n.required()}">6</td>
+      <td th:text="${n.available()}">5</td>
+      <td><strong th:if="${n.insufficient()}">不足</strong></td>
+    </tr>
+    </tbody>
+  </table>
+  <p th:if="${#lists.isEmpty(board.needs())}">必要な花材はありません。</p>
+
+  <th:block th:unless="${#lists.isEmpty(board.overdue())}">
+    <h3>出荷漏れの可能性（出荷日が過ぎて「受注済」のまま）</h3>
+    <p>出荷が済んでいるのに未登録のときは、ここから登録できます。出荷できていないときは、得意先へ連絡してください。</p>
+    <table>
+      <thead><tr><th>受注番号</th><th>出荷日</th><th>商品</th><th>届け先</th><th>届け日</th><th></th></tr></thead>
+      <tbody>
+      <tr th:each="o : ${board.overdue()}">
+        <td th:text="${o.orderId()}">2</td>
+        <td th:text="${o.shipDate()}">2026-06-07</td>
+        <td th:text="${o.productName()}">バラの花束</td>
+        <td th:text="${o.destinationName()}">山田花子</td>
+        <td th:text="${o.deliveryDate()}">2026-06-08</td>
+        <td><a th:href="@{/admin/shipments/{id}/confirm(id=${o.orderId()})}">出荷を登録</a></td>
+      </tr>
+      </tbody>
+    </table>
+  </th:block>
+</main>
+</body>
+</html>

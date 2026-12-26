@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>出荷の登録の確認</title></head>
+<body>
+<main>
+  <h2>出荷の登録の確認</h2>
+  <p>次の受注の出荷を登録します。登録すると在庫が減り、取り消せません。</p>
+  <dl>
+    <dt>受注番号</dt><dd th:text="${order.orderId()}">1</dd>
+    <dt>商品</dt><dd th:text="${order.productName()}">バラの花束</dd>
+    <dt>届け先</dt><dd><span th:text="${order.destinationName()}">山田花子</span>（<span th:text="${order.destinationAddress()}">東京都千代田区 1-1</span>）</dd>
+    <dt>届け日</dt><dd th:text="${order.deliveryDate()}">2026-06-10</dd>
+    <dt>出荷日</dt><dd th:text="${order.shipDate()}">2026-06-09</dd>
+    <dt>お届けメッセージ</dt><dd th:text="${order.message()}">おめでとう</dd>
+    <dt>状態</dt><dd th:text="${order.statusLabel()}">受注済</dd>
+    <dt>使う花材</dt>
+    <dd><ul><li th:each="l : ${order.lines()}" th:text="${l.itemName()} + ' × ' + ${l.quantity()}">バラ × 3</li></ul></dd>
+  </dl>
+  <form th:action="@{/admin/shipments/{id}(id=${order.orderId()})}" method="post">
+    <button type="submit">出荷を登録する</button>
+    <a th:href="@{/admin/shipments}">取りやめる</a>
+  </form>
+</main>
+</body>
+</html>

@@ -81,6 +81,11 @@ class AccessControlTest {
             "/admin/orders,      PROCUREMENT_STAFF, 入れない",
             "/admin/orders,      FLORIST,           入れない",
             "/admin/orders,      CUSTOMER,          入れない",
+            "/admin/shipments,   OWNER,             入れる",
+            "/admin/shipments,   FLORIST,           入れる",
+            "/admin/shipments,   ORDER_STAFF,       入れない",
+            "/admin/shipments,   PROCUREMENT_STAFF, 入れない",
+            "/admin/shipments,   CUSTOMER,          入れない",
             "/admin/accounts,    OWNER,             入れる",
             "/admin/accounts,    ORDER_STAFF,       入れない",
             "/admin/accounts,    PROCUREMENT_STAFF, 入れない",
@@ -116,6 +121,11 @@ class AccessControlTest {
             "/shop/orders,                 CUSTOMER,          入れる",
             "/shop/orders,                 ORDER_STAFF,       入れない",
             "/shop/orders,                 OWNER,             入れない",
+            "/admin/shipments/1,           FLORIST,           入れる",
+            "/admin/shipments/1,           OWNER,             入れる",
+            "/admin/shipments/1,           ORDER_STAFF,       入れない",
+            "/admin/shipments/1,           PROCUREMENT_STAFF, 入れない",
+            "/admin/shipments/1,           CUSTOMER,          入れない",
             "/admin/purchase-orders,       FLORIST,           入れない",
             "/admin/purchase-orders,       CUSTOMER,          入れない",
             "/admin/items,                 ORDER_STAFF,       入れない",
@@ -127,7 +137,8 @@ class AccessControlTest {
 
     @ParameterizedTest
     @CsvSource({"/admin/items", "/admin/products", "/admin/suppliers", "/admin/stock", "/admin/stock/1",
-            "/admin/purchase-orders", "/admin/purchase-orders/1/arrival", "/admin/orders", "/admin/accounts",
+            "/admin/purchase-orders", "/admin/purchase-orders/1/arrival", "/admin/orders", "/admin/shipments",
+            "/admin/accounts",
             "/shop/products", "/shop/orders", "/", "/unknown", "/actuator/health"})
     void 認証なしでは_ログイン画面へ転送される(String path) throws Exception {
         MvcResult result = mvc.perform(get(path)).andReturn();
