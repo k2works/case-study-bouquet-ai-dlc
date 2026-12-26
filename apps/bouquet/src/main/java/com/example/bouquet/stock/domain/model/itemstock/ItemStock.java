@@ -14,6 +14,7 @@ import org.jmolecules.ddd.annotation.AggregateRoot;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Collections;
 import java.util.List;
 
@@ -97,6 +98,42 @@ public class ItemStock {
         reservations.remove(current);
         reservations.add(current.movedTo(newShipDate));
         return new ReserveResult.Accepted();
+    }
+
+    /**
+     * 出荷で消し込む。受注の確保の数量だけ、今日使えるロットから品質維持期限の近い順に減らし、確保を消す。
+     *
+     * <p>使えるロットは、入荷日が今日以前で、期限が今日以降のもの。足りなければ何も変えず、足りない数を返す。
+     */
+    public ConsumeResult consume(long orderId, LocalDate today) {
+        Reservation reservation = findReservation(orderId);
+        if (reservation == null) {
+            throw new DomainViolation("orderId", "この受注の確保はありません");
+        }
+        List<Integer> usable = new ArrayList<>();
+        for (int i = 0; i < lots.size(); i++) {
+            Lot lot = lots.get(i);
+            if (lot.quantity() > 0 && !lot.arrivalDate().isAfter(today) && !lot.expiryDate().isBefore(today)) {
+                usable.add(i);
+            }
+        }
+        int available = usable.stream().mapToInt(i -> lots.get(i).quantity()).sum();
+        if (available < reservation.quantity()) {
+            return new ConsumeResult.Insufficient(available, reservation.quantity());
+        }
+        usable.sort(Comparator.comparing((Integer i) -> lots.get(i).expiryDate())
+                .thenComparing(i -> lots.get(i).arrivalDate()).thenComparing(i -> i));
+        int remaining = reservation.quantity();
+        for (int i : usable) {
+            if (remaining == 0) {
+                break;
+            }
+            int taken = Math.min(remaining, lots.get(i).quantity());
+            lots.set(i, lots.get(i).reduce(taken));
+            remaining -= taken;
+        }
+        reservations.remove(reservation);
+        return new ConsumeResult.Consumed();
     }
 
     /** 発注済の入荷予定を登録する。 */
