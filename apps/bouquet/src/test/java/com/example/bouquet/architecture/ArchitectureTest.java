@@ -199,6 +199,12 @@ class ArchitectureTest {
                     "consume", long.class, java.util.List.class)
             .because("在庫の消し込みは出荷の登録と同じトランザクションで行う。出荷のサービスを通してだけ呼ぶ（ADR-0003）");
 
+    @ArchTest
+    static final ArchRule 受注を出荷済にするのは出荷のサービスだけ = noClasses()
+            .that().resideOutsideOfPackages("..shipping.application..", "..order.application..")
+            .should().callMethod(com.example.bouquet.order.application.OrderService.class, "markShipped", long.class)
+            .because("受注の出荷済への更新は、在庫の消し込み・出荷の実績と同じトランザクションで行う。出荷のサービスを通してだけ呼ぶ");
+
     // ---- 自動発注しない（BR-08。P9） ----
 
     @ArchTest

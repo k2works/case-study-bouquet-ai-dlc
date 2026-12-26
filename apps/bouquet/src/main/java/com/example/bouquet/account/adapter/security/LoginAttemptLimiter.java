@@ -1,5 +1,6 @@
 package com.example.bouquet.account.adapter.security;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -21,14 +22,24 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class LoginAttemptLimiter {
 
+    /** 追跡する送信元の数の上限。送信元を偽って増やす攻撃で、メモリが増え続けないようにする。 */
+    private static final int DEFAULT_MAX_SOURCES = 10_000;
+
     private final Clock clock;
     private final int maxFailures;
     private final Duration window;
+    private final int maxSources;
     private final Map<String, Deque<Instant>> failures = new ConcurrentHashMap<>();
 
+    @Autowired
     public LoginAttemptLimiter(Clock clock,
                                @Value("${bouquet.account.login-throttle.max-failures:20}") int maxFailures,
                                @Value("${bouquet.account.login-throttle.window-minutes:10}") int windowMinutes) {
+        this(clock, maxFailures, windowMinutes, DEFAULT_MAX_SOURCES);
+    }
+
+    LoginAttemptLimiter(Clock clock, int maxFailures, int windowMinutes, int maxSources) {
+        this.maxSources = maxSources;
         this.clock = clock;
         this.maxFailures = maxFailures;
         this.window = Duration.ofMinutes(windowMinutes);
@@ -48,11 +59,30 @@ public class LoginAttemptLimiter {
 
     /** 失敗を 1 件記録する。 */
     public void recordFailure(String source) {
+        if (failures.size() >= maxSources) {
+            sweep();
+        }
         Deque<Instant> recent = failures.computeIfAbsent(source, key -> new ArrayDeque<>());
         synchronized (recent) {
             purge(recent);
             recent.addLast(clock.instant());
         }
+    }
+
+    /** 追跡している送信元の数。 */
+    int trackedSources() {
+        sweep();
+        return failures.size();
+    }
+
+    /** 時間枠が過ぎた記録を消し、記録が空になった送信元を追跡から外す。 */
+    private void sweep() {
+        failures.entrySet().removeIf(entry -> {
+            synchronized (entry.getValue()) {
+                purge(entry.getValue());
+                return entry.getValue().isEmpty();
+            }
+        });
     }
 
     /** すべての記録を消す（テストの前後で使う）。 */

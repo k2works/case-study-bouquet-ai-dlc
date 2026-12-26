@@ -98,4 +98,21 @@ class ItemStockConsumeTest {
         assertThat(stock.usableQuantity(TODAY)).isEqualTo(5);
         assertThat(expired.usableQuantity(TODAY)).isEqualTo(4);
     }
+
+    @Test
+    void 期限が今日ちょうどのロットは使える() {
+        lot(1, 5, 9);   // 期限 06-10。TODAY が 06-10 なら、今日ちょうど
+        stock.reserve(1, d(2), 5, TODAY);
+
+        assertThat(stock.consume(1, d(10))).isInstanceOf(ConsumeResult.Consumed.class);
+    }
+
+    @Test
+    void 使える数量が確保とちょうど同じなら_消し込める() {
+        lot(1, 4, 10);
+        stock.reserve(1, d(2), 4, TODAY);
+
+        assertThat(stock.consume(1, TODAY)).isInstanceOf(ConsumeResult.Consumed.class);
+        assertThat(stock.usableQuantity(TODAY)).isZero();
+    }
 }

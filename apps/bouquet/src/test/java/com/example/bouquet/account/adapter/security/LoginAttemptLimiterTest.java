@@ -90,4 +90,28 @@ class LoginAttemptLimiterTest {
 
         assertThat(limiter.isBlocked("10.0.0.1")).isFalse();
     }
+
+    @Test
+    void 時間枠が過ぎた送信元の記録は_追跡から外れる() {
+        limiter.recordFailure("10.0.0.1");
+        limiter.recordFailure("10.0.0.2");
+        clock.now = START.plus(Duration.ofMinutes(11));
+
+        limiter.recordFailure("10.0.0.3");
+
+        assertThat(limiter.trackedSources()).isEqualTo(1);
+    }
+
+    @Test
+    void 追跡する送信元の数には上限があり_上限を超えると期限切れの記録を掃除する() {
+        LoginAttemptLimiter small = new LoginAttemptLimiter(clock, 3, 10, 2);
+        small.recordFailure("10.0.0.1");
+        small.recordFailure("10.0.0.2");
+        clock.now = START.plus(Duration.ofMinutes(11));
+
+        small.recordFailure("10.0.0.3");
+        small.recordFailure("10.0.0.4");
+
+        assertThat(small.trackedSources()).isLessThanOrEqualTo(2);
+    }
 }
