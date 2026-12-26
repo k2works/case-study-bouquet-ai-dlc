@@ -211,4 +211,11 @@ class StockChartTest {
     assertThat(chart.bars()).extracting(Bar::valueText).allMatch(text -> text.matches(number));
     assertThat(chart.bars()).extracting(Bar::dateText).allMatch(text -> text.matches(date));
   }
+
+  @Test
+  void 代わりの文章は_同じ日と値から作った文章と同じである() {
+    List<Day> days = days(35, 20, -6);
+
+    assertThat(StockChart.of(days).summary()).isEqualTo(ChartSummary.of(days));
+  }
 }

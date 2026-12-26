@@ -1,7 +1,6 @@
 package com.bouquet.staffconsole;
 
 import com.bouquet.projection.screen.ProjectionView.Day;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,6 +17,7 @@ import java.util.List;
  * @param zeroY 0 の線の位置
  * @param ticks 目盛りの線と数値。下から上の順
  * @param bars 日ごとの棒。日付の順
+ * @param summary 画像の説明に入れる、代わりの文章
  */
 public record StockChart(
     int width,
@@ -27,7 +27,8 @@ public record StockChart(
     int labelX,
     int zeroY,
     List<Tick> ticks,
-    List<Bar> bars) {
+    List<Bar> bars,
+    String summary) {
 
   /** 目盛りの数値の左の幅。 */
   private static final int AXIS_WIDTH = 48;
@@ -55,8 +56,6 @@ public record StockChart(
   private static final int TEXT_HEIGHT = 12;
 
   private static final int LABEL_GAP = 6;
-
-  private static final String MINUS = "\u2212";
 
   /**
    * 目盛りの 1 本です。
@@ -112,7 +111,7 @@ public record StockChart(
                 new Tick(
                     positionOf(value, scale),
                     positionOf(value, scale) + GAP,
-                    signed(value),
+                    ChartText.signed(value),
                     value == 0))
             .toList();
     return new StockChart(
@@ -123,7 +122,8 @@ public record StockChart(
         AXIS_WIDTH - LABEL_GAP,
         zeroY,
         ticks,
-        bars);
+        bars,
+        ChartSummary.of(days));
   }
 
   private static Bar barOf(Day day, int x, int zeroY, int range, int dateY) {
@@ -140,9 +140,9 @@ public record StockChart(
         height,
         x + BAR_WIDTH / 2,
         negative,
-        signed(balance),
+        ChartText.signed(balance),
         valueY,
-        dateOf(day.date()),
+        ChartText.date(day.date()),
         dateY);
   }
 
@@ -150,13 +150,5 @@ public record StockChart(
   private static int positionOf(int value, ChartScale scale) {
     long range = scale.top() - scale.bottom();
     return NUMBER_ROOM + (int) ((scale.top() - (long) value) * PLOT_HEIGHT / range);
-  }
-
-  private static String signed(int value) {
-    return value < 0 ? MINUS + -(long) value : String.valueOf(value);
-  }
-
-  private static String dateOf(LocalDate date) {
-    return date.getMonthValue() + "/" + date.getDayOfMonth();
   }
 }
