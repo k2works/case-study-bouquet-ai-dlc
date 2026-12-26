@@ -4,7 +4,7 @@ title: "Bolt 5 計画 - フェーズ 2（マスタの更新・受注の絞り込
 description: "Bolt 5 の計画。単品・商品の更新（US-02・04）、受注の絞り込みと詳細（US-08）、在庫推移で不足する日と廃棄予定を見分ける表示（US-10）を作り、出荷画面の小さな改善と Bolt 4 のふりかえりの Try を取り込む。Plan Approval 待ち。"
 tags: [plan, bolt, phase-2]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T07:17:27Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T07:22:28Z }
 ---
 
 # Bolt 5 計画 - フェーズ 2（マスタの更新・受注の絞り込み・在庫推移の区別）
@@ -232,7 +232,7 @@ OrderService ..> OrderSearch
 
 ### ふりかえり
 
-- [ ] 22. 開発成果物のレビュー（`developing-review`）と、ふりかえり。フェーズ 2 の評価（運用の質が上がったか）と、Bolt 6 の優先順位の見直し（H8 の前倒しを含む）
+- [x] 22. 開発成果物のレビュー（`developing-review`）と、ふりかえり。フェーズ 2 の評価（運用の質が上がったか）と、Bolt 6 の優先順位の見直し（H8 の前倒しを含む）（2026-12-26 完了。[レビュー結果](../../review/bouquet/bolt_5_review_20261226.md)。高 4 件のうち 2 件を修正、残りは Bolt 6 の前提整備・人の判断待ち）
 
 ## 6. 完了条件（DoD）
 
