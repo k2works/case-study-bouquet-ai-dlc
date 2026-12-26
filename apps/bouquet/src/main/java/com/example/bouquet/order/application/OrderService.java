@@ -240,6 +240,55 @@ public class OrderService {
         return orders.findById(new OrderId(orderId)).filter(o -> o.customerId() == customerId).map(this::toView);
     }
 
+    /**
+     * 届け日の変更を申し込めるかを検査する（得意先の申込）。受注は変えず、現在の受注を返す。
+     * 他の得意先の受注は、存在しないものとして断る（存在を漏らさない）。条件を満たさなければ {@link OrderViolation}。
+     */
+    @Transactional(readOnly = true)
+    public OrderView checkDeliveryDateChange(long customerId, long orderId, LocalDate newDeliveryDate) {
+        Order order = orders.findById(new OrderId(orderId)).filter(o -> o.customerId() == customerId)
+                .orElseThrow(() -> new OrderViolation("orderId", "受注が見つかりません"));
+        return checked(order, newDeliveryDate);
+    }
+
+    /** 届け日の変更ができるかを検査する（スタッフの判断。得意先の絞り込みなし）。 */
+    @Transactional(readOnly = true)
+    public OrderView checkDeliveryDateChange(long orderId, LocalDate newDeliveryDate) {
+        Order order = orders.findById(new OrderId(orderId))
+                .orElseThrow(() -> new OrderViolation("orderId", "受注が見つかりません"));
+        return checked(order, newDeliveryDate);
+    }
+
+    private OrderView checked(Order order, LocalDate newDeliveryDate) {
+        try {
+            order.changeDeliveryDate(newDeliveryDate, LocalDate.now(clock));
+        } catch (DomainViolation e) {
+            throw new OrderViolation(e.field(), e.getMessage());
+        }
+        return toView(order);
+    }
+
+    /**
+     * 届け日の変更を適用する（変更の確定。確保の移動のあとに、同じトランザクションで呼ぶ）。
+     *
+     * <p>呼ばれた時点の受注を読み直し、条件つきで更新する。受注の行ロックは使わず、読んだあとに出荷・別の変更が
+     * 入っていたら（更新件数 0）{@link OrderViolation} にして、呼び出し側のトランザクションを巻き戻させる
+     * （ADR-0010）。受注がない、条件を満たさない、の場合も {@link OrderViolation}。
+     */
+    public void changeDeliveryDate(long orderId, LocalDate newDeliveryDate) {
+        Order before = orders.findById(new OrderId(orderId))
+                .orElseThrow(() -> new OrderViolation("orderId", "受注が見つかりません"));
+        Order after;
+        try {
+            after = before.changeDeliveryDate(newDeliveryDate, LocalDate.now(clock));
+        } catch (DomainViolation e) {
+            throw new OrderViolation(e.field(), e.getMessage());
+        }
+        if (!orders.applyDeliveryDateChange(before, after)) {
+            throw new OrderViolation("orderId", "この受注は、ほかの操作で更新されました。もう一度確かめてください");
+        }
+    }
+
     private OrderView toView(Order order) {
         String customerName = customers.findInfo(order.customerId()).map(CustomerService.CustomerInfo::name)
                 .orElse("");

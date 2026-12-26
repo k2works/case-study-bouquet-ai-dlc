@@ -384,4 +384,75 @@ class OrderServiceTest {
 
         assertThat(customers.destinations(customerId)).hasSize(1);
     }
+
+    // ---- 届け日の変更（US-17・18。変更の検査と、条件つきの適用）----
+
+    private long placedOrder(String key, LocalDate delivery) {
+        stockUp(30);
+        return ((PlaceResult.Placed) orders.place(command(key, customerId, delivery))).orderId();
+    }
+
+    @Test
+    void 届け日の変更の検査は_変更できるなら受注を変えずに現在の受注を返す() {
+        long orderId = placedOrder("chg-1", d(10));
+
+        OrderService.OrderView view = orders.checkDeliveryDateChange(customerId, orderId, d(12));
+
+        assertThat(view.orderId()).isEqualTo(orderId);
+        assertThat(view.deliveryDate()).isEqualTo(d(10));
+        assertThat(orders.findById(orderId).orElseThrow().changeCount()).isZero();
+    }
+
+    @Test
+    void 他の得意先の受注の届け日の変更は_見つからないものとして検査で断られる() {
+        long orderId = placedOrder("chg-2", d(10));
+
+        assertThatThrownBy(() -> orders.checkDeliveryDateChange(otherCustomerId, orderId, d(12)))
+                .isInstanceOf(OrderViolation.class)
+                .satisfies(e -> assertThat(((OrderViolation) e).field()).isEqualTo("orderId"));
+    }
+
+    @Test
+    void 受注がなければ_検査で断られる() {
+        assertThatThrownBy(() -> orders.checkDeliveryDateChange(customerId, 999_999L, d(12)))
+                .isInstanceOf(OrderViolation.class)
+                .satisfies(e -> assertThat(((OrderViolation) e).field()).isEqualTo("orderId"));
+    }
+
+    @Test
+    void 変更回数が3回の受注は_検査で断られる() {
+        long orderId = placedOrder("chg-3", d(10));
+        jdbc.update("UPDATE ord_order SET change_count = 3 WHERE order_id = ?", orderId);
+
+        assertThatThrownBy(() -> orders.checkDeliveryDateChange(customerId, orderId, d(12)))
+                .isInstanceOf(OrderViolation.class)
+                .satisfies(e -> assertThat(((OrderViolation) e).field()).isEqualTo("changeCount"));
+    }
+
+    @Test
+    void 届け日の変更を適用すると_届け日と出荷日が新しくなり_変更回数が1増える() {
+        long orderId = placedOrder("chg-4", d(10));
+
+        orders.changeDeliveryDate(orderId, d(12));
+
+        OrderService.OrderView view = orders.findById(orderId).orElseThrow();
+        assertThat(view.deliveryDate()).isEqualTo(d(12));
+        assertThat(view.shipDate()).isEqualTo(d(11));
+        assertThat(view.changeCount()).isEqualTo(1);
+        assertThat(view.statusLabel()).isEqualTo("受注済");
+    }
+
+    @Test
+    void 出荷済の受注の届け日の変更は_適用されず変わらない() {
+        long orderId = placedOrder("chg-5", d(10));
+        jdbc.update("UPDATE ord_order SET status = 'SHIPPED' WHERE order_id = ?", orderId);
+
+        assertThatThrownBy(() -> orders.changeDeliveryDate(orderId, d(12)))
+                .isInstanceOf(OrderViolation.class)
+                .satisfies(e -> assertThat(((OrderViolation) e).field()).isEqualTo("status"));
+
+        OrderService.OrderView view = orders.findById(orderId).orElseThrow();
+        assertThat(view.deliveryDate()).isEqualTo(d(10));
+        assertThat(view.changeCount()).isZero();
+    }
 }

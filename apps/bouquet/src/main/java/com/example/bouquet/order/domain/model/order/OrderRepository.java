@@ -47,6 +47,16 @@ public interface OrderRepository {
      */
     boolean markShipped(OrderId id);
 
+    /**
+     * 届け日の変更を適用する。読んだときの状態（受注済・変更回数・版）が変わっていないときだけ更新し、更新したかを返す
+     * （更新件数 0 なら false。変更の確定と、出荷・別の変更が競ったとき、負けた側を見分ける。ADR-0010）。
+     * 受注の行ロックは使わない。
+     *
+     * @param before 読んだときの受注（条件に使う）
+     * @param after  {@link Order#changeDeliveryDate} で変更した受注（新しい値）
+     */
+    boolean applyDeliveryDateChange(Order before, Order after);
+
     /** 受注済で、出荷日が指定の日以前の受注。出荷日の昇順（同じ日は受注の順）。出荷対象と出荷漏れ。 */
     List<Order> findOrderedByShipDateUpTo(LocalDate date);
 

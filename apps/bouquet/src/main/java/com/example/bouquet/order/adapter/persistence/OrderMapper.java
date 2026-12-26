@@ -65,6 +65,14 @@ public interface OrderMapper {
             + "WHERE order_id = #{id} AND status = 'ORDERED'")
     int markShipped(long id);
 
+    /** 読んだときの状態（受注済・変更回数・版）のままのときだけ、届け日を変更する。更新した行数を返す（0 なら競り負け）。 */
+    @Update("UPDATE ord_order SET delivery_date = #{deliveryDate}, ship_date = #{shipDate}, "
+            + "change_count = change_count + 1, version = version + 1 "
+            + "WHERE order_id = #{id} AND status = 'ORDERED' AND change_count = #{changeCount} AND version = #{version}")
+    int updateDeliveryDate(@Param("id") long id, @Param("deliveryDate") LocalDate deliveryDate,
+                           @Param("shipDate") LocalDate shipDate, @Param("changeCount") int changeCount,
+                           @Param("version") long version);
+
     @Select("SELECT " + COLUMNS + " FROM ord_order WHERE status = 'ORDERED' AND ship_date <= #{date} "
             + "ORDER BY ship_date, order_id")
     List<OrderRow> selectOrderedByShipDateUpTo(LocalDate date);

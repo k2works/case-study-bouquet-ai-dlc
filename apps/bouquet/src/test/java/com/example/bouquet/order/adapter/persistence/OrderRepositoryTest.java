@@ -190,4 +190,52 @@ class OrderRepositoryTest {
         assertThat(found.lines()).containsExactlyInAnyOrder(new OrderedLine(1L, 3), new OrderedLine(2L, 2));
         assertThat(found.destination().name()).isEqualTo("山田花子");
     }
+
+    // ---- 届け日の変更の条件つき更新（ADR-0010。受注の行ロックは使わない）----
+
+    private static final LocalDate TODAY = LocalDate.of(2026, 6, 1);
+
+    @Test
+    void 届け日の変更を適用でき_届け日と出荷日と変更回数と版が更新される() {
+        Order before = saved("key-chg", 5L, LocalDate.of(2026, 6, 10), AT);
+        Order after = before.changeDeliveryDate(LocalDate.of(2026, 6, 12), TODAY);
+
+        assertThat(repository.applyDeliveryDateChange(before, after)).isTrue();
+
+        Order found = repository.findById(before.id()).orElseThrow();
+        assertThat(found.deliveryDate()).isEqualTo(LocalDate.of(2026, 6, 12));
+        assertThat(found.shipDate()).isEqualTo(LocalDate.of(2026, 6, 11));
+        assertThat(found.changeCount()).isEqualTo(1);
+        assertThat(found.version()).isEqualTo(before.version() + 1);
+        assertThat(found.status()).isEqualTo(OrderStatus.ORDERED);
+        assertThat(found.lines()).hasSize(2);
+    }
+
+    @Test
+    void 読んだあとに別の変更が入っていたら_更新されず行は変わらない() {
+        Order before = saved("key-stale", 5L, LocalDate.of(2026, 6, 10), AT);
+        Order first = before.changeDeliveryDate(LocalDate.of(2026, 6, 12), TODAY);
+        Order second = before.changeDeliveryDate(LocalDate.of(2026, 6, 14), TODAY);
+        assertThat(repository.applyDeliveryDateChange(before, first)).isTrue();
+
+        assertThat(repository.applyDeliveryDateChange(before, second)).isFalse();
+
+        Order found = repository.findById(before.id()).orElseThrow();
+        assertThat(found.deliveryDate()).isEqualTo(LocalDate.of(2026, 6, 12));
+        assertThat(found.changeCount()).isEqualTo(1);
+    }
+
+    @Test
+    void 読んだあとに出荷済になっていたら_更新されない() {
+        Order before = saved("key-shipped", 5L, LocalDate.of(2026, 6, 10), AT);
+        Order after = before.changeDeliveryDate(LocalDate.of(2026, 6, 12), TODAY);
+        repository.markShipped(before.id());
+
+        assertThat(repository.applyDeliveryDateChange(before, after)).isFalse();
+
+        Order found = repository.findById(before.id()).orElseThrow();
+        assertThat(found.deliveryDate()).isEqualTo(LocalDate.of(2026, 6, 10));
+        assertThat(found.changeCount()).isZero();
+        assertThat(found.status()).isEqualTo(OrderStatus.SHIPPED);
+    }
 }

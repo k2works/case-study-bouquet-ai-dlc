@@ -97,6 +97,12 @@ public class MyBatisOrderRepository implements OrderRepository {
     }
 
     @Override
+    public boolean applyDeliveryDateChange(Order before, Order after) {
+        return mapper.updateDeliveryDate(before.id().value(), after.deliveryDate(), after.shipDate(),
+                before.changeCount(), before.version()) == 1;
+    }
+
+    @Override
     public List<Order> findOrderedByShipDateUpTo(LocalDate date) {
         return mapper.selectOrderedByShipDateUpTo(date).stream().map(this::toDomain).toList();
     }
