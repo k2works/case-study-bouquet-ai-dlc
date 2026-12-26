@@ -53,10 +53,11 @@ public class AdminShipmentController {
             RegisterResult result = shipping.register(orderId);
             switch (result) {
                 case RegisterResult.Registered registered ->
-                        redirect.addFlashAttribute("message", "受注 " + orderId + " の出荷を登録しました");
+                        redirect.addFlashAttribute("message", "受注 " + orderId + destinationNote(orderId)
+                                + "の出荷を登録しました");
                 case RegisterResult.AlreadyShipped alreadyShipped ->
-                        redirect.addFlashAttribute("message", "受注 " + orderId
-                                + " はすでに出荷済です（二重には登録されていません）");
+                        redirect.addFlashAttribute("message", "受注 " + orderId + destinationNote(orderId)
+                                + "はすでに出荷済です（二重には登録されていません）");
                 case RegisterResult.Insufficient insufficient ->
                         redirect.addFlashAttribute("error", "「" + insufficient.itemName() + "」が足りないため、"
                                 + "出荷を登録できません（使える数量 " + insufficient.available() + "、必要な数量 "
@@ -66,5 +67,10 @@ public class AdminShipmentController {
             redirect.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/admin/shipments";
+    }
+
+    /** 取り違えを防ぐため、メッセージに届け先の名前を添える。受注が読めなければ、空白だけを返す。 */
+    private String destinationNote(long orderId) {
+        return orders.findById(orderId).map(o -> "（届け先 " + o.destinationName() + "）").orElse(" ");
     }
 }

@@ -8,17 +8,20 @@
   <div th:replace="~{fragments/messages :: flash}"></div>
   <div th:if="${error}" class="errors" role="alert" th:text="${error}">誤り</div>
 
+  <p role="status" th:text="'本日の出荷済 ' + ${board.shippedCount()} + ' 件'">本日の出荷済 0 件</p>
+
   <h3>当日出荷の受注</h3>
   <table>
     <thead><tr><th>受注番号</th><th>商品</th><th>届け先</th><th>届け日</th><th>お届けメッセージ</th><th>状態</th><th></th></tr></thead>
     <tbody>
-    <tr th:each="o : ${board.due()}">
+    <tr th:each="o : ${board.due()}" th:classappend="${board.affectedOrderIds().contains(o.orderId())} ? 'shortage'">
       <td th:text="${o.orderId()}">1</td>
       <td th:text="${o.productName()}">バラの花束</td>
       <td th:text="${o.destinationName()}">山田花子</td>
       <td th:text="${o.deliveryDate()}">2026-06-10</td>
       <td th:text="${o.message()}">おめでとう</td>
-      <td th:text="${o.statusLabel()}">受注済</td>
+      <td><span th:text="${o.statusLabel()}">受注済</span>
+        <strong th:if="${board.affectedOrderIds().contains(o.orderId())}">▲ 花材が不足</strong></td>
       <td><a th:href="@{/admin/shipments/{id}/confirm(id=${o.orderId()})}">出荷を登録</a></td>
     </tr>
     </tbody>
@@ -33,7 +36,7 @@
       <td th:text="${n.itemName()}">バラ</td>
       <td th:text="${n.required()}">6</td>
       <td th:text="${n.available()}">5</td>
-      <td><strong th:if="${n.insufficient()}">不足</strong></td>
+      <td><strong th:if="${n.insufficient()}" th:text="'▲ 不足 ' + ${n.shortfall()} + ' 本'">不足</strong></td>
     </tr>
     </tbody>
   </table>
@@ -45,12 +48,13 @@
     <table>
       <thead><tr><th>受注番号</th><th>出荷日</th><th>商品</th><th>届け先</th><th>届け日</th><th></th></tr></thead>
       <tbody>
-      <tr th:each="o : ${board.overdue()}">
+      <tr th:each="o : ${board.overdue()}" th:classappend="${board.affectedOrderIds().contains(o.orderId())} ? 'shortage'">
         <td th:text="${o.orderId()}">2</td>
         <td th:text="${o.shipDate()}">2026-06-07</td>
         <td th:text="${o.productName()}">バラの花束</td>
         <td th:text="${o.destinationName()}">山田花子</td>
-        <td th:text="${o.deliveryDate()}">2026-06-08</td>
+        <td><span th:text="${o.deliveryDate()}">2026-06-08</span>
+          <strong th:if="${board.affectedOrderIds().contains(o.orderId())}">▲ 花材が不足</strong></td>
         <td><a th:href="@{/admin/shipments/{id}/confirm(id=${o.orderId()})}">出荷を登録</a></td>
       </tr>
       </tbody>

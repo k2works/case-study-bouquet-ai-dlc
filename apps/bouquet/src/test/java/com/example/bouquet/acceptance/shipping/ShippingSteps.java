@@ -188,6 +188,30 @@ public class ShippingSteps {
                 .satisfies(n -> assertThat(n.insufficient()).isTrue());
     }
 
+    @ならば("^単品「([^」]*)」は (\\d+) 本不足と画面に示される$")
+    public void 不足の本数が画面に示される(String item, int shortfall) throws Exception {
+        assertThat(board().needs()).filteredOn(n -> n.itemName().equals(item)).singleElement()
+                .satisfies(n -> assertThat(n.shortfall()).isEqualTo(shortfall));
+        assertThat(result.getResponse().getContentAsString()).contains("▲ 不足 " + shortfall + " 本");
+    }
+
+    @かつ("^不足の影響を受ける受注として (\\d+) 件に印が付く$")
+    public void 影響を受ける受注に印が付く(int count) throws Exception {
+        assertThat(board().affectedOrderIds()).hasSize(count);
+        String html = result.getResponse().getContentAsString();
+        assertThat(html.split("▲ 花材が不足", -1).length - 1).isEqualTo(count);
+    }
+
+    @ならば("^本日の出荷済は (\\d+) 件と画面に示される$")
+    public void 本日の出荷済(int count) throws Exception {
+        assertThat(result.getResponse().getContentAsString()).contains("本日の出荷済 " + count + " 件");
+    }
+
+    @かつ("^登録のメッセージに届け先「([^」]*)」が添えられる$")
+    public void メッセージに届け先が添えられる(String name) {
+        assertThat(flash("message")).contains("届け先 " + name);
+    }
+
     @ならば("出荷対象がないことが示される")
     public void 出荷対象がない() throws Exception {
         assertThat(board().due()).isEmpty();

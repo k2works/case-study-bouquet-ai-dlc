@@ -21,6 +21,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.Set;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -55,13 +57,24 @@ public class ShippingService {
         public boolean insufficient() {
             return required > available;
         }
+
+        /** 足りない本数。足りていれば 0。 */
+        public int shortfall() {
+            return Math.max(required - available, 0);
+        }
     }
 
     /**
      * 出荷一覧。{@code due} は出荷日が今日の受注済、{@code overdue} は出荷日が過ぎて受注済のまま残った受注（出荷漏れ）、
      * {@code needs} は {@code due} と {@code overdue} を今日出す場合の単品ごとの必要数量。
+     * {@code shippedCount} は出荷日が今日で、すでに出荷済の受注の件数。{@code affectedOrderIds} は、不足の単品を
+     * 構成に含む受注（出荷すると足りなくなるおそれのある受注）の番号。
      */
-    public record ShippingBoard(LocalDate date, List<OrderView> due, List<OrderView> overdue, List<NeedView> needs) {
+    public record ShippingBoard(LocalDate date, List<OrderView> due, List<OrderView> overdue, List<NeedView> needs,
+                                int shippedCount, Set<Long> affectedOrderIds) {
+        public ShippingBoard {
+            affectedOrderIds = Set.copyOf(affectedOrderIds);
+        }
     }
 
     /** 出荷の登録の結果。足りないこと・すでに出荷済は通常の結果で、例外にしない。 */
@@ -98,7 +111,18 @@ public class ShippingService {
         for (OrderView order : orders.shippableUpTo(today)) {
             (order.shipDate().equals(today) ? due : overdue).add(order);
         }
-        return new ShippingBoard(today, due, overdue, needs(due, overdue));
+        List<NeedView> needs = needs(due, overdue);
+        int shipped = orders.countShippedOn(today);
+        return new ShippingBoard(today, due, overdue, needs, shipped, affected(due, overdue, needs));
+    }
+
+    /** 不足の単品を構成に含む受注の番号。 */
+    private static Set<Long> affected(List<OrderView> due, List<OrderView> overdue, List<NeedView> needs) {
+        Set<Long> shortItems = needs.stream().filter(NeedView::insufficient).map(NeedView::itemId)
+                .collect(Collectors.toSet());
+        return Stream.concat(due.stream(), overdue.stream())
+                .filter(o -> o.lines().stream().anyMatch(l -> shortItems.contains(l.itemId())))
+                .map(OrderView::orderId).collect(Collectors.toSet());
     }
 
     /** 今日出す受注（当日分と出荷漏れ）の単品ごとの必要数量。出荷漏れも、今日出すなら花材が要る。 */

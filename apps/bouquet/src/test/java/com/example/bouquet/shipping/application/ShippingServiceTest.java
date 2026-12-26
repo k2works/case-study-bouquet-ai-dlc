@@ -193,6 +193,41 @@ class ShippingServiceTest {
     }
 
     @Test
+    void 出荷一覧は_不足の本数と_不足の影響を受ける受注と_出荷済の件数を返す() {
+        stockUp(10);
+        long first = place("k1");      // 出荷日 6/9（3 本）
+        long second = place("k2");     // 出荷日 6/9（3 本）
+        long shipped = place("k3");    // 出荷日 6/9（3 本。先に出荷を登録する）
+        now("2026-06-09T10:00:00");
+        shipping.register(shipped);
+        jdbc.update("UPDATE stk_lot SET quantity = 4 WHERE item_id = ?", roseId);   // 出荷後の 7 本が、傷みで 4 本に減った
+
+        var board = shipping.board();
+
+        assertThat(board.shippedCount()).isEqualTo(1);
+        assertThat(board.due()).extracting(OrderService.OrderView::orderId).containsExactly(first, second);
+        assertThat(board.needs()).singleElement().satisfies(n -> {
+            assertThat(n.required()).isEqualTo(6);
+            assertThat(n.available()).isEqualTo(4);
+            assertThat(n.shortfall()).isEqualTo(2);
+        });
+        assertThat(board.affectedOrderIds()).containsExactlyInAnyOrder(first, second);
+    }
+
+    @Test
+    void 不足がなければ_影響を受ける受注はなく_不足の本数は0() {
+        stockUp(10);
+        place("k1");
+        now("2026-06-09T10:00:00");
+
+        var board = shipping.board();
+
+        assertThat(board.affectedOrderIds()).isEmpty();
+        assertThat(board.needs()).singleElement().satisfies(n -> assertThat(n.shortfall()).isZero());
+        assertThat(board.shippedCount()).isZero();
+    }
+
+    @Test
     void 出荷日が過ぎて受注済のままの受注は_出荷漏れとして別に返す() {
         stockUp(10);
         long orderId = place("k1");

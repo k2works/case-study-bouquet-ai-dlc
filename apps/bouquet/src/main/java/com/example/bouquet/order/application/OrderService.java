@@ -9,6 +9,7 @@ import com.example.bouquet.order.domain.model.order.Order;
 import com.example.bouquet.order.domain.model.order.OrderId;
 import com.example.bouquet.order.domain.model.order.OrderRepository;
 import com.example.bouquet.order.domain.model.order.OrderSearch;
+import com.example.bouquet.order.domain.model.order.OrderStatus;
 import com.example.bouquet.order.domain.model.order.OrderedLine;
 import com.example.bouquet.order.domain.model.order.OrderingWindow;
 import com.example.bouquet.stock.application.StockService;
@@ -205,6 +206,12 @@ public class OrderService {
     @Transactional(readOnly = true)
     public List<OrderView> search(OrderSearch search) {
         return orders.search(search).stream().map(this::toView).toList();
+    }
+
+    /** 出荷日が指定の日で、すでに出荷済の受注の件数（出荷一覧の「本日の出荷済」。出荷の Unit が使う契約）。 */
+    @Transactional(readOnly = true)
+    public int countShippedOn(LocalDate shipDate) {
+        return orders.search(OrderSearch.of(shipDate, shipDate, null, null, OrderStatus.SHIPPED)).size();
     }
 
     /** 得意先自身の受注を、新しい順に読む。 */

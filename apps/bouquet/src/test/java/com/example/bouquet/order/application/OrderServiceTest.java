@@ -329,6 +329,20 @@ class OrderServiceTest {
     }
 
     @Test
+    void 出荷済の件数は_出荷日が指定の日の出荷済の受注だけを数える() {
+        stockUp(20);
+        long a = ((PlaceResult.Placed) orders.place(command("k1", customerId, d(9)))).orderId();
+        orders.place(command("k2", otherCustomerId, d(9)));
+        long c = ((PlaceResult.Placed) orders.place(command("k3", customerId, d(10)))).orderId();
+        now("2026-06-09T10:00:00");
+        orders.markShipped(a);
+
+        assertThat(orders.countShippedOn(d(8))).isEqualTo(1);   // 出荷日が 6/8 の出荷済は a のみ
+        assertThat(orders.countShippedOn(d(9))).isZero();       // c の出荷日 6/9 は未出荷
+        assertThat(c).isNotEqualTo(a);
+    }
+
+    @Test
     void 受注の詳細は_届け日の変更回数を持つ() {
         long orderId = placedOrderId();
 
