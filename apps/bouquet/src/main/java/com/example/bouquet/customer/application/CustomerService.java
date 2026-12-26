@@ -28,6 +28,9 @@ import java.util.Optional;
 public class CustomerService {
 
     /** 契約が呼び出し元に返す業務ルール違反。どの項目かを {@link #field()} で示す。 */
+    /** 得意先の検索の上限（これ以上は示さない）。画面は、上限に達したことを示す。 */
+    public static final int SEARCH_LIMIT = com.example.bouquet.customer.domain.model.customer.CustomerSearch.LIMIT;
+
     public static class CustomerViolation extends RuntimeException {
 
         private final String field;

@@ -102,7 +102,12 @@ public class AdminOrderController {
         try {
             customerId = customers.registerPhoneCustomer(form.getName(), form.getContact());
         } catch (CustomerService.CustomerViolation e) {
-            errors.rejectValue(e.field(), "violation", e.getMessage());
+            // 画面にない項目の違反でも 500 にしない（全体の誤りとして示す）
+            if (errors.getFieldType(e.field()) != null) {
+                errors.rejectValue(e.field(), "violation", e.getMessage());
+            } else {
+                errors.reject("violation", e.getMessage());
+            }
             return showSelect(model, null, form);
         }
         redirect.addFlashAttribute("message", "電話の客を登録しました。注文を入力してください");

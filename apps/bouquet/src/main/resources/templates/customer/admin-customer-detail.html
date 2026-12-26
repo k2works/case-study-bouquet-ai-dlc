@@ -14,7 +14,7 @@
       <label for="name">氏名（必須）</label>
       <input type="text" id="name" th:field="*{name}">
       <span class="error" th:errors="*{name}"></span>
-      <label for="contact">連絡先</label>
+      <label for="contact" th:text="${customer.hasAccount()} ? '連絡先' : '連絡先（必須）'">連絡先</label>
       <input type="text" id="contact" th:field="*{contact}">
       <span class="error" th:errors="*{contact}"></span>
       <button type="submit">修正する</button>

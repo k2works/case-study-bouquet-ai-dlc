@@ -445,6 +445,18 @@ class OrderControllerTest {
     }
 
     @Test
+    void 電話の客の登録で_画面にない項目の違反が来ても_500にならず_画面に示される() throws Exception {
+        when(customers.registerPhoneCustomer("鈴木一郎", "080-1111-2222")).thenThrow(
+                new CustomerService.CustomerViolation("unknownField", "登録できない得意先です"));
+
+        mvc.perform(post("/admin/orders/customers").with(user("staff")).param("name", "鈴木一郎")
+                        .param("contact", "080-1111-2222").param("confirmed", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("登録できない得意先です")))
+                .andExpect(content().string(containsString("value=\"鈴木一郎\"")));
+    }
+
+    @Test
     void 在庫が足りずに拒否されたら_得意先を保ったまま注文の入力を示す() throws Exception {
         when(customers.detail(7L)).thenReturn(Optional.of(new CustomerService.CustomerDetail(sato(), List.of())));
         when(orders.place(any())).thenReturn(new PlaceResult.Rejected("バラ", LocalDate.of(2026, 6, 9)));

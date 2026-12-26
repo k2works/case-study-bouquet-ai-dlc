@@ -82,6 +82,36 @@ class AdminCustomerControllerTest {
     }
 
     @Test
+    void 一覧が上限に達したら_上限で打ち切ったことを示す() throws Exception {
+        List<CustomerSummary> hundred = java.util.stream.IntStream.rangeClosed(1, CustomerService.SEARCH_LIMIT)
+                .mapToObj(i -> new CustomerSummary(i, "得意先" + i, "090-0000-" + i, false)).toList();
+        when(customers.search("得意先")).thenReturn(hundred);
+
+        mvc.perform(get("/admin/customers").with(user("staff")).param("q", "得意先"))
+                .andExpect(content().string(containsString("最初の 100 件だけを示しています")));
+    }
+
+    @Test
+    void 一覧が上限に満たなければ_打ち切りは示さない() throws Exception {
+        when(customers.search("佐藤")).thenReturn(List.of(SATO));
+
+        mvc.perform(get("/admin/customers").with(user("staff")).param("q", "佐藤"))
+                .andExpect(content().string(not(containsString("だけを示しています"))));
+    }
+
+    @Test
+    void 電話の客の詳細は_連絡先が必須と示し_ログインのある得意先では示さない() throws Exception {
+        mvc.perform(get("/admin/customers/7").with(user("staff")))
+                .andExpect(content().string(containsString("連絡先（必須）")));
+
+        when(customers.detail(8L)).thenReturn(Optional.of(new CustomerDetail(
+                new CustomerSummary(8L, "鈴木一郎", "080-1111-2222", true), List.of())));
+        when(orders.listByCustomer(8L)).thenReturn(List.of());
+        mvc.perform(get("/admin/customers/8").with(user("staff")))
+                .andExpect(content().string(not(containsString("連絡先（必須）"))));
+    }
+
+    @Test
     void 詳細は_情報と届け先と注文履歴を描画する() throws Exception {
         mvc.perform(get("/admin/customers/7").with(user("staff")))
                 .andExpect(status().isOk())

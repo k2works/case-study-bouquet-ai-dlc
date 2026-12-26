@@ -11,6 +11,8 @@
     <input type="text" id="q" name="q" th:value="${q}">
     <button type="submit">検索する</button>
   </form>
+  <p th:if="${truncated}" role="status"
+     th:text="'一致が多いため、最初の ' + ${limit} + ' 件だけを示しています。氏名や連絡先をさらに絞ってください。'">一致が多いため、最初の 100 件だけを示しています。</p>
   <table th:unless="${#lists.isEmpty(customers)}">
     <thead><tr><th>氏名</th><th>連絡先</th><th>ログイン</th></tr></thead>
     <tbody>

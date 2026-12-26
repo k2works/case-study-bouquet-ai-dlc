@@ -2,6 +2,7 @@ package com.example.bouquet.order.adapter.web;
 
 import com.example.bouquet.customer.application.CustomerService;
 import com.example.bouquet.customer.application.CustomerService.CustomerDetail;
+import com.example.bouquet.customer.application.CustomerService.CustomerSummary;
 import com.example.bouquet.customer.application.CustomerService.CustomerViolation;
 import com.example.bouquet.customer.application.CustomerService.DestinationView;
 import com.example.bouquet.order.application.OrderService;
@@ -18,6 +19,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.List;
 
 /**
  * 得意先の管理（A-16。経営者・受注スタッフ）
@@ -43,7 +46,10 @@ public class AdminCustomerController {
     @GetMapping
     public String list(@RequestParam(required = false) String q, Model model) {
         model.addAttribute("q", q == null ? "" : q);
-        model.addAttribute("customers", customers.search(q));
+        List<CustomerSummary> found = customers.search(q);
+        model.addAttribute("customers", found);
+        model.addAttribute("truncated", found.size() >= CustomerService.SEARCH_LIMIT);
+        model.addAttribute("limit", CustomerService.SEARCH_LIMIT);
         return "customer/admin-customers";
     }
 
