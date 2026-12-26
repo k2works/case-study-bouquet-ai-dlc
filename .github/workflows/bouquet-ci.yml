@@ -1,6 +1,6 @@
 # フレール・メモワール WEB ショップ（apps/bouquet）の検査
 # PC で統合先に入れる前に通す `npx gulp bouquet:verify` と同じものを、push のあとに GitHub でも動かす
-# アプリの配置はしない（最初の版は開発用の PC の中だけで動かす）
+# 最初の版のアプリは開発用の PC の中だけで動かす。例外は、架空のデータだけのデモ環境（Heroku）で、take-2 の検査が通ったときだけ deploy-demo が配備する
 name: Bouquet CI
 
 on:
@@ -83,3 +83,67 @@ jobs:
           path: apps/bouquet/target/perf/
           retention-days: 14
           if-no-files-found: warn
+
+  # 架空のデータだけのデモ環境（Heroku）へ配備する。verify が通った take-2 の push と、手動の実行のときだけ動かす
+  deploy-demo:
+    needs: verify
+    if: ${{ github.ref == 'refs/heads/take-2' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # 配備のブランチを take-2 に限った Environment。secret HEROKU_API_KEY と変数 HEROKU_APP を持つ
+    environment: demo
+    # 配備どうしは 1 つずつ動かす。release の途中で取り消さない
+    concurrency:
+      group: deploy-demo
+      cancel-in-progress: false
+    env:
+      HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+      HEROKU_APP: ${{ vars.HEROKU_APP }}
+
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@v4
+
+      - name: Check the settings
+        run: |
+          test -n "$HEROKU_API_KEY" || { echo "secret HEROKU_API_KEY が空です"; exit 1; }
+          test -n "$HEROKU_APP" || { echo "変数 HEROKU_APP が空です"; exit 1; }
+
+      - name: Login to the Heroku Container Registry
+        run: echo "$HEROKU_API_KEY" | docker login --username=_ --password-stdin registry.heroku.com
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push the demo image
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/bouquet
+          target: demo
+          platforms: linux/amd64
+          provenance: false
+          sbom: false
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+          outputs: type=image,name=registry.heroku.com/${{ vars.HEROKU_APP }}/web,oci-mediatypes=false,push=true
+
+      - name: Release
+        run: |
+          npm install --global heroku
+          heroku container:release web -a "$HEROKU_APP"
+          heroku ps:type web=eco -a "$HEROKU_APP"
+
+      - name: Check the demo, and roll back when it does not start
+        run: |
+          url="$(heroku apps:info -a "$HEROKU_APP" --json | python3 -c 'import sys,json; print(json.load(sys.stdin)["app"]["web_url"])')"
+          ok=0
+          for i in $(seq 1 30); do
+            code="$(curl -s -o page.html -w '%{http_code}' "${url}staff/login" || true)"
+            if [ "$code" = "200" ] && grep -q 'value="demo"' page.html; then ok=1; break; fi
+            sleep 10
+          done
+          if [ "$ok" != "1" ]; then
+            echo "デモが起動しなかったため、直前の release に戻します"
+            heroku rollback -a "$HEROKU_APP" || true
+            exit 1
+          fi
+          echo "デモを確かめました: ${url}staff/login"
