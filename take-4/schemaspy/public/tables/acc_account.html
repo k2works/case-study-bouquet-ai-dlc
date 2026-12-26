@@ -364,16 +364,16 @@
                                 </thead>
                                 <tbody>
                                 <tr>
+                                    <td>ck_acc_account_failed</td>
+                                    <td>(failed_count &gt;&#61; 0)</td>
+                                </tr>
+                                <tr>
                                     <td>ck_acc_account_otp</td>
                                     <td>((otp_enabled &#61; false) OR (otp_secret_encrypted IS NOT NULL))</td>
                                 </tr>
                                 <tr>
                                     <td>ck_acc_account_role</td>
                                     <td>((role)::text &#61; ANY ((ARRAY[&#39;ORDER_STAFF&#39;::character varying, &#39;PROCUREMENT_STAFF&#39;::character varying, &#39;FLORIST&#39;::character varying, &#39;OWNER&#39;::character varying, &#39;CUSTOMER&#39;::character varying])::text[]))</td>
-                                </tr>
-                                <tr>
-                                    <td>ck_acc_account_failed</td>
-                                    <td>(failed_count &gt;&#61; 0)</td>
                                 </tr>
                                 </tbody>
                             </table>
