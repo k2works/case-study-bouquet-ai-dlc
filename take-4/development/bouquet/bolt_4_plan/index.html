@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Bolt 4 の計画。出荷対象と必要な花材の確認（US-13）と出荷の登録（US-14）を作り、在庫の消し込みまで含めて MVP の縦切り（注文 → 確保 → 発注 → 入荷 → 出荷）を 1 周させる。Bolt 3 のレビューの前提（H2〜H4）を先に整える。Plan Approval 待ち。">
+        <meta name="description" content="Bolt 4 の計画。出荷対象と必要な花材の確認（US-13）と出荷の登録（US-14）を作り、在庫の消し込みまで含めて MVP の縦切り（注文 → 確保 → 発注 → 入荷 → 出荷）を 1 周させる。Bolt 3 のレビューの前提（H2〜H4）を先に整える。Plan Approval 済み（2026-12-26）。ステップ 2 から実施。">
       
       
         <meta name="author" content="Project Team">
@@ -5978,7 +5978,7 @@
 </tr>
 <tr>
 <td style="text-align: left;">B4</td>
-<td style="text-align: left;"><strong>冪等性</strong>: 受注 1 件につき出荷は 1 件（<code>order_id</code> に UNIQUE）。二重の登録は、2 回目が「すでに出荷済」の業務エラーになる。Bolt 3 のレビュー M1（同時の二重確定）と同じ型の問題なので、<strong>負けた側を冪等な結果で返すか</strong>を、M1 とあわせて承認項目にする</td>
+<td style="text-align: left;"><strong>冪等性</strong>: 受注 1 件につき出荷は 1 件（<code>order_id</code> に UNIQUE）。二重の登録は、2 回目が「すでに出荷済」の冪等な結果で返る（承認済み）。Bolt 3 のレビュー M1（同時の二重確定）と同じ型の問題なので、<strong>負けた側を冪等な結果で返すか</strong>を、M1 とあわせて承認項目にする</td>
 <td style="text-align: left;">提案（承認項目 2）</td>
 </tr>
 <tr>
@@ -6066,39 +6066,39 @@
 <p>各ステップで、テストとビルドの成功を確かめてからコミットする。確認必須の操作は、実装を進めたうえで最後の承認の一覧に載せる（第 8 章）。Bolt 3 のふりかえりに従い、<strong>ステップ定義の骨格は実装の前に置く</strong>。</p>
 <h3 id="_1">計画と設計<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 1. この計画の Plan Approval（人）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 2. 受入シナリオの起案（Gherkin。US-13・US-14、縦切りの E2E。論点 10 の救済と、不足・出荷済・未来日の拒否を含む）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 3. 設計の反映: <code>domain-model.md</code> 3.6（消し込みの契約、救済の規則）、<code>data-model.md</code>（V5 の確定）、<code>ui_design.md</code> A-11、<code>user_story.md</code> の US-14（受入条件の読み替え。B2）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 1. この計画の Plan Approval（人）。2026-12-26 に、第 8 章の提案どおりで承認（k2works。「Bolt 4 を提案どおりで承認」）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 2. 受入シナリオの起案（Gherkin。US-13・US-14、縦切りの E2E。論点 10 の救済と、不足・出荷済・未来日の拒否を含む）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 3. 設計の反映: <code>domain-model.md</code> 3.6（消し込みの契約、救済の規則）、<code>data-model.md</code>（V5 の確定）、<code>ui_design.md</code> A-11、<code>user_story.md</code> の US-14（受入条件の読み替え。B2）</li>
 </ul>
 <h3 id="bolt-3">前提の整備（Bolt 3 のレビューへの対応。方針は承認済み）<a class="headerlink" href="#bolt-3" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 4. H2: dev・test 以外で既定の OTP 暗号化鍵を使うと起動を失敗させる（TDD。prod の起動テストを足す）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 5. H3: OTP を未登録のアカウントの扱い（初回のログインで OTP の登録を必須にする、またはワンタイム登録トークン）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 6. H4: ロックの DoS への対策（同一のログイン ID への失敗の上限は残し、IP・時間あたりの試行を抑える。方式は承認項目）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 7. ガードレール（人が承認したら <code>CLAUDE.md</code>・<code>PROJECT.md</code> に反映）: 「コミットするテストは作ったデータを自分で消す」「設定ファイルの変更は該当プロファイルの起動で確かめる」</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 4. H2: dev・test 以外で既定の OTP 暗号化鍵を使うと起動を失敗させる（TDD。prod の起動テストを足す）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 5. H3: OTP を未登録のアカウントの扱い（初回のログインで OTP の登録を必須にする、またはワンタイム登録トークン）— 実装はすでに登録の画面へ送っていた。受入シナリオで守った</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 6. H4（A 案で承認、2026-12-26。送信元ごとに失敗を数え、上限で受け付けない）: ロックの DoS への対策（同一のログイン ID への失敗の上限は残し、IP・時間あたりの試行を抑える。方式は承認項目）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 7. ガードレール（承認済み。<code>CLAUDE.md</code> に反映）（人が承認したら <code>CLAUDE.md</code>・<code>PROJECT.md</code> に反映）: 「コミットするテストは作ったデータを自分で消す」「設定ファイルの変更は該当プロファイルの起動で確かめる」</li>
 </ul>
 <h3 id="_2">在庫と受注の契約（出荷の土台）<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 8. ステップ定義の骨格を置く（赤）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 9. <code>Order.ship()</code>（受注済 → 出荷済のみ。出荷済の再実行は拒否）と、<code>OrderService.markShipped</code>、出荷対象の読み取り（TDD）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 10. <code>ItemStock.consume</code>（期限の近いロットから減らし、確保を削除。足りなければ拒否し、不足を返す。<strong>ADR-0003 の例と、性質テスト（jqwik）</strong>: 消し込み後の在庫 = 消し込み前 − 確保。ロットが負にならない）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 11. <code>StockService.consume</code>（契約。DTO のみ）と、楽観ロック（<code>version</code>）の競合の扱い</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 8. ステップ定義の骨格を置く（赤）— 実施せず。ステップ定義は実装の後に書いた（ふりかえりの対象）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 9. <code>Order.ship()</code>（受注済 → 出荷済のみ。出荷済の再実行は拒否）と、<code>OrderService.markShipped</code>、出荷対象の読み取り（TDD）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 10. <code>ItemStock.consume</code>（期限の近いロットから減らし、確保を削除。足りなければ拒否し、不足を返す。<strong>ADR-0003 の例と、性質テスト（jqwik）</strong>: 消し込み後の在庫 = 消し込み前 − 確保。ロットが負にならない）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 11. <code>StockService.consume</code>（契約。DTO のみ）と、楽観ロック（<code>version</code>）の競合の扱い</li>
 </ul>
 <h3 id="unit-shipping">unit-shipping<a class="headerlink" href="#unit-shipping" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 12. スキーマ <code>V5__shipping.sql</code>（確認必須。最後の承認）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 13. <code>Shipment</code> と永続化（MyBatis。H2 と PostgreSQL の結合テスト）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 14. <code>ShippingService.register</code>（受注・在庫・出荷の 1 トランザクション。冪等性。並行テスト: 同じ受注の同時の出荷は 1 件）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 15. <code>ShippingService.shippingTargets</code>（出荷対象・必要数量・不足・出荷漏れ）</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 16. 画面 A-11（一覧、確認、PRG）、<code>SecurityConfig</code> に <code>/admin/shipments/**</code> の認可、ナビゲーション</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 17. 縦切りの E2E（注文 → 確保 → 発注 → 入荷 → 出荷。BDD）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 12. スキーマ <code>V5__shipping.sql</code>（確認必須。最後の承認）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 13. <code>Shipment</code> と永続化（MyBatis。H2 と PostgreSQL の結合テスト）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 14. <code>ShippingService.register</code>（受注・在庫・出荷の 1 トランザクション。冪等性。並行テスト: 同じ受注の同時の出荷は 1 件）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 15. <code>ShippingService.shippingTargets</code>（出荷対象・必要数量・不足・出荷漏れ）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 16. 画面 A-11（一覧、確認、PRG）、<code>SecurityConfig</code> に <code>/admin/shipments/**</code> の認可、ナビゲーション</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 17. 縦切りの E2E（注文 → 確保 → 発注 → 入荷 → 出荷。BDD）</li>
 </ul>
 <h3 id="_3">検証と仕上げ<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 18. ArchUnit（依存 DAG に shipping を足す。認証なしの経路の検査）、<code>AccessControlTest</code> の行列に出荷を足す</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 19. 検証: JaCoCo（ドメイン 90% 以上）、PIT（変異スコア 80% 以上）、<code>./gradlew build jigReports schemaspy pitest</code>、<code>okf:check</code></li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 20. 画面の手動確認（<code>bootRun</code>。登録 → 出荷対象 → 出荷 → 在庫推移）。Bolt 3 の未了の手動確認もあわせて行う</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> 21. 設計ドキュメントの同期（<code>domain-model.md</code>、<code>data-model.md</code>、<code>ui_design.md</code>、<code>test_strategy.md</code>）、運用手順書（デモ環境の「認証」の記述の見直し。Bolt 3 の積み残し H5）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 18. ArchUnit（依存 DAG に shipping を足す。認証なしの経路の検査）、<code>AccessControlTest</code> の行列に出荷を足す</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 19. 検証: JaCoCo（ドメイン 90% 以上）、PIT（変異スコア 80% 以上）、<code>./gradlew build jigReports schemaspy pitest</code>、<code>okf:check</code></li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 20. 画面の手動確認（出荷一覧のログインから表示まで <code>curl</code> で確認。Bolt 3 の画面の目視は未了）（<code>bootRun</code>。登録 → 出荷対象 → 出荷 → 在庫推移）。Bolt 3 の未了の手動確認もあわせて行う</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> 21. 設計ドキュメントの同期（<code>domain-model.md</code>、<code>data-model.md</code>、<code>ui_design.md</code>、<code>test_strategy.md</code>）、運用手順書（デモ環境の「認証」の記述の見直し。Bolt 3 の積み残し H5）</li>
 </ul>
 <h3 id="_4">ふりかえり<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
@@ -6168,6 +6168,7 @@
 </tbody>
 </table>
 <h2 id="8-plan-approval">8. 人の判断が必要な点（Plan Approval で）<a class="headerlink" href="#8-plan-approval" title="Permanent link">&para;</a></h2>
+<p><strong>2026-12-26 に、7 項目すべて提案どおりで承認された。</strong> 項目 6（スキーマ V5・認可・認証まわり）は、方針の承認で、実装後の最後の一覧で事後の承認を受ける。項目 7（クラウドの選定）は承認の対象外で、未決のまま。</p>
 <table>
 <thead>
 <tr>

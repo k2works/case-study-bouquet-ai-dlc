@@ -192,7 +192,7 @@
 <polygon fill="#ffffff" stroke="transparent" points="535.5,-38.7 535.5,-55.7 585.5,-55.7 585.5,-38.7 535.5,-38.7"/>
 <text text-anchor="start" x="557.4431" y="-43.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
 <polygon fill="#ffffff" stroke="transparent" points="585.5,-38.7 585.5,-55.7 643.5,-55.7 643.5,-38.7 585.5,-38.7"/>
-<text text-anchor="start" x="625.9053" y="-43.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">1 &gt;</text>
+<text text-anchor="start" x="625.9053" y="-43.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">2 &gt;</text>
 <polygon fill="#000000" stroke="#000000" points="535.5,-38.7 535.5,-55.7 535.5,-55.7 535.5,-38.7 535.5,-38.7"/>
 <polygon fill="#000000" stroke="#000000" points="585.5,-38.7 585.5,-55.7 585.5,-55.7 585.5,-38.7 585.5,-38.7"/>
 </a>
@@ -240,32 +240,64 @@
 <g id="node7" class="node">
 <title>ord_order_line</title>
 <g id="a_node7"><a xlink:href="../../tables/ord_order_line.html" xlink:title="ord_order_line" target="_top">
-<polygon fill="#ffffff" stroke="transparent" points="693,-191.2 693,-252.2 836,-252.2 836,-191.2 693,-191.2"/>
-<polygon fill="#f5f5f5" stroke="transparent" points="693.5,-228.7 693.5,-251.7 836.5,-251.7 836.5,-228.7 693.5,-228.7"/>
-<polygon fill="none" stroke="#000000" points="693.5,-228.7 693.5,-251.7 836.5,-251.7 836.5,-228.7 693.5,-228.7"/>
-<text text-anchor="start" x="698.5" y="-237.3" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00" fill="#000000">ord_order_line</text>
-<text text-anchor="start" x="802.0219" y="-236.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">[table]</text>
-<polygon fill="none" stroke="#000000" points="693.5,-209.7 693.5,-228.7 836.5,-228.7 836.5,-209.7 693.5,-209.7"/>
-<text text-anchor="start" x="696.5" y="-215.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">...</text>
-<polygon fill="#ffffff" stroke="transparent" points="693.5,-190.7 693.5,-209.7 836.5,-209.7 836.5,-190.7 693.5,-190.7"/>
-<polygon fill="none" stroke="#000000" points="693.5,-190.7 693.5,-209.7 836.5,-209.7 836.5,-190.7 693.5,-190.7"/>
-<polygon fill="#ffffff" stroke="transparent" points="694.5,-191.7 694.5,-208.7 747.5,-208.7 747.5,-191.7 694.5,-191.7"/>
-<text text-anchor="start" x="696.5" y="-196.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">&lt; 1</text>
-<polygon fill="#ffffff" stroke="transparent" points="747.5,-191.7 747.5,-208.7 791.5,-208.7 791.5,-191.7 747.5,-191.7"/>
-<text text-anchor="start" x="766.4431" y="-196.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
-<polygon fill="#ffffff" stroke="transparent" points="791.5,-191.7 791.5,-208.7 835.5,-208.7 835.5,-191.7 791.5,-191.7"/>
-<text text-anchor="start" x="827.3862" y="-196.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
-<polygon fill="#000000" stroke="#000000" points="747.5,-191.7 747.5,-208.7 747.5,-208.7 747.5,-191.7 747.5,-191.7"/>
-<polygon fill="#000000" stroke="#000000" points="791.5,-191.7 791.5,-208.7 791.5,-208.7 791.5,-191.7 791.5,-191.7"/>
+<polygon fill="#ffffff" stroke="transparent" points="693,-232.2 693,-293.2 836,-293.2 836,-232.2 693,-232.2"/>
+<polygon fill="#f5f5f5" stroke="transparent" points="693.5,-269.7 693.5,-292.7 836.5,-292.7 836.5,-269.7 693.5,-269.7"/>
+<polygon fill="none" stroke="#000000" points="693.5,-269.7 693.5,-292.7 836.5,-292.7 836.5,-269.7 693.5,-269.7"/>
+<text text-anchor="start" x="698.5" y="-278.3" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00" fill="#000000">ord_order_line</text>
+<text text-anchor="start" x="802.0219" y="-277.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">[table]</text>
+<polygon fill="none" stroke="#000000" points="693.5,-250.7 693.5,-269.7 836.5,-269.7 836.5,-250.7 693.5,-250.7"/>
+<text text-anchor="start" x="696.5" y="-256.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">...</text>
+<polygon fill="#ffffff" stroke="transparent" points="693.5,-231.7 693.5,-250.7 836.5,-250.7 836.5,-231.7 693.5,-231.7"/>
+<polygon fill="none" stroke="#000000" points="693.5,-231.7 693.5,-250.7 836.5,-250.7 836.5,-231.7 693.5,-231.7"/>
+<polygon fill="#ffffff" stroke="transparent" points="694.5,-232.7 694.5,-249.7 747.5,-249.7 747.5,-232.7 694.5,-232.7"/>
+<text text-anchor="start" x="696.5" y="-237.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">&lt; 1</text>
+<polygon fill="#ffffff" stroke="transparent" points="747.5,-232.7 747.5,-249.7 791.5,-249.7 791.5,-232.7 747.5,-232.7"/>
+<text text-anchor="start" x="766.4431" y="-237.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
+<polygon fill="#ffffff" stroke="transparent" points="791.5,-232.7 791.5,-249.7 835.5,-249.7 835.5,-232.7 791.5,-232.7"/>
+<text text-anchor="start" x="827.3862" y="-237.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
+<polygon fill="#000000" stroke="#000000" points="747.5,-232.7 747.5,-249.7 747.5,-249.7 747.5,-232.7 747.5,-232.7"/>
+<polygon fill="#000000" stroke="#000000" points="791.5,-232.7 791.5,-249.7 791.5,-249.7 791.5,-232.7 791.5,-232.7"/>
 </a>
 </g>
 </g>
 <!-- ord_order_line&#45;&gt;ord_order -->
 <g id="edge6" class="edge">
 <title>ord_order_line:w&#45;&gt;ord_order:e</title>
-<path fill="none" stroke="#000000" d="M678.9909,-218.7C667.6774,-218.7 660.4931,-218.7 644.5,-218.7"/>
-<polygon fill="#000000" stroke="#000000" points="685.5,-218.7001 693.5,-222.3 689.5,-218.7 693.5,-218.7 693.5,-218.7 693.5,-218.7 689.5,-218.7 693.5,-215.1 685.5,-218.7001 685.5,-218.7001"/>
-<ellipse fill="none" stroke="#000000" cx="682.3" cy="-218.7001" rx="3.2" ry="3.2"/>
+<path fill="none" stroke="#000000" d="M679.6819,-254.9968C666.7811,-244.2274 666.9061,-218.7 644.5,-218.7"/>
+<polygon fill="#000000" stroke="#000000" points="685.9267,-257.1222 692.34,-263.108 689.7133,-258.4111 693.5,-259.7 693.5,-259.7 693.5,-259.7 689.7133,-258.4111 694.66,-256.292 685.9267,-257.1222 685.9267,-257.1222"/>
+<ellipse fill="none" stroke="#000000" cx="682.8973" cy="-256.0911" rx="3.2" ry="3.2"/>
+</g>
+<!-- shp_shipment -->
+<g id="node8" class="node">
+<title>shp_shipment</title>
+<g id="a_node8"><a xlink:href="../../tables/shp_shipment.html" xlink:title="shp_shipment" target="_top">
+<polygon fill="#ffffff" stroke="transparent" points="694.5,-150.2 694.5,-211.2 834.5,-211.2 834.5,-150.2 694.5,-150.2"/>
+<polygon fill="#f5f5f5" stroke="transparent" points="694.5,-187.7 694.5,-210.7 834.5,-210.7 834.5,-187.7 694.5,-187.7"/>
+<polygon fill="none" stroke="#000000" points="694.5,-187.7 694.5,-210.7 834.5,-210.7 834.5,-187.7 694.5,-187.7"/>
+<text text-anchor="start" x="699.5" y="-196.3" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00" fill="#000000">shp_shipment</text>
+<text text-anchor="start" x="800.0219" y="-195.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">[table]</text>
+<polygon fill="none" stroke="#000000" points="694.5,-168.7 694.5,-187.7 834.5,-187.7 834.5,-168.7 694.5,-168.7"/>
+<text text-anchor="start" x="697.5" y="-174.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">...</text>
+<polygon fill="#ffffff" stroke="transparent" points="694.5,-149.7 694.5,-168.7 834.5,-168.7 834.5,-149.7 694.5,-149.7"/>
+<polygon fill="none" stroke="#000000" points="694.5,-149.7 694.5,-168.7 834.5,-168.7 834.5,-149.7 694.5,-149.7"/>
+<polygon fill="#ffffff" stroke="transparent" points="695.5,-150.7 695.5,-167.7 747.5,-167.7 747.5,-150.7 695.5,-150.7"/>
+<text text-anchor="start" x="697.5" y="-155.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">&lt; 1</text>
+<polygon fill="#ffffff" stroke="transparent" points="747.5,-150.7 747.5,-167.7 790.5,-167.7 790.5,-150.7 747.5,-150.7"/>
+<text text-anchor="start" x="765.9431" y="-155.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
+<polygon fill="#ffffff" stroke="transparent" points="790.5,-150.7 790.5,-167.7 833.5,-167.7 833.5,-150.7 790.5,-150.7"/>
+<text text-anchor="start" x="825.3862" y="-155.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
+<polygon fill="#000000" stroke="#000000" points="747.5,-150.7 747.5,-167.7 747.5,-167.7 747.5,-150.7 747.5,-150.7"/>
+<polygon fill="#000000" stroke="#000000" points="790.5,-150.7 790.5,-167.7 790.5,-167.7 790.5,-150.7 790.5,-150.7"/>
+</a>
+</g>
+</g>
+<!-- shp_shipment&#45;&gt;ord_order -->
+<g id="edge7" class="edge">
+<title>shp_shipment:w&#45;&gt;ord_order:e</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M684.3232,-179.9043C667.1484,-188.4205 669.1968,-218.7 644.5,-218.7"/>
+<polygon fill="#000000" stroke="#000000" points="692.8713,-173.96 694.5649,-181.7787 693.0012,-182.1174 691.3076,-174.2987 692.8713,-173.96"/>
+<polyline fill="none" stroke="#000000" points="694.5,-177.7 690.5907,-178.5468 "/>
+<ellipse fill="none" stroke="#000000" cx="687.4632" cy="-179.2243" rx="3.2" ry="3.2"/>
 </g>
 </g>
 </svg>

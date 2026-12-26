@@ -245,6 +245,19 @@ digraph "compactImpliedRelationshipsDiagram" {
     target="_top"
     tooltip="cat_product"
   ];
+  "shp_shipment" [
+   label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" BGCOLOR="#ffffff">
+      <TR><TD COLSPAN="3"  BGCOLOR="#f5f5f5"><TABLE BORDER="0" CELLSPACING="0"><TR><TD ALIGN="LEFT" FIXEDSIZE="TRUE" WIDTH="101" HEIGHT="16"><B>shp_shipment</B></TD><TD ALIGN="RIGHT">[table]</TD></TR></TABLE></TD></TR>
+      <TR><TD PORT="shipment_id" COLSPAN="3" ALIGN="LEFT"><TABLE BORDER="0" CELLSPACING="0" ALIGN="LEFT"><TR ALIGN="LEFT"><TD ALIGN="LEFT" FIXEDSIZE="TRUE" WIDTH="15" HEIGHT="16"><IMG SRC="../../images/primaryKeys.png"/></TD><TD ALIGN="LEFT" FIXEDSIZE="TRUE" WIDTH="101" HEIGHT="16">shipment_id</TD></TR></TABLE></TD></TR>
+      <TR><TD PORT="order_id" COLSPAN="3" BGCOLOR="#ffffff" ALIGN="LEFT"><TABLE BORDER="0" CELLSPACING="0" ALIGN="LEFT"><TR ALIGN="LEFT"><TD ALIGN="LEFT" FIXEDSIZE="TRUE" WIDTH="15" HEIGHT="16"><IMG SRC="../../images/foreignKeys.png"/></TD><TD ALIGN="LEFT" FIXEDSIZE="TRUE" WIDTH="101" HEIGHT="16">order_id</TD></TR></TABLE></TD></TR>
+      <TR><TD PORT="elipses" COLSPAN="3" ALIGN="LEFT">...</TD></TR>
+      <TR><TD ALIGN="LEFT" CELLPADDING="0" BGCOLOR="#ffffff" COLSPAN="3" ><TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0"><TR><TD ALIGN="LEFT" BGCOLOR="#ffffff">  </TD><VR/><TD ALIGN="CENTER" BGCOLOR="#ffffff">  </TD><VR/><TD ALIGN="RIGHT" BGCOLOR="#ffffff">  </TD></TR></TABLE></TD></TR>
+    </TABLE>>
+    URL="../../tables/shp_shipment.html"
+    target="_top"
+    tooltip="shp_shipment"
+  ];
   "acc_audit_log":"account_id":w -> "acc_account":"account_id":e [arrowhead=none dir=back arrowtail=crowodot style=dashed];
   "acc_recovery_code":"account_id":w -> "acc_account":"account_id":e [arrowhead=none dir=back arrowtail=crowodot];
   "cat_item":"supplier_id":w -> "cat_supplier":"supplier_id":e [arrowhead=none dir=back arrowtail=crowodot];
@@ -256,6 +269,7 @@ digraph "compactImpliedRelationshipsDiagram" {
   "ord_order_line":"order_id":w -> "ord_order":"order_id":e [arrowhead=none dir=back arrowtail=crowodot];
   "prc_arrival":"purchase_order_id":w -> "prc_purchase_order":"purchase_order_id":e [arrowhead=none dir=back arrowtail=teeodot];
   "prc_purchase_order":"supplier_id":w -> "cat_supplier":"supplier_id":e [arrowhead=none dir=back arrowtail=crowodot style=dashed];
+  "shp_shipment":"order_id":w -> "ord_order":"order_id":e [arrowhead=none dir=back arrowtail=teeodot style=dashed];
   "stk_disposal":"item_id":w -> "stk_item_stock":"item_id":e [arrowhead=none dir=back arrowtail=crowodot];
   "stk_disposal":"lot_id":w -> "stk_lot":"lot_id":e [arrowhead=none dir=back arrowtail=crowodot];
   "stk_expected_arrival":"item_id":w -> "stk_item_stock":"item_id":e [arrowhead=none dir=back arrowtail=crowodot];

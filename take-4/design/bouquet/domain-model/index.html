@@ -6232,12 +6232,12 @@
 <tbody>
 <tr>
 <td style="text-align: left;">出荷 <code>Shipment</code>（集約ルート）</td>
-<td style="text-align: left;">出荷 ID、受注 ID、出荷日</td>
-<td style="text-align: left;">受注 1 件につき出荷は 1 件。受注が受注済であること。出荷日は受注の出荷日</td>
+<td style="text-align: left;">出荷 ID、受注 ID、出荷日、登録した日時（<code>shippedAt</code>）</td>
+<td style="text-align: left;">受注 1 件につき出荷は 1 件（<code>order_id</code> の UNIQUE が最後の砦）。出荷日は受注の出荷日で、登録した日時は別に持つ（救済の登録で両者が異なる）。受注が受注済であること・出荷日が今日以前であることは、受注（<code>Order.ship</code>）が守る</td>
 </tr>
 </tbody>
 </table>
-<p>出荷の登録は、受注を出荷済にし、在庫を消し込み、確保を消すことを<strong>同一トランザクション</strong>で行う（契約: 在庫の減少）。出荷対象の一覧（出荷日が今日で受注済の受注）は、読み取りの合成（<code>unit-order</code> を参照）。過ぎた出荷の救済は論点 10 で未決。</p>
+<p>出荷の登録は、在庫を消し込み（確保を消す）、受注を出荷済にし、出荷の実績を保存することを<strong>同一トランザクション</strong>で行う（契約: 在庫の減少）。出荷日が過ぎて受注済のままの受注は、一覧に「出荷漏れ」として示し、救済として登録できる（論点 10。Bolt 4 で決定）。同時の二重の出荷は、負けた側を冪等な結果（すでに出荷済）で返す。実装: <code>ShippingService.register</code> は、受注の検査 → 在庫の消し込み（不足・確保なしは結果で返す）→ 受注の条件付き更新 → 出荷の保存の順で、1 トランザクション。</p>
 <h3 id="37-unit-date-change">3.7 unit-date-change（届け日変更）<a class="headerlink" href="#37-unit-date-change" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

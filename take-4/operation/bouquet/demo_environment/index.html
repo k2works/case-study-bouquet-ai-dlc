@@ -5789,7 +5789,7 @@
 </tr>
 <tr>
 <td style="text-align: left;">認証</td>
-<td style="text-align: left;"><strong>なし</strong>（公開。URL を知っていれば誰でも開ける。2026-12-25、k2works の決定。実データを入れない）</td>
+<td style="text-align: left;">パスワード + OTP（ADR-0007）。ただし下の自動入力により、URL を知っていれば誰でも経営者として入れる（公開。2026-12-25、k2works の決定。実データを入れない）</td>
 </tr>
 </tbody>
 </table>
@@ -5821,10 +5821,16 @@
 <li>値は <code>application.yml</code> の <code>dev</code> プロファイルにあります（<code>bouquet.account.demo-login</code>）。開発・デモ専用の公開の値で、実データを入れない環境に限ります。</li>
 <li><code>prod</code> では有効にできません（有効にすると起動を止めます）。本番の経営者は、従来どおり環境変数（<code>INITIAL_OWNER_LOGIN_ID</code>・<code>INITIAL_OWNER_PASSWORD</code>）から作ります。</li>
 <li>直前のログインから 30 秒以内は、同じ認証コードを再利用できないため拒まれます。少し待ってからページを開き直します。拒まれた回数は、ロックの回数に数えられます（5 回で 15 分）。</li>
-<li>デモ環境へは、配備すると反映されます。デモ環境の URL を知っていれば誰でも経営者として入れるため、<strong>実データを入れないこと</strong>を守ります。</li>
+<li>
+<p>デモ環境へは、配備すると反映されます。デモ環境の URL を知っていれば誰でも経営者として入れるため、<strong>実データを入れないこと</strong>を守ります。</p>
+</li>
+<li>
+<p>ログインの失敗は、送信元（IP）ごとにも数えます（Bolt 4・H4）。既定は 10 分で 20 回で、超えると、その送信元からのログインを受け付けず <code>/login?throttled</code> へ戻します（設定: <code>bouquet.account.login-throttle.max-failures</code>・<code>window-minutes</code>）。記録はメモリだけで、再起動で消えます。締め出されたときは、10 分待つか、デモ環境を再起動します。送信元は <code>X-Forwarded-For</code> から求めるため、Heroku のルーターが付けた値を信頼しています（他の配備では前提を確かめること）。</p>
+</li>
 </ul>
 <blockquote>
-<p>Bolt 1 の前提 P2（認証なし・公開環境に出さない）の<strong>デモ環境に限った例外</strong>です。認証方式（未確定事項 6）の決定後に見直します。</p>
+<p>認証は Bolt 3 で実装済み（ADR-0007）です。この自動入力は、実データのないデモ環境に限った例外で、公開の資格情報を画面に入れています。実データを入れる環境では無効にします（<code>prod</code> では起動を止めます）。
+出荷（<code>/admin/shipments</code>）はフローリストと経営者だけが開けます。デモ環境は経営者で入るので、画面を確かめられます。</p>
 </blockquote>
 <h2 id="_1">構成<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <ul>

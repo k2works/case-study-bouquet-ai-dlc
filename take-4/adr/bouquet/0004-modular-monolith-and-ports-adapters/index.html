@@ -2807,6 +2807,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#2026-12-26" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        追記（2026-12-26）: ロックの取得順序
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5856,6 +5867,8 @@
 <li>画面の認可（ロール）は、各 Unit の画面が Spring Security の設定で守られる。認可の設定は adapter の層に置き、ドメインは Spring Security に依存しない</li>
 <li>依存検査に account を加える（account は他の Unit に依存しない。stock・procurement・catalog は account に依存しない）</li>
 </ul>
+<h2 id="2026-12-26">追記（2026-12-26）: ロックの取得順序<a class="headerlink" href="#2026-12-26" title="Permanent link">&para;</a></h2>
+<p>Unit をまたぐ 1 トランザクションで複数の行をロックするときは、<strong>在庫（<code>stk_item_stock</code>）→ 受注（<code>ord_order</code>）</strong> の順で取る（受注の確定 <code>OrderService.place</code> と、出荷の登録 <code>ShippingService.register</code> が、この順）。逆の順で取る処理を足すと、デッドロックの原因になる。届け日変更（Bolt 6）など、新しい処理もこの順に合わせる。</p>
 <h2 id="_8">コンプライアンス<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
 <p>Unit 間の依存が Unit 定義の DAG と一致することを、依存検査（アーキテクチャのテスト）で確かめる。</p>
 <h2 id="_9">備考<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>

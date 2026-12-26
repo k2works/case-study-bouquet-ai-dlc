@@ -5705,6 +5705,15 @@
 <li>OTP のシークレット、リカバリコード、パスワードのハッシュという機微な情報を保存する。保存と運用の設計が要る</li>
 <li>Spring Security の導入は、新しい依存の追加になる（承認済み）。OTP のライブラリは別に承認を得る</li>
 </ul>
+<h2 id="2026-12-26-h4">追記（2026-12-26）: ログインの失敗の送信元ごとの抑制（H4）と、意図的な負債<a class="headerlink" href="#2026-12-26-h4" title="Permanent link">&para;</a></h2>
+<p>同じ送信元（IP）から、10 分で 20 回（設定で変更可）ログインに失敗すると、その送信元の <code>POST /login</code> を受け付けない（アカウントのロックは別に残す）。ロックを使った妨害（1 つの送信元から多数のアカウントをロックする）を抑える。実装は <code>LoginAttemptLimiter</code>・<code>LoginThrottleFilter</code>（Bolt 4。方式 A、2026-12-26 承認）。</p>
+<p><strong>意図的な負債</strong>（Bolt 4 のレビューより）:</p>
+<ul>
+<li>記録はメモリだけ。インスタンスが N 台なら実際の上限は N 倍になり、再起動で消える。複数台にするときは、DB や Redis に置くか、前段の WAF で抑える。</li>
+<li>送信元は <code>getRemoteAddr()</code> で、<code>forward-headers-strategy: framework</code> により <code>X-Forwarded-For</code> の値になる。<strong>信頼できるプロキシ（Heroku のルーター）がこのヘッダを付け直す前提</strong>。プロキシを通らずに外へ出る構成では、ヘッダの偽装で回避できる。プロキシが転送しない構成では、全員が同じ送信元になり、サービス全体がログインできなくなる。配備の構成を変えるときは、この前提を確かめる。</li>
+<li>NAT の内側では、店舗全体が同じ送信元になり、1 人の失敗で全員が締め出される可能性がある。</li>
+<li>追跡する送信元は 10,000 件まで（超えると期限切れの記録を掃除する）。</li>
+</ul>
 <h2 id="_8">コンプライアンス<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
 <ul>
 <li>認証なしで到達できる画面は、ログインの画面と静的ファイルだけにする。ArchUnit または結合テストで検査する</li>

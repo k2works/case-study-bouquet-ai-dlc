@@ -6428,11 +6428,12 @@
 <ul class="task-list">
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 出荷日が当日で状態「受注済」の受注がある、When 出荷を登録する、Then 出荷が登録され、受注が「出荷済」になる</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 出荷が登録された、When 在庫を確認する、Then 商品構成の単品と数量だけ在庫が減り、品質維持期限の近い在庫から使われている</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 受注がすでに「出荷済」である、When 出荷を登録する、Then 登録されない</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 出荷日が当日でない、When 出荷を登録する、Then 登録されない</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 受注がすでに「出荷済」である、When 出荷を登録する、Then 二重には登録されず、在庫も二重に減らない（「すでに出荷済」と返す）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 出荷日が今日より後である、When 出荷を登録する、Then 登録されない（出荷日が過ぎて受注済のままの受注は、救済として登録できる。論点 10。Bolt 4 で読み替え、承認済み）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 同じ受注の出荷が同時に登録された、When 処理が終わる、Then 出荷は 1 件だけで、在庫が減るのは 1 回だけ。負けた側は「すでに出荷済」と返る</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 在庫が商品構成の数量に足りない、When 出荷を登録する、Then 出荷は登録されず、不足する単品が示される</li>
 </ul>
-<p><strong>AI の仮定</strong>: 在庫を品質維持期限の近いものから使うことは未確認。</p>
+<p><strong>確認済み</strong>: 在庫を品質維持期限の近いものから使うことは、ADR-0003 の決定で、現場の慣行とも合っている（Bolt 4 のレビューで確認）。</p>
 <h2 id="unit-unit-customer">Unit: unit-customer<a class="headerlink" href="#unit-unit-customer" title="Permanent link">&para;</a></h2>
 <h3 id="us-15">US-15 過去の届け先をコピーして注文する<a class="headerlink" href="#us-15" title="Permanent link">&para;</a></h3>
 <p><strong>ユースケース</strong>: UC-04</p>

@@ -3,14 +3,15 @@ acc_account
 cat_product
 cat_supplier
 cus_customer
+ord_order
 cat_item
 prc_purchase_order
 stk_lot
-ord_order
 acc_audit_log
 acc_recovery_code
 ord_order_line
 prc_arrival
+shp_shipment
 stk_expected_arrival
 stk_reservation
 cat_product_composition
