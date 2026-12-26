@@ -78,6 +78,46 @@ class SourceRulesTest {
     assertThat("select * from inventory.item_stock").doesNotContainPattern(others);
   }
 
+  /** import の行です。 */
+  private static final Pattern IMPORT = Pattern.compile("(?m)^import\\s+(?:static\\s+)?([\\w.]+)");
+
+  @ParameterizedTest
+  @ValueSource(strings = {"ChartScale", "StockChart", "ChartSummary", "ChartText"})
+  @Tag("u9")
+  void グラフの部品は_java_と_projection_screen_の型だけを使う_NFR11_25(String name) {
+    String source = read(MAIN.resolve("java/com/bouquet/staffconsole/" + name + ".java"));
+
+    List<String> imports = IMPORT.matcher(source).results().map(m -> m.group(1)).toList();
+
+    assertThat(imports)
+        .allSatisfy(type ->
+            assertThat(type)
+                .matches("java\\..+|com\\.bouquet\\.projection\\.screen\\.[A-Z]\\w*(\\.\\w+)*"));
+  }
+
+  @Test
+  @Tag("u9")
+  void 検査は_グラフの部品の外の_import_を見つけられる() {
+    List<String> imports =
+        IMPORT
+            .matcher("import java.util.List;\nimport com.bouquet.projection.internal.Stock;\n")
+            .results()
+            .map(m -> m.group(1))
+            .toList();
+
+    assertThat(imports).containsExactly("java.util.List", "com.bouquet.projection.internal.Stock");
+    assertThat("com.bouquet.projection.internal.Stock")
+        .doesNotMatch("java\\..+|com\\.bouquet\\.projection\\.screen\\.[A-Z]\\w*(\\.\\w+)*");
+  }
+
+  @Test
+  @Tag("u9")
+  void グラフは_データベースの手順_V8_を足さない_NFR1_44() {
+    assertThat(filesUnder(MAIN.resolve("resources/db/migration"), ".sql"))
+        .extracting(file -> file.getFileName().toString())
+        .noneMatch(name -> name.startsWith("V8__"));
+  }
+
   private static Pattern schemasOtherThan(String module) {
     String names = String.join("|", SCHEMAS.stream().filter(s -> !s.equals(module)).toList());
     return Pattern.compile(
