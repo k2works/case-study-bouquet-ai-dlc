@@ -4,7 +4,7 @@ title: "データモデル - フレール・メモワール WEB ショップシ�
 description: "概念データモデルと論理データモデル（テーブル定義・制約・索引・ER 図）。ドメインモデルの集約に対応させ、Unit ごとの表の接頭辞、Unit をまたぐ参照の方針、H2 と PostgreSQL の両方で通る型の方針を定める。"
 tags: [design, data-model]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T12:00:00Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T08:52:33Z }
 ---
 
 # データモデル - フレール・メモワール WEB ショップシステム
@@ -119,9 +119,19 @@ package "unit-customer" {
   entity cus_customer {
     * customer_id : BIGINT <<PK>>
     --
+    account_id : BIGINT <<UK>>
     * name : VARCHAR(100)
     contact : VARCHAR(200)
   }
+  entity cus_destination {
+    * destination_id : BIGINT <<PK>>
+    --
+    * customer_id : BIGINT <<FK>>
+    * name : VARCHAR(100)
+    * address : VARCHAR(300)
+    * phone : VARCHAR(30)
+  }
+  cus_customer ||--o{ cus_destination
 }
 
 package "unit-order" {
@@ -315,9 +325,20 @@ Unit をまたぐ参照（外部キーなし。方針 2）:
 | :--- | :--- | :--- | :--- |
 | customer_id | BIGINT | PK、自動採番 | 得意先 ID |
 | name | VARCHAR(100) | NOT NULL | 氏名 |
-| contact | VARCHAR(200) | NULL 可 | 連絡先。認証の属性（パスワードのハッシュ、OTP のシークレットなど）は、認証方式の決定（ADR-0007）にもとづき、Bolt 3 で `acc_` の表として設計する（[Bolt 3 計画](../../development/bouquet/bolt_3_plan.md)の ER 図の提案） |
+| account_id | BIGINT | NULL 可、UNIQUE | 認証のアカウント（`acc_account`。外部キーなし）。電話の客（ログインなし）は NULL（V6。ADR-0009）。UNIQUE は NULL を複数許す |
+| contact | VARCHAR(200) | NULL 可 | 連絡先。電話の客は必須（ドメインで守る）。認証の属性（パスワードのハッシュ、OTP のシークレットなど）は、認証方式の決定（ADR-0007）にもとづき、Bolt 3 で `acc_` の表として設計する（[Bolt 3 計画](../../development/bouquet/bolt_3_plan.md)の ER 図の提案） |
 
-フェーズ 3 で、届け先の履歴の表（`cus_destination`）を追加する（US-15）。
+**cus_destination**（Bolt 6。V6。US-15）
+
+| 列 | 型 | 制約 | 説明 |
+| :--- | :--- | :--- | :--- |
+| destination_id | BIGINT | PK、自動採番 | 届け先 ID（コピー・削除の指定に使う） |
+| customer_id | BIGINT | NOT NULL、FK → cus_customer | 得意先（同じ Unit の中なので外部キーを張る） |
+| name | VARCHAR(100) | NOT NULL | 届け先の氏名 |
+| address | VARCHAR(300) | NOT NULL | 届け先の住所 |
+| phone | VARCHAR(30) | NOT NULL | 届け先の電話番号 |
+
+UNIQUE (customer_id, name, address, phone)。同じ内容は 1 件にまとまる（注文の同時成立でも重複しない最後の砦。保存は得意先の行ロックで直列にする）。V6 で、既存の受注（`ord_order`）の届け先を、得意先ごとに初期化する。
 
 #### unit-stock（Bolt 2）
 
@@ -493,7 +514,8 @@ Flyway（`src/main/resources/db/migration`）。**各ファイルの作成は、
 | V3 | `V3__account.sql` | acc_account、acc_recovery_code、acc_audit_log（認証。ADR-0007） | 3 |
 | V4 | `V4__customer_order.sql` | cus_customer、ord_order（`order_key` UNIQUE、受注 ID は `ord_order_id_seq` で先に採番）、ord_order_line | 3 |
 | V5 | `V5__shipping.sql` | shp_shipment | 4 |
-| V6 以降 | フェーズ 2・3 | 論点の決定後（dch_date_change_request、cus_destination など） | 5・6 |
+| V6 | `V6__customer_management.sql` | cus_customer.account_id を NULL 可に、cus_destination（既存の受注の届け先で初期化） | 6 |
+| V7 以降 | フェーズ 2・3 | 論点の決定後（dch_date_change_request など） | 7 |
 
 - 開発（H2）と本番（PostgreSQL）で同じ SQL。ファイルごとに、PostgreSQL（SchemaSpy のタスク）と H2（結合テスト）の両方で通ることを確かめる。
 - 破壊的な変更（列の削除、型の変更）は、2 段階（利用をやめる → 削除）に分ける（運用要件）。

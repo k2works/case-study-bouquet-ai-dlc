@@ -4,7 +4,7 @@ title: "デモ環境手順書（Heroku）"
 description: "bouquet のデモ環境（Heroku bouquet-demo、Eco dyno、H2）の構成、配備、確認、停止の手順。Java アプリケーションデモ環境構築ガイドの値を埋めたもの。"
 tags: [operation, demo, heroku]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T07:17:27Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T08:52:33Z }
 ---
 
 # デモ環境手順書（Heroku）
@@ -53,6 +53,8 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T07:17:27Z }
 | 在庫 | 今日入荷した 7 単品のロット。ガーベラは仕入先の欠品で発注より 10 本少ない（入荷の差異） |
 | 入荷待ち | 赤バラ・ガーベラ・カスミソウ・白ユリの発注済（在庫の推移に入荷予定として出る） |
 | 得意先 | `demo-customer-1`〜`demo-customer-3`（パスワード `demo-customer-password`。山田・佐藤・鈴木） |
+| 電話の客（Bolt 6） | 「高田 聡」（連絡先 090-0000-0009。ログインなし）。電話注文の検索（`/admin/orders/new?q=高田`）と得意先の管理（`/admin/customers`）で見える。架空のサンプル |
+| 届け先の履歴（Bolt 6） | `demo-customer-1`（山田）は、注文で保存された「山田 一郎」「山田 春子」と、契約で足した「山田 太郎」の 3 件。注文画面の「過去の届け先から選ぶ」で見える |
 | 受注 | 8 件。今日出す 5 件（届け日は明日。うち 1 件は出荷済）と、これから出す 3 件 |
 | 不足 | 白ユリが輸送中に傷み（廃棄 3 本）、今日出す白ユリの 2 件ぶん（10 本）に足りない。出荷の画面に「不足」が出る |
 

@@ -4,7 +4,7 @@ title: "ドメインモデル - フレール・メモワール WEB ショップ�
 description: "ユビキタス言語、Unit（境界付けられたコンテキスト）の戦略的分類、エンティティ・値オブジェクト・集約・不変条件・ドメインサービス、Unit 間の参照の方針を定めたドメインモデル設計。確保の判定は ADR-0003 に従う。"
 tags: [design, domain-model]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T07:17:27Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T08:52:33Z }
 ---
 
 # ドメインモデル - フレール・メモワール WEB ショップシステム
@@ -265,10 +265,11 @@ order *-- "1..*" line
 
 | 集約 | 内容 | 不変条件 |
 | :--- | :--- | :--- |
-| 得意先 `Customer`（集約ルート） | 得意先 ID、氏名、連絡先。**識別スライス（フェーズ 1）**は、ID の発行と照合のみ（ADR-0002）。登録・ログインの具体は認証方式（未確定事項 6）の決定後 | 氏名が必須。個人に限る（BR-09） |
-| 届け先（`Destination`。フェーズ 3） | 得意先に紐づく届け先の履歴。US-15 で受注の届け先を複写して再利用する | 得意先に属する |
+| 得意先 `Customer`（集約ルート） | 得意先 ID、アカウント ID（NULL 可）、氏名、連絡先。ログインする得意先はアカウント ID を持つ（ADR-0007）。電話の客（H8）はアカウントを持たない（`registerWithoutAccount`。ADR-0009）。氏名・連絡先は修正できる（`update`。履歴は残さない） | 氏名が必須。個人に限る（BR-09）。アカウントのない得意先は連絡先が必須（200 文字以内） |
+| 届け先 `Destination`（値オブジェクト。Bolt 6） | 氏名・住所・電話番号の 3 つ組。得意先ごとに履歴を持つ（`cus_destination`）。注文の成立時に保存し、次の注文でコピーして使う（US-15）。保存した 1 件は `SavedDestination`（ID つき）で扱う | 3 つとも必須。同じ 3 つは 1 件にまとまる。得意先に属し、他の得意先からは読めず・消せない。受注は届け先を複写して持つので、削除しても過去の受注は変わらない |
+| 検索条件 `CustomerSearch`（値オブジェクト。Bolt 6） | 氏名・連絡先の部分一致（H8・US-16）。連絡先はハイフンと空白（半角・全角）を除き、英字は大文字・小文字を区別せずに比べる。一致の定義は `matches` が正（SQL との一致は結合テストで突き合わせる） | 検索語が空なら全員（上限 100 件） |
 
-unit-order は得意先を **得意先 ID** で参照する。注文履歴は、UI で unit-order から取得して合成する（ADR-0002）。
+unit-order は得意先を **得意先 ID** で参照する。注文履歴は、UI で unit-order から取得して合成する（ADR-0002）。得意先の詳細（A-16）の合成は、customer を知ってよい order 側の画面層（`AdminCustomerController`）に置く（ADR-0009）。注文の成立時、unit-order は `CustomerService.rememberDestination` で届け先を保存する（同じトランザクション。unit-order → unit-customer の向き）。
 
 ### 3.5 unit-procurement（発注と入荷）
 

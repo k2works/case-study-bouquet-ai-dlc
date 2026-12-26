@@ -1,6 +1,11 @@
 # Docs Update Log
 
 ## 2026-12-26
+* **Update**: [0009-customer-without-login-and-destinations](/adr/bouquet/0009-customer-without-login-and-destinations.md) を更新（claude-code/claude-sonnet-5-5）
+* **Update**: [demo_environment](/operation/bouquet/demo_environment.md) を更新（claude-code/claude-sonnet-5-5）
+* **Update**: [ui_design](/design/bouquet/ui_design.md) を更新（claude-code/claude-sonnet-5-5）
+* **Update**: [domain-model](/design/bouquet/domain-model.md) を更新（claude-code/claude-sonnet-5-5）
+* **Update**: [data-model](/design/bouquet/data-model.md) を更新（claude-code/claude-sonnet-5-5）
 * **Update**: [bolt_6_plan](/development/bouquet/bolt_6_plan.md) を更新（claude-code/claude-sonnet-5-5）
 * **Update**: [release_plan](/development/bouquet/release_plan.md) を更新（claude-code/claude-sonnet-5-5）
 * **Update**: [bolt_5_plan](/development/bouquet/bolt_5_plan.md) を更新（claude-code/claude-sonnet-5-5）
