@@ -81,7 +81,16 @@ public class AdminOrderController {
     /** 電話の客を登録して、その得意先で注文の入力へ進む。 */
     @PostMapping("/customers")
     public String registerCustomer(@ModelAttribute("phoneForm") CustomerForm form, BindingResult errors, Model model,
+                                   @RequestParam(defaultValue = "false") boolean confirmed,
                                    RedirectAttributes redirect) {
+        // 同じ連絡先の得意先がすでにいれば、登録せずに知らせる（二重になると、履歴と届け先が割れる）
+        if (!confirmed) {
+            List<CustomerService.CustomerSummary> same = customers.findSameContact(form.getContact());
+            if (!same.isEmpty()) {
+                model.addAttribute("duplicates", same);
+                return showSelect(model, null, form);
+            }
+        }
         long customerId;
         try {
             customerId = customers.registerPhoneCustomer(form.getName(), form.getContact());

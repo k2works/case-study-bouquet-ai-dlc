@@ -28,6 +28,16 @@
   </th:block>
 
   <h3>電話の客を登録する</h3>
+  <div th:if="${duplicates}" class="errors" role="alert">
+    <p>同じ連絡先の得意先がすでにいます。二重に登録すると、注文履歴と届け先が分かれてしまいます。</p>
+    <ul>
+      <li th:each="c : ${duplicates}">
+        <span th:text="${c.name()}">佐藤花子</span>（<span th:text="${c.contact()}">090-1234-5678</span>）
+        <a th:href="@{/admin/orders/new(customerId=${c.customerId()})}">この得意先で注文する</a>
+      </li>
+    </ul>
+    <p>別の人として登録する場合は、下の「それでも登録して注文へ進む」を押してください。</p>
+  </div>
   <form th:action="@{/admin/orders/customers}" th:object="${phoneForm}" method="post" novalidate>
     <div th:replace="~{fragments/messages :: errors}"></div>
     <label for="name">氏名（必須）</label>
@@ -36,7 +46,11 @@
     <label for="contact">連絡先（必須。電話番号など）</label>
     <input type="text" id="contact" th:field="*{contact}">
     <span class="error" th:errors="*{contact}"></span>
-    <button type="submit">登録して注文へ進む</button>
+    <button th:unless="${duplicates}" type="submit">登録して注文へ進む</button>
+    <th:block th:if="${duplicates}">
+      <input type="hidden" name="confirmed" value="true">
+      <button type="submit">それでも登録して注文へ進む</button>
+    </th:block>
   </form>
   <p><a th:href="@{/admin/orders}">受注一覧へ戻る</a></p>
 </main>

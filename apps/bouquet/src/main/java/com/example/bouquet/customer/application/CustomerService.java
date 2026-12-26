@@ -124,6 +124,21 @@ public class CustomerService {
         }
     }
 
+    /**
+     * 同じ連絡先の得意先を探す（電話の客の二重登録を防ぐための確認）。ハイフン・空白の違いは同じとみなし、
+     * 部分一致は同じとみなさない（連絡先が長いだけの別の得意先は含めない）。連絡先が空なら、いない。
+     */
+    @Transactional(readOnly = true)
+    public List<CustomerSummary> findSameContact(String contact) {
+        String wanted = CustomerSearch.normalize(contact == null ? "" : contact);
+        if (wanted.isEmpty()) {
+            return List.of();
+        }
+        return customers.search(CustomerSearch.of(contact)).stream()
+                .filter(c -> wanted.equals(CustomerSearch.normalize(c.contact() == null ? "" : c.contact())))
+                .map(CustomerService::summary).toList();
+    }
+
     /** 氏名・連絡先の部分一致で探す。検索語が空なら全員（上限の件数まで）。 */
     @Transactional(readOnly = true)
     public List<CustomerSummary> search(String keyword) {

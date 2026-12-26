@@ -79,6 +79,20 @@ class CustomerServiceTest {
     }
 
     @Test
+    void 同じ連絡先の得意先を探せる_ハイフンと空白の違いは同じとみなし_部分一致は同じとみなさない() {
+        long id = service.registerPhoneCustomer("佐藤花子", "090-1234-5678");
+        service.registerPhoneCustomer("鈴木一郎", "090-1234-56789");   // 連絡先が長いだけの別の客
+
+        assertThat(service.findSameContact("090 1234 5678")).extracting(CustomerService.CustomerSummary::customerId)
+                .containsExactly(id);
+        assertThat(service.findSameContact("09012345678")).extracting(CustomerService.CustomerSummary::customerId)
+                .containsExactly(id);
+        assertThat(service.findSameContact("090-0000-0000")).isEmpty();
+        assertThat(service.findSameContact(" ")).isEmpty();
+        assertThat(service.findSameContact(null)).isEmpty();
+    }
+
+    @Test
     void 電話の客は_連絡先と氏名が必須() {
         assertThatThrownBy(() -> service.registerPhoneCustomer("佐藤花子", " ")).isInstanceOf(CustomerViolation.class)
                 .extracting("field").isEqualTo("contact");

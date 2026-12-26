@@ -107,6 +107,28 @@ public class CustomerManagementSteps {
         }
     }
 
+    @ならば("^同じ連絡先の得意先「([^」]*)」がすでにいると知らされ、「([^」]*)」は登録されない$")
+    public void 同じ連絡先を知らされる(String existing, String attempted) throws Exception {
+        assertThat(result.getResponse().getStatus()).isEqualTo(200);
+        assertThat(page()).contains("同じ連絡先の得意先がすでにいます").contains(existing)
+                .contains("この得意先で注文する");
+        assertThat(ctx.hasCustomer(attempted)).as("警告のときは、登録されていないこと").isFalse();
+    }
+
+    @もし("^受注スタッフが氏名「([^」]*)」、連絡先「([^」]*)」で、同じ連絡先を確認したうえで電話の客を登録する$")
+    public void 確認したうえで登録する(String name, String contact) throws Exception {
+        result = actors.send(staff(), "/admin/orders/customers", true, "name", name, "contact", contact,
+                "confirmed", "true");
+        String location = result.getResponse().getHeader("Location");
+        assertThat(location).as("登録されて注文の入力へ進むこと").contains("customerId=");
+        ctx.rememberCustomer(name, Long.parseLong(location.substring(location.indexOf("customerId=") + 11)));
+    }
+
+    @ならば("^得意先「([^」]*)」が登録されている$")
+    public void 得意先が登録されている(String name) {
+        assertThat(ctx.hasCustomer(name)).isTrue();
+    }
+
     @ならば("電話の客の登録は拒否され、連絡先が必須であることが示される")
     public void 連絡先が必須である() throws Exception {
         assertThat(result.getResponse().getStatus()).isEqualTo(200);

@@ -30,6 +30,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -378,6 +379,31 @@ class OrderControllerTest {
                         .param("contact", "080-1111-2222"))
                 .andExpect(redirectedUrl("/admin/orders/new?customerId=8"))
                 .andExpect(flash().attribute("message", "電話の客を登録しました。注文を入力してください"));
+    }
+
+    @Test
+    void 同じ連絡先の得意先がいれば_登録せずに知らせ_その得意先で注文できる() throws Exception {
+        when(customers.findSameContact("080-1111-2222")).thenReturn(List.of(
+                new CustomerService.CustomerSummary(4L, "鈴木一郎", "080-1111-2222", false)));
+
+        mvc.perform(post("/admin/orders/customers").with(user("staff")).param("name", "鈴木一朗")
+                        .param("contact", "080-1111-2222"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("同じ連絡先の得意先がすでにいます")))
+                .andExpect(content().string(containsString("鈴木一郎")))
+                .andExpect(content().string(containsString("/admin/orders/new?customerId=4")))
+                .andExpect(content().string(containsString("name=\"confirmed\"")))
+                .andExpect(content().string(containsString("value=\"鈴木一朗\"")));
+        verify(customers, never()).registerPhoneCustomer(anyString(), anyString());
+    }
+
+    @Test
+    void 同じ連絡先の得意先がいても_それでも登録すると登録できる() throws Exception {
+        when(customers.registerPhoneCustomer("鈴木一朗", "080-1111-2222")).thenReturn(9L);
+
+        mvc.perform(post("/admin/orders/customers").with(user("staff")).param("name", "鈴木一朗")
+                        .param("contact", "080-1111-2222").param("confirmed", "true"))
+                .andExpect(redirectedUrl("/admin/orders/new?customerId=9"));
     }
 
     @Test
