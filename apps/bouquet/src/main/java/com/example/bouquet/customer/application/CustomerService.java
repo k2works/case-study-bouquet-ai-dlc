@@ -6,10 +6,14 @@ import com.example.bouquet.customer.domain.model.customer.Customer;
 import com.example.bouquet.customer.domain.model.customer.CustomerId;
 import com.example.bouquet.customer.domain.model.customer.CustomerName;
 import com.example.bouquet.customer.domain.model.customer.CustomerRepository;
+import com.example.bouquet.customer.domain.model.customer.CustomerSearch;
+import com.example.bouquet.customer.domain.model.customer.Destination;
+import com.example.bouquet.customer.domain.model.customer.SavedDestination;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -40,6 +44,26 @@ public class CustomerService {
 
     /** 得意先の要約。他の Unit に見せる値。 */
     public record CustomerInfo(long customerId, String name) {
+    }
+
+    /** 得意先の一覧・詳細の見出し。個人情報（氏名・連絡先）を含むので、文字列表現に出さない。 */
+    public record CustomerSummary(long customerId, String name, String contact, boolean hasAccount) {
+        @Override
+        public String toString() {
+            return "CustomerSummary[id=" + customerId + "]";
+        }
+    }
+
+    /** 得意先が保存している届け先（コピー・削除の指定に使う ID つき）。個人情報なので、文字列表現に出さない。 */
+    public record DestinationView(long destinationId, String name, String address, String phone) {
+        @Override
+        public String toString() {
+            return "DestinationView[id=" + destinationId + "]";
+        }
+    }
+
+    /** 得意先の詳細（情報と届け先）。注文履歴は、UI が unit-order から取得して合成する（ADR-0002）。 */
+    public record CustomerDetail(CustomerSummary summary, List<DestinationView> destinations) {
     }
 
     private final CustomerRepository customers;
@@ -87,5 +111,82 @@ public class CustomerService {
     public Optional<CustomerInfo> findInfo(long customerId) {
         return customers.findById(new CustomerId(customerId))
                 .map(c -> new CustomerInfo(c.id().value(), c.name().value()));
+    }
+
+    // ---- 管理（Bolt 6。H8・US-15・US-16） ----
+
+    /** ログインしない得意先（電話の客）を登録し、得意先 ID を返す。氏名・連絡先が必須。 */
+    public long registerPhoneCustomer(String name, String contact) {
+        try {
+            return customers.save(Customer.registerWithoutAccount(new CustomerName(name), contact)).id().value();
+        } catch (DomainViolation e) {
+            throw new CustomerViolation(e.field(), e.getMessage());
+        }
+    }
+
+    /** 氏名・連絡先の部分一致で探す。検索語が空なら全員（上限の件数まで）。 */
+    @Transactional(readOnly = true)
+    public List<CustomerSummary> search(String keyword) {
+        return customers.search(CustomerSearch.of(keyword)).stream().map(CustomerService::summary).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<CustomerDetail> detail(long customerId) {
+        return customers.findById(new CustomerId(customerId))
+                .map(c -> new CustomerDetail(summary(c), destinations(customerId)));
+    }
+
+    /** 氏名・連絡先を修正する。誤りがあれば何も更新しない。 */
+    public void update(long customerId, String name, String contact) {
+        Customer current = customers.findById(new CustomerId(customerId))
+                .orElseThrow(() -> new CustomerViolation("customerId", "得意先が見つかりません"));
+        try {
+            customers.update(current.update(new CustomerName(name), contact));
+        } catch (DomainViolation e) {
+            throw new CustomerViolation(e.field(), e.getMessage());
+        }
+    }
+
+    /**
+     * 届け先を得意先に保存する（注文の成立時に、unit-order が呼ぶ）。同じ内容は 1 件にまとまる（冪等）。
+     * 注文と同じトランザクションの中で呼ばれる。
+     */
+    public void rememberDestination(long customerId, String name, String address, String phone) {
+        Destination destination;
+        try {
+            destination = new Destination(name, address, phone);
+        } catch (DomainViolation e) {
+            throw new CustomerViolation(e.field(), e.getMessage());
+        }
+        if (customers.findById(new CustomerId(customerId)).isEmpty()) {
+            throw new CustomerViolation("customerId", "得意先が見つかりません");
+        }
+        customers.rememberDestination(new CustomerId(customerId), destination);
+    }
+
+    /** 得意先の届け先。新しく保存した順。 */
+    @Transactional(readOnly = true)
+    public List<DestinationView> destinations(long customerId) {
+        return customers.destinationsOf(new CustomerId(customerId)).stream().map(CustomerService::view).toList();
+    }
+
+    /** 得意先の届け先を 1 件。他の得意先の届け先は返さない。 */
+    @Transactional(readOnly = true)
+    public Optional<DestinationView> findDestination(long customerId, long destinationId) {
+        return customers.findDestination(new CustomerId(customerId), destinationId).map(CustomerService::view);
+    }
+
+    /** 届け先を削除する。過去の受注は届け先を複写して持つので、変わらない。消したら true。 */
+    public boolean deleteDestination(long customerId, long destinationId) {
+        return customers.deleteDestination(new CustomerId(customerId), destinationId);
+    }
+
+    private static CustomerSummary summary(Customer c) {
+        return new CustomerSummary(c.id().value(), c.name().value(), c.contact(), c.hasAccount());
+    }
+
+    private static DestinationView view(SavedDestination saved) {
+        Destination d = saved.destination();
+        return new DestinationView(saved.id(), d.name(), d.address(), d.phone());
     }
 }

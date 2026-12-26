@@ -62,4 +62,97 @@ class CustomerServiceTest {
         assertThat(service.findCustomerId("nobody")).isEmpty();
         assertThat(service.findInfo(9999L)).isEmpty();
     }
+
+    // ---- Bolt 6: 電話の客・検索・修正・届け先 ----
+
+    @Test
+    void 電話の客を登録すると_ログインのない得意先として検索できる() {
+        long id = service.registerPhoneCustomer("佐藤花子", "090-1234-5678");
+
+        assertThat(service.search("09012345678")).extracting(CustomerService.CustomerSummary::customerId).contains(id);
+        assertThat(service.findInfo(id)).get().extracting(CustomerService.CustomerInfo::name).isEqualTo("佐藤花子");
+        assertThat(service.detail(id)).get().satisfies(d -> {
+            assertThat(d.summary().hasAccount()).isFalse();
+            assertThat(d.summary().contact()).isEqualTo("090-1234-5678");
+            assertThat(d.destinations()).isEmpty();
+        });
+    }
+
+    @Test
+    void 電話の客は_連絡先と氏名が必須() {
+        assertThatThrownBy(() -> service.registerPhoneCustomer("佐藤花子", " ")).isInstanceOf(CustomerViolation.class)
+                .extracting("field").isEqualTo("contact");
+        assertThatThrownBy(() -> service.registerPhoneCustomer("", "090-1234-5678")).isInstanceOf(CustomerViolation.class)
+                .extracting("field").isEqualTo("name");
+    }
+
+    @Test
+    void ログインのある得意先は_ログインありとして検索結果に出る() {
+        long id = service.register("花子", "hana-search", PASSWORD, "03-0000-0000");
+
+        assertThat(service.search("03-0000")).filteredOn(c -> c.customerId() == id).singleElement()
+                .satisfies(c -> assertThat(c.hasAccount()).isTrue());
+    }
+
+    @Test
+    void 一致する得意先がなければ_検索結果は空() {
+        assertThat(service.search("一致しない検索語_該当なし")).isEmpty();
+    }
+
+    @Test
+    void 得意先を修正できる_氏名がなければ修正されない() {
+        long id = service.registerPhoneCustomer("佐藤花子", "090-1234-5678");
+
+        service.update(id, "佐藤はな", "090-9999-0000");
+        assertThat(service.detail(id)).get().satisfies(d -> {
+            assertThat(d.summary().name()).isEqualTo("佐藤はな");
+            assertThat(d.summary().contact()).isEqualTo("090-9999-0000");
+        });
+
+        assertThatThrownBy(() -> service.update(id, " ", "090-0000-0000")).isInstanceOf(CustomerViolation.class)
+                .extracting("field").isEqualTo("name");
+        assertThat(service.detail(id)).get().extracting(d -> d.summary().name()).isEqualTo("佐藤はな");
+    }
+
+    @Test
+    void 存在しない得意先は修正できない() {
+        assertThatThrownBy(() -> service.update(9_999_999L, "誰か", "090-0000-0000"))
+                .isInstanceOf(CustomerViolation.class).extracting("field").isEqualTo("customerId");
+    }
+
+    @Test
+    void 届け先を保存すると_一覧に出る_同じ内容は1件にまとまる() {
+        long id = service.registerPhoneCustomer("佐藤花子", "090-1234-5678");
+
+        service.rememberDestination(id, "山田花子", "東京都千代田区 1-1", "03-0000-0000");
+        service.rememberDestination(id, "山田花子", "東京都千代田区 1-1", "03-0000-0000");
+        service.rememberDestination(id, "鈴木太郎", "大阪府大阪市 2-2", "06-0000-0000");
+
+        assertThat(service.destinations(id)).extracting(CustomerService.DestinationView::name)
+                .containsExactly("鈴木太郎", "山田花子");
+    }
+
+    @Test
+    void 届け先の保存は_内容の誤りと存在しない得意先を拒む() {
+        long id = service.registerPhoneCustomer("佐藤花子", "090-1234-5678");
+
+        assertThatThrownBy(() -> service.rememberDestination(id, "", "住所", "電話")).isInstanceOf(CustomerViolation.class)
+                .extracting("field").isEqualTo("destinationName");
+        assertThatThrownBy(() -> service.rememberDestination(9_999_999L, "山田花子", "住所", "電話"))
+                .isInstanceOf(CustomerViolation.class).extracting("field").isEqualTo("customerId");
+    }
+
+    @Test
+    void 届け先を削除できる_他の得意先の届け先は読めず消せない() {
+        long a = service.registerPhoneCustomer("佐藤花子", "090-1234-5678");
+        long b = service.registerPhoneCustomer("鈴木一郎", "080-1111-2222");
+        service.rememberDestination(a, "山田花子", "東京都千代田区 1-1", "03-0000-0000");
+        long destinationId = service.destinations(a).get(0).destinationId();
+
+        assertThat(service.findDestination(b, destinationId)).isEmpty();
+        assertThat(service.deleteDestination(b, destinationId)).isFalse();
+        assertThat(service.findDestination(a, destinationId)).isPresent();
+        assertThat(service.deleteDestination(a, destinationId)).isTrue();
+        assertThat(service.destinations(a)).isEmpty();
+    }
 }
