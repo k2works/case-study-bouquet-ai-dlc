@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html
+  lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{staff/frame :: page('単品', ~{:: #content})}"
+>
+  <!-- S-04 単品の一覧 -->
+  <body>
+    <th:block id="content">
+      <h1>単品</h1>
+      <div th:if="${registeredName != null}" class="note" role="status" data-testid="registered">
+        <p th:text="${registeredName + 'を登録しました。'}"></p>
+      </div>
+      <p th:if="${items.isEmpty()}">単品はまだありません。最初の単品を登録してください。</p>
+      <a class="btn primary" th:href="@{/staff/items/new}" data-testid="new-item">単品を登録する</a>
+      <table th:unless="${items.isEmpty()}" data-testid="items">
+        <caption th:text="${items.size() + ' 件'}"></caption>
+        <thead>
+          <tr>
+            <th scope="col">単品名</th>
+            <th scope="col" class="num">品質維持日数</th>
+            <th scope="col" class="num">購入単位</th>
+            <th scope="col" class="num">リードタイム</th>
+            <th scope="col">仕入先</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="item : ${items}" data-testid="item">
+            <td th:text="${item.name}"></td>
+            <td class="num" th:text="${item.shelfLifeDays + ' 日'}"></td>
+            <td class="num" th:text="${item.purchaseUnit + ' 本'}"></td>
+            <td class="num" th:text="${item.leadTimeDays + ' 日'}"></td>
+            <td th:text="${item.supplierName}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </th:block>
+  </body>
+</html>

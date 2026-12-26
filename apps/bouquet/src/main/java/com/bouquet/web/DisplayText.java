@@ -1,0 +1,31 @@
+package com.bouquet.web;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+import org.springframework.stereotype.Component;
+
+/** 日付と金額の見せ方です（interaction-spec.md の「表示の形」）。画面のひな形からも使います。 */
+@Component("displayText")
+public class DisplayText {
+
+  private static final DateTimeFormatter CUSTOMER_DATE =
+      DateTimeFormatter.ofPattern("u 年 M 月 d 日（E）", Locale.JAPAN);
+  private static final DateTimeFormatter STAFF_DATE =
+      DateTimeFormatter.ofPattern("u/MM/dd（E）", Locale.JAPAN);
+
+  /** 得意先向けの日付。例：2026 年 12 月 25 日（金）。 */
+  public String customerDate(LocalDate date) {
+    return CUSTOMER_DATE.format(date);
+  }
+
+  /** スタッフ向けの日付。例：2026/12/25（金）。 */
+  public String staffDate(LocalDate date) {
+    return STAFF_DATE.format(date);
+  }
+
+  /** 税込みの金額。例：5,000 円（税込み）。 */
+  public String price(int yen) {
+    return "%,d 円（税込み）".formatted(yen);
+  }
+}

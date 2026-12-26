@@ -1,0 +1,104 @@
+package com.bouquet.catalog.internal;
+
+import com.bouquet.catalog.BouquetSnapshot;
+import com.bouquet.catalog.SaleStatus;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** 花束を、単品の名前を付けて読みます。件数が増えても、問い合わせは 1 回です（NFR1.4）。 */
+@Repository
+class CatalogReader {
+
+  private static final String SELECT_LINES =
+      """
+      select b.bouquet_id, b.name, b.price, b.sale_status,
+        c.item_id, i.name as item_name, c.quantity
+      from catalog.bouquet b
+        join catalog.bouquet_component c on c.bouquet_id = b.bouquet_id
+        join catalog.item i on i.item_id = c.item_id
+      """;
+
+  private final JdbcClient jdbc;
+
+  CatalogReader(JdbcClient jdbc) {
+    this.jdbc = jdbc;
+  }
+
+  /** 販売中の花束を、登録した順に読みます（BR3.3）。 */
+  List<BouquetSnapshot> onSaleBouquets() {
+    return toBouquets(
+            jdbc.sql(
+                    SELECT_LINES
+                        + "where b.sale_status = 'ON_SALE' order by b.bouquet_id, c.line_no")
+                .query(CatalogReader::lineOf)
+                .list())
+        .toList();
+  }
+
+  /** 販売停止も含めて、1 つの花束を読みます。 */
+  Optional<BouquetSnapshot> findBouquet(long bouquetId) {
+    return toBouquets(
+            jdbc.sql(SELECT_LINES + "where b.bouquet_id = ? order by c.line_no")
+                .param(bouquetId)
+                .query(CatalogReader::lineOf)
+                .list())
+        .findFirst();
+  }
+
+  /** 花束に使う単品のうち、最も長いリードタイムを読みます（BR3.5）。 */
+  int longestLeadTimeDays(long bouquetId) {
+    return jdbc.sql(
+            """
+            select max(i.lead_time_days) from catalog.bouquet_component c
+              join catalog.item i on i.item_id = c.item_id
+            where c.bouquet_id = ?
+            """)
+        .param(bouquetId)
+        .query(Integer.class)
+        .single();
+  }
+
+  private static Stream<BouquetSnapshot> toBouquets(List<Line> lines) {
+    Map<Long, List<Line>> linesByBouquet =
+        lines.stream()
+            .collect(
+                Collectors.groupingBy(Line::bouquetId, LinkedHashMap::new, Collectors.toList()));
+    return linesByBouquet.values().stream().map(CatalogReader::bouquetOf);
+  }
+
+  private static BouquetSnapshot bouquetOf(List<Line> lines) {
+    Line first = lines.getFirst();
+    return new BouquetSnapshot(
+        first.bouquetId(),
+        first.name(),
+        first.price(),
+        first.saleStatus(),
+        lines.stream().map(Line::component).toList());
+  }
+
+  private static Line lineOf(ResultSet row, int rowNumber) throws SQLException {
+    return new Line(
+        row.getLong("bouquet_id"),
+        row.getString("name"),
+        row.getInt("price"),
+        SaleStatus.valueOf(row.getString("sale_status")),
+        new BouquetSnapshot.Component(
+            row.getLong("item_id"), row.getString("item_name"), row.getInt("quantity")));
+  }
+
+  /** 問い合わせの結果の 1 行。花束の内容が、構成の行の数だけ繰り返されます。 */
+  private record Line(
+      long bouquetId,
+      String name,
+      int price,
+      SaleStatus saleStatus,
+      BouquetSnapshot.Component component) {}
+}

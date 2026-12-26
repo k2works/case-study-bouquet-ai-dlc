@@ -1,0 +1,34 @@
+package com.bouquet.shared;
+
+/**
+ * 入力の長さと大きさの上限です（security-requirements.md の上限の表）。
+ *
+ * <p>表の定義（db/migration の SQL）にも同じ値があります。変えるときは、新しい番号の SQL も足します。
+ */
+public final class Limits {
+
+  /** 氏名、単品名、花束の名前、仕入先。 */
+  public static final int NAME_LENGTH = 100;
+
+  public static final int ADDRESS_LENGTH = 200;
+  public static final int EMAIL_LENGTH = 254;
+  public static final int PHONE_LENGTH = 20;
+  public static final int PASSWORD_MIN_LENGTH = 12;
+  public static final int PASSWORD_MAX_LENGTH = 128;
+
+  /** お届けメッセージ。U4 が 200 文字にします。 */
+  public static final int MESSAGE_LENGTH = 1000;
+
+  /** 品質維持日数とリードタイム。 */
+  public static final int DAYS = 365;
+
+  /** 購入単位と数量。 */
+  public static final int QUANTITY = 9_999;
+
+  public static final int PRICE = 9_999_999;
+
+  /** 花束 1 つの単品の行。 */
+  public static final int COMPOSITION_ROWS = 50;
+
+  private Limits() {}
+}

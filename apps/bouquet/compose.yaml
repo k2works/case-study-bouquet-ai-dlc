@@ -1,0 +1,26 @@
+# 開発用のデータベースです。Gradle の dbUp と dbDown から動かします（手順書を見てください）。
+# パスワードは .env.local、イメージの版は gradle.properties から渡されます。
+name: bouquet-dev
+
+services:
+  db:
+    image: ${BOUQUET_POSTGRES_IMAGE:?gradlew の dbUp から動かしてください}
+    environment:
+      POSTGRES_DB: bouquet
+      POSTGRES_USER: bouquet
+      POSTGRES_PASSWORD: ${BOUQUET_DB_PASSWORD:?gradlew の setupDev で準備してください}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8
+    ports:
+      # このパソコンの中からだけつながります
+      - "127.0.0.1:55432:5432"
+    volumes:
+      # PostgreSQL 18 からの新しい場所です
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=bouquet", "--dbname=bouquet"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:

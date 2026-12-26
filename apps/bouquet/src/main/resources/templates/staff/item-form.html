@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html
+  lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{staff/frame :: page('単品を登録する', ~{:: #content})}"
+>
+  <!-- S-04b 単品の登録 -->
+  <body>
+    <th:block id="content">
+      <h1>単品を登録する</h1>
+      <form class="form" method="post" th:action="@{/staff/items}" novalidate data-busy="保存しています…">
+        <th:block th:replace="~{web/parts :: field('name', '単品名', 'text', null, 'off')}"></th:block>
+        <th:block
+          th:replace="~{web/parts :: field('shelfLifeDays', '品質維持日数（日）', 'number', '入荷日から何日使えるか。1 以上の整数', 'off')}"
+        ></th:block>
+        <th:block
+          th:replace="~{web/parts :: field('purchaseUnit', '購入単位（本）', 'number', '1 以上の整数', 'off')}"
+        ></th:block>
+        <th:block
+          th:replace="~{web/parts :: field('leadTimeDays', 'リードタイム（日）', 'number', '発注してから届くまでの日数。0 以上の整数', 'off')}"
+        ></th:block>
+        <th:block th:replace="~{web/parts :: field('supplierName', '仕入先', 'text', null, 'off')}"></th:block>
+        <div class="actions">
+          <a class="btn" th:href="@{/staff/items}" data-testid="cancel">やめる</a>
+          <button type="submit" class="primary" data-testid="save">保存する</button>
+        </div>
+      </form>
+    </th:block>
+  </body>
+</html>

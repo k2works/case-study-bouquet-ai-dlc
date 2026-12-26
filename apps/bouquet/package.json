@@ -1,0 +1,20 @@
+{
+  "name": "bouquet",
+  "version": "0.1.0",
+  "private": true,
+  "description": "画面の小さな JavaScript と CSS を検査する道具です。アプリの実行には使いません。",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "lint": "eslint --max-warnings 0 .",
+    "format": "prettier --write src/main/resources/static eslint.config.js package.json",
+    "format:check": "prettier --check src/main/resources/static eslint.config.js package.json"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3"
+  }
+}

@@ -1,0 +1,19 @@
+package com.bouquet.shared;
+
+/** 業務の部品が断る理由の種類です（契約 C0）。 */
+public enum RefusalReason {
+  /** ログインしていない。 */
+  NOT_LOGGED_IN,
+  /** 得意先のログインで、スタッフ向けの機能を使おうとした。 */
+  STAFF_ONLY,
+  /** スタッフのログインで、得意先向けの機能を使おうとした。 */
+  CUSTOMER_ONLY,
+  /** スタッフだが、使える役割を持っていない。 */
+  ROLE_MISSING,
+  /** 対象がない。ほかの人のものであるときも同じ。 */
+  NOT_FOUND,
+  /** 入力の誤りがある。 */
+  INVALID_INPUT,
+  /** ログインで、メールアドレスとパスワードの組が合わない。どちらの誤りかは区別しない（BR2.4）。 */
+  CREDENTIALS_MISMATCH
+}
