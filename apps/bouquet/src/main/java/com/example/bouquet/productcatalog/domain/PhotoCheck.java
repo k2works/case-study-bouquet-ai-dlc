@@ -26,7 +26,7 @@ public final class PhotoCheck {
   /**
    * プログレッシブの JPEG の画素数の上限（BR20.1）。標準の部品は、間引いても Java の外に画像全体の分の置き場を取るため、1 件 64 MB に収まる値にする （SC8）。
    */
-  public static final int MAX_PROGRESSIVE_JPEG_PIXELS = 12_000_000;
+  public static final int MAX_PROGRESSIVE_JPEG_PIXELS = 10_000_000;
 
   private final ImageDecoder decoder;
 

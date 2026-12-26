@@ -30,6 +30,11 @@ public final class PerfPhotos {
 
   public static final int LARGE_HEIGHT = 5_000;
 
+  /** プログレッシブの JPEG の上限の画素数（1,000 万画素）の幅と高さ（BR20.1）。 */
+  public static final int PROGRESSIVE_LIMIT_WIDTH = 4_000;
+
+  public static final int PROGRESSIVE_LIMIT_HEIGHT = 2_500;
+
   private static final int SEED = 20_261_223;
 
   private static final Map<String, byte[]> MADE = new ConcurrentHashMap<>();
@@ -54,9 +59,9 @@ public final class PerfPhotos {
         "largeJpeg", _ -> nearLimit(TestPhotos.picture(LARGE_WIDTH, LARGE_HEIGHT), false));
   }
 
-  /** 上限の 1,200 万画素ちょうどのプログレッシブの JPEG（BR20.1）。 */
+  /** 上限の 1,000 万画素ちょうどのプログレッシブの JPEG（BR20.1）。 */
   public static byte[] largeProgressiveJpeg() {
-    return progressiveJpeg(NORMAL_WIDTH, NORMAL_HEIGHT);
+    return progressiveJpeg(PROGRESSIVE_LIMIT_WIDTH, PROGRESSIVE_LIMIT_HEIGHT);
   }
 
   /** 決めた画素数のプログレッシブの JPEG。上限を超える写真を断るときのメモリーを測るためにも使う。 */

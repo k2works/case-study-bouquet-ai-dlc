@@ -24,7 +24,7 @@ final class CatalogMessages {
   private static final String POSITIVE = "は 1 以上の整数で入力してください";
   private static final String FORMATS = "JPEG、PNG、WebP のどれかを選べます";
   private static final int BYTE_LIMIT = 5_000_000;
-  private static final int PROGRESSIVE_JPEG_PIXEL_LIMIT = 12_000_000;
+  private static final int PROGRESSIVE_JPEG_PIXEL_LIMIT = 10_000_000;
 
   private CatalogMessages() {}
 
@@ -76,7 +76,7 @@ final class CatalogMessages {
   /** 大きさか画素数の上限を超えたときの文。上限の値で見分ける（BR20.1、BR22.7）。 */
   private static String tooLarge(int limit) {
     if (limit == PROGRESSIVE_JPEG_PIXEL_LIMIT) {
-      return "写真の画素数が多すぎます。プログレッシブの JPEG は、1,200 万画素までの写真を選んでください。" + FORMATS;
+      return "写真の画素数が多すぎます。プログレッシブの JPEG は、1,000 万画素までの写真を選んでください。" + FORMATS;
     }
     return limit > BYTE_LIMIT
         ? "写真の画素数が多すぎます。5,000 万画素までの写真を選んでください。" + FORMATS

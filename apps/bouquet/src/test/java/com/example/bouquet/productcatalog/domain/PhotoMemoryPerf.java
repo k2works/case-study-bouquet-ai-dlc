@@ -43,7 +43,7 @@ class PhotoMemoryPerf {
     // 値は、確かめの結果として受け付けるか。上限を超える写真は、読み解かずに断ることも測る
     Map<String, Supplier<byte[]>> accepted = new LinkedHashMap<>();
     accepted.put("JPEG 5,000 万画素", PerfPhotos::largeJpeg);
-    accepted.put("プログレッシブの JPEG 1,200 万画素（上限）", PerfPhotos::largeProgressiveJpeg);
+    accepted.put("プログレッシブの JPEG 1,000 万画素（上限）", PerfPhotos::largeProgressiveJpeg);
     accepted.put("PNG 5,000 万画素", PerfPhotos::largePng);
     accepted.put("WebP（組み立て）", () -> TestPhotos.webpLossless(7_000, 7_000));
     Map<String, Supplier<byte[]>> refused = new LinkedHashMap<>();

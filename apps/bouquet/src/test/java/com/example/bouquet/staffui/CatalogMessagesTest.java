@@ -28,9 +28,9 @@ class CatalogMessagesTest {
   }
 
   @Test
-  @DisplayName("プログレッシブの JPEG の画素数の上限を超えたときは、1,200 万画素までと示す（BR20.1、BR22.7）")
+  @DisplayName("プログレッシブの JPEG の画素数の上限を超えたときは、1,000 万画素までと示す（BR20.1、BR22.7）")
   void tellsProgressiveJpegPixelLimit() {
-    assertThat(CatalogMessages.photo(FieldError.photoTooLarge(12_000_000), FILE_NAME))
-        .isEqualTo("写真の画素数が多すぎます。プログレッシブの JPEG は、1,200 万画素までの写真を選んでください。JPEG、PNG、WebP のどれかを選べます");
+    assertThat(CatalogMessages.photo(FieldError.photoTooLarge(10_000_000), FILE_NAME))
+        .isEqualTo("写真の画素数が多すぎます。プログレッシブの JPEG は、1,000 万画素までの写真を選んでください。JPEG、PNG、WebP のどれかを選べます");
   }
 }

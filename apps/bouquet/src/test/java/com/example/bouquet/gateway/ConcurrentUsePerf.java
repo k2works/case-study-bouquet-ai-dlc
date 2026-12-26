@@ -52,7 +52,7 @@ class ConcurrentUsePerf {
   private static final int WARM_UP = 5;
 
   private static final String MONTH = "S3 在庫推移（30 日間）";
-  private static final String CHOOSE_PHOTO = "写真を選ぶ（5 MB 近く、1,200 万画素の JPEG）";
+  private static final String CHOOSE_PHOTO = "写真を選ぶ（5 MB 近く、プログレッシブでない 1,200 万画素の JPEG）";
   private static final String SAVE_BOUQUET = "花束の保存（預かった写真を付ける）";
   private static final Pattern EDIT_ADDRESS =
       Pattern.compile("href=\"(/staff/bouquets\\?edit=[0-9a-f-]+)\"");

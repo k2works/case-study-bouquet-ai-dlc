@@ -24,7 +24,7 @@ class PhotoCheckTest {
   private static final FieldError TOO_LARGE = FieldError.photoTooLarge(5_000_000);
   private static final FieldError TOO_MANY_PIXELS = FieldError.photoTooLarge(50_000_000);
   private static final FieldError TOO_MANY_PROGRESSIVE_PIXELS =
-      FieldError.photoTooLarge(12_000_000);
+      FieldError.photoTooLarge(10_000_000);
   private static final FieldError UNREADABLE = FieldError.photoUnreadable();
 
   private final PhotoCheck check = new PhotoCheck();
@@ -89,7 +89,8 @@ class PhotoCheckTest {
   }
 
   @Test
-  @DisplayName("プログレッシブの JPEG は 1,200 万画素ちょうどまで通し、1 画素でも多ければ読み解かずに断る（BR20.1）")
+  @DisplayName(
+      "プログレッシブの JPEG は 1,000 万画素ちょうどまで通し、上限を 1 画素以上超えれば（最小で 10,000,002 画素）読み解かずに断る（BR20.1）")
   void limitsProgressiveJpegPixels() {
     PhotoCheck decodesAnything = new PhotoCheck((bytes, dimensions) -> {});
     PhotoCheck neverDecodes =
@@ -98,10 +99,9 @@ class PhotoCheckTest {
         });
     byte[] progressive = TestPhotos.progressiveJpeg(16, 16);
 
-    assertThat(decodesAnything.check(TestPhotos.jpegWithSize(progressive, 4_000, 3_000), false))
-        .isEqualTo(new PhotoCheckResult.Ok(PhotoFormat.JPEG, 4_000, 3_000));
-    assertThat(
-            errors(neverDecodes.check(TestPhotos.jpegWithSize(progressive, 2_557, 4_693), false)))
+    assertThat(decodesAnything.check(TestPhotos.jpegWithSize(progressive, 4_000, 2_500), false))
+        .isEqualTo(new PhotoCheckResult.Ok(PhotoFormat.JPEG, 4_000, 2_500));
+    assertThat(errors(neverDecodes.check(TestPhotos.jpegWithSize(progressive, 282, 35_461), false)))
         .containsExactly(TOO_MANY_PROGRESSIVE_PIXELS);
   }
 

@@ -63,7 +63,7 @@ class CatalogSpeedPerf {
     Map<String, Path> large = new LinkedHashMap<>();
     large.put("写真の確かめ（JPEG 5,000 万画素）", photo("large.jpg", PerfPhotos::largeJpeg));
     large.put(
-        "写真の確かめ（プログレッシブの JPEG 1,200 万画素、上限）",
+        "写真の確かめ（プログレッシブの JPEG 1,000 万画素、上限）",
         photo("progressive.jpg", PerfPhotos::largeProgressiveJpeg));
     large.put("写真の確かめ（PNG 5,000 万画素）", photo("large.png", PerfPhotos::largePng));
     int c1Bytes;
