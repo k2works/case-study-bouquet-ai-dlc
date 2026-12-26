@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>届け日の変更の判断</title></head>
+<body>
+<main>
+  <h2>届け日の変更の判断</h2>
+  <dl>
+    <dt>申込の状態</dt><dd th:text="${decision.request().statusLabel()}">申込中</dd>
+    <dt>受注番号</dt><dd th:text="${decision.request().orderId()}">7</dd>
+    <dt>得意先</dt><dd th:text="${decision.request().customerName()}">花子</dd>
+    <dt>商品</dt><dd th:text="${decision.request().productName()}">バラの花束</dd>
+    <dt>いまの届け日</dt><dd th:text="${decision.request().currentDeliveryDate()}">2026-06-10</dd>
+    <dt>希望の届け日</dt><dd th:text="${decision.request().requestedDeliveryDate()}">2026-06-12</dd>
+    <dt>新しい出荷日</dt><dd th:text="${decision.newShipDate()}">2026-06-11</dd>
+    <dt>これまでの変更回数</dt><dd th:text="${decision.request().changeCount()} + ' 回'">1 回</dd>
+  </dl>
+
+  <p th:if="${decision.request().open() and decision.canConfirm()}" class="message" role="status">
+    在庫は足りる見込みです。確定できます（確定の時点で、改めて確かめます）。</p>
+  <p th:if="${decision.request().open() and !decision.canConfirm()}" class="errors" role="alert">
+    確定できない見込みです。<span th:text="${decision.shortageItemName()}">バラ</span>の在庫が
+    <span th:text="${decision.firstShortageDate()}">2026-06-11</span> に足りません。確定を試みると、申込は不可になります。</p>
+
+  <section th:each="item : ${decision.items()}">
+    <h3 th:text="${item.itemName()} + '（必要 ' + ${item.required()} + ' 本）の在庫推移'">バラ（必要 3 本）の在庫推移</h3>
+    <p><small>この受注の確保を除いた値です。</small></p>
+    <table>
+      <thead><tr><th>日付</th><th>在庫予定数</th><th>入荷</th><th>確保</th><th>廃棄予定</th><th></th></tr></thead>
+      <tbody>
+      <tr th:each="day : ${item.days()}" th:classappend="${day.date() == decision.newShipDate()} ? 'ship-date'">
+        <td th:text="${day.date()}">2026-06-11</td>
+        <td th:text="${day.projectedQuantity()}">8</td>
+        <td th:text="${day.arrivalQuantity()}">0</td>
+        <td th:text="${day.reservedQuantity()}">0</td>
+        <td th:text="${day.expiringQuantity()}">0</td>
+        <td><strong th:if="${day.shortage()}">不足</strong>
+          <span th:if="${day.date() == decision.newShipDate() and !day.shortage()}">出荷日</span></td>
+      </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div th:if="${decision.request().open()}">
+    <form th:action="@{/admin/date-change-requests/{id}/confirm(id=${decision.request().requestId()})}" method="post">
+      <button type="submit">確定する</button>
+    </form>
+    <form th:action="@{/admin/date-change-requests/{id}/reject(id=${decision.request().requestId()})}" method="post">
+      <button type="submit">不可にする</button>
+    </form>
+  </div>
+  <p><a th:href="@{/admin/date-change-requests}">申込の一覧へ戻る</a></p>
+</main>
+</body>
+</html>

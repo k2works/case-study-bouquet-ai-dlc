@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>届け日の変更の申込</title></head>
+<body>
+<main>
+  <h2>届け日の変更の申込（申込の古い順）</h2>
+  <div th:replace="~{fragments/messages :: flash}"></div>
+  <div th:if="${error}" class="errors" role="alert" th:text="${error}">誤り</div>
+  <table th:if="${!#lists.isEmpty(requests)}">
+    <thead><tr><th>申込日時</th><th>受注番号</th><th>得意先</th><th>商品</th><th>いまの届け日</th><th>希望の届け日</th><th>変更回数</th><th></th></tr></thead>
+    <tbody>
+    <tr th:each="r : ${requests}">
+      <td th:text="${#temporals.format(r.requestedAt(), 'yyyy-MM-dd HH:mm')}">2026-06-01 09:30</td>
+      <td th:text="${r.orderId()}">7</td>
+      <td th:text="${r.customerName()}">花子</td>
+      <td th:text="${r.productName()}">バラの花束</td>
+      <td th:text="${r.currentDeliveryDate()}">2026-06-10</td>
+      <td th:text="${r.requestedDeliveryDate()}">2026-06-12</td>
+      <td th:text="${r.changeCount()} + ' 回'">1 回</td>
+      <td><a th:href="@{/admin/date-change-requests/{id}(id=${r.requestId()})}">判断する</a></td>
+    </tr>
+    </tbody>
+  </table>
+  <p th:if="${#lists.isEmpty(requests)}">申込中の届け日の変更はありません。</p>
+</main>
+</body>
+</html>
