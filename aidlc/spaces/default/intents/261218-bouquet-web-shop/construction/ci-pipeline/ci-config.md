@@ -5,7 +5,7 @@
 ## もとにしたもの
 
 - `build-and-test-summary.md`：PC で通した検査の中身と結果（`*Test` 1,443 件、`*IT` 246 件、失敗 0、行カバレッジ 96.37%）
-- `test-results.md`：Target Verification Matrix と、CI に残した行（TC-CI、N/A。Owning Stage はこの段階）
+- `test-results.md`（build-test-results）：Target Verification Matrix と、CI に残した行（TC-CI、N/A。Owning Stage はこの段階）
 - U1〜U9 の `code-summary.md`：アプリのコードは `apps/bouquet/` の 1 つの Maven の組み立てにまとまり、ほかに組み立てるものはない
 - 今ある運用のタスク：`ops/scripts/bouquet.js` の `bouquet:verify`（`mvn -B -ntp verify`）と `bouquet:perf`（`mvn verify -Pperf`）
 
