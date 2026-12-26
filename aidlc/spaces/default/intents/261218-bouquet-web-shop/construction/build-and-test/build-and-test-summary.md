@@ -4,9 +4,9 @@
 
 ## 結論
 
-**この段階は、まだ成功ではありません。** 組み立てと通常の検査は通りましたが、次の 2 点が残っています。
+**この段階は、まだ成功ではありません。Unverified が 13 件残っています。** 戻し 1 回目（2026-12-25）で、前回の Not Met（NFR2.9）は直りました。
 
-1. **Not Met が 1 件**：写真 1 枚を確かめるときのメモリー（NFR2.9、上限 64 MB）が、全体の速さの測り（`bouquet:perf`）で 64.8 MB になり、基準を 0.8 MB 超えました。同じ試験だけを動かし直すと 55.2 MB で通りました。基準は下げていません
+1. **戻し 1 の修正と再実行**：写真 1 枚を確かめるときのメモリー（NFR2.9、上限 64 MB）が全体の速さの測り（`bouquet:perf`）で 64.8 MB になり、基準を超えていました。プログレッシブの JPEG の画素数の上限を 1,200 万から 1,000 万画素に下げたあとの再実行では、`npx gulp bouquet:verify`（1,443 + 246 件、失敗 0、カバレッジの基準を達成）と `npx gulp bouquet:perf`（24 件通過）がどちらも通り、上限の写真は 56.8 MB（3 回とも同じ値）でした。64 MB の基準は下げていません。**余裕は 7.2 MB で、計画の見込み（10 MB 以上）には届いていません。** この余裕で受け入れることは、コード生成の承認ゲートで依頼者が承認しました
 2. **Unverified が 13 件**：画面の使いやすさ（NFR9）の人による確かめ 12 件と、PC での最小の流れの人による確かめ 1 件です。AI の道具では確かめられないため、承認ゲートで人の判断を求めます
 
 ## 準備の状態
@@ -23,7 +23,7 @@
 | :--- | :--- | :--- |
 | 単体 | 各 Unit の `unit-test-instructions.md`（Unit ごとに動かすコマンドは、全体の検査の中に含まれるので、全体の検査を 1 回動かした） | 動かした |
 | 結合 | [integration-test-instructions.md](integration-test-instructions.md) | 動かした（`*IT`、Chrome と Edge の本物のブラウザーのエンジン） |
-| 速さ | `bouquet:perf`（`pom.xml` の `perf` プロファイル） | 動かした（24 件中 23 件通過、1 件失敗） |
+| 速さ | `bouquet:perf`（`pom.xml` の `perf` プロファイル） | 動かした（戻し 1 のあと、24 件すべて通過。最初の実行は 23 件通過、1 件失敗） |
 | 性能・安全の専用の手順書 | 戦略が Standard のため作らない | 作らない |
 
 試験の戦略は Standard です。ブラウザーの動きは、どれも本物のブラウザーのエンジン（Chrome 159 と Edge 159）で確かめました。jsdom などは使っていません。
@@ -41,7 +41,7 @@
 
 ## 品質目標の確認表（Target Verification Matrix）
 
-全 287 件のうち、Met 273 件、Not Met 1 件、Unverified 13 件です。
+全 287 件のうち、Met 274 件、Not Met 0 件、Unverified 13 件です（戻し 1 の前は Met 273 件、Not Met 1 件でした。NFR2.9 が Not Met から Met に変わりました）。
 
 - 品質目標は、U1〜U9 の `nfr-requirements/` の表にある NFR の細目 286 件を正としました。`nfr-design/` の PD・SC・RD・OD・SD は、NFR の細目を満たす方法で、別の数字の目標を足していないため、行を分けていません
 - 各細目を確かめる試験は、Unit ごとの `traceability.json` を使いました。ない 7 件（NFR11.1〜11.4、11.23、11.25、11.26）は、試験の中身と設計（OD13〜OD15）から私が探して当てました。人が見直してください
@@ -91,7 +91,7 @@
 | NFR2.6 | u6-projection/scalability-requirements | 得意先 5 人とスタッフ 3 人が同時に使い、スタッフが 30 日間の在庫推移を繰り返し開いても、ほかの操作を含めて 2 秒以内を保つ | 基準どおり | `ConcurrentUsePerf.java`：`bouquet:perf` 通過 | — | Met |
 | NFR2.7 | u6-projection/scalability-requirements | 在庫推移を開いている間に、注文の確定、在庫と入荷予定の保存、「入荷した」が届いても、表示が原因で失敗しない | 基準どおり | `ConcurrentUsePerf.java`：`bouquet:perf` 通過 | — | Met |
 | NFR2.8 | u3-catalog/scalability-requirements | 得意先 5 人とスタッフ 3 人が同時に使っても、NFR1.9 から NFR1.12 を満たす。スタッフ 3 人は、写真を選ぶ、花束を保存す | 基準どおり | `ConcurrentUsePerf.java`：`bouquet:perf` 通過 | — | Met |
-| NFR2.9 | u3-catalog/scalability-requirements | 写真を読み解くときに使うメモリーは、1 回の確かめで 64 MB 以下にする。対象は、読み解いている間の一番多いときの増え方で、Java の | 64.8 MB（基準 64 MB 以下） | `PhotoMemoryPerf`：全体の `bouquet:perf` で 64.8 MB（基準 64 MB 以下）、この試験だけの再実行で 55.2 MB | build-and-test | Not Met |
+| NFR2.9 | u3-catalog/scalability-requirements | 写真を読み解くときに使うメモリーは、1 回の確かめで 64 MB 以下にする。対象は、読み解いている間の一番多いときの増え方で、Java の | 56.8 MB（基準 64 MB 以下。余裕 7.2 MB） | `PhotoMemoryPerf`：戻し 1 のあとの `bouquet:perf` で、上限の写真（プログレッシブの JPEG 1,000 万画素）は 56.8 MB（単独で 3 回動かしても 56.8 MB）。戻し 1 の前は、上限が 1,200 万画素で 64.8 MB（Not Met）だった | — | Met |
 | NFR2.10 | u3-catalog/scalability-requirements | 預かる写真は、ログイン中の状態ごとに 1 枚までとする。だれかが次に写真を預けたあとは、アプリの中の預かりは、合わせて 5,000,001  | 基準どおり | `PendingPhotosTest.java`：`bouquet:verify` 通過 | — | Met |
 | NFR2.11 | u3-catalog/scalability-requirements | 写真のある花束が 50 種類あっても、データのファイルは 300 MB 以下にする。写真を何度取り替えても、同じ量のデータなら 300 MB | 基準どおり | `DatabaseCompactionTest.java`：`bouquet:verify` 通過 | — | Met |
 | NFR2.12 | u4-web-order/scalability-requirements | 得意先 5 人とスタッフ 3 人が同時に使っても、NFR1.13 から NFR1.15 を満たす。得意先 5 人は、入力の誤り、確認、戻る操 | 基準どおり | `ConcurrentUsePerf.java`：`bouquet:perf` 通過 | — | Met |
@@ -282,8 +282,8 @@
 | NFR11.22 | u5-order-desk/observability-requirements | 一覧を読めないとき、内容を読めないときは、何が起きたかと次にすることを示し、画面と記録を結び付ける番号を示す。一覧の故障は 500 で、S2 | 基準どおり | `OrderDeskScreenTest.java`：`bouquet:verify` 通過 | — | Met |
 | NFR11.23 | u5-order-desk/observability-requirements | 一覧と内容を読んだこと、受注が見つからなかったこと（404）、アドレスに読めない値が入っていたことは、記録に残さない。故障の行にも、受注番号 | 基準どおり | `OrderDeskScreenTest.java`：`bouquet:verify` 通過 | — | Met |
 | NFR11.24 | u5-order-desk/reliability-requirements | 一部の入れ替えに失敗したとき（答えが届かない、待ちきれない）は、前の一覧を残し、「表示を変えられませんでした。もう一度お試しください」を示す | 基準どおり | `OrderDeskScreenIT.java`：`bouquet:verify` 通過 | — | Met |
-| NFR11.25 | u7-staff-access/observability-requirements | U7 で増える場面を、決まった操作の名前と種類で記録する。注意：`op=login kind=suspended`、`kind=suspen | 基準どおり | `StaffAccessLogTest.java`：`bouquet:verify` 通過 | — | Met |
-| NFR11.26 | u7-staff-access/observability-requirements | 記録のどの行にも、ログイン名、表示する名前、パスワード、ログイン中の印、名前から作った値を入れない。利用を止めた人の状態を消したときは、ふつ | 基準どおり | `StaffAccessLogTest.java`：`bouquet:verify` 通過 | — | Met |
+| NFR11.25 | u7-staff-access/observability-requirements | U7 で増える場面を、決まった操作の名前と種類で記録する。注意：`op=login kind=suspended`、`kind=suspen | 基準どおり | `StaffAccessLogTest.java`（記録の場面）、`StaffCommandsTest.java`（操作ごとの記録と目印の文字が出ないこと）：`bouquet:verify` 通過 | — | Met |
+| NFR11.26 | u7-staff-access/observability-requirements | 記録のどの行にも、ログイン名、表示する名前、パスワード、ログイン中の印、名前から作った値を入れない。利用を止めた人の状態を消したときは、ふつ | 基準どおり | `StaffAccessLogTest.java`（記録の場面）、`StaffCommandsTest.java`（操作ごとの記録と目印の文字が出ないこと）：`bouquet:verify` 通過 | — | Met |
 | NFR11.27 | u7-staff-access/observability-requirements | 管理用のコマンドの故障は、何が起きたかと次にすることを示し、記録の番号を示す。`alreadyExists` と `notFound` は故 | 基準どおり | `StaffCommandsTest.java`：`bouquet:verify` 通過 | — | Met |
 | NFR11.28 | u8-phone-order/observability-requirements | 確定（`op=placeOrder`）の記録の行のすべての種類に、`channel=web` か `channel=phone` を入れる。 | 基準どおり | `PlacementRecordsTest.java`：`bouquet:verify` 通過 | — | Met |
 | NFR11.29 | u8-phone-order/observability-requirements | 形の違う submissionKey を断ったときは、注意の行に、操作の名前と欄の名前（`submissionKey`）だけを書く。確定の操 | 基準どおり | `PhoneOrderKeyTest.java`：`bouquet:verify` 通過 | — | Met |
@@ -340,5 +340,5 @@
 
 ## 持ち越し・制約
 
-- NFR2.9 の余裕は小さい：U3 の記録では、1,200 万画素のプログレッシブ JPEG の余裕は 3 MB ほどでした。今回の JDK（OpenJDK 25.0.5.1）と全体の測りの負荷で 64.8 MB になっています
+- NFR2.9 の余裕は 7.2 MB で、見込み（10 MB 以上）に届いていません。上限を 1,000 万画素に下げたあとの値です（下げる前は 1,200 万画素で 64.8 MB）。見積もり（画素数に比例）は外れました（実測 56.8 MB）。理由は未検証で、メモリーに画素数に比例しない固定の分が含まれるためと考えられます。JDK（今回は OpenJDK 25.0.5.1）を上げたときは測り直してください
 - `apps/bouquet/target/surefire-reports/` には、以前の中断した実行の古いファイルが残っています（今回の実行分は失敗 0、エラー 0）

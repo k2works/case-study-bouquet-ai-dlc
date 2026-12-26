@@ -180,6 +180,21 @@ U1、U2、U6 の試験のうち、上の動きを確かめているものだけ�
   - 機能の設計と非機能の設計：作る中で文を直したところがあれば、「直したこと」に書く
 - [x] **Step 41**: `bouquet:verify` を最初から通し、要件と決まりの対応表を実際のファイルで確かめる。結果を `code-summary.md` にまとめ、最後の承認で依頼者に見てもらう。統合先へのまとめと push は、そのときに聞く
 
+## 修正 1：Build and Test の戻し（NFR2.9、2026-12-25）
+
+Build and Test の `bouquet:perf` で、プログレッシブの JPEG 1,200 万画素（上限）の写真 1 枚で増えたメモリーが 64.8 MB になり、上限の 64 MB を超えました（同じ試験だけの再実行は 55.2 MB）。余裕が 3 MB ほどしかなく、環境のゆらぎで超えます（`code-summary.md` の持ち越しに書いていたとおりです）。依頼者が「Retry with fix」を選んだため、プログレッシブの JPEG の画素数の上限を **1,200 万から 1,000 万に下げて**余裕を作ります。64 MB の基準は動かしません。
+
+- 見積もり：測った値は 1,200 万画素で 55〜65 MB、2,000 万画素で 80.5 MB でした。画素数に比例すると、1,000 万画素は 46〜54 MB で、余裕は 10 MB 以上になります。実際の値は Step 46 で測って確かめます
+- 変わること：1,000 万画素を超えるプログレッシブの JPEG は断ります（今は 1,200 万まで受け付けています）。ふつうの（プログレッシブでない）JPEG、PNG、WebP の上限（5,000 万画素）と 5 MB の上限は変えません
+- 変えないこと：BR20.1 の「5 MB」と「5,000 万画素」、写真の保存の形、画面の動き。文言は、数字だけが変わります
+
+- [x] **Step 42**（Red）: 試験の期待を先に直し、失敗を確かめる。`PhotoCheckTest`（1,000 万画素ちょうどは受け付け、1,000 万 + 1 は `photoTooLarge(10_000_000)`（実際は、JPEG の幅と高さの制約で 10,000,001 を作れないため、最小の 10,000,002 画素 = 282 × 35,461 にした））、`CatalogMessagesTest`（文の数字が 1,000 万）、`PerfPhotos`（上限ちょうどの写真を 1,000 万画素にする）。失敗のコマンドと出力を `code-summary.md` に残す
+- [x] **Step 43**（Green）: `PhotoCheck.MAX_PROGRESSIVE_JPEG_PIXELS` と `CatalogMessages` の上限と文を 1,000 万にする。必要最小限の変更だけを行う
+- [x] **Step 44**（Refactor）: 上限が 2 か所（`PhotoCheck` と `CatalogMessages`）にある重複を見直す。ただし、画面の文と業務の規則の層の境目（`ComponentBoundaryTest`）を壊すなら、重複のまま残して理由を書く
+- [x] **Step 45**: 文書を直す。上限を書いた U3 の文書（functional-design の BR20.1、BR22.7、entities、W23、rules、functional-spec、質問の記録。nfr-requirements の NFR1.11、NFR2.9、安全と速さと規模の要件。nfr-design の SC8、PD14、PD17、SD19、LC12、CT3。contract-summary）と、`docs/operation/bouquet/` の手順書と `docs/log.md` の数字を 1,000 万にする。どの文書にも「変更の記録」の行を付け、元の決定（案 A、1,200 万）とこの修正の理由を残す。過去の記録（監査の記録、レビューの記録、Build and Test の結果）は書き換えない
+- [ ] **Step 46**（`bouquet:verify` と `bouquet:perf` は通過。余裕 10 MB 以上は未達の 7 MB で、依頼者の判断待ち）: `npx gulp bouquet:verify` を最初から通し、続けて `npx gulp bouquet:perf` を通す。`PhotoMemoryPerf` の最大が 64 MB の手前に 10 MB 以上の余裕を持つこと、`ConcurrentUsePerf` と `CatalogSpeedPerf` が通ることを確かめる。64 MB を超えたら、基準も試験も動かさず、止まって伝える
+- [x] **Step 47**: `code-summary.md` の余裕の記録、`traceability.json`（NFR2.9、NFR1.11）、`unit-test-instructions.md` の数字を直す。コミットは、統合先へのまとめ（Bolt）の規律に従い、承認のあとに行う
+
 ## ストーリーとの対応
 
 | 受入条件 | U3 で作る範囲 | Step |

@@ -784,7 +784,7 @@
     {
       "id": "BR7.1",
       "status": "OK",
-      "target": "apps/bouquet/src/main/java/com/example/bouquet/inventoryprojection/domain/CountedStock.java"
+      "target": "apps/bouquet/src/test/java/com/example/bouquet/inventoryprojection/application/InventoryProjectionTest.java"
     },
     {
       "id": "BR7.2",

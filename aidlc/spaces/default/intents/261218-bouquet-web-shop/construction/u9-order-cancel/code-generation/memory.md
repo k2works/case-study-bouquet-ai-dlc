@@ -23,3 +23,5 @@
 
 ## Open questions
 <!-- example: 2026-05-29T10:14:32Z — confirm the retention window with compliance before the next stage hardens the schema -->
+
+- 2026-12-25 Build and Test の戻し（loop-back 1）で全 Unit を開き直した。原因は U3 のプログレッシブの JPEG の画素数の上限（1,200 万 → 1,000 万画素、NFR2.9）で、U9 は影響を受けないため「保つ」と決めた。開き直しで外れた計画の完了の印は付け直した。

@@ -15,6 +15,7 @@
 - 2026-12-25T04:58:49Z — 2026-12-25 の通しの `bouquet:verify` は成功（1,689 件、失敗 0、カバレッジ 96.37%）。前の中断した実行の古い報告ファイルが surefire-reports に残り、集計に混ざったため、更新時刻が今回の実行以降のものだけを数えた
 - 2026-12-25T04:58:49Z — `bouquet:perf` で `PhotoMemoryPerf` が 64.8 MB で失敗。同じ試験だけの再実行は 55.2 MB で通過。基準は動かさず、Not Met として記録し、停止して尋ねる段に進んだ
 - 2026-12-25T04:58:49Z — 品質目標の対応のうち、traceability.json にない 7 件（NFR11.1〜11.4、11.23、11.25、11.26）は、試験の中身と設計（OD13〜OD15）から私が当てた。人の見直しを求める
+- 2026-12-25T05:01:37Z — 人が「Retry with fix」を選んだ（メモリー 64.8 MB の失敗）。U3 の画素数の上限を 1,200 万から 1,000 万に下げる戻し（Loop-back 1）を始める。基準の 64 MB は動かさない
 
 ## Tradeoffs
 <!-- example: 2026-05-29T10:14:32Z — picked TDD over BDD this run; the team is unit-first and the domain is well-understood -->

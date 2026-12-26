@@ -8,6 +8,8 @@
 
 2026-12-23 依頼者の指示で変更：測った値 プログレッシブの JPEG 5,000 万画素 173.5 MB、1,200 万画素 61.4 MB、2,000 万画素 80.5 MB。CT3 の写真の確かめの深さに、プログレッシブの JPEG の画素数の上限 12,000,000 を足した。
 
+2026-12-25 Build and Test の戻し（NFR2.9）で変更：1 枚あたりのメモリーが全体の測りで 64.8 MB になり、64 MB の基準を超えたため、プログレッシブの JPEG の画素数の上限を 1,200 万画素（12,000,000）から 1,000 万画素（10,000,000）に下げた。基準の 64 MB、5 MB、ふつうの形式の 5,000 万画素は変えていない。2026-12-23 の記録（案 A、測った値）は、そのときの決定として残す。
+
 ## Contracts
 
 | # | 受け渡し | Provider Unit | Consumer | Mechanism | Owner |
@@ -238,7 +240,7 @@ rules:
   - 削除と、同じ花材か花束を指す操作（花束の登録と変更、在庫と入荷予定の保存、receiveArrival、placeOrder）は、その花材か花束ごとに 1 つずつ順に行う。削除が先なら後の操作は unknownMaterial、notFound、materialNotFound、notOrderable のどれかを返し、後の操作が先なら削除は inUse を返す
   - 写真を預けるアドレスだけは、1 回に 5,102,400 バイトまで受け付ける。花束の保存を含むほかのアドレスは 100 KB のまま
   - 以下は U3 の機能の設計の見直しで足した決まり
-  - checkPhoto、registerBouquet、updateBouquet の確かめる深さ。JPEG と PNG は、幅と高さを掛けた画素数が上限（プログレッシブの JPEG は 12,000,000、それ以外は 50,000,000）以下であることを確かめてから、画像の全体を読み解く。WebP は、RIFF の長さとファイルの大きさ、中の区切りの長さ、幅と高さを確かめる。画素数が上限を超えれば photoTooLarge（limit にその上限。12,000,000 か 50,000,000）、読み解けなければ photoUnreadable
+  - checkPhoto、registerBouquet、updateBouquet の確かめる深さ。JPEG と PNG は、幅と高さを掛けた画素数が上限（プログレッシブの JPEG は 10,000,000、それ以外は 50,000,000）以下であることを確かめてから、画像の全体を読み解く。WebP は、RIFF の長さとファイルの大きさ、中の区切りの長さ、幅と高さを確かめる。画素数が上限を超えれば photoTooLarge（limit にその上限。10,000,000 か 50,000,000）、読み解けなければ photoUnreadable
   - PhotoInput の change が replace で、写真が使えないときは、ほかの欄の誤りと一緒に invalidInput を返し、何も保存しない。写真なしで保存することはしない
   - 画面は、写真の欄の最後の操作（写真を選ぶ、写真を除く、選んだ写真を取り消す）だけを PhotoInput の change にする。後の操作が勝つ
   - 同時に同じ名前の花材を登録するか直しても、保存されるのは 1 件だけで、もう 1 件は name の duplicateName を返す。同じ version からの updateMaterial と updateBouquet は、1 件だけが通り、もう 1 件は conflict を返す
@@ -261,7 +263,7 @@ rules:
   - registerBouquet と updateBouquet は、写真の確かめ直しの席を 1.5 秒、ひとまとまりの中で行を待つのを合わせて 2 秒まで待ち、過ぎたら何も保存せずに busy を返す
   - 行を押さえる順番は、注文の番号の行、花束、花材（番号の小さい順に 1 行ずつ）、在庫、入荷予定とする。Inventory の replaceStock、replaceArrivalPlan、receiveArrival、clearMaterial は始めに lockMaterials を呼び、花材があるかを押さえたあとに確かめる。placeOrder は番号の行のあとに lockBouquet と、その構成の lockMaterials を呼ぶ
   - 以下は U3 の Code Generation で直した決まり（2026-12-23 依頼者の指示）
-  - プログレッシブの JPEG（頭の部分の区切りが SOF2、SOF6、SOF10、SOF14）の画素数の上限を 12,000,000 にする。超えれば photoTooLarge（limit 12,000,000）を返す。項目と errorKinds は変えない
+  - プログレッシブの JPEG（頭の部分の区切りが SOF2、SOF6、SOF10、SOF14）の画素数の上限を 10,000,000 にする。超えれば photoTooLarge（limit 10,000,000）を返す。項目と errorKinds は変えない
 ```
 
 ## CT4 注文を確かめる、確定する

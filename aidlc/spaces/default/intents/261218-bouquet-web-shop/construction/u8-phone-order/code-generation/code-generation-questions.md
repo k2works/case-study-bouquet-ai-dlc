@@ -17,8 +17,8 @@ Built without asking: plan approval is off for this piece of work (set by you).
 Full plan: aidlc/spaces/default/intents/261218-bouquet-web-shop/construction/u8-phone-order/code-generation/code-generation-plan.md
 Test instructions: aidlc/spaces/default/intents/261218-bouquet-web-shop/construction/u8-phone-order/code-generation/unit-test-instructions.md
 
-[Approval Fingerprint]: sha256:v3:d5806d38c6357e8289c622693c48dafbf7e40f209f51961cadbb1558764deaa3
-[Planned Source]: c82de76e3e0f93ca073cd3275b9636fd50a2de929b7124df35e59345a5960d12
+[Approval Fingerprint]: sha256:v3:ea5023cfeca0c64d027f196869a1a47964e02ed3f1969c9838ca3576b279a56a
+[Planned Source]: 808e372394be55fd7eac6b9529665bf98ecd9d0714c1538337a79709a76ec672
 
 
 [Answer]: Plan approval off
