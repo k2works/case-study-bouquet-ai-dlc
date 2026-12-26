@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>得意先</title></head>
+<body>
+<main>
+  <h2>得意先</h2>
+  <div th:replace="~{fragments/messages :: flash}"></div>
+  <form th:action="@{/admin/customers}" method="get" class="search">
+    <label for="q">氏名・連絡先</label>
+    <input type="text" id="q" name="q" th:value="${q}">
+    <button type="submit">検索する</button>
+  </form>
+  <table th:unless="${#lists.isEmpty(customers)}">
+    <thead><tr><th>氏名</th><th>連絡先</th><th>ログイン</th></tr></thead>
+    <tbody>
+    <tr th:each="c : ${customers}">
+      <td><a th:href="@{/admin/customers/{id}(id=${c.customerId()})}" th:text="${c.name()}">佐藤花子</a></td>
+      <td th:text="${c.contact()}">090-1234-5678</td>
+      <td th:text="${c.hasAccount()} ? 'あり' : 'なし（電話の客）'">なし</td>
+    </tr>
+    </tbody>
+  </table>
+  <p th:if="${#lists.isEmpty(customers)}" role="status">該当する得意先はありません。</p>
+</main>
+</body>
+</html>

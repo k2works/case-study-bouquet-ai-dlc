@@ -4,7 +4,7 @@ package com.example.bouquet.order.adapter.web;
 public class OrderForm {
     private String orderKey = "";
     private String productId = "";
-    private String customerLoginId = "";
+    private String customerId = "";
     private String deliveryDate = "";
     private String destinationName = "";
     private String destinationAddress = "";
@@ -15,8 +15,8 @@ public class OrderForm {
     public void setOrderKey(String orderKey) { this.orderKey = orderKey; }
     public String getProductId() { return productId; }
     public void setProductId(String productId) { this.productId = productId; }
-    public String getCustomerLoginId() { return customerLoginId; }
-    public void setCustomerLoginId(String customerLoginId) { this.customerLoginId = customerLoginId; }
+    public String getCustomerId() { return customerId; }
+    public void setCustomerId(String customerId) { this.customerId = customerId; }
     public String getDeliveryDate() { return deliveryDate; }
     public void setDeliveryDate(String deliveryDate) { this.deliveryDate = deliveryDate; }
     public String getDestinationName() { return destinationName; }

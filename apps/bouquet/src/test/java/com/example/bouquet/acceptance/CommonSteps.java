@@ -45,6 +45,7 @@ public class CommonSteps {
         jdbc.update("DELETE FROM shp_shipment");
         jdbc.update("DELETE FROM ord_order_line");
         jdbc.update("DELETE FROM ord_order");
+        jdbc.update("DELETE FROM cus_destination");
         jdbc.update("DELETE FROM cus_customer");
         jdbc.update("DELETE FROM acc_recovery_code");
         jdbc.update("DELETE FROM acc_audit_log");

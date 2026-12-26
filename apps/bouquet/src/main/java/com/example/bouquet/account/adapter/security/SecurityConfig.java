@@ -64,6 +64,7 @@ class SecurityConfig {
                         .hasAnyRole(OWNER, PROCUREMENT_STAFF, FLORIST)
                         .requestMatchers("/admin/purchase-orders/**").hasAnyRole(OWNER, PROCUREMENT_STAFF)
                         .requestMatchers("/admin/orders/**").hasAnyRole(OWNER, ORDER_STAFF)
+                        .requestMatchers("/admin/customers/**").hasAnyRole(OWNER, ORDER_STAFF)
                         .requestMatchers("/admin/shipments/**").hasAnyRole(OWNER, FLORIST)
                         .requestMatchers("/admin/accounts/**").hasRole(OWNER)
                         .requestMatchers("/shop/**").hasRole(CUSTOMER)

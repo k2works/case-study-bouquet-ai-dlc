@@ -232,10 +232,12 @@ class OrderControllerTest {
 
     @Test
     void 電話注文は_指定した得意先として受け付ける() throws Exception {
+        when(customers.detail(6L)).thenReturn(Optional.of(new CustomerService.CustomerDetail(
+                new CustomerService.CustomerSummary(6L, "美智", "090-0000-0000", false), List.of())));
         when(orders.place(any())).thenReturn(new PlaceResult.Placed(9L, false));
 
         mvc.perform(post("/admin/orders").with(user("staff")).param("orderKey", "key-2")
-                        .param("customerLoginId", "michi").param("productId", "10")
+                        .param("customerId", "6").param("productId", "10")
                         .param("deliveryDate", "2026-06-10").param("destinationName", "山田花子")
                         .param("destinationAddress", "東京都千代田区 1-1").param("destinationPhone", "03"))
                 .andExpect(redirectedUrl("/admin/orders/9"))
@@ -247,14 +249,14 @@ class OrderControllerTest {
     }
 
     @Test
-    void 電話注文の得意先が見つからなければ_誤りを示し_注文しない() throws Exception {
-        when(customers.findCustomerId("nobody")).thenReturn(Optional.empty());
-
-        mvc.perform(post("/admin/orders").with(user("staff")).param("orderKey", "key-2")
-                        .param("customerLoginId", "nobody").param("productId", "10")
-                        .param("deliveryDate", "2026-06-10"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("得意先が見つかりません")));
+    void 電話注文の得意先が選ばれていなければ_誤りを示し_注文しない() throws Exception {
+        for (String customerId : new String[]{"", "abc", "999"}) {
+            mvc.perform(post("/admin/orders").with(user("staff")).param("orderKey", "key-2")
+                            .param("customerId", customerId).param("productId", "10")
+                            .param("deliveryDate", "2026-06-10"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("得意先を選んでください")));
+        }
         verify(orders, never()).place(any());
     }
 
@@ -266,10 +268,164 @@ class OrderControllerTest {
     }
 
     @Test
-    void 電話注文の画面は商品の選択肢と得意先の入力欄を出す() throws Exception {
+    void 電話注文の画面は_得意先を選ぶ前は検索と登録を出し_注文の入力は出さない() throws Exception {
         mvc.perform(get("/admin/orders/new").with(user("staff")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("name=\"customerLoginId\"")))
-                .andExpect(content().string(containsString("バラの花束（5,000 円）")));
+                .andExpect(content().string(containsString("name=\"q\"")))
+                .andExpect(content().string(containsString("name=\"name\"")))
+                .andExpect(content().string(containsString("name=\"contact\"")))
+                .andExpect(content().string(not(containsString("name=\"productId\""))))
+                .andExpect(content().string(not(containsString("customerLoginId"))));
+    }
+
+    // ---- 電話注文: 得意先を検索して選ぶ・登録する（H8） ----
+
+    private static CustomerService.CustomerSummary sato() {
+        return new CustomerService.CustomerSummary(7L, "佐藤花子", "090-1234-5678", false);
+    }
+
+    @Test
+    void 検索すると_一致した得意先が一覧され_選ぶリンクがある() throws Exception {
+        when(customers.search("佐藤")).thenReturn(List.of(sato()));
+
+        mvc.perform(get("/admin/orders/new").with(user("staff")).param("q", "佐藤"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("佐藤花子")))
+                .andExpect(content().string(containsString("090-1234-5678")))
+                .andExpect(content().string(containsString("/admin/orders/new?customerId=7")))
+                .andExpect(content().string(not(containsString("該当する得意先はありません"))));
+    }
+
+    @Test
+    void 一致する得意先がなければ_該当なしと示す() throws Exception {
+        when(customers.search("山本")).thenReturn(List.of());
+
+        mvc.perform(get("/admin/orders/new").with(user("staff")).param("q", "山本"))
+                .andExpect(content().string(containsString("該当する得意先はありません")));
+    }
+
+    @Test
+    void 得意先を選ぶと_注文の入力が開き_得意先の氏名と過去の届け先を出す() throws Exception {
+        when(customers.detail(7L)).thenReturn(Optional.of(new CustomerService.CustomerDetail(sato(),
+                List.of(new CustomerService.DestinationView(3L, "山田花子", "東京都千代田区 1-1", "03-0000-0000")))));
+
+        mvc.perform(get("/admin/orders/new").with(user("staff")).param("customerId", "7"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"customerId\"")))
+                .andExpect(content().string(containsString("value=\"7\"")))
+                .andExpect(content().string(containsString("佐藤花子")))
+                .andExpect(content().string(containsString("name=\"productId\"")))
+                .andExpect(content().string(containsString("山田花子")))
+                .andExpect(content().string(containsString("/admin/orders/new?customerId=7&amp;destinationId=3")));
+    }
+
+    @Test
+    void 届け先を選ぶと_その内容が入力済みになる() throws Exception {
+        when(customers.detail(7L)).thenReturn(Optional.of(new CustomerService.CustomerDetail(sato(),
+                List.of(new CustomerService.DestinationView(3L, "山田花子", "東京都千代田区 1-1", "03-0000-0000")))));
+        when(customers.findDestination(7L, 3L)).thenReturn(Optional.of(
+                new CustomerService.DestinationView(3L, "山田花子", "東京都千代田区 1-1", "03-0000-0000")));
+
+        mvc.perform(get("/admin/orders/new").with(user("staff")).param("customerId", "7").param("destinationId", "3"))
+                .andExpect(content().string(containsString("value=\"山田花子\"")))
+                .andExpect(content().string(containsString("value=\"東京都千代田区 1-1\"")))
+                .andExpect(content().string(containsString("value=\"03-0000-0000\"")));
+    }
+
+    @Test
+    void 届け先がまだなければ_コピーできる届け先がないと示す() throws Exception {
+        when(customers.detail(7L)).thenReturn(Optional.of(new CustomerService.CustomerDetail(sato(), List.of())));
+
+        mvc.perform(get("/admin/orders/new").with(user("staff")).param("customerId", "7"))
+                .andExpect(content().string(containsString("コピーできる届け先がありません")));
+    }
+
+    @Test
+    void 存在しない得意先は選べない() throws Exception {
+        when(customers.detail(99L)).thenReturn(Optional.empty());
+
+        mvc.perform(get("/admin/orders/new").with(user("staff")).param("customerId", "99"))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/admin/orders/new").with(user("staff")).param("customerId", "abc"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void 電話の客を登録すると_その得意先で注文の入力へ進む() throws Exception {
+        when(customers.registerPhoneCustomer("鈴木一郎", "080-1111-2222")).thenReturn(8L);
+
+        mvc.perform(post("/admin/orders/customers").with(user("staff")).param("name", "鈴木一郎")
+                        .param("contact", "080-1111-2222"))
+                .andExpect(redirectedUrl("/admin/orders/new?customerId=8"))
+                .andExpect(flash().attribute("message", "電話の客を登録しました。注文を入力してください"));
+    }
+
+    @Test
+    void 電話の客の登録の誤りは_画面に示される() throws Exception {
+        when(customers.registerPhoneCustomer("鈴木一郎", "")).thenThrow(
+                new CustomerService.CustomerViolation("contact", "連絡先を入力してください"));
+        when(customers.registerPhoneCustomer("", "080-1111-2222")).thenThrow(
+                new CustomerService.CustomerViolation("name", "氏名を入力してください"));
+
+        mvc.perform(post("/admin/orders/customers").with(user("staff")).param("name", "鈴木一郎").param("contact", ""))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("連絡先を入力してください")))
+                .andExpect(content().string(containsString("value=\"鈴木一郎\"")));
+        mvc.perform(post("/admin/orders/customers").with(user("staff")).param("name", "").param("contact", "080-1111-2222"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("氏名を入力してください")));
+    }
+
+    @Test
+    void 在庫が足りずに拒否されたら_得意先を保ったまま注文の入力を示す() throws Exception {
+        when(customers.detail(7L)).thenReturn(Optional.of(new CustomerService.CustomerDetail(sato(), List.of())));
+        when(orders.place(any())).thenReturn(new PlaceResult.Rejected("バラ", LocalDate.of(2026, 6, 9)));
+
+        mvc.perform(post("/admin/orders").with(user("staff")).param("orderKey", "key-3").param("customerId", "7")
+                        .param("productId", "10").param("deliveryDate", "2026-06-10").param("destinationName", "山田花子")
+                        .param("destinationAddress", "東京都千代田区 1-1").param("destinationPhone", "03"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("在庫が")))
+                .andExpect(content().string(containsString("佐藤花子")))
+                .andExpect(content().string(containsString("name=\"customerId\"")));
+    }
+
+    // ---- 得意先の注文: 過去の届け先から選ぶ（US-15） ----
+
+    @Test
+    void 注文画面は_過去の届け先を一覧し_選ぶリンクを出す() throws Exception {
+        when(customers.destinations(5L)).thenReturn(List.of(
+                new CustomerService.DestinationView(3L, "山田花子", "東京都千代田区 1-1", "03-0000-0000")));
+
+        mvc.perform(get("/shop/products/10/order").with(user("hana")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("過去の届け先から選ぶ")))
+                .andExpect(content().string(containsString("山田花子")))
+                .andExpect(content().string(containsString("東京都千代田区 1-1")))
+                .andExpect(content().string(containsString("/shop/products/10/order?destinationId=3")));
+    }
+
+    @Test
+    void 過去の届け先を選ぶと_入力済みで開く() throws Exception {
+        when(customers.destinations(5L)).thenReturn(List.of(
+                new CustomerService.DestinationView(3L, "山田花子", "東京都千代田区 1-1", "03-0000-0000")));
+        when(customers.findDestination(5L, 3L)).thenReturn(Optional.of(
+                new CustomerService.DestinationView(3L, "山田花子", "東京都千代田区 1-1", "03-0000-0000")));
+
+        mvc.perform(get("/shop/products/10/order").with(user("hana")).param("destinationId", "3"))
+                .andExpect(content().string(containsString("value=\"山田花子\"")))
+                .andExpect(content().string(containsString("value=\"東京都千代田区 1-1\"")))
+                .andExpect(content().string(containsString("value=\"03-0000-0000\"")));
+    }
+
+    @Test
+    void 他の得意先の届け先の指定は_入力済みにならない() throws Exception {
+        when(customers.destinations(5L)).thenReturn(List.of());
+        when(customers.findDestination(5L, 77L)).thenReturn(Optional.empty());   // 他人の届け先は、自分の ID では読めない
+
+        mvc.perform(get("/shop/products/10/order").with(user("hana")).param("destinationId", "77"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("鈴木太郎"))))
+                .andExpect(content().string(containsString("コピーできる届け先がありません")));
     }
 }

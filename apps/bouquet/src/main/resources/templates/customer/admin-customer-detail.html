@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>得意先の詳細</title></head>
+<body>
+<main>
+  <h2>得意先の詳細</h2>
+  <div th:replace="~{fragments/messages :: flash}"></div>
+
+  <section>
+    <h3>情報</h3>
+    <form th:action="@{/admin/customers/{id}(id=${customer.customerId()})}" th:object="${form}" method="post" novalidate>
+      <div th:replace="~{fragments/messages :: errors}"></div>
+      <label for="name">氏名（必須）</label>
+      <input type="text" id="name" th:field="*{name}">
+      <span class="error" th:errors="*{name}"></span>
+      <label for="contact">連絡先</label>
+      <input type="text" id="contact" th:field="*{contact}">
+      <span class="error" th:errors="*{contact}"></span>
+      <button type="submit">修正する</button>
+    </form>
+    <p th:text="${customer.hasAccount()} ? 'ログイン: あり' : 'ログイン: なし（電話の客）'">ログイン: なし</p>
+    <p><a th:href="@{/admin/orders/new(customerId=${customer.customerId()})}">この得意先で電話注文を登録する</a></p>
+  </section>
+
+  <section>
+    <h3>届け先</h3>
+    <table th:unless="${#lists.isEmpty(destinations)}">
+      <thead><tr><th>氏名</th><th>住所</th><th>電話番号</th><th></th></tr></thead>
+      <tbody>
+      <tr th:each="d : ${destinations}">
+        <td th:text="${d.name()}">山田花子</td>
+        <td th:text="${d.address()}">東京都千代田区 1-1</td>
+        <td th:text="${d.phone()}">03-0000-0000</td>
+        <td><a th:href="@{/admin/customers/{c}/destinations/{d}/delete(c=${customer.customerId()}, d=${d.destinationId()})}">削除</a></td>
+      </tr>
+      </tbody>
+    </table>
+    <p th:if="${#lists.isEmpty(destinations)}">届け先はありません。</p>
+  </section>
+
+  <section>
+    <h3>注文履歴</h3>
+    <table th:unless="${#lists.isEmpty(history)}">
+      <thead><tr><th>受注番号</th><th>届け日</th><th>商品</th><th>届け先</th><th>状態</th></tr></thead>
+      <tbody>
+      <tr th:each="o : ${history}">
+        <td><a th:href="@{/admin/orders/{id}(id=${o.orderId()})}" th:text="${o.orderId()}">1</a></td>
+        <td th:text="${o.deliveryDate()}">2026-06-10</td>
+        <td th:text="${o.productName()}">バラの花束</td>
+        <td th:text="${o.destinationName()}">山田花子</td>
+        <td th:text="${o.statusLabel()}">受注済</td>
+      </tr>
+      </tbody>
+    </table>
+    <p th:if="${#lists.isEmpty(history)}">注文履歴はありません。</p>
+  </section>
+  <p><a th:href="@{/admin/customers}">得意先の一覧へ戻る</a></p>
+</main>
+</body>
+</html>

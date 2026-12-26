@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>電話注文: 得意先を選ぶ</title></head>
+<body>
+<main>
+  <h2>電話注文: 得意先を選ぶ</h2>
+  <p>電話の客を、氏名または連絡先で探します。連絡先はハイフン・空白を除いて探せます。いなければ、下で登録します。</p>
+  <div th:replace="~{fragments/messages :: flash}"></div>
+  <div th:if="${selectError}" class="errors" role="alert" th:text="${selectError}">得意先を選んでください</div>
+  <form th:action="@{/admin/orders/new}" method="get" class="search">
+    <label for="q">氏名・連絡先</label>
+    <input type="text" id="q" name="q" th:value="${q}">
+    <button type="submit">検索する</button>
+  </form>
+  <th:block th:if="${searched}">
+    <table th:unless="${#lists.isEmpty(results)}">
+      <thead><tr><th>氏名</th><th>連絡先</th><th></th></tr></thead>
+      <tbody>
+      <tr th:each="c : ${results}">
+        <td th:text="${c.name()}">佐藤花子</td>
+        <td th:text="${c.contact()}">090-1234-5678</td>
+        <td><a th:href="@{/admin/orders/new(customerId=${c.customerId()})}">この得意先で注文する</a></td>
+      </tr>
+      </tbody>
+    </table>
+    <p th:if="${#lists.isEmpty(results)}" role="status">該当する得意先はありません。</p>
+  </th:block>
+
+  <h3>電話の客を登録する</h3>
+  <form th:action="@{/admin/orders/customers}" th:object="${phoneForm}" method="post" novalidate>
+    <div th:replace="~{fragments/messages :: errors}"></div>
+    <label for="name">氏名（必須）</label>
+    <input type="text" id="name" th:field="*{name}">
+    <span class="error" th:errors="*{name}"></span>
+    <label for="contact">連絡先（必須。電話番号など）</label>
+    <input type="text" id="contact" th:field="*{contact}">
+    <span class="error" th:errors="*{contact}"></span>
+    <button type="submit">登録して注文へ進む</button>
+  </form>
+  <p><a th:href="@{/admin/orders}">受注一覧へ戻る</a></p>
+</main>
+</body>
+</html>

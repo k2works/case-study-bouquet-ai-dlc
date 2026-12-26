@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -47,9 +48,14 @@ public class ShopController {
         return "order/shop-products";
     }
 
+    /** 注文の入力。destinationId を渡すと、自分の過去の届け先を入力済みにする（US-15）。 */
     @GetMapping("/products/{productId}/order")
-    public String orderForm(@PathVariable long productId, Model model) {
-        showForm(model, productId, OrderFormSupport.newForm(productId));
+    public String orderForm(Principal principal, @PathVariable long productId,
+                            @RequestParam(required = false) String destinationId, Model model) {
+        OrderForm form = OrderFormSupport.newForm(productId);
+        long customerId = customerId(principal);
+        copyDestination(customerId, destinationId, form);
+        showForm(model, customerId, productId, form);
         return "order/shop-order-form";
     }
 
@@ -62,7 +68,7 @@ public class ShopController {
         if (placed == null) {
             model.addAttribute("rejection", rejection[0]);
             long productId = parseProductId(form.getProductId());
-            showForm(model, productId, form);
+            showForm(model, customerId, productId, form);
             return "order/shop-order-form";
         }
         redirect.addFlashAttribute("message", placed.duplicate()
@@ -84,11 +90,28 @@ public class ShopController {
         return "order/shop-order-detail";
     }
 
-    private void showForm(Model model, long productId, OrderForm form) {
+    private void showForm(Model model, long customerId, long productId, OrderForm form) {
         ProductInfo product = catalog.findProductInfo(productId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         model.addAttribute("form", form);
         model.addAttribute("product", product);
+        model.addAttribute("destinations", customers.destinations(customerId));
+    }
+
+    /** 選んだ届け先を入力済みにする。自分の届け先だけが読める（他の得意先の届け先は、読めない扱い）。 */
+    private void copyDestination(long customerId, String destinationId, OrderForm form) {
+        if (destinationId == null) {
+            return;
+        }
+        try {
+            customers.findDestination(customerId, Long.parseLong(destinationId.strip())).ifPresent(d -> {
+                form.setDestinationName(d.name());
+                form.setDestinationAddress(d.address());
+                form.setDestinationPhone(d.phone());
+            });
+        } catch (NumberFormatException e) {
+            // 数でない指定は、コピーしない
+        }
     }
 
     private long customerId(Principal principal) {

@@ -6,14 +6,27 @@
 <main>
   <h2>電話注文を登録する</h2>
   <p>電話で受けた注文を、得意先の代わりに登録します。在庫の確保・締め時刻は、得意先自身の注文と同じです。</p>
+  <div th:replace="~{fragments/messages :: flash}"></div>
+  <p>得意先: <strong th:text="${customer.name()}">佐藤花子</strong>
+    （<span th:text="${customer.contact()}">090-1234-5678</span>）
+    <a th:href="@{/admin/orders/new}">得意先を選び直す</a></p>
   <div th:if="${rejection}" class="errors" role="alert" th:text="${rejection}">受け付けられません</div>
+
+  <section>
+    <h3>過去の届け先から選ぶ</h3>
+    <ul th:unless="${#lists.isEmpty(destinations)}">
+      <li th:each="d : ${destinations}">
+        <a th:href="@{/admin/orders/new(customerId=${customer.customerId()}, destinationId=${d.destinationId()})}"
+           th:text="${d.name()} + '（' + ${d.address()} + '、' + ${d.phone()} + '）'">山田花子</a>
+      </li>
+    </ul>
+    <p th:if="${#lists.isEmpty(destinations)}">コピーできる届け先がありません。</p>
+  </section>
+
   <form th:action="@{/admin/orders}" th:object="${form}" method="post" novalidate>
     <div th:replace="~{fragments/messages :: errors}"></div>
     <input type="hidden" th:field="*{orderKey}">
-
-    <label for="customerLoginId">得意先のログイン ID（必須）</label>
-    <input type="text" id="customerLoginId" th:field="*{customerLoginId}">
-    <span class="error" th:errors="*{customerLoginId}"></span>
+    <input type="hidden" th:field="*{customerId}">
 
     <label for="productId">商品（必須）</label>
     <select id="productId" th:field="*{productId}">

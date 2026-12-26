@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>届け先の削除の確認</title></head>
+<body>
+<main>
+  <h2>届け先の削除の確認</h2>
+  <p>次の届け先を、得意先の届け先から削除します。過去の受注の届け先は変わりません。</p>
+  <dl>
+    <dt>氏名</dt><dd th:text="${destination.name()}">山田花子</dd>
+    <dt>住所</dt><dd th:text="${destination.address()}">東京都千代田区 1-1</dd>
+    <dt>電話番号</dt><dd th:text="${destination.phone()}">03-0000-0000</dd>
+  </dl>
+  <form th:action="@{/admin/customers/{c}/destinations/{d}/delete(c=${customerId}, d=${destination.destinationId()})}" method="post">
+    <button type="submit">削除する</button>
+    <a th:href="@{/admin/customers/{c}(c=${customerId})}">取りやめる</a>
+  </form>
+</main>
+</body>
+</html>

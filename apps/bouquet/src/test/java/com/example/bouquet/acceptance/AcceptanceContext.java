@@ -31,6 +31,7 @@ public class AcceptanceContext {
     private final Map<String, Long> itemIds = new HashMap<>();
     private final Map<String, Long> marks = new HashMap<>();
     private final Map<String, Long> productIds = new HashMap<>();
+    private final Map<String, Long> customerIds = new HashMap<>();
     private long nextOrderId = 1;
     private long nextSyntheticPurchaseOrderId = 900_000;
 
@@ -76,6 +77,23 @@ public class AcceptanceContext {
             throw new IllegalStateException("商品「" + name + "」が登録されていません");
         }
         return id;
+    }
+
+    /** ログインのない得意先（電話の客）の ID を、氏名で覚える。ログインのある得意先は AcceptanceActors が持つ。 */
+    public void rememberCustomer(String name, long id) {
+        customerIds.put(name, id);
+    }
+
+    public long customerId(String name) {
+        Long id = customerIds.get(name);
+        if (id == null) {
+            throw new IllegalStateException("得意先「" + name + "」が登録されていません");
+        }
+        return id;
+    }
+
+    public boolean hasCustomer(String name) {
+        return customerIds.containsKey(name);
     }
 
     public boolean hasItem(String name) {

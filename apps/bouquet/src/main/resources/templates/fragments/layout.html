@@ -10,6 +10,7 @@
 <nav aria-label="管理メニュー">
   <h1>フレール・メモワール<br>管理</h1>
   <a th:if="${currentRole == 'OWNER' or currentRole == 'ORDER_STAFF'}" th:href="@{/admin/orders}">受注</a>
+  <a th:if="${currentRole == 'OWNER' or currentRole == 'ORDER_STAFF'}" th:href="@{/admin/customers}">得意先</a>
   <a th:if="${currentRole == 'OWNER' or currentRole == 'FLORIST'}" th:href="@{/admin/shipments}">出荷</a>
   <th:block th:if="${currentRole == 'OWNER' or currentRole == 'PROCUREMENT_STAFF' or currentRole == 'FLORIST'}">
     <a th:href="@{/admin/items}">単品</a>

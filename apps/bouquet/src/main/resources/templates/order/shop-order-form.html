@@ -8,6 +8,16 @@
   <p>商品: <strong th:text="${product.name()}">バラの花束</strong>
     （<span th:text="${#numbers.formatInteger(product.price(), 1, 'COMMA')}">5,000</span> 円）</p>
   <div th:if="${rejection}" class="errors" role="alert" th:text="${rejection}">受け付けられません</div>
+  <section>
+    <h3>過去の届け先から選ぶ</h3>
+    <ul th:unless="${#lists.isEmpty(destinations)}">
+      <li th:each="d : ${destinations}">
+        <a th:href="@{/shop/products/{id}/order(id=${product.productId()}, destinationId=${d.destinationId()})}"
+           th:text="${d.name()} + '（' + ${d.address()} + '、' + ${d.phone()} + '）'">山田花子</a>
+      </li>
+    </ul>
+    <p th:if="${#lists.isEmpty(destinations)}">コピーできる届け先がありません。</p>
+  </section>
   <form th:action="@{/shop/orders}" th:object="${form}" method="post" novalidate>
     <div th:replace="~{fragments/messages :: errors}"></div>
     <input type="hidden" th:field="*{orderKey}">

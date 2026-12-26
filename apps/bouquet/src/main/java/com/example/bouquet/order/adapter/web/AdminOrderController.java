@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -27,7 +28,8 @@ import java.util.Optional;
  * 受注の一覧・詳細と、電話注文の代理登録（スタッフ）
  *
  * <p>受注スタッフは、届け日の昇順の一覧を見て、電話で受けた注文を得意先の代わりに登録する。登録の処理は、
- * 得意先自身の注文と同じ（確保・冪等性・締め時刻）。
+ * 得意先自身の注文と同じ（確保・冪等性・締め時刻）。電話の客はログイン ID を言えないので、得意先を氏名・連絡先で
+ * 検索して選び、いなければその場で登録してから注文を入力する（H8）。
  */
 @Controller
 @RequestMapping("/admin/orders")
@@ -54,35 +56,116 @@ public class AdminOrderController {
         return "order/admin-orders";
     }
 
+    /**
+     * 電話注文の入口。得意先を選ぶ前（customerId なし）は、検索（q）と電話の客の登録を出す。
+     * 選んだあと（customerId あり）は、注文の入力を出す。destinationId を渡すと、その届け先を入力済みにする。
+     */
     @GetMapping("/new")
-    public String form(Model model) {
+    public String form(@RequestParam(required = false) String q, @RequestParam(required = false) String customerId,
+                       @RequestParam(required = false) String destinationId, Model model) {
+        if (customerId == null) {
+            return showSelect(model, q, new CustomerForm());
+        }
+        CustomerService.CustomerDetail detail = customerDetail(customerId);
         OrderForm form = OrderFormSupport.newForm(0);
         form.setProductId("");
-        model.addAttribute("form", form);
-        model.addAttribute("products", catalog.listProductInfos());
+        form.setCustomerId(Long.toString(detail.summary().customerId()));
+        copyDestination(detail.summary().customerId(), destinationId, form);
+        showOrderForm(model, form, detail);
         return "order/admin-order-form";
+    }
+
+    /** 電話の客を登録して、その得意先で注文の入力へ進む。 */
+    @PostMapping("/customers")
+    public String registerCustomer(@ModelAttribute("phoneForm") CustomerForm form, BindingResult errors, Model model,
+                                   RedirectAttributes redirect) {
+        long customerId;
+        try {
+            customerId = customers.registerPhoneCustomer(form.getName(), form.getContact());
+        } catch (CustomerService.CustomerViolation e) {
+            errors.rejectValue(e.field(), "violation", e.getMessage());
+            return showSelect(model, null, form);
+        }
+        redirect.addFlashAttribute("message", "電話の客を登録しました。注文を入力してください");
+        return "redirect:/admin/orders/new?customerId=" + customerId;
+    }
+
+    private String showSelect(Model model, String q, CustomerForm phoneForm) {
+        model.addAttribute("q", q == null ? "" : q);
+        model.addAttribute("searched", q != null);
+        model.addAttribute("results", q == null ? List.<CustomerService.CustomerSummary>of() : customers.search(q));
+        if (!model.containsAttribute("phoneForm")) {
+            model.addAttribute("phoneForm", phoneForm);
+        }
+        return "order/admin-customer-select";
+    }
+
+    /** 画面に出す得意先の詳細。選べない（存在しない・数でない）ものは見つからない。 */
+    private CustomerService.CustomerDetail customerDetail(String customerId) {
+        try {
+            return customers.detail(Long.parseLong(customerId.strip()))
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        } catch (NumberFormatException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+    }
+
+    /** 選んだ届け先を入力済みにする。得意先のものだけが読める（他の得意先の届け先は、見つからない扱い）。 */
+    private void copyDestination(long customerId, String destinationId, OrderForm form) {
+        if (destinationId == null) {
+            return;
+        }
+        try {
+            customers.findDestination(customerId, Long.parseLong(destinationId.strip())).ifPresent(d -> {
+                form.setDestinationName(d.name());
+                form.setDestinationAddress(d.address());
+                form.setDestinationPhone(d.phone());
+            });
+        } catch (NumberFormatException e) {
+            // 数でない指定は、コピーしない
+        }
+    }
+
+    private void showOrderForm(Model model, OrderForm form, CustomerService.CustomerDetail detail) {
+        model.addAttribute("form", form);
+        model.addAttribute("customer", detail.summary());
+        model.addAttribute("destinations", detail.destinations());
+        model.addAttribute("products", catalog.listProductInfos());
     }
 
     @PostMapping
     public String place(@ModelAttribute("form") OrderForm form, BindingResult errors, Model model,
                         RedirectAttributes redirect) {
-        Optional<Long> customerId = form.getCustomerLoginId() == null ? Optional.empty()
-                : customers.findCustomerId(form.getCustomerLoginId().strip());
+        Optional<CustomerService.CustomerDetail> detail = selectedCustomer(form.getCustomerId());
         PlaceResult.Placed placed = null;
         String[] rejection = new String[1];
-        if (customerId.isEmpty()) {
-            errors.rejectValue("customerLoginId", "violation", "得意先が見つかりません。ログイン ID を確認してください");
-        } else {
-            placed = OrderFormSupport.place(orders, customerId.get(), form, errors, m -> rejection[0] = m);
+        if (detail.isEmpty()) {
+            return showSelectAfterError(model);
         }
+        placed = OrderFormSupport.place(orders, detail.get().summary().customerId(), form, errors,
+                m -> rejection[0] = m);
         if (placed == null) {
             model.addAttribute("rejection", rejection[0]);
-            model.addAttribute("products", catalog.listProductInfos());
+            showOrderForm(model, form, detail.get());
             return "order/admin-order-form";
         }
         redirect.addFlashAttribute("message", placed.duplicate()
                 ? "この注文は、すでに受け付けています" : "電話注文を登録しました");
         return "redirect:/admin/orders/" + placed.orderId();
+    }
+
+    private Optional<CustomerService.CustomerDetail> selectedCustomer(String customerId) {
+        try {
+            return customerId == null ? Optional.empty() : customers.detail(Long.parseLong(customerId.strip()));
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
+    }
+
+    /** 得意先が選ばれていない注文は、受け付けずに、得意先の選択へ戻す（誤りを示す）。 */
+    private String showSelectAfterError(Model model) {
+        model.addAttribute("selectError", "得意先を選んでください");
+        return showSelect(model, "", new CustomerForm());
     }
 
     @GetMapping("/{orderId}")

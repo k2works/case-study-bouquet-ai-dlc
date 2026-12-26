@@ -267,9 +267,14 @@ public class OrderSteps {
     @もし("^受注スタッフが得意先「([^」]*)」の代わりに、商品「([^」]*)」を届け日 (\\S+) で注文する$")
     public void 電話注文する(String customer, String product, String delivery) throws Exception {
         result = actors.send(actors.actor("受注スタッフ"), "/admin/orders", true, "orderKey",
-                UUID.randomUUID().toString(), "customerLoginId", actors.actor(customer).loginId, "productId",
+                UUID.randomUUID().toString(), "customerId", Long.toString(customerIdOf(customer)), "productId",
                 Long.toString(ctx.productId(product)), "deliveryDate", delivery, "destinationName", RECIPIENT,
                 "destinationAddress", ADDRESS, "destinationPhone", PHONE, "message", "");
+    }
+
+    /** 得意先の ID。ログインのある得意先は利用者から、ログインのない得意先（電話の客）は覚えた ID から引く。 */
+    private long customerIdOf(String name) {
+        return ctx.hasCustomer(name) ? ctx.customerId(name) : actors.actor(name).customerId;
     }
 
     // ---- 結果 ----
