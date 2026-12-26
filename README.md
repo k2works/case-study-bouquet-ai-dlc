@@ -1,5 +1,12 @@
 # 花束問題のケーススタディ
 
+[![Bouquet CI](https://github.com/k2works/case-study-bouquet-ai-dlc/actions/workflows/bouquet-ci.yml/badge.svg?branch=take-2)](https://github.com/k2works/case-study-bouquet-ai-dlc/actions/workflows/bouquet-ci.yml)
+[![Deploy MkDocs](https://github.com/k2works/case-study-bouquet-ai-dlc/actions/workflows/mkdocs.yml/badge.svg)](https://github.com/k2works/case-study-bouquet-ai-dlc/actions/workflows/mkdocs.yml)
+[![Build and Push Docker Image](https://github.com/k2works/case-study-bouquet-ai-dlc/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/k2works/case-study-bouquet-ai-dlc/actions/workflows/docker-publish.yml)
+[![Heroku デモ](https://img.shields.io/badge/Heroku-デモ環境-430098?logo=heroku&logoColor=white)](https://bouquet-demo-65495-d82a91b12fd4.herokuapp.com/staff/login)
+![Java 25](https://img.shields.io/badge/Java-25-007396?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-6DB33F?logo=springboot&logoColor=white)
+
 ## 概要
 
 > フラワーショップ「フレール・メモワール」は店舗売りとは切り離してWEBショップ事業を立ち上げた。WEBで注文を受け付けて、指定された日付に指定場所に花束を届けるという形態。
