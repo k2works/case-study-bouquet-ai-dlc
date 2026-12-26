@@ -8,7 +8,7 @@
   <div th:replace="~{fragments/messages :: flash}"></div>
   <p><a th:href="@{/admin/items/new}">単品を登録する</a></p>
   <table>
-    <thead><tr><th>単品名</th><th>品質維持日数</th><th>購入単位</th><th>リードタイム</th><th>仕入先</th></tr></thead>
+    <thead><tr><th>単品名</th><th>品質維持日数</th><th>購入単位</th><th>リードタイム</th><th>仕入先</th><th>操作</th></tr></thead>
     <tbody>
     <tr th:each="row : ${rows}">
       <td th:text="${row.item().name().value()}">バラ</td>
@@ -16,8 +16,9 @@
       <td th:text="${row.item().purchaseUnit().value()}">10</td>
       <td th:text="${row.item().leadTimeDays().value()}">2</td>
       <td th:text="${row.supplierName()}">花市場</td>
+      <td><a th:href="@{/admin/items/{id}/edit(id=${row.item().id().value()})}">編集</a></td>
     </tr>
-    <tr th:if="${rows.isEmpty()}"><td colspan="5">単品はまだ登録されていません</td></tr>
+    <tr th:if="${rows.isEmpty()}"><td colspan="6">単品はまだ登録されていません</td></tr>
     </tbody>
   </table>
 </main>

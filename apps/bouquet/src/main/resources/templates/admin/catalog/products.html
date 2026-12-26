@@ -8,14 +8,15 @@
   <div th:replace="~{fragments/messages :: flash}"></div>
   <p><a th:href="@{/admin/products/new}">商品を登録する</a></p>
   <table>
-    <thead><tr><th>商品名</th><th>価格（円）</th><th>構成</th></tr></thead>
+    <thead><tr><th>商品名</th><th>価格（円）</th><th>構成</th><th>操作</th></tr></thead>
     <tbody>
     <tr th:each="row : ${rows}">
       <td th:text="${row.product().name().value()}">バラの花束</td>
       <td th:text="${row.product().price().value()}">3000</td>
       <td th:text="${#strings.listJoin(row.composition(), '、')}">バラ × 5</td>
+      <td><a th:href="@{/admin/products/{id}/edit(id=${row.product().id().value()})}">編集</a></td>
     </tr>
-    <tr th:if="${rows.isEmpty()}"><td colspan="3">商品はまだ登録されていません</td></tr>
+    <tr th:if="${rows.isEmpty()}"><td colspan="4">商品はまだ登録されていません</td></tr>
     </tbody>
   </table>
 </main>

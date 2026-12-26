@@ -21,6 +21,20 @@ public class ProductForm {
     private String price = "";
     private List<Line> lines = new ArrayList<>();
 
+    /** 登録済みの商品の現在の名前・価格・構成を入力済みにした、更新の入力。 */
+    public static ProductForm of(com.example.bouquet.catalog.domain.model.product.Product product) {
+        ProductForm form = new ProductForm();
+        form.name = product.name().value();
+        form.price = String.valueOf(product.price().value());
+        for (com.example.bouquet.catalog.domain.model.product.CompositionLine l : product.composition()) {
+            Line line = new Line();
+            line.itemId = String.valueOf(l.itemId().value());
+            line.quantity = String.valueOf(l.quantity());
+            form.lines.add(line);
+        }
+        return form;
+    }
+
     public static ProductForm blank(int lineCount) {
         ProductForm form = new ProductForm();
         for (int i = 0; i < lineCount; i++) {

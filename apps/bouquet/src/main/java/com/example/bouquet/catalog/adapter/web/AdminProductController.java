@@ -11,10 +11,13 @@ import com.example.bouquet.catalog.domain.model.product.ProductName;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.ArrayList;
@@ -24,7 +27,7 @@ import java.util.Map;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 
 /**
- * 商品の一覧と登録（A-04、A-05）
+ * 商品の一覧・登録・更新（A-04、A-05、A-13）
  */
 @Controller
 @RequestMapping("/admin/products")
@@ -58,25 +61,71 @@ public class AdminProductController {
     @GetMapping("/new")
     public String form(Model model) {
         model.addAttribute("form", ProductForm.blank(INITIAL_LINES));
-        model.addAttribute("items", service.listItems());
-        return "admin/catalog/product-form";
+        return formView(model, null);
     }
 
-    /** 構成の行を 1 行足して、入力を保持したまま再表示する。 */
+    /** 構成の行を 1 行足して、入力を保持したまま再表示する（登録）。 */
     @PostMapping(params = "addLine")
     public String addLine(@ModelAttribute("form") ProductForm form, Model model) {
         form.getLines().add(new ProductForm.Line());
-        model.addAttribute("items", service.listItems());
-        return "admin/catalog/product-form";
+        return formView(model, null);
     }
 
     @PostMapping
     public String register(@ModelAttribute("form") ProductForm form, BindingResult errors, Model model,
             RedirectAttributes redirect) {
+        List<CompositionLine> composition = new ArrayList<>();
+        if (validate(form, errors, composition)) {
+            try {
+                Product saved = service.registerProduct(form.getName(), FormSupport.toInt(form.getPrice(), -1),
+                        composition);
+                redirect.addFlashAttribute("message", "商品「" + saved.name().value() + "」を登録しました");
+                return "redirect:/admin/products";
+            } catch (DomainViolation e) {
+                FormSupport.record(errors, e);
+            }
+        }
+        return formView(model, null);
+    }
+
+    /** 更新の画面（A-13）。現在の名前・価格・構成を入力済みで表示する。 */
+    @GetMapping("/{productId}/edit")
+    public String editForm(@PathVariable long productId, Model model) {
+        Product product = service.findProduct(productId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        model.addAttribute("form", ProductForm.of(product));
+        return formView(model, productId);
+    }
+
+    /** 構成の行を 1 行足して、入力を保持したまま再表示する（更新）。 */
+    @PostMapping(path = "/{productId}", params = "addLine")
+    public String addLineWhileEditing(@PathVariable long productId, @ModelAttribute("form") ProductForm form,
+            Model model) {
+        form.getLines().add(new ProductForm.Line());
+        return formView(model, productId);
+    }
+
+    @PostMapping("/{productId}")
+    public String update(@PathVariable long productId, @ModelAttribute("form") ProductForm form,
+            BindingResult errors, Model model, RedirectAttributes redirect) {
+        List<CompositionLine> composition = new ArrayList<>();
+        if (validate(form, errors, composition)) {
+            try {
+                Product saved = service.updateProduct(productId, form.getName(),
+                        FormSupport.toInt(form.getPrice(), -1), composition);
+                redirect.addFlashAttribute("message", "商品「" + saved.name().value() + "」を更新しました");
+                return "redirect:/admin/products";
+            } catch (DomainViolation e) {
+                FormSupport.record(errors, e);
+            }
+        }
+        return formView(model, productId);
+    }
+
+    /** 入力を検査し、構成の行を composition に集める。誤りがなければ true。 */
+    private boolean validate(ProductForm form, BindingResult errors, List<CompositionLine> composition) {
         boolean valid = FormSupport.check(errors, () -> new ProductName(form.getName()));
         valid &= FormSupport.check(errors, () -> new Price(FormSupport.toInt(form.getPrice(), -1)));
-
-        List<CompositionLine> composition = new ArrayList<>();
         for (int i = 0; i < form.getLines().size(); i++) {
             ProductForm.Line line = form.getLines().get(i);
             if (FormSupport.isBlank(line.getItemId()) && FormSupport.isBlank(line.getQuantity())) {
@@ -99,18 +148,15 @@ public class AdminProductController {
                 valid = false;
             }
         }
+        return valid;
+    }
 
-        if (valid) {
-            try {
-                Product saved = service.registerProduct(form.getName(), FormSupport.toInt(form.getPrice(), -1),
-                        composition);
-                redirect.addFlashAttribute("message", "商品「" + saved.name().value() + "」を登録しました");
-                return "redirect:/admin/products";
-            } catch (DomainViolation e) {
-                FormSupport.record(errors, e);
-            }
-        }
+    /** 登録と更新で共通のフォーム画面。editId が null なら登録、あれば更新。 */
+    private String formView(Model model, Long editId) {
         model.addAttribute("items", service.listItems());
+        model.addAttribute("editId", editId);
+        model.addAttribute("heading", editId == null ? "商品（花束）を登録する" : "商品を更新する");
+        model.addAttribute("submitLabel", editId == null ? "登録する" : "更新する");
         return "admin/catalog/product-form";
     }
 

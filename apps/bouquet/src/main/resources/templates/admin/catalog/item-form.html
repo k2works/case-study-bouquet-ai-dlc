@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="ja"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
-<head><title>単品を登録する</title></head>
+<head><title th:text="${heading}">単品を登録する</title></head>
 <body>
 <main>
-  <h2>単品を登録する</h2>
-  <form th:action="@{/admin/items}" th:object="${form}" method="post" novalidate>
+  <h2 th:text="${heading}">単品を登録する</h2>
+  <p class="note" th:if="${editId != null}">品質維持日数・購入単位・リードタイムの更新は、更新後に入荷する在庫から使われます。すでに入荷した在庫の品質維持期限と、登録済みの受注の確保は変わりません。</p>
+  <form th:action="${editId != null} ? @{/admin/items/{id}(id=${editId})} : @{/admin/items}" th:object="${form}"
+        method="post" novalidate>
     <div th:replace="~{fragments/messages :: errors}"></div>
 
     <label for="name">単品名（必須）</label>
@@ -32,7 +34,7 @@
     <a th:href="@{/admin/suppliers}">仕入先を登録</a>
     <span class="error" th:errors="*{supplierId}"></span>
 
-    <div><button type="submit">登録する</button> <a th:href="@{/admin/items}">一覧へ戻る</a></div>
+    <div><button type="submit" th:text="${submitLabel}">登録する</button> <a th:href="@{/admin/items}">一覧へ戻る</a></div>
   </form>
 </main>
 </body>

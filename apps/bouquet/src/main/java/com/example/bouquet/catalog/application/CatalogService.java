@@ -67,6 +67,18 @@ public class CatalogService {
         return products.save(product);
     }
 
+    /** 単品を ID で探す（更新の画面の初期値）。 */
+    @Transactional(readOnly = true)
+    public java.util.Optional<Item> findItem(long itemId) {
+        return items.findById(new ItemId(itemId));
+    }
+
+    /** 商品を ID で探す（更新の画面の初期値）。 */
+    @Transactional(readOnly = true)
+    public java.util.Optional<Product> findProduct(long productId) {
+        return products.findById(new ProductId(productId));
+    }
+
     /**
      * 単品の属性を更新する（US-02）。すでにあるロットの期限と確保は変わらない（期限は入荷の時点で確定している）。
      * 単品名の重複は、自分自身を除いて検査する。

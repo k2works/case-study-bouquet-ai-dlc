@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="ja"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
-<head><title>商品を登録する</title></head>
+<head><title th:text="${heading}">商品を登録する</title></head>
 <body>
 <main>
-  <h2>商品（花束）を登録する</h2>
-  <form th:action="@{/admin/products}" th:object="${form}" method="post" novalidate>
+  <h2 th:text="${heading}">商品（花束）を登録する</h2>
+  <p class="note" th:if="${editId != null}">構成・価格の更新は、更新後の新しい受注から使われます。登録済みの受注には影響しません（受注の時点の構成で出荷されます）。</p>
+  <form th:action="${editId != null} ? @{/admin/products/{id}(id=${editId})} : @{/admin/products}" th:object="${form}"
+        method="post" novalidate>
     <div th:replace="~{fragments/messages :: errors}"></div>
 
     <label for="name">商品名（必須）</label>
@@ -38,7 +40,7 @@
     </table>
     <button type="submit" name="addLine" value="">構成の行を追加</button>
 
-    <div><button type="submit">登録する</button> <a th:href="@{/admin/products}">一覧へ戻る</a></div>
+    <div><button type="submit" th:text="${submitLabel}">登録する</button> <a th:href="@{/admin/products}">一覧へ戻る</a></div>
   </form>
 </main>
 </body>
