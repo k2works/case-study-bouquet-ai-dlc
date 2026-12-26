@@ -1,5 +1,13 @@
 # 花束問題のケーススタディ
 
+[![bouquet CI](https://github.com/k2works/case-study-bouquet-ai-dlc/actions/workflows/bouquet-ci.yml/badge.svg?branch=take-1)](https://github.com/k2works/case-study-bouquet-ai-dlc/actions/workflows/bouquet-ci.yml?query=branch%3Atake-1)
+[![Deploy MkDocs](https://github.com/k2works/case-study-bouquet-ai-dlc/actions/workflows/mkdocs.yml/badge.svg)](https://github.com/k2works/case-study-bouquet-ai-dlc/actions/workflows/mkdocs.yml)
+[![Build and Push Docker Image](https://github.com/k2works/case-study-bouquet-ai-dlc/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/k2works/case-study-bouquet-ai-dlc/actions/workflows/docker-publish.yml)
+[![Heroku デモ](https://img.shields.io/badge/Heroku-デモ環境-430098?logo=heroku&logoColor=white)](https://bouquet-demo-take1-51779e4eda52.herokuapp.com/staff/login)
+![Java 25](https://img.shields.io/badge/Java-25-007396?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-6DB33F?logo=springboot&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
+
 ## 概要
 
 > フラワーショップ「フレール・メモワール」は店舗売りとは切り離してWEBショップ事業を立ち上げた。WEBで注文を受け付けて、指定された日付に指定場所に花束を届けるという形態。
@@ -9,6 +17,22 @@
 > *花束問題V1.2 事業と問題の概要*
 
 - [花束問題V1.2](https://www.benkyoenkai.org/contents/Practice/Bouquet1-2)
+
+### take-1 ブランチの目的
+
+このブランチ（`take-1`）は、**AI-DLC の比較検証**のために、花束問題を AI-DLC（`/aidlc`）で作った版です。
+
+| 項目 | 内容 |
+| :--- | :--- |
+| 検証すること | AI が計画・生成し、人が承認ゲートで検証する進め方で、同じ花束問題をどこまで作れるか |
+| 条件 | claude-code-booster **あり**（ガイドは `docs/reference`）、チームの知識（`aidlc/spaces/default/knowledge`）**なし** |
+| 進め方 | scope は mvp。Intent `261218-bouquet-webshop` を Unit（U1 ウォーキングスケルトン〜U9 在庫推移のグラフ）に分け、Unit ごとに設計、計画の承認、TDD でのコード生成、Build and Test、CI Pipeline まで進めた |
+| 記録 | AI-DLC の記録は `aidlc/spaces/default/intents/261218-bouquet-webshop/` |
+| 作るもの | WEB 受注、商品（単品・花束）、在庫と入荷予定、在庫推移の表示とグラフ、電話注文、受注の取り消し、スタッフのログインを持つ Java 25 / Spring Boot / PostgreSQL のアプリ（`apps/bouquet/`） |
+| 品質の基準 | 行カバレッジは全体で 80% 以上。書き方の検査の警告は 0 件、1 つの関数の分岐は 10 以下 |
+| 範囲 | 最初の版は開発用の PC で動かす。デモ環境だけは Heroku に置く（架空のデータのみ。[手順書](docs/operation/bouquet/デモ環境セットアップ手順書.md)） |
+
+`main` にはマージしません。ほかの条件の版とは、フェーズの区切りごとに成果物を比べるだけにします。
 
 ### 目的
 
