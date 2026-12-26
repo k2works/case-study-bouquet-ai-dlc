@@ -48,9 +48,12 @@ abstract class ConcurrentOrderScenarios {
     StockService stock;
     @Autowired
     JdbcTemplate jdbc;
+    @Autowired
+    com.example.bouquet.customer.application.CustomerService customers;
 
     private long productId;
     private long itemId;
+    private long customerId;
 
     @BeforeEach
     void setUp() {
@@ -63,6 +66,7 @@ abstract class ConcurrentOrderScenarios {
         long supplierId = catalog.registerSupplier("並行注文の仕入先" + suffix, null).id().value();
         itemId = catalog.registerItem("並行注文の単品" + suffix, 14, 10, 2, supplierId).id().value();
         stock.receive(itemId, itemId, LocalDate.of(2026, 6, 1), stockQuantity);
+        customerId = customers.registerPhoneCustomer("並行注文の得意先", "090-0000-" + suffix.substring(suffix.length() - 4));
         productId = catalog.registerProduct("並行注文の商品" + suffix, 3000,
                 List.of(new CompositionLine(new ItemId(itemId), 1))).id().value();
     }
@@ -79,10 +83,12 @@ abstract class ConcurrentOrderScenarios {
         jdbc.update("DELETE FROM cat_product_composition WHERE product_id = ?", productId);
         jdbc.update("DELETE FROM cat_product WHERE product_id = ?", productId);
         jdbc.update("DELETE FROM cat_item WHERE item_id = ?", itemId);
+        jdbc.update("DELETE FROM cus_destination WHERE customer_id = ?", customerId);
+        jdbc.update("DELETE FROM cus_customer WHERE customer_id = ?", customerId);
     }
 
     private PlaceCommand command(String orderKey) {
-        return new PlaceCommand(1L, orderKey, productId, "山田花子", "東京都千代田区 1-1", "03-0000-0000",
+        return new PlaceCommand(customerId, orderKey, productId, "山田花子", "東京都千代田区 1-1", "03-0000-0000",
                 DELIVERY, null);
     }
 

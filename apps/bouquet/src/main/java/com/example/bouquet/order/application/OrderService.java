@@ -146,6 +146,14 @@ public class OrderService {
             // 同時の二重の確定に負けた。例外でトランザクションを巻き戻し、確保も取り消す
             throw new OrderViolation("orderKey", "同じ注文がすでに受け付けられています");
         }
+        // 届け先を得意先に保存する（次の注文でコピーして使う。US-15）。同じトランザクションなので、
+        // 保存に失敗すれば注文も成立しない。拒否された注文はここに来ないので、届け先を残さない。
+        try {
+            customers.rememberDestination(order.customerId(), command.destinationName(),
+                    command.destinationAddress(), command.destinationPhone());
+        } catch (CustomerService.CustomerViolation e) {
+            throw new OrderViolation(e.field(), e.getMessage());
+        }
         return new PlaceResult.Placed(id.value(), false);
     }
 

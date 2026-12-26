@@ -348,4 +348,40 @@ class OrderServiceTest {
 
         assertThat(orders.findById(orderId).orElseThrow().changeCount()).isZero();
     }
+
+    // ---- Bolt 6: 注文の成立で、届け先を得意先に保存する（US-15） ----
+
+    @Test
+    void 注文が成立すると_届け先が得意先に保存される_同じ届け先は1件にまとまる() {
+        stockUp(20);
+
+        orders.place(command("d1", customerId, d(10)));
+        orders.place(command("d2", customerId, d(11)));   // 同じ届け先
+
+        assertThat(customers.destinations(customerId)).singleElement().satisfies(d -> {
+            assertThat(d.name()).isEqualTo("山田花子");
+            assertThat(d.address()).isEqualTo("東京都千代田区 1-1");
+            assertThat(d.phone()).isEqualTo("03-0000-0000");
+        });
+        assertThat(customers.destinations(otherCustomerId)).isEmpty();
+    }
+
+    @Test
+    void 在庫が足りず拒否された注文は_届け先を残さない() {
+        // stockUp しない（在庫なし）
+        PlaceResult result = orders.place(command("d3", customerId, d(10)));
+
+        assertThat(result).isInstanceOf(PlaceResult.Rejected.class);
+        assertThat(customers.destinations(customerId)).isEmpty();
+    }
+
+    @Test
+    void 同じ注文キーの再送では_届け先を増やさない() {
+        stockUp(10);
+
+        orders.place(command("d4", customerId, d(10)));
+        orders.place(command("d4", customerId, d(10)));   // 二重の確定（冪等）
+
+        assertThat(customers.destinations(customerId)).hasSize(1);
+    }
 }

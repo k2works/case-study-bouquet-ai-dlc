@@ -46,10 +46,13 @@ class ShippingServiceRollbackTest {
     CatalogService catalog;
     @Autowired
     JdbcTemplate jdbc;
+    @Autowired
+    com.example.bouquet.customer.application.CustomerService customers;
 
     private long itemId;
     private long productId;
     private long orderId;
+    private long customerId;
 
     @BeforeEach
     void setUp() {
@@ -61,7 +64,8 @@ class ShippingServiceRollbackTest {
         stock.receive(itemId, itemId, LocalDate.of(2026, 6, 1), 10);
         productId = catalog.registerProduct("巻き戻し試験の商品" + suffix, 3000,
                 List.of(new CompositionLine(new ItemId(itemId), 3))).id().value();
-        orderId = ((PlaceResult.Placed) orders.place(new PlaceCommand(1L, "rollback-" + suffix, productId, "山田花子",
+        customerId = customers.registerPhoneCustomer("巻き戻し試験の得意先", "090-0000-" + suffix.substring(suffix.length() - 4));
+        orderId = ((PlaceResult.Placed) orders.place(new PlaceCommand(customerId, "rollback-" + suffix, productId, "山田花子",
                 "東京都千代田区 1-1", "03-0000-0000", LocalDate.of(2026, 6, 10), null))).orderId();
         org.mockito.Mockito.when(clock.instant()).thenReturn(Instant.parse("2026-06-09T01:00:00Z"));
     }
@@ -78,6 +82,8 @@ class ShippingServiceRollbackTest {
         jdbc.update("DELETE FROM cat_product_composition WHERE product_id = ?", productId);
         jdbc.update("DELETE FROM cat_product WHERE product_id = ?", productId);
         jdbc.update("DELETE FROM cat_item WHERE item_id = ?", itemId);
+        jdbc.update("DELETE FROM cus_destination WHERE customer_id = ?", customerId);
+        jdbc.update("DELETE FROM cus_customer WHERE customer_id = ?", customerId);
     }
 
     @Test
