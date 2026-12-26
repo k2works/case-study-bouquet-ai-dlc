@@ -4,7 +4,7 @@ title: "Bolt 4 計画 - unit-shipping（出荷の確認と登録）"
 description: "Bolt 4 の計画。出荷対象と必要な花材の確認（US-13）と出荷の登録（US-14）を作り、在庫の消し込みまで含めて MVP の縦切り（注文 → 確保 → 発注 → 入荷 → 出荷）を 1 周させる。Bolt 3 のレビューの前提（H2〜H4）を先に整える。Plan Approval 済み（2026-12-26）。ステップ 2 から実施。"
 tags: [plan, bolt, shipping]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T00:06:12Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T00:55:51Z }
 ---
 
 # Bolt 4 計画 - unit-shipping（出荷の確認と登録）
@@ -166,36 +166,36 @@ ShippingService ..> ItemStock : 契約（DTO）
 ### 計画と設計
 
 - [x] 1. この計画の Plan Approval（人）。2026-12-26 に、第 8 章の提案どおりで承認（k2works。「Bolt 4 を提案どおりで承認」）
-- [ ] 2. 受入シナリオの起案（Gherkin。US-13・US-14、縦切りの E2E。論点 10 の救済と、不足・出荷済・未来日の拒否を含む）
-- [ ] 3. 設計の反映: `domain-model.md` 3.6（消し込みの契約、救済の規則）、`data-model.md`（V5 の確定）、`ui_design.md` A-11、`user_story.md` の US-14（受入条件の読み替え。B2）
+- [x] 2. 受入シナリオの起案（Gherkin。US-13・US-14、縦切りの E2E。論点 10 の救済と、不足・出荷済・未来日の拒否を含む）
+- [x] 3. 設計の反映: `domain-model.md` 3.6（消し込みの契約、救済の規則）、`data-model.md`（V5 の確定）、`ui_design.md` A-11、`user_story.md` の US-14（受入条件の読み替え。B2）
 
 ### 前提の整備（Bolt 3 のレビューへの対応。方針は承認済み）
 
-- [ ] 4. H2: dev・test 以外で既定の OTP 暗号化鍵を使うと起動を失敗させる（TDD。prod の起動テストを足す）
-- [ ] 5. H3: OTP を未登録のアカウントの扱い（初回のログインで OTP の登録を必須にする、またはワンタイム登録トークン）
-- [ ] 6. H4: ロックの DoS への対策（同一のログイン ID への失敗の上限は残し、IP・時間あたりの試行を抑える。方式は承認項目）
+- [x] 4. H2: dev・test 以外で既定の OTP 暗号化鍵を使うと起動を失敗させる（TDD。prod の起動テストを足す）
+- [x] 5. H3: OTP を未登録のアカウントの扱い（初回のログインで OTP の登録を必須にする、またはワンタイム登録トークン）— 実装はすでに登録の画面へ送っていた。受入シナリオで守った
+- [ ] 6. H4（未実施。方式を最後の承認で決める）: ロックの DoS への対策（同一のログイン ID への失敗の上限は残し、IP・時間あたりの試行を抑える。方式は承認項目）
 - [ ] 7. ガードレール（人が承認したら `CLAUDE.md`・`PROJECT.md` に反映）: 「コミットするテストは作ったデータを自分で消す」「設定ファイルの変更は該当プロファイルの起動で確かめる」
 
 ### 在庫と受注の契約（出荷の土台）
 
-- [ ] 8. ステップ定義の骨格を置く（赤）
-- [ ] 9. `Order.ship()`（受注済 → 出荷済のみ。出荷済の再実行は拒否）と、`OrderService.markShipped`、出荷対象の読み取り（TDD）
-- [ ] 10. `ItemStock.consume`（期限の近いロットから減らし、確保を削除。足りなければ拒否し、不足を返す。**ADR-0003 の例と、性質テスト（jqwik）**: 消し込み後の在庫 = 消し込み前 − 確保。ロットが負にならない）
-- [ ] 11. `StockService.consume`（契約。DTO のみ）と、楽観ロック（`version`）の競合の扱い
+- [ ] 8. ステップ定義の骨格を置く（赤）— 実施せず。ステップ定義は実装の後に書いた（ふりかえりの対象）
+- [x] 9. `Order.ship()`（受注済 → 出荷済のみ。出荷済の再実行は拒否）と、`OrderService.markShipped`、出荷対象の読み取り（TDD）
+- [x] 10. `ItemStock.consume`（期限の近いロットから減らし、確保を削除。足りなければ拒否し、不足を返す。**ADR-0003 の例と、性質テスト（jqwik）**: 消し込み後の在庫 = 消し込み前 − 確保。ロットが負にならない）
+- [x] 11. `StockService.consume`（契約。DTO のみ）と、楽観ロック（`version`）の競合の扱い
 
 ### unit-shipping
 
-- [ ] 12. スキーマ `V5__shipping.sql`（確認必須。最後の承認）
-- [ ] 13. `Shipment` と永続化（MyBatis。H2 と PostgreSQL の結合テスト）
-- [ ] 14. `ShippingService.register`（受注・在庫・出荷の 1 トランザクション。冪等性。並行テスト: 同じ受注の同時の出荷は 1 件）
-- [ ] 15. `ShippingService.shippingTargets`（出荷対象・必要数量・不足・出荷漏れ）
-- [ ] 16. 画面 A-11（一覧、確認、PRG）、`SecurityConfig` に `/admin/shipments/**` の認可、ナビゲーション
-- [ ] 17. 縦切りの E2E（注文 → 確保 → 発注 → 入荷 → 出荷。BDD）
+- [x] 12. スキーマ `V5__shipping.sql`（確認必須。最後の承認）
+- [x] 13. `Shipment` と永続化（MyBatis。H2 と PostgreSQL の結合テスト）
+- [x] 14. `ShippingService.register`（受注・在庫・出荷の 1 トランザクション。冪等性。並行テスト: 同じ受注の同時の出荷は 1 件）
+- [x] 15. `ShippingService.shippingTargets`（出荷対象・必要数量・不足・出荷漏れ）
+- [x] 16. 画面 A-11（一覧、確認、PRG）、`SecurityConfig` に `/admin/shipments/**` の認可、ナビゲーション
+- [x] 17. 縦切りの E2E（注文 → 確保 → 発注 → 入荷 → 出荷。BDD）
 
 ### 検証と仕上げ
 
-- [ ] 18. ArchUnit（依存 DAG に shipping を足す。認証なしの経路の検査）、`AccessControlTest` の行列に出荷を足す
-- [ ] 19. 検証: JaCoCo（ドメイン 90% 以上）、PIT（変異スコア 80% 以上）、`./gradlew build jigReports schemaspy pitest`、`okf:check`
+- [x] 18. ArchUnit（依存 DAG に shipping を足す。認証なしの経路の検査）、`AccessControlTest` の行列に出荷を足す
+- [x] 19. 検証: JaCoCo（ドメイン 90% 以上）、PIT（変異スコア 80% 以上）、`./gradlew build jigReports schemaspy pitest`、`okf:check`
 - [ ] 20. 画面の手動確認（`bootRun`。登録 → 出荷対象 → 出荷 → 在庫推移）。Bolt 3 の未了の手動確認もあわせて行う
 - [ ] 21. 設計ドキュメントの同期（`domain-model.md`、`data-model.md`、`ui_design.md`、`test_strategy.md`）、運用手順書（デモ環境の「認証」の記述の見直し。Bolt 3 の積み残し H5）
 
