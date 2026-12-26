@@ -4,6 +4,7 @@ import com.bouquet.accounts.parts.NewStaff;
 import com.bouquet.accounts.parts.StaffAdministration;
 import com.bouquet.accounts.screen.AccountsScreen;
 import com.bouquet.accounts.screen.Credentials;
+import com.bouquet.accounts.screen.CustomerRegistration;
 import com.bouquet.accounts.screen.LoginTicket;
 import com.bouquet.catalog.BouquetSnapshot;
 import com.bouquet.catalog.screen.BouquetRegistration;
@@ -77,6 +78,7 @@ public class DemoData implements ApplicationRunner {
     empty();
     LocalDate today = JapanClock.dateOf(clock.now());
     SessionToken token = registerStaffAndLogin();
+    registerCustomer();
     Map<String, ItemView> items = registerItems(token);
     stock(token, items, today);
     List<BouquetSnapshot> bouquets = registerBouquets(token, items);
@@ -109,6 +111,17 @@ public class DemoData implements ApplicationRunner {
             accounts.loginStaff(
                 SessionToken.NONE, new Credentials(login.email(), login.password())));
     return ticket.token();
+  }
+
+  /** 架空の得意先を登録します。登録で入ったログインは、すぐ切ります。 */
+  private void registerCustomer() {
+    LoginTicket ticket =
+        only(
+            accounts.registerCustomer(
+                SessionToken.NONE,
+                new CustomerRegistration(
+                    "例 一郎", login.customerEmail(), PHONE, login.customerPassword())));
+    only(accounts.logout(ticket.token()));
   }
 
   private Map<String, ItemView> registerItems(SessionToken token) {

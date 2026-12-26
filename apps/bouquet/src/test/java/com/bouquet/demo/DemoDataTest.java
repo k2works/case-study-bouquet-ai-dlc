@@ -51,6 +51,27 @@ class DemoDataTest extends DatabaseTest {
   }
 
   @Test
+  void 架空の得意先で_初期入力のパスワードでログインできる() {
+    demoData.run(null);
+
+    Result<LoginTicket> result =
+        accounts.loginCustomer(
+            SessionToken.NONE,
+            new Credentials(demoLogin.customerEmail(), demoLogin.customerPassword()));
+
+    assertThat(result).isInstanceOf(Result.Ok.class);
+  }
+
+  @Test
+  void お客様のログイン画面に_ログイン名とパスワードが入っている() throws IOException, InterruptedException {
+    String page = get("/login");
+
+    assertThat(page)
+        .contains("value=\"" + demoLogin.customerEmail() + "\"")
+        .contains("value=\"" + demoLogin.customerPassword() + "\"");
+  }
+
+  @Test
   void 何回動かしても_同じ件数から始まる() {
     demoData.run(null);
     int items = countOf("catalog.item");
