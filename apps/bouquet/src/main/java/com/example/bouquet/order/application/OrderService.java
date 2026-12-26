@@ -165,6 +165,19 @@ public class OrderService {
      * 受注がない、出荷日が今日より後、の場合は {@link OrderViolation}。
      */
     public ShipResult markShipped(long orderId) {
+        ShipResult check = checkShippable(orderId);
+        if (check instanceof ShipResult.Shipped && !orders.markShipped(new OrderId(orderId))) {
+            return new ShipResult.AlreadyShipped();
+        }
+        return check;
+    }
+
+    /**
+     * 受注を変えずに、出荷できるかを調べる。出荷できるなら Shipped（構成の単品と出荷日）、すでに出荷済なら
+     * AlreadyShipped。受注がない、出荷日が今日より後、の場合は {@link OrderViolation}。
+     */
+    @Transactional(readOnly = true)
+    public ShipResult checkShippable(long orderId) {
         Order order = orders.findById(new OrderId(orderId))
                 .orElseThrow(() -> new OrderViolation("orderId", "受注が見つかりません"));
         try {
@@ -174,9 +187,6 @@ public class OrderService {
                 return new ShipResult.AlreadyShipped();
             }
             throw new OrderViolation(e.field(), e.getMessage());
-        }
-        if (!orders.markShipped(order.id())) {
-            return new ShipResult.AlreadyShipped();
         }
         return new ShipResult.Shipped(order.lines().stream().map(l -> l.itemId()).toList(), order.shipDate());
     }

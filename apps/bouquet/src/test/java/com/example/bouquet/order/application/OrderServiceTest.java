@@ -287,4 +287,25 @@ class OrderServiceTest {
         orders.markShipped(orderId);
         assertThat(orders.shippableUpTo(d(9))).isEmpty();
     }
+
+    @Test
+    void 出荷できるかの検査は_受注を変えずに_構成の単品と出荷日を返す() {
+        long orderId = placedOrderId();
+        now("2026-06-09T10:00:00");
+
+        var check = orders.checkShippable(orderId);
+
+        assertThat(check).isEqualTo(new OrderService.ShipResult.Shipped(List.of(roseId), d(9)));
+        assertThat(orders.findById(orderId)).get().extracting(OrderService.OrderView::statusLabel).isEqualTo("受注済");
+    }
+
+    @Test
+    void 出荷できるかの検査は_すでに出荷済ならその結果を返し_未来の出荷日は拒否する() {
+        long orderId = placedOrderId();
+        assertThatThrownBy(() -> orders.checkShippable(orderId)).isInstanceOf(OrderViolation.class);
+        now("2026-06-09T10:00:00");
+        orders.markShipped(orderId);
+
+        assertThat(orders.checkShippable(orderId)).isInstanceOf(OrderService.ShipResult.AlreadyShipped.class);
+    }
 }
