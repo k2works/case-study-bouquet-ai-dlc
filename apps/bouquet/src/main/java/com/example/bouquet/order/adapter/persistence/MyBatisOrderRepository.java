@@ -10,6 +10,7 @@ import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -75,6 +76,16 @@ public class MyBatisOrderRepository implements OrderRepository {
     @Override
     public List<Order> findByCustomerId(long customerId) {
         return mapper.selectByCustomerId(customerId).stream().map(this::toDomain).toList();
+    }
+
+    @Override
+    public boolean markShipped(OrderId id) {
+        return mapper.markShipped(id.value()) == 1;
+    }
+
+    @Override
+    public List<Order> findOrderedByShipDateUpTo(LocalDate date) {
+        return mapper.selectOrderedByShipDateUpTo(date).stream().map(this::toDomain).toList();
     }
 
     private Order toDomain(OrderRow row) {

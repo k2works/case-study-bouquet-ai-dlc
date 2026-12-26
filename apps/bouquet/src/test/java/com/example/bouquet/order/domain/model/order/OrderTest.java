@@ -179,4 +179,41 @@ class OrderTest {
                 .doesNotContain("千代田区");
         assertThat(DESTINATION.toString()).doesNotContain("山田花子").doesNotContain("03-0000-0000");
     }
+
+    // 届け日 06-10 の受注の出荷日は 06-09
+
+    @Test
+    void 出荷日の当日に出荷すると出荷済になり_ほかの項目は変わらない() {
+        Order order = place(LocalDate.of(2026, 6, 10), MORNING);
+
+        Order shipped = order.ship(LocalDate.of(2026, 6, 9));
+
+        assertThat(shipped.status()).isEqualTo(OrderStatus.SHIPPED);
+        assertThat(shipped.deliveryDate()).isEqualTo(order.deliveryDate());
+        assertThat(shipped.lines()).isEqualTo(order.lines());
+        assertThat(order.status()).isEqualTo(OrderStatus.ORDERED);
+    }
+
+    @Test
+    void 出荷日が過ぎていても受注済なら救済として出荷できる() {
+        Order order = place(LocalDate.of(2026, 6, 10), MORNING);
+
+        assertThat(order.ship(LocalDate.of(2026, 6, 12)).status()).isEqualTo(OrderStatus.SHIPPED);
+    }
+
+    @Test
+    void 出荷日が今日より後なら出荷できない() {
+        Order order = place(LocalDate.of(2026, 6, 10), MORNING);
+
+        assertThatThrownBy(() -> order.ship(LocalDate.of(2026, 6, 8))).isInstanceOf(DomainViolation.class)
+                .hasMessageContaining("出荷日");
+    }
+
+    @Test
+    void すでに出荷済の受注は出荷できない() {
+        Order shipped = place(LocalDate.of(2026, 6, 10), MORNING).ship(LocalDate.of(2026, 6, 9));
+
+        assertThatThrownBy(() -> shipped.ship(LocalDate.of(2026, 6, 9))).isInstanceOf(DomainViolation.class)
+                .hasMessageContaining("出荷済");
+    }
 }

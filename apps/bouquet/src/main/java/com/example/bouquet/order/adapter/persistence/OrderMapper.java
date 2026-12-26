@@ -5,7 +5,9 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Options;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Mapper
@@ -42,6 +44,15 @@ public interface OrderMapper {
     @Select("SELECT " + COLUMNS + " FROM ord_order WHERE customer_id = #{customerId} "
             + "ORDER BY ordered_at DESC, order_id DESC")
     List<OrderRow> selectByCustomerId(long customerId);
+
+    /** 受注済のときだけ出荷済にする。更新した行数を返す（0 なら、すでに出荷済）。 */
+    @Update("UPDATE ord_order SET status = 'SHIPPED', version = version + 1 "
+            + "WHERE order_id = #{id} AND status = 'ORDERED'")
+    int markShipped(long id);
+
+    @Select("SELECT " + COLUMNS + " FROM ord_order WHERE status = 'ORDERED' AND ship_date <= #{date} "
+            + "ORDER BY ship_date, order_id")
+    List<OrderRow> selectOrderedByShipDateUpTo(LocalDate date);
 
     @Select("SELECT item_id, quantity FROM ord_order_line WHERE order_id = #{orderId} ORDER BY item_id")
     List<OrderLineRow> selectLines(long orderId);

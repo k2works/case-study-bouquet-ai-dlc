@@ -3,6 +3,7 @@ package com.example.bouquet.order.domain.model.order;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import org.jmolecules.ddd.annotation.Repository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,6 +34,15 @@ public interface OrderRepository {
 
     /** 得意先の受注。注文日時の新しい順。 */
     List<Order> findByCustomerId(long customerId);
+
+    /**
+     * 受注を出荷済にする。受注済のときだけ更新し、更新したかを返す。すでに出荷済なら更新せず false
+     * （同時の二重の出荷で、負けた側を見分ける）。
+     */
+    boolean markShipped(OrderId id);
+
+    /** 受注済で、出荷日が指定の日以前の受注。出荷日の昇順（同じ日は受注の順）。出荷対象と出荷漏れ。 */
+    List<Order> findOrderedByShipDateUpTo(LocalDate date);
 
     /** 注文キーが重複したことを示す（同時の二重の確定）。 */
     class DuplicateOrderKey extends RuntimeException {

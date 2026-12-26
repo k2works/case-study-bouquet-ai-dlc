@@ -98,4 +98,27 @@ class OrderRepositoryTest {
         assertThat(repository.findByCustomerId(5L)).extracting(Order::orderKey).containsExactly("b", "a");
         assertThat(repository.findByCustomerId(99L)).isEmpty();
     }
+
+    @Test
+    void 出荷済にでき_同じ受注を二度目に出荷済にしようとすると更新されない() {
+        Order order = saved("key-ship", 5L, LocalDate.of(2026, 6, 10), AT);
+
+        assertThat(repository.markShipped(order.id())).isTrue();
+        assertThat(repository.markShipped(order.id())).isFalse();
+        assertThat(repository.findById(order.id()).orElseThrow().status()).isEqualTo(OrderStatus.SHIPPED);
+    }
+
+    @Test
+    void 出荷対象は_出荷日が指定の日以前の受注済を出荷日の順に返す() {
+        Order late = saved("key-a", 5L, LocalDate.of(2026, 6, 12), AT);   // 出荷日 06-11
+        Order today = saved("key-b", 5L, LocalDate.of(2026, 6, 10), AT);  // 出荷日 06-09
+        Order future = saved("key-c", 5L, LocalDate.of(2026, 6, 20), AT); // 出荷日 06-19
+        Order shipped = saved("key-d", 5L, LocalDate.of(2026, 6, 9), AT); // 出荷日 06-08
+        repository.markShipped(shipped.id());
+
+        List<Order> targets = repository.findOrderedByShipDateUpTo(LocalDate.of(2026, 6, 11));
+
+        assertThat(targets).extracting(Order::id).containsExactly(today.id(), late.id());
+        assertThat(targets).doesNotContain(future, shipped);
+    }
 }

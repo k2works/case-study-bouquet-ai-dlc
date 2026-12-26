@@ -96,6 +96,23 @@ public class Order {
                 deliveryDate, message, status, changeCount, orderedAt, version);
     }
 
+    /**
+     * 出荷する。受注済の受注だけを、出荷済にする。
+     *
+     * <p>出荷日が今日以前なら出荷できる。出荷日が過ぎて受注済のまま残った受注も、救済として出荷できる（論点 10）。
+     * 出荷日が今日より後なら出荷できない。
+     */
+    public Order ship(LocalDate today) {
+        if (status != OrderStatus.ORDERED) {
+            throw new DomainViolation("status", "この受注はすでに出荷済です");
+        }
+        if (shipDate().isAfter(today)) {
+            throw new DomainViolation("shipDate", "出荷日（" + shipDate() + "）が今日より後の受注は出荷できません");
+        }
+        return new Order(id, orderKey, customerId, productId, productName, price, lines, destination, deliveryDate,
+                message, OrderStatus.SHIPPED, changeCount, orderedAt, version);
+    }
+
     /** 出荷日。届け日の前日（BR-02）。 */
     public LocalDate shipDate() {
         return deliveryDate.minusDays(1);
