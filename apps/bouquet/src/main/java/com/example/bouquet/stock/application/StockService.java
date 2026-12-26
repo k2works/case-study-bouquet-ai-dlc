@@ -20,6 +20,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.Set;
 
 /**
@@ -214,6 +216,17 @@ public class StockService {
         }
         locked.forEach(stocks::save);
         return new ConsumeOutcome.Consumed();
+    }
+
+    /** 単品ごとの、今日使えるロットの合計。出荷の Unit が、出荷対象の不足の判定に使う。 */
+    @Transactional(readOnly = true)
+    public Map<Long, Integer> usableQuantities(List<Long> itemIds) {
+        LocalDate today = LocalDate.now(clock);
+        Map<Long, Integer> result = new LinkedHashMap<>();
+        for (long itemId : sortedIds(itemIds)) {
+            result.put(itemId, stocks.load(new ItemStockId(itemId)).usableQuantity(today));
+        }
+        return result;
     }
 
     /** ロットを選んで廃棄する。確保が不足に転じても拒否しない。 */

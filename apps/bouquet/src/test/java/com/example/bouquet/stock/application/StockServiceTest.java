@@ -220,4 +220,12 @@ class StockServiceTest {
 
         assertThatThrownBy(() -> stock.consume(72L, List.of(roseId))).isInstanceOf(StockViolation.class);
     }
+
+    @Test
+    void 単品ごとの今日使える数量を返す() {
+        stock.receive(606L, roseId, d(1), 10);
+
+        assertThat(stock.usableQuantities(List.of(roseId, babysBreathId)))
+                .containsEntry(roseId, 10).containsEntry(babysBreathId, 0);
+    }
 }

@@ -100,6 +100,15 @@ public class ItemStock {
         return new ReserveResult.Accepted();
     }
 
+    /** 今日使えるロットの合計。入荷日が今日以前で、期限が今日以降のロット。 */
+    public int usableQuantity(LocalDate today) {
+        return lots.stream().filter(l -> isUsable(l, today)).mapToInt(Lot::quantity).sum();
+    }
+
+    private static boolean isUsable(Lot lot, LocalDate today) {
+        return lot.quantity() > 0 && !lot.arrivalDate().isAfter(today) && !lot.expiryDate().isBefore(today);
+    }
+
     /**
      * 出荷で消し込む。受注の確保の数量だけ、今日使えるロットから品質維持期限の近い順に減らし、確保を消す。
      *
@@ -113,7 +122,7 @@ public class ItemStock {
         List<Integer> usable = new ArrayList<>();
         for (int i = 0; i < lots.size(); i++) {
             Lot lot = lots.get(i);
-            if (lot.quantity() > 0 && !lot.arrivalDate().isAfter(today) && !lot.expiryDate().isBefore(today)) {
+            if (isUsable(lot, today)) {
                 usable.add(i);
             }
         }

@@ -86,4 +86,16 @@ class ItemStockConsumeTest {
 
         assertThatThrownBy(() -> stock.consume(9, TODAY)).isInstanceOf(DomainViolation.class);
     }
+
+    @Test
+    void 今日使えるロットの合計を返す_未入荷と期限切れは含めない() {
+        lot(1, 5, 3);   // 使える
+        lot(3, 10, 3);  // 未入荷
+        ItemStock expired = ItemStock.restore(new ItemStockId(2L), 0,
+                List.of(new Lot(1L, d(1).minusDays(5), d(1).minusDays(1), 7), new Lot(2L, d(1), d(4), 4)),
+                List.of(), List.of(), List.of());
+
+        assertThat(stock.usableQuantity(TODAY)).isEqualTo(5);
+        assertThat(expired.usableQuantity(TODAY)).isEqualTo(4);
+    }
 }
