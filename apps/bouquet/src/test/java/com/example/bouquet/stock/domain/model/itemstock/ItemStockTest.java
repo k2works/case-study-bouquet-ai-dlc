@@ -287,4 +287,27 @@ class ItemStockTest {
 
         assertThat(stock.lots()).singleElement().satisfies(l -> assertThat(l.expiryDate()).isEqualTo(d(4)));
     }
+
+    @Test
+    void 受注の確保を除いた在庫推移を求められ_確保そのものは変わらない() {
+        lot(1, 10);
+        reserve(1, 2, 4);
+        reserve(2, 2, 3);
+
+        var with = stock.project(d(1), d(3));
+        var without = stock.projectWithout(1, d(1), d(3));
+
+        assertThat(with.day(d(2)).projectedQuantity()).isEqualTo(3);
+        assertThat(without.day(d(2)).projectedQuantity()).isEqualTo(7);
+        assertThat(without.day(d(2)).reservedQuantity()).isEqualTo(3);
+        assertThat(stock.reservations()).hasSize(2);
+    }
+
+    @Test
+    void 確保のない受注を除いても_推移は変わらない() {
+        lot(1, 10);
+        reserve(1, 2, 4);
+
+        assertThat(stock.projectWithout(99, d(1), d(3))).isEqualTo(stock.project(d(1), d(3)));
+    }
 }

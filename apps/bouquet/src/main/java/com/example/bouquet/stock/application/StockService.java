@@ -265,6 +265,33 @@ public class StockService {
         return new ItemProjection(itemId, item.name(), loadAligned(item).project(from, to));
     }
 
+    /** 単品の在庫推移を、受注の確保を除いて、単品名を添えて求める。表示用（届け日の変更の判断）。 */
+    @Transactional(readOnly = true)
+    public ItemProjection projectionWithout(long orderId, long itemId, LocalDate from, LocalDate to) {
+        ItemInfo item = requireItem(itemId);
+        return new ItemProjection(itemId, item.name(), loadAligned(item).projectWithout(orderId, from, to));
+    }
+
+    /**
+     * 受注の確保を新しい出荷日へ移せるかを試算する。ロックも保存もしない（判断の画面で、確定できるかを示すため）。
+     * 確定の時点で足りるかは、{@link #move} が改めて判定する。
+     */
+    @Transactional(readOnly = true)
+    public Outcome previewMove(long orderId, LocalDate newShipDate, List<Long> itemIds) {
+        try {
+            LocalDate today = LocalDate.now(clock);
+            for (long itemId : sortedIds(itemIds)) {
+                ReserveResult result = loadAligned(requireItem(itemId)).move(orderId, newShipDate, today);
+                if (result instanceof ReserveResult.Rejected rejected) {
+                    return new Outcome.Rejected(itemId, rejected.firstShortageDate());
+                }
+            }
+            return new Outcome.Accepted();
+        } catch (DomainViolation e) {
+            throw new StockViolation(e.field(), e.getMessage());
+        }
+    }
+
     /** 単品の在庫計画（ロット・入荷予定・確保・廃棄）を読む。表示用。 */
     @Transactional(readOnly = true)
     public ItemStock stockOf(long itemId) {

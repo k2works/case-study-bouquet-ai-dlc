@@ -187,6 +187,15 @@ public class ItemStock {
         return simulate(reservations, from, to);
     }
 
+    /**
+     * 受注の確保を除いた、期間の在庫推移を求める（届け日の変更の判断で、その受注を動かしたあとを想定する）。
+     * 保存しない。確保は変えない。確保のない受注を除いても、{@link #project} と同じ。
+     */
+    public Projection projectWithout(long orderId, LocalDate from, LocalDate to) {
+        List<Reservation> others = reservations.stream().filter(r -> r.orderId() != orderId).toList();
+        return simulate(others, from, to);
+    }
+
     public ItemStockId id() {
         return id;
     }

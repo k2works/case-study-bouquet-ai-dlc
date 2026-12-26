@@ -39,6 +39,9 @@ public class DateChangeService {
 
     private static final Logger LOG = LoggerFactory.getLogger(DateChangeService.class);
 
+    /** 判断の画面の在庫推移で、新しい出荷日の前後に示す日数。 */
+    static final int TREND_DAYS = 7;
+
     /** 業務ルール違反（受注がない、期限を過ぎた、申込中がある、など）。画面は、項目名で誤りを示す。 */
     public static class DateChangeViolation extends RuntimeException {
         private final String field;
@@ -58,6 +61,23 @@ public class DateChangeService {
                               String productName, LocalDate currentDeliveryDate, LocalDate requestedDeliveryDate,
                               int changeCount, String statusLabel, boolean open, LocalDateTime requestedAt,
                               LocalDateTime decidedAt, List<LineView> lines) {
+    }
+
+    /** 在庫推移の 1 日。{@code shortage} は、新しい出荷日に必要な数量に足りない印。 */
+    public record DayView(LocalDate date, int projectedQuantity, int arrivalQuantity, int reservedQuantity,
+                          int expiringQuantity, boolean shortage) {
+    }
+
+    /** 単品ごとの必要数量と、新しい出荷日を含む前後の在庫推移（この受注の確保を除いた値）。 */
+    public record ItemTrend(long itemId, String itemName, int required, List<DayView> days) {
+    }
+
+    /**
+     * 判断の画面の情報。{@code canConfirm} は、申込中で、確保を新しい出荷日へ移せるとき。足りないときは、足りない
+     * 最初の単品と日を示す（確定の時点で改めて判定する）。
+     */
+    public record DecisionView(RequestView request, LocalDate newShipDate, List<ItemTrend> items, boolean canConfirm,
+                               String shortageItemName, LocalDate firstShortageDate) {
     }
 
     /** 判断の結果。在庫が足りない、すでに判断済みは、通常の結果で返す。 */
@@ -193,6 +213,51 @@ public class DateChangeService {
     @Transactional(readOnly = true)
     public Optional<RequestView> findRequest(long requestId) {
         return requests.findById(new DateChangeRequestId(requestId)).flatMap(this::toView);
+    }
+
+    /**
+     * 判断の画面の情報。新しい出荷日の前後 {@value #TREND_DAYS} 日の在庫推移を、この受注の確保を除いて示す。
+     * 在庫は読むだけ（ロックしない）。
+     */
+    @Transactional(readOnly = true)
+    public Optional<DecisionView> decisionView(long requestId) {
+        Optional<DateChangeRequest> found = requests.findById(new DateChangeRequestId(requestId));
+        if (found.isEmpty()) {
+            return Optional.empty();
+        }
+        DateChangeRequest request = found.get();
+        Optional<RequestView> view = toView(request);
+        Optional<OrderView> order = orders.findById(request.orderId());
+        if (view.isEmpty() || order.isEmpty()) {
+            return Optional.empty();
+        }
+        LocalDate newShipDate = request.requestedDeliveryDate().minusDays(1);
+        LocalDate today = LocalDate.now(clock);
+        LocalDate from = newShipDate.minusDays(TREND_DAYS).isBefore(today) ? today : newShipDate.minusDays(TREND_DAYS);
+        LocalDate to = newShipDate.plusDays(TREND_DAYS);
+        List<ItemTrend> items = order.get().lines().stream().map(line -> {
+            StockService.ItemProjection projection = stock.projectionWithout(request.orderId(), line.itemId(), from, to);
+            List<DayView> days = projection.projection().days().stream()
+                    .map(d -> new DayView(d.date(), d.projectedQuantity(), d.arrivalQuantity(),
+                            d.reservedQuantity(), d.expiringQuantity(),
+                            d.date().equals(newShipDate) && d.projectedQuantity() < line.quantity()))
+                    .toList();
+            return new ItemTrend(line.itemId(), line.itemName(), line.quantity(), days);
+        }).toList();
+        boolean canMove = true;
+        String shortageItem = null;
+        LocalDate shortageDate = null;
+        if (!request.isDecided()) {
+            Outcome preview = stock.previewMove(request.orderId(), newShipDate,
+                    order.get().lines().stream().map(LineView::itemId).toList());
+            if (preview instanceof Outcome.Rejected rejected) {
+                canMove = false;
+                shortageItem = itemName(order.get(), rejected.itemId());
+                shortageDate = rejected.firstShortageDate();
+            }
+        }
+        return Optional.of(new DecisionView(view.get(), newShipDate, items, !request.isDecided() && canMove,
+                shortageItem, shortageDate));
     }
 
     /** 申込中の申込。申込日時の古い順。 */

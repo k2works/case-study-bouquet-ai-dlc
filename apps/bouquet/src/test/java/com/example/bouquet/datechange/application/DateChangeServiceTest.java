@@ -281,4 +281,50 @@ class DateChangeServiceTest {
         changes.request(customerId, open, d(12));
         assertThat(changes.obstacle(customerId, open)).get().asString().contains("申込中");
     }
+
+    @Test
+    void 判断用の情報は_新しい出荷日を含む前後の在庫推移と必要数量を示し_足りれば確定できる() {
+        long orderId = placedOrder("v1");
+        long requestId = changes.request(customerId, orderId, d(9));
+
+        DateChangeService.DecisionView view = changes.decisionView(requestId).orElseThrow();
+
+        assertThat(view.request().requestId()).isEqualTo(requestId);
+        assertThat(view.newShipDate()).isEqualTo(d(8));
+        assertThat(view.canConfirm()).isTrue();
+        assertThat(view.shortageItemName()).isNull();
+        assertThat(view.items()).singleElement().satisfies(item -> {
+            assertThat(item.itemName()).isEqualTo("変更試験のバラ");
+            assertThat(item.required()).isEqualTo(3);
+            // 元の受注の確保を除いた値（10 本のロットがそのまま見える）
+            assertThat(item.days()).filteredOn(day -> day.date().equals(d(8))).singleElement()
+                    .satisfies(day -> assertThat(day.projectedQuantity()).isEqualTo(10));
+            assertThat(item.days().getFirst().date()).isEqualTo(d(2));
+            assertThat(item.days().getLast().date()).isEqualTo(d(15));
+        });
+    }
+
+    @Test
+    void 判断用の情報は_足りなくなる日を示し_確定できないと示す() {
+        long orderId = placedOrder("v2");
+        long requestId = changes.request(customerId, orderId, d(11));
+
+        DateChangeService.DecisionView view = changes.decisionView(requestId).orElseThrow();
+
+        assertThat(view.canConfirm()).isFalse();
+        assertThat(view.shortageItemName()).isEqualTo("変更試験のバラ");
+        assertThat(view.firstShortageDate()).isEqualTo(d(10));
+        assertThat(view.items().getFirst().days()).filteredOn(day -> day.date().equals(d(10))).singleElement()
+                .satisfies(day -> assertThat(day.shortage()).isTrue());
+    }
+
+    @Test
+    void 判断済みの申込は_確定できないと示し_存在しない申込は空() {
+        long orderId = placedOrder("v3");
+        long requestId = changes.request(customerId, orderId, d(9));
+        changes.reject(requestId, "staff-1");
+
+        assertThat(changes.decisionView(requestId).orElseThrow().canConfirm()).isFalse();
+        assertThat(changes.decisionView(999_999L)).isEmpty();
+    }
 }

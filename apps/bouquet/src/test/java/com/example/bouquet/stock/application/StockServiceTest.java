@@ -228,4 +228,27 @@ class StockServiceTest {
         assertThat(stock.usableQuantities(List.of(roseId, babysBreathId)))
                 .containsEntry(roseId, 10).containsEntry(babysBreathId, 0);
     }
+
+    @Test
+    void 確保の移動を試算できる_保存せず_足りるときと足りないときで結果が分かれる() {
+        stock.receive(501L, roseId, d(1), 10);
+        stock.reserve(1L, d(2), List.of(new ReservationLine(roseId, 3)));
+
+        assertThat(stock.previewMove(1L, d(3), List.of(roseId))).isEqualTo(new Outcome.Accepted());
+        assertThat(stock.previewMove(1L, d(5), List.of(roseId))).isInstanceOf(Outcome.Rejected.class);
+        // 試算は保存しない
+        assertThat(stocks.load(new ItemStockId(roseId)).reservations()).singleElement()
+                .satisfies(r -> assertThat(r.shipDate()).isEqualTo(d(2)));
+    }
+
+    @Test
+    void 受注の確保を除いた在庫推移を単品名つきで求められる() {
+        stock.receive(501L, roseId, d(1), 10);
+        stock.reserve(1L, d(2), List.of(new ReservationLine(roseId, 3)));
+
+        var projection = stock.projectionWithout(1L, roseId, d(1), d(3));
+
+        assertThat(projection.itemName()).isEqualTo("在庫試験のバラ");
+        assertThat(projection.projection().day(d(2)).projectedQuantity()).isEqualTo(10);
+    }
 }
