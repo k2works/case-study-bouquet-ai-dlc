@@ -159,6 +159,9 @@ class StockChartScreenTest extends BrowserTest {
     assertThat(found.get(2)).isEmpty();
     assertThat(found.get(3)).isEmpty();
     assertThat(page.content()).doesNotContain("th:utext", "xlink:href");
+    // 得意先の情報は、応答に出ない（NFR5.49）
+    assertThat(page.content())
+        .doesNotContain("例 太郎", "000-0000-0001", "000-0000-0002", "東京都例区例町", "おめでとう");
   }
 
   @Test
