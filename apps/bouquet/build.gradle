@@ -6,7 +6,7 @@ plugins {
     id 'org.springframework.boot' version '4.2.1'
     id 'io.spring.dependency-management' version '1.1.7'
     // 設計ドキュメントをコードから生成する（docs/reference/JIG導入ガイド.md）
-    id 'org.dddjava.jig-gradle-plugin' version '2026.9.1'
+    id 'org.dddjava.jig-gradle-plugin' version '2026.11.1'
 }
 
 group = 'com.example'
