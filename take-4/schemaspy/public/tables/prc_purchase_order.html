@@ -342,12 +342,12 @@
                                     <td>(expected_date &gt;&#61; ordered_date)</td>
                                 </tr>
                                 <tr>
-                                    <td>ck_prc_purchase_order_status</td>
-                                    <td>((status)::text &#61; ANY ((ARRAY[&#39;ORDERED&#39;::character varying, &#39;RECEIVED&#39;::character varying])::text[]))</td>
-                                </tr>
-                                <tr>
                                     <td>ck_prc_purchase_order_quantity</td>
                                     <td>(quantity &gt;&#61; 1)</td>
+                                </tr>
+                                <tr>
+                                    <td>ck_prc_purchase_order_status</td>
+                                    <td>((status)::text &#61; ANY ((ARRAY[&#39;ORDERED&#39;::character varying, &#39;RECEIVED&#39;::character varying])::text[]))</td>
                                 </tr>
                                 </tbody>
                             </table>
