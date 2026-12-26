@@ -4,7 +4,7 @@ title: "ユーザーストーリー - フレール・メモワール WEB ショ�
 description: "システムユースケース UC-01〜12 から導出したユーザーストーリーと受入条件（Given/When/Then）。人と AI の契約。ユースケース・Unit へのトレーサビリティを持つ。"
 tags: [requirements, usecase]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T00:50:21Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T01:26:21Z }
 ---
 
 # ユーザーストーリー - フレール・メモワール WEB ショップシステム
@@ -308,7 +308,7 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T00:50:21Z }
 - [ ] Given 同じ受注の出荷が同時に登録された、When 処理が終わる、Then 出荷は 1 件だけで、在庫が減るのは 1 回だけ。負けた側は「すでに出荷済」と返る
 - [ ] Given 在庫が商品構成の数量に足りない、When 出荷を登録する、Then 出荷は登録されず、不足する単品が示される
 
-**AI の仮定**: 在庫を品質維持期限の近いものから使うことは未確認。
+**確認済み**: 在庫を品質維持期限の近いものから使うことは、ADR-0003 の決定で、現場の慣行とも合っている（Bolt 4 のレビューで確認）。
 
 ## Unit: unit-customer
 

@@ -4,7 +4,7 @@ title: "レビュー結果 - Bolt 4（unit-shipping・H2〜H4）の開発成果�
 description: "Bolt 4 の出荷（unit-shipping）、消し込みの契約、H2〜H4 の認証まわりを、XP エージェント 5 名で並列レビューした統合レポート。高重要度の指摘と対応方針、ふりかえりを含む。"
 tags: [review, shipping, bolt-4]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T01:15:25Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T01:26:21Z }
 ---
 
 # レビュー結果 - Bolt 4（unit-shipping・H2〜H4）
@@ -22,13 +22,18 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T01:15:25Z }
 | # | 指摘 | 指摘元 | 対応方針 |
 | :--- | :--- | :--- | :--- |
 | 1 | 出荷漏れの受注の花材が「必要な花材」の合計に入らない（`needs` が当日分だけ） | user-representative | **保留**。人の判断が要る（合計に含めるか、別に出すか）。Bolt 5 の前に決める |
-| 2 | `X-Forwarded-For` を信頼する前提がない。偽装で抑制を回避できる。逆に、転送されていないと全員が同じ送信元になる。キーが消えず、メモリが増える | architect・programmer・tester | **修正する（Bolt 5 の前提整備）**。空のキーの削除と件数の上限、信頼するプロキシの前提を手順書と ADR-0007 に書く |
-| 3 | 消し込みの後に失敗したときの巻き戻しが未検証（テストがクラス全体のトランザクションの中で動く） | tester | **修正する（Bolt 5 の前提整備）**。トランザクションなしのテストで、`shp_shipment` に先に入れて重複を起こし、在庫と状態が戻ることを確かめる |
-| 4 | 同時 2 回の受入シナリオが最終状態しか見ていない。競合の分岐（`NotReserved` → `AlreadyShipped`）が決定的に通らない | tester | **修正する（Bolt 5 の前提整備）**。サービスの単体テストで各分岐を固定する |
+| 2 | `X-Forwarded-For` を信頼する前提がない。偽装で抑制を回避できる。逆に、転送されていないと全員が同じ送信元になる。キーが消えず、メモリが増える | architect・programmer・tester | **修正済み（2026-12-26）**。空のキーの削除と件数の上限（10,000 件）を `LoginAttemptLimiter` に入れ、信頼するプロキシの前提と限界を ADR-0007 に意図的な負債として記録した |
+| 3 | 消し込みの後に失敗したときの巻き戻しが未検証（テストがクラス全体のトランザクションの中で動く） | tester | **修正済み（2026-12-26）**。`ShippingServiceRollbackTest`（トランザクションの外で、重複を起こして在庫・状態・確保が戻ることを確かめる） |
+| 4 | 同時 2 回の受入シナリオが最終状態しか見ていない。競合の分岐（`NotReserved` → `AlreadyShipped`）が決定的に通らない | tester | **修正済み（2026-12-26）**。`ShippingServiceBranchTest`（モックで 3 つの競合の分岐を固定） |
 | 5 | 計画書 4.4・ステップ 15・4.3 と B4 が、実装・ui_design の補足と食い違う（`shippingTargets`・日付指定・「業務エラー」） | technical-writer | **修正する**（本コミットで直す） |
 | 6 | 運用手順書に H4（既定は 10 分で 20 回、メモリ内、再起動で消える。デモの利用者が締め出されたときの対処）がない | technical-writer | **修正する**（本コミットで直す） |
 
-## 中・低重要度の主な指摘（Bolt 5 の前提整備の候補）
+## 中・低重要度の指摘の対応（2026-12-26 に反映）
+
+- 反映済み: `markShipped` の呼び出し元を ArchUnit で限定、期限が今日ちょうど・`available == required` の境界のテスト、ロック取得の順序を ADR-0004 に追記、H4 の限界を ADR-0007 に追記、`domain-model.md` 3.6 の順序の誤記、`ui_design.md` の salt 図、US-14 の「AI の仮定」を確認済みに、計画書 B4 の記述。
+- 未反映（理由）: `DuplicateShipment` を `AlreadyShipped` に読み替える案は採らない（正常な結果として返すと、消し込みを含むトランザクションがコミットされてしまう。例外のまま全体を戻すのが正しい）。画面の改善（出荷済の行・件数、不足の影響を受ける受注の印など）と、`ShipResult.Shipped` の分離は、Bolt 5 以降の候補。
+
+## 元の中・低重要度の指摘（参考）
 
 - `OrderService.markShipped` を呼べる場所を ArchUnit で限る（`consume` と対称にする）。`DuplicateShipment` を `AlreadyShipped` に読み替える保険。
 - 期限が今日ちょうどのロット、`available == required` の境界のテスト。コントローラのテストの `containsString("2")` を文言の形にする。

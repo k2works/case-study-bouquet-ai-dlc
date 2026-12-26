@@ -4,7 +4,7 @@ title: "ADR-0007: 認証に Spring Security を使い、パスワードと OTP �
 description: "スタッフと得意先の認証を、Spring Security によるパスワード認証と OTP（ワンタイムパスワード）の二段階認証にする。未確定事項 6 と NFR-S-01 の決定。OTP の方式などの細部は Bolt 3 の Plan Approval で確認する。"
 tags: [adr, security, authentication]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T16:30:00Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T01:26:21Z }
 ---
 
 # ADR-0007: 認証に Spring Security を使い、パスワードと OTP の二段階認証とする
@@ -63,6 +63,17 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T16:30:00Z }
 - 得意先にも二段階認証を求めると、注文までの手間が増える。リピーター注文比率（ビジネス目標 3）への影響を、運用で見る
 - OTP のシークレット、リカバリコード、パスワードのハッシュという機微な情報を保存する。保存と運用の設計が要る
 - Spring Security の導入は、新しい依存の追加になる（承認済み）。OTP のライブラリは別に承認を得る
+
+## 追記（2026-12-26）: ログインの失敗の送信元ごとの抑制（H4）と、意図的な負債
+
+同じ送信元（IP）から、10 分で 20 回（設定で変更可）ログインに失敗すると、その送信元の `POST /login` を受け付けない（アカウントのロックは別に残す）。ロックを使った妨害（1 つの送信元から多数のアカウントをロックする）を抑える。実装は `LoginAttemptLimiter`・`LoginThrottleFilter`（Bolt 4。方式 A、2026-12-26 承認）。
+
+**意図的な負債**（Bolt 4 のレビューより）:
+
+- 記録はメモリだけ。インスタンスが N 台なら実際の上限は N 倍になり、再起動で消える。複数台にするときは、DB や Redis に置くか、前段の WAF で抑える。
+- 送信元は `getRemoteAddr()` で、`forward-headers-strategy: framework` により `X-Forwarded-For` の値になる。**信頼できるプロキシ（Heroku のルーター）がこのヘッダを付け直す前提**。プロキシを通らずに外へ出る構成では、ヘッダの偽装で回避できる。プロキシが転送しない構成では、全員が同じ送信元になり、サービス全体がログインできなくなる。配備の構成を変えるときは、この前提を確かめる。
+- NAT の内側では、店舗全体が同じ送信元になり、1 人の失敗で全員が締め出される可能性がある。
+- 追跡する送信元は 10,000 件まで（超えると期限切れの記録を掃除する）。
 
 ## コンプライアンス
 

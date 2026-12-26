@@ -4,7 +4,7 @@ title: "ADR-0004: モジュラーモノリスとポートとアダプターを�
 description: "Unit を単位とするモジュラーモノリスで、各 Unit をドメインモデルとポートとアダプターで構成する。Unit をまたぐ操作は同一 DB トランザクションで原子的に行う。"
 tags: [adr, architecture]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-25T04:00:00Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T01:26:21Z }
 ---
 
 # ADR-0004: モジュラーモノリスとポートとアダプターを採用する
@@ -58,6 +58,10 @@ Unit を単位とするモジュラーモノリスで、各 Unit をドメイン
 - unit-customer は、得意先の識別（得意先 ID）を持ち、アカウント ID で unit-account を参照する（Unit をまたぐ外部キーは張らない）。依存の向きは customer → account
 - 画面の認可（ロール）は、各 Unit の画面が Spring Security の設定で守られる。認可の設定は adapter の層に置き、ドメインは Spring Security に依存しない
 - 依存検査に account を加える（account は他の Unit に依存しない。stock・procurement・catalog は account に依存しない）
+
+## 追記（2026-12-26）: ロックの取得順序
+
+Unit をまたぐ 1 トランザクションで複数の行をロックするときは、**在庫（`stk_item_stock`）→ 受注（`ord_order`）** の順で取る（受注の確定 `OrderService.place` と、出荷の登録 `ShippingService.register` が、この順）。逆の順で取る処理を足すと、デッドロックの原因になる。届け日変更（Bolt 6）など、新しい処理もこの順に合わせる。
 
 ## コンプライアンス
 
