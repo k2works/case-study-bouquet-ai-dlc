@@ -21,7 +21,7 @@ Bolt がイテレーションに当たります。Bolt はUnit（または依存
 | 2 | unit-stock・unit-procurement（US-09・11・12、廃棄の登録） | [Bolt 2 計画](./bolt_2_plan.md) | [レビュー](../../review/bouquet/bolt_2_review_20261225.md)・[ふりかえり](./bolt_2_plan.md)（計画の第 10 章） | — | 実装・ふりかえり済み（2026-12-25）。レビューの高 6 件のうち 4 件を対応、2 件は Bolt 3 の前提。CI の実行（PostgreSQL の並行テスト・PIT）は push の後に確かめる。人のレビュー待ち |
 | 3 | 認証（unit-account）・unit-customer（識別）・unit-order（US-05・06・07） | [Bolt 3 計画](./bolt_3_plan.md) | [レビュー](../../review/bouquet/bolt_3_review_20261225.md)・[ふりかえり](./bolt_3_plan.md)（計画の第 10 章） | — | 実装・ふりかえり済み（2026-12-25）。テスト 566 件、失敗 0。レビューの高 12 件のうち 6 件を修正、残りと最後の承認は人の判断待ち。画面の手動確認・依存の脆弱性の検査・CI の実行は未実施 |
 | 4 | unit-shipping（US-13・14）。MVP の縦切りを 1 周させる | [Bolt 4 計画](./bolt_4_plan.md) | [レビュー・ふりかえり](../../review/bouquet/bolt_4_review_20261226.md) | — | 完了（2026-12-26。デモ環境に配備済み） |
-| 5 | フェーズ 2（US-02・04・08・10）。マスタの更新、受注の絞り込み、在庫推移の区別 | [Bolt 5 計画](./bolt_5_plan.md) | — | — | 計画済み（Plan Approval 待ち。2026-12-26） |
+| 5 | フェーズ 2（US-02・04・08・10）。マスタの更新、受注の絞り込み、在庫推移の区別 | [Bolt 5 計画](./bolt_5_plan.md) | — | — | 実装中（Plan Approval 済み 2026-12-26） |
 
 Bolt を始めるときに行を追加します。
 
