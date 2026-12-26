@@ -65,6 +65,16 @@ public class OrderService {
         }
     }
 
+    /** 出荷済への更新の結果。すでに出荷済だったときは、冪等な結果（AlreadyShipped）で返す。 */
+    public sealed interface ShipResult {
+        /** 出荷済にした。在庫の消し込みに使う、構成の単品と、受注の出荷日。 */
+        record Shipped(List<Long> itemIds, LocalDate shipDate) implements ShipResult {
+        }
+
+        record AlreadyShipped() implements ShipResult {
+        }
+    }
+
     /** 受注の構成の行。 */
     public record LineView(long itemId, String itemName, int quantity) {
     }
@@ -136,6 +146,39 @@ public class OrderService {
             throw new OrderViolation("orderKey", "同じ注文がすでに受け付けられています");
         }
         return new PlaceResult.Placed(id.value(), false);
+    }
+
+    /**
+     * 出荷日が指定の日以前で、受注済の受注を、出荷日の昇順で読む。出荷対象（指定の日が出荷日）と、
+     * 出荷漏れ（出荷日が過ぎたもの）を含む。出荷の Unit が呼ぶ。
+     */
+    @Transactional(readOnly = true)
+    public List<OrderView> shippableUpTo(LocalDate date) {
+        return orders.findOrderedByShipDateUpTo(date).stream().map(this::toView).toList();
+    }
+
+    /**
+     * 受注を出荷済にする。出荷の Unit が呼ぶ。
+     *
+     * <p>出荷日が今日以前の受注済だけを出荷済にできる（出荷日が過ぎたものは救済として出荷できる。論点 10）。
+     * すでに出荷済なら、更新せず冪等な結果で返す。同時の二重の出荷も、更新が 1 回だけになる。
+     * 受注がない、出荷日が今日より後、の場合は {@link OrderViolation}。
+     */
+    public ShipResult markShipped(long orderId) {
+        Order order = orders.findById(new OrderId(orderId))
+                .orElseThrow(() -> new OrderViolation("orderId", "受注が見つかりません"));
+        try {
+            order.ship(LocalDate.now(clock));
+        } catch (DomainViolation e) {
+            if ("status".equals(e.field())) {
+                return new ShipResult.AlreadyShipped();
+            }
+            throw new OrderViolation(e.field(), e.getMessage());
+        }
+        if (!orders.markShipped(order.id())) {
+            return new ShipResult.AlreadyShipped();
+        }
+        return new ShipResult.Shipped(order.lines().stream().map(l -> l.itemId()).toList(), order.shipDate());
     }
 
     /** すべての受注を、届け日の昇順で読む（スタッフ）。 */

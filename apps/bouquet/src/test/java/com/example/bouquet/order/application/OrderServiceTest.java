@@ -229,4 +229,62 @@ class OrderServiceTest {
         assertThat(orders.listAll()).isEmpty();
         assertThat(orders.listByCustomer(customerId)).isEmpty();
     }
+
+    private long placedOrderId() {
+        stockUp(10);
+        return ((PlaceResult.Placed) orders.place(command("ship-key", customerId, d(10)))).orderId();
+    }
+
+    @Test
+    void 出荷日の当日に出荷済にでき_構成の単品を返す() {
+        long orderId = placedOrderId();
+        now("2026-06-09T10:00:00");
+
+        var result = orders.markShipped(orderId);
+
+        assertThat(result).isEqualTo(new OrderService.ShipResult.Shipped(List.of(roseId), d(9)));
+        assertThat(orders.findById(orderId)).get().extracting(OrderService.OrderView::statusLabel).isEqualTo("出荷済");
+    }
+
+    @Test
+    void すでに出荷済なら冪等な結果を返し_何も変えない() {
+        long orderId = placedOrderId();
+        now("2026-06-09T10:00:00");
+        orders.markShipped(orderId);
+
+        assertThat(orders.markShipped(orderId)).isInstanceOf(OrderService.ShipResult.AlreadyShipped.class);
+    }
+
+    @Test
+    void 出荷日が今日より後なら出荷済にできない() {
+        long orderId = placedOrderId();   // 今日は 06-02、出荷日は 06-09
+
+        assertThatThrownBy(() -> orders.markShipped(orderId)).isInstanceOf(OrderViolation.class)
+                .hasMessageContaining("出荷日");
+        assertThat(orders.findById(orderId)).get().extracting(OrderService.OrderView::statusLabel).isEqualTo("受注済");
+    }
+
+    @Test
+    void 出荷日が過ぎた受注済は救済として出荷済にできる() {
+        long orderId = placedOrderId();
+        now("2026-06-12T10:00:00");
+
+        assertThat(orders.markShipped(orderId)).isInstanceOf(OrderService.ShipResult.Shipped.class);
+    }
+
+    @Test
+    void 受注がなければ出荷済にできない() {
+        assertThatThrownBy(() -> orders.markShipped(999_999L)).isInstanceOf(OrderViolation.class);
+    }
+
+    @Test
+    void 出荷対象は出荷日が今日以前の受注済だけを返す() {
+        long orderId = placedOrderId();
+        now("2026-06-09T10:00:00");
+
+        assertThat(orders.shippableUpTo(d(9))).extracting(OrderService.OrderView::orderId).containsExactly(orderId);
+        assertThat(orders.shippableUpTo(d(8))).isEmpty();
+        orders.markShipped(orderId);
+        assertThat(orders.shippableUpTo(d(9))).isEmpty();
+    }
 }
