@@ -7,11 +7,34 @@
   <h2>受注（届け日の昇順）</h2>
   <div th:replace="~{fragments/messages :: flash}"></div>
   <p><a th:href="@{/admin/orders/new}">電話注文を登録する</a></p>
+  <form th:action="@{/admin/orders}" th:object="${search}" method="get" class="search" novalidate>
+    <div th:replace="~{fragments/messages :: errors}"></div>
+    <fieldset>
+      <legend>絞り込み</legend>
+      <label for="shipFrom">出荷日（開始）</label>
+      <input type="date" id="shipFrom" th:field="*{shipFrom}">
+      <label for="shipTo">出荷日（終了）</label>
+      <input type="date" id="shipTo" th:field="*{shipTo}">
+      <label for="deliveryFrom">届け日（開始）</label>
+      <input type="date" id="deliveryFrom" th:field="*{deliveryFrom}">
+      <label for="deliveryTo">届け日（終了）</label>
+      <input type="date" id="deliveryTo" th:field="*{deliveryTo}">
+      <label for="status">状態</label>
+      <select id="status" th:field="*{status}">
+        <option value="">すべて</option>
+        <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.label()}">受注済</option>
+      </select>
+      <button type="submit">絞り込む</button>
+      <a th:href="@{/admin/orders}">条件を解除</a>
+    </fieldset>
+  </form>
+  <p th:unless="${invalid}" role="status" th:text="${#lists.size(orders)} + ' 件'">0 件</p>
   <table>
     <thead><tr><th>受注番号</th><th>届け日</th><th>出荷日</th><th>商品</th><th>得意先</th><th>届け先</th><th>状態</th></tr></thead>
     <tbody>
     <tr th:each="o : ${orders}">
-      <td><a th:href="@{/admin/orders/{id}(id=${o.orderId()})}" th:text="${o.orderId()}">1</a></td>
+      <td><a th:href="@{/admin/orders/{id}(id=${o.orderId()}, shipFrom=${search.shipFrom}, shipTo=${search.shipTo}, deliveryFrom=${search.deliveryFrom}, deliveryTo=${search.deliveryTo}, status=${search.status})}"
+             th:text="${o.orderId()}">1</a></td>
       <td th:text="${o.deliveryDate()}">2026-06-10</td>
       <td th:text="${o.shipDate()}">2026-06-09</td>
       <td th:text="${o.productName()}">バラの花束</td>
@@ -21,7 +44,7 @@
     </tr>
     </tbody>
   </table>
-  <p th:if="${#lists.isEmpty(orders)}">該当する受注はありません。</p>
+  <p th:if="${!invalid and #lists.isEmpty(orders)}">該当する受注はありません。</p>
 </main>
 </body>
 </html>

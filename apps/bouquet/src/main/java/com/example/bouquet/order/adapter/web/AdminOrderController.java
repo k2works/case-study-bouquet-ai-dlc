@@ -5,6 +5,8 @@ import com.example.bouquet.customer.application.CustomerService;
 import com.example.bouquet.order.application.OrderService;
 import com.example.bouquet.order.application.OrderService.OrderView;
 import com.example.bouquet.order.application.OrderService.PlaceResult;
+import com.example.bouquet.order.domain.model.order.OrderSearch;
+import com.example.bouquet.order.domain.model.order.OrderStatus;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -41,9 +44,13 @@ public class AdminOrderController {
         this.customers = customers;
     }
 
+    /** 一覧と絞り込み（A-09、A-14）。条件は GET のクエリで渡す。条件の誤りは示して、全件を出さない。 */
     @GetMapping
-    public String list(Model model) {
-        model.addAttribute("orders", orders.listAll());
+    public String list(@ModelAttribute("search") OrderSearchForm form, BindingResult errors, Model model) {
+        OrderSearch search = form.toSearch(errors);
+        model.addAttribute("orders", search == null ? List.<OrderView>of() : orders.search(search));
+        model.addAttribute("invalid", search == null);
+        model.addAttribute("statuses", OrderStatus.values());
         return "order/admin-orders";
     }
 
@@ -79,7 +86,7 @@ public class AdminOrderController {
     }
 
     @GetMapping("/{orderId}")
-    public String detail(@PathVariable long orderId, Model model) {
+    public String detail(@PathVariable long orderId, @ModelAttribute("search") OrderSearchForm form, Model model) {
         OrderView view = orders.findById(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         model.addAttribute("order", view);

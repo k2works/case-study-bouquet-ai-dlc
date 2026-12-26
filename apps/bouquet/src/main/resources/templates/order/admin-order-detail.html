@@ -7,7 +7,7 @@
   <h2>受注の詳細</h2>
   <div th:replace="~{fragments/messages :: flash}"></div>
   <section th:replace="~{fragments/order-detail :: detail(${order})}"></section>
-  <p><a th:href="@{/admin/orders}">受注一覧へ戻る</a></p>
+  <p><a th:href="@{/admin/orders(shipFrom=${search.shipFrom}, shipTo=${search.shipTo}, deliveryFrom=${search.deliveryFrom}, deliveryTo=${search.deliveryTo}, status=${search.status})}">受注一覧へ戻る</a></p>
 </main>
 </body>
 </html>

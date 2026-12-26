@@ -212,7 +212,7 @@ class OrderControllerTest {
 
     @Test
     void 受注の一覧は届け日と出荷日と得意先を示す() throws Exception {
-        when(orders.listAll()).thenReturn(List.of(view(7L, 5L, LocalDate.of(2026, 6, 10))));
+        when(orders.search(any())).thenReturn(List.of(view(7L, 5L, LocalDate.of(2026, 6, 10))));
 
         mvc.perform(get("/admin/orders").with(user("staff")))
                 .andExpect(status().isOk())
@@ -224,7 +224,7 @@ class OrderControllerTest {
 
     @Test
     void 受注がなければ_該当なしと示す() throws Exception {
-        when(orders.listAll()).thenReturn(List.of());
+        when(orders.search(any())).thenReturn(List.of());
 
         mvc.perform(get("/admin/orders").with(user("staff")))
                 .andExpect(content().string(containsString("該当する受注はありません")));

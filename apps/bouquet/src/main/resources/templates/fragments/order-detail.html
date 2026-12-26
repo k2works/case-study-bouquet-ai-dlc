@@ -16,6 +16,7 @@
     </dd>
     <dt>届け日</dt><dd th:text="${order.deliveryDate()}">2026-06-10</dd>
     <dt>出荷日</dt><dd th:text="${order.shipDate()}">2026-06-09</dd>
+    <dt>届け日の変更回数</dt><dd th:text="${order.changeCount()} + ' 回'">0 回</dd>
     <dt>届け先</dt>
     <dd>
       <span th:text="${order.destinationName()}">山田花子</span><br>

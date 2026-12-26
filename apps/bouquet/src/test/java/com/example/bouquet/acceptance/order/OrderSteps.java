@@ -56,6 +56,8 @@ public class OrderSteps {
     StockService stock;
     @Autowired
     OrderingWindow window;
+    @Autowired
+    com.example.bouquet.acceptance.AcceptanceClock clock;
 
     private MvcResult result;
     private List<MvcResult> concurrent = List.of();
@@ -97,6 +99,81 @@ public class OrderSteps {
                 ctx.productId(product), RECIPIENT, ADDRESS, PHONE, LocalDate.parse(delivery), null));
         assertThat(placed).as("前提の注文が受け付けられること").isInstanceOf(OrderService.PlaceResult.Placed.class);
         return ((OrderService.PlaceResult.Placed) placed).orderId();
+    }
+
+    // ---- 絞り込みと詳細（US-08） ----
+
+    @前提("^届け日 (\\S+) の受注が出荷済になっている$")
+    public void 受注が出荷済になっている(String delivery) {
+        OrderView target = orders.listAll().stream()
+                .filter(o -> o.deliveryDate().equals(LocalDate.parse(delivery))).findFirst().orElseThrow();
+        java.time.Instant before = clock.instant();
+        clock.setToday(target.shipDate());
+        try {
+            orders.markShipped(target.orderId());
+        } finally {
+            clock.setInstant(before);
+        }
+    }
+
+    @もし("^受注スタッフが出荷日 (\\S+) から (\\S+) で受注を絞り込む$")
+    public void 出荷日で絞り込む(String from, String to) throws Exception {
+        result = actors.open(actors.actor("受注スタッフ"), "/admin/orders?shipFrom=" + from + "&shipTo=" + to);
+    }
+
+    @もし("^受注スタッフが届け日 (\\S+) から (\\S+) で受注を絞り込む$")
+    public void 届け日で絞り込む(String from, String to) throws Exception {
+        result = actors.open(actors.actor("受注スタッフ"), "/admin/orders?deliveryFrom=" + from + "&deliveryTo=" + to);
+    }
+
+    @もし("^受注スタッフが状態「([^」]*)」で受注を絞り込む$")
+    public void 状態で絞り込む(String label) throws Exception {
+        result = actors.open(actors.actor("受注スタッフ"), "/admin/orders?status=" + statusCode(label));
+    }
+
+    @もし("^受注スタッフが状態「([^」]*)」で、出荷日 (\\S+) から (\\S+) で受注を絞り込む$")
+    public void 状態と出荷日で絞り込む(String label, String from, String to) throws Exception {
+        result = actors.open(actors.actor("受注スタッフ"),
+                "/admin/orders?status=" + statusCode(label) + "&shipFrom=" + from + "&shipTo=" + to);
+    }
+
+    @もし("^受注スタッフが届け日 (\\S+) の受注の詳細を開く$")
+    public void 受注の詳細を開く(String delivery) throws Exception {
+        long id = orders.listAll().stream().filter(o -> o.deliveryDate().equals(LocalDate.parse(delivery)))
+                .findFirst().orElseThrow().orderId();
+        result = actors.open(actors.actor("受注スタッフ"), "/admin/orders/" + id);
+    }
+
+    @ならば("^受注は届け日 (\\S+) の 1 件だけ表示される$")
+    @SuppressWarnings("unchecked")
+    public void 受注が1件だけ表示される(String delivery) throws Exception {
+        List<OrderView> shown = (List<OrderView>) result.getModelAndView().getModel().get("orders");
+        assertThat(shown).extracting(OrderView::deliveryDate).containsExactly(LocalDate.parse(delivery));
+        assertThat(result.getResponse().getContentAsString()).contains("1 件");
+    }
+
+    @ならば("届け日の期間の誤りが示される")
+    public void 届け日の期間の誤りが示される() throws Exception {
+        assertThat(result.getResponse().getContentAsString()).contains("届け日の終了は、開始と同じか後の日にしてください");
+    }
+
+    @かつ("受注は 1 件も表示されない")
+    @SuppressWarnings("unchecked")
+    public void 受注は表示されない() throws Exception {
+        assertThat((List<OrderView>) result.getModelAndView().getModel().get("orders")).isEmpty();
+        assertThat(result.getResponse().getContentAsString()).doesNotContain("該当する受注はありません");
+    }
+
+    @ならば("^詳細に、届け日 (\\S+)、出荷日 (\\S+)、状態「([^」]*)」、届け日の変更回数 (\\d+) 回が表示される$")
+    public void 詳細が表示される(String delivery, String shipDate, String status, int changes) throws Exception {
+        String html = result.getResponse().getContentAsString();
+        assertThat(html).contains(delivery).contains(shipDate).contains(status).contains("届け日の変更回数")
+                .contains(changes + " 回");
+    }
+
+    private static String statusCode(String label) {
+        return java.util.Arrays.stream(com.example.bouquet.order.domain.model.order.OrderStatus.values())
+                .filter(st -> st.label().equals(label)).findFirst().orElseThrow().name();
     }
 
     // ---- 操作：得意先の注文 ----
