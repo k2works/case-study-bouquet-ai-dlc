@@ -1,0 +1,268 @@
+package com.example.bouquet.datechange.application;
+
+import com.example.bouquet.catalog.application.CatalogService;
+import com.example.bouquet.catalog.domain.model.item.ItemId;
+import com.example.bouquet.catalog.domain.model.product.CompositionLine;
+import com.example.bouquet.customer.application.CustomerService;
+import com.example.bouquet.datechange.application.DateChangeService.DateChangeViolation;
+import com.example.bouquet.datechange.application.DateChangeService.DecisionResult;
+import com.example.bouquet.datechange.application.DateChangeService.RequestView;
+import com.example.bouquet.order.application.OrderService;
+import com.example.bouquet.order.application.OrderService.PlaceCommand;
+import com.example.bouquet.order.application.OrderService.PlaceResult;
+import com.example.bouquet.procurement.application.ProcurementService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** 届け日の変更の契約の結合テスト（H2）。実際の注文・在庫・カタログ・得意先と、同じトランザクションで確かめる。 */
+@SpringBootTest
+@Transactional
+class DateChangeServiceTest {
+
+    @MockitoBean
+    Clock clock;
+    @Autowired
+    DateChangeService changes;
+    @Autowired
+    OrderService orders;
+    @Autowired
+    CatalogService catalog;
+    @Autowired
+    ProcurementService procurement;
+    @Autowired
+    CustomerService customers;
+    @Autowired
+    JdbcTemplate jdbc;
+
+    private long roseId;
+    private long productId;
+    private long customerId;
+    private long otherCustomerId;
+
+    private static LocalDate d(int day) {
+        return LocalDate.of(2026, 6, day);
+    }
+
+    private void now(String tokyoLocal) {
+        Instant instant = LocalDateTime.parse(tokyoLocal).atZone(ZoneId.of("Asia/Tokyo")).toInstant();
+        org.mockito.Mockito.when(clock.instant()).thenReturn(instant);
+        org.mockito.Mockito.when(clock.getZone()).thenReturn(ZoneId.of("Asia/Tokyo"));
+    }
+
+    @BeforeEach
+    void setUp() {
+        now("2026-06-01T10:00:00");
+        long supplierId = catalog.registerSupplier("変更試験の花市場", null).id().value();
+        roseId = catalog.registerItem("変更試験のバラ", 7, 1, 1, supplierId).id().value();
+        productId = catalog.registerProduct("変更試験の花束", 5000, List.of(new CompositionLine(new ItemId(roseId), 3)))
+                .id().value();
+        customerId = customers.register("花子", "chg-hana", "correct-horse-1", null);
+        otherCustomerId = customers.register("美智", "chg-michi", "correct-horse-1", null);
+        long purchaseOrderId = procurement.place(roseId, catalog.findItemInfo(roseId).orElseThrow().supplierId(),
+                10, d(2)).id().value();
+        now("2026-06-02T09:00:00");
+        procurement.receive(purchaseOrderId, d(2), 10, null);
+        now("2026-06-02T10:00:00");
+    }
+
+    /** 今日（6/2）に、届け日 6/10 の注文を入れる。 */
+    private long placedOrder(String key) {
+        return ((PlaceResult.Placed) orders.place(new PlaceCommand(customerId, key, productId, "山田花子",
+                "東京都千代田区 1-1", "03-0000-0000", d(10), "おめでとう"))).orderId();
+    }
+
+    private LocalDate reservedShipDate(long orderId) {
+        return jdbc.queryForObject("SELECT ship_date FROM stk_reservation WHERE order_id = ?", LocalDate.class,
+                orderId);
+    }
+
+    private static void assertViolation(Runnable call, String field) {
+        assertThatThrownBy(call::run).isInstanceOf(DateChangeViolation.class)
+                .satisfies(e -> assertThat(((DateChangeViolation) e).field()).isEqualTo(field));
+    }
+
+    @Test
+    void 申し込むと申込中になり_受注と確保は変わらない() {
+        long orderId = placedOrder("r1");
+
+        long requestId = changes.request(customerId, orderId, d(12));
+
+        RequestView view = changes.findRequest(requestId).orElseThrow();
+        assertThat(view.statusLabel()).isEqualTo("申込中");
+        assertThat(view.orderId()).isEqualTo(orderId);
+        assertThat(view.currentDeliveryDate()).isEqualTo(d(10));
+        assertThat(view.requestedDeliveryDate()).isEqualTo(d(12));
+        assertThat(view.customerName()).isEqualTo("花子");
+        assertThat(view.productName()).isEqualTo("変更試験の花束");
+        assertThat(orders.findById(orderId).orElseThrow().deliveryDate()).isEqualTo(d(10));
+        assertThat(reservedShipDate(orderId)).isEqualTo(d(9));
+        assertThat(changes.openRequests()).extracting(RequestView::requestId).contains(requestId);
+    }
+
+    @Test
+    void 他の得意先の受注には申し込めない() {
+        long orderId = placedOrder("r2");
+
+        assertViolation(() -> changes.request(otherCustomerId, orderId, d(12)), "orderId");
+    }
+
+    @Test
+    void 申込中のある受注には_重ねて申し込めない() {
+        long orderId = placedOrder("r3");
+        changes.request(customerId, orderId, d(12));
+
+        assertThatThrownBy(() -> changes.request(customerId, orderId, d(14)))
+                .isInstanceOf(DateChangeViolation.class)
+                .satisfies(e -> {
+                    assertThat(((DateChangeViolation) e).field()).isEqualTo("orderId");
+                    assertThat(e.getMessage()).contains("申込中");
+                });
+    }
+
+    @Test
+    void 変更回数が3回の受注には申し込めない() {
+        long orderId = placedOrder("r4");
+        jdbc.update("UPDATE ord_order SET change_count = 3 WHERE order_id = ?", orderId);
+
+        assertViolation(() -> changes.request(customerId, orderId, d(12)), "changeCount");
+    }
+
+    @Test
+    void 元の出荷日が今日なら期限を過ぎていて申し込めない() {
+        long orderId = placedOrder("r5");
+        now("2026-06-09T09:00:00");
+
+        assertViolation(() -> changes.request(customerId, orderId, d(12)), "shipDate");
+    }
+
+    @Test
+    void 新しい届け日が元と同じなら申し込めない() {
+        long orderId = placedOrder("r6");
+
+        assertViolation(() -> changes.request(customerId, orderId, d(10)), "deliveryDate");
+    }
+
+    @Test
+    void 出荷済の受注には申し込めない() {
+        long orderId = placedOrder("r7");
+        jdbc.update("UPDATE ord_order SET status = 'SHIPPED' WHERE order_id = ?", orderId);
+
+        assertViolation(() -> changes.request(customerId, orderId, d(12)), "status");
+    }
+
+    @Test
+    void 確定すると_届け日と出荷日と確保が移り_変更回数が1増え_申込は確定になる() {
+        long orderId = placedOrder("c1");
+        // 品質維持 7 日のロット（入荷 6/2）は、出荷日 6/9 まで使える。届け日を早める（6/10 → 6/9）
+        long requestId = changes.request(customerId, orderId, d(9));
+
+        DecisionResult result = changes.confirm(requestId, "staff-1");
+
+        assertThat(result).isInstanceOf(DecisionResult.Confirmed.class);
+        OrderService.OrderView order = orders.findById(orderId).orElseThrow();
+        assertThat(order.deliveryDate()).isEqualTo(d(9));
+        assertThat(order.shipDate()).isEqualTo(d(8));
+        assertThat(order.changeCount()).isEqualTo(1);
+        assertThat(reservedShipDate(orderId)).isEqualTo(d(8));
+        RequestView view = changes.findRequest(requestId).orElseThrow();
+        assertThat(view.statusLabel()).isEqualTo("確定");
+        assertThat(view.decidedAt()).isNotNull();
+        assertThat(changes.openRequests()).extracting(RequestView::requestId).doesNotContain(requestId);
+    }
+
+    @Test
+    void 在庫が足りなくなる日へは確定できず_申込は不可になり_受注と確保は変わらない() {
+        long orderId = placedOrder("c2");
+        // 品質維持 7 日のロット（入荷 6/2）は、出荷日 6/10 から使えない（境界）
+        long requestId = changes.request(customerId, orderId, d(11));
+
+        DecisionResult result = changes.confirm(requestId, "staff-1");
+
+        assertThat(result).isInstanceOf(DecisionResult.ShortOfStock.class);
+        DecisionResult.ShortOfStock shortage = (DecisionResult.ShortOfStock) result;
+        assertThat(shortage.itemName()).isEqualTo("変更試験のバラ");
+        assertThat(shortage.firstShortageDate()).isEqualTo(d(10));
+        OrderService.OrderView order = orders.findById(orderId).orElseThrow();
+        assertThat(order.deliveryDate()).isEqualTo(d(10));
+        assertThat(order.changeCount()).isZero();
+        assertThat(reservedShipDate(orderId)).isEqualTo(d(9));
+        assertThat(changes.findRequest(requestId).orElseThrow().statusLabel()).isEqualTo("不可");
+    }
+
+    @Test
+    void 不可にすると_申込は不可になり_変更回数は増えず_受注は変わらない() {
+        long orderId = placedOrder("j1");
+        long requestId = changes.request(customerId, orderId, d(12));
+
+        DecisionResult result = changes.reject(requestId, "staff-1");
+
+        assertThat(result).isInstanceOf(DecisionResult.Rejected.class);
+        assertThat(changes.findRequest(requestId).orElseThrow().statusLabel()).isEqualTo("不可");
+        OrderService.OrderView order = orders.findById(orderId).orElseThrow();
+        assertThat(order.deliveryDate()).isEqualTo(d(10));
+        assertThat(order.changeCount()).isZero();
+        assertThat(reservedShipDate(orderId)).isEqualTo(d(9));
+    }
+
+    @Test
+    void 判断済みの申込は_もう一度確定も不可にもできず_判断済みを返す() {
+        long orderId = placedOrder("a1");
+        long requestId = changes.request(customerId, orderId, d(9));
+        changes.confirm(requestId, "staff-1");
+
+        assertThat(changes.confirm(requestId, "staff-2")).isInstanceOf(DecisionResult.AlreadyDecided.class);
+        assertThat(changes.reject(requestId, "staff-2")).isInstanceOf(DecisionResult.AlreadyDecided.class);
+        assertThat(orders.findById(orderId).orElseThrow().changeCount()).isEqualTo(1);
+    }
+
+    @Test
+    void 判断のあとは_新しく申し込める() {
+        long orderId = placedOrder("n1");
+        changes.reject(changes.request(customerId, orderId, d(12)), "staff-1");
+
+        long second = changes.request(customerId, orderId, d(14));
+
+        assertThat(changes.findRequest(second).orElseThrow().statusLabel()).isEqualTo("申込中");
+    }
+
+    @Test
+    void 存在しない申込の判断は_違反になる() {
+        assertViolation(() -> changes.confirm(999_999L, "staff-1"), "requestId");
+        assertViolation(() -> changes.reject(999_999L, "staff-1"), "requestId");
+    }
+
+    @Test
+    void 確定の前に受注が出荷済になっていたら_確定できず違反になる() {
+        long orderId = placedOrder("s1");
+        long requestId = changes.request(customerId, orderId, d(12));
+        jdbc.update("UPDATE ord_order SET status = 'SHIPPED' WHERE order_id = ?", orderId);
+
+        assertViolation(() -> changes.confirm(requestId, "staff-1"), "status");
+    }
+
+    @Test
+    void 受注の最新の申込を読める() {
+        long orderId = placedOrder("l1");
+        assertThat(changes.latestFor(customerId, orderId)).isEmpty();
+        long requestId = changes.request(customerId, orderId, d(12));
+
+        assertThat(changes.latestFor(customerId, orderId)).get().extracting(RequestView::requestId)
+                .isEqualTo(requestId);
+        assertThat(changes.latestFor(otherCustomerId, orderId)).isEmpty();
+    }
+}
