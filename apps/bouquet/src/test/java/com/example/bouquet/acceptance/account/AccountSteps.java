@@ -93,6 +93,11 @@ public class AccountSteps {
 
     // ---- 認証：操作 ----
 
+    @前提("^得意先「([^」]*)」のアカウントがパスワード「([^」]*)」で OTP の登録なしで作られている$")
+    public void OTPなしのアカウントがある(String name, String password) {
+        actors.registerCustomer(name, "no-otp-actor", password, false);
+    }
+
     @もし("^「([^」]*)」がパスワード「([^」]*)」でログインする$")
     public void パスワードでログインする(String name, String password) throws Exception {
         remember(actors.login(actors.actor(name), password));
@@ -182,6 +187,13 @@ public class AccountSteps {
     @ならば("^「([^」]*)」は認証済みではない$")
     public void 認証済みではない(String name) throws Exception {
         assertThat(actors.isAuthenticated(actors.actor(name))).isFalse();
+    }
+
+    @かつ("OTP の登録の画面へ進む")
+    public void OTPの登録の画面へ進む() {
+        assertThat(last.getResponse().getHeader("Location")).endsWith("/login/otp/enroll");
+        // 業務の画面へは入れない。パスワードの確認だけでは PRE_AUTH のままで、OTP の登録を終えるまで進めない
+        assertThat(last.getResponse().getStatus()).isEqualTo(302);
     }
 
     @かつ("OTP の入力を求め続ける")
