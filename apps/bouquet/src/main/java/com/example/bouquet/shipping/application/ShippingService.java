@@ -75,6 +75,14 @@ public class ShippingService {
         public ShippingBoard {
             affectedOrderIds = Set.copyOf(affectedOrderIds);
         }
+
+        /** 受注の構成のうち、不足している単品の名前（原因の表示用）。不足がなければ空。 */
+        public List<String> shortItemNames(OrderView order) {
+            Set<Long> shortItems = needs.stream().filter(NeedView::insufficient).map(NeedView::itemId)
+                    .collect(Collectors.toSet());
+            return order.lines().stream().filter(l -> shortItems.contains(l.itemId())).map(LineView::itemName)
+                    .distinct().toList();
+        }
     }
 
     /** 出荷の登録の結果。足りないこと・すでに出荷済は通常の結果で、例外にしない。 */

@@ -21,7 +21,8 @@
       <td th:text="${o.deliveryDate()}">2026-06-10</td>
       <td th:text="${o.message()}">おめでとう</td>
       <td><span th:text="${o.statusLabel()}">受注済</span>
-        <strong th:if="${board.affectedOrderIds().contains(o.orderId())}">▲ 花材が不足</strong></td>
+        <strong th:if="${board.affectedOrderIds().contains(o.orderId())}"
+                  th:text="'▲ 花材が不足（' + ${#strings.listJoin(board.shortItemNames(o), '、')} + '）'">▲ 花材が不足</strong></td>
       <td><a th:href="@{/admin/shipments/{id}/confirm(id=${o.orderId()})}">出荷を登録</a></td>
     </tr>
     </tbody>
@@ -54,7 +55,8 @@
         <td th:text="${o.productName()}">バラの花束</td>
         <td th:text="${o.destinationName()}">山田花子</td>
         <td><span th:text="${o.deliveryDate()}">2026-06-08</span>
-          <strong th:if="${board.affectedOrderIds().contains(o.orderId())}">▲ 花材が不足</strong></td>
+          <strong th:if="${board.affectedOrderIds().contains(o.orderId())}"
+                  th:text="'▲ 花材が不足（' + ${#strings.listJoin(board.shortItemNames(o), '、')} + '）'">▲ 花材が不足</strong></td>
         <td><a th:href="@{/admin/shipments/{id}/confirm(id=${o.orderId()})}">出荷を登録</a></td>
       </tr>
       </tbody>

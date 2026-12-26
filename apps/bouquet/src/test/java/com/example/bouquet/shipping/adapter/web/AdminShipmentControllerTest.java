@@ -78,7 +78,7 @@ class AdminShipmentControllerTest {
 
         assertThat(html).contains("本日の出荷済 2 件").contains("不足 2 本");
         // 影響を受ける受注（1）には印があり、影響を受けない受注（3）にはない
-        assertThat(rowOf(html, "<td>1</td>")).contains("▲ 花材が不足");
+        assertThat(rowOf(html, "<td>1</td>")).contains("▲ 花材が不足（バラ）");   // 原因の単品名を添える
         assertThat(rowOf(html, "<td>3</td>")).doesNotContain("▲ 花材が不足");
     }
 
