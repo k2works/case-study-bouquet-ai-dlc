@@ -147,6 +147,11 @@ public class Order {
      * 届け日の変更を申し込めない状態の理由。申し込めるなら空。日付の入力には触れない（状態・回数・期限だけ）。
      * 申込の画面が、仮の日付を作らずに理由を示すために使う。
      */
+    /** 届け日の変更を申し込める期限を過ぎているか（出荷済、または元の出荷日の当日以降）。変更回数は含めない。 */
+    public boolean isPastChangeDeadline(LocalDate today) {
+        return status != OrderStatus.ORDERED || !shipDate().isAfter(today);
+    }
+
     public Optional<DomainViolation> changeObstacle(LocalDate today) {
         if (status != OrderStatus.ORDERED) {
             return Optional.of(new DomainViolation("status", "出荷済の受注は、届け日を変更できません"));

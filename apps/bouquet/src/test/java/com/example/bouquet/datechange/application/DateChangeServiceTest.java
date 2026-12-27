@@ -86,6 +86,11 @@ class DateChangeServiceTest {
                 "東京都千代田区 1-1", "03-0000-0000", d(10), "おめでとう"))).orderId();
     }
 
+    private long placedAt(String key, int deliveryDay) {
+        return ((PlaceResult.Placed) orders.place(new PlaceCommand(customerId, key, productId, "山田花子",
+                "東京都千代田区 1-1", "03-0000-0000", d(deliveryDay), null))).orderId();
+    }
+
     private LocalDate reservedShipDate(long orderId) {
         return jdbc.queryForObject("SELECT ship_date FROM stk_reservation WHERE order_id = ?", LocalDate.class,
                 orderId);
@@ -360,7 +365,7 @@ class DateChangeServiceTest {
         long requestId = changes.request(customerId, orderId, d(12));
         now("2026-06-08T23:00:00");
 
-        assertThat(changes.closeExpired()).isZero();
+        assertThat(changes.closeExpired()).isEmpty();
 
         assertThat(changes.findRequest(requestId).orElseThrow().statusLabel()).isEqualTo("申込中");
     }
@@ -371,7 +376,7 @@ class DateChangeServiceTest {
         long requestId = changes.request(customerId, orderId, d(12));
         now("2026-06-09T08:00:00");
 
-        assertThat(changes.closeExpired()).isEqualTo(1);
+        assertThat(changes.closeExpired()).extracting(RequestView::requestId).containsExactly(requestId);
 
         RequestView view = changes.findRequest(requestId).orElseThrow();
         assertThat(view.statusLabel()).isEqualTo("不可");
@@ -390,7 +395,7 @@ class DateChangeServiceTest {
         long requestId = changes.request(customerId, orderId, d(12));
         jdbc.update("UPDATE ord_order SET status = 'SHIPPED' WHERE order_id = ?", orderId);
 
-        assertThat(changes.closeExpired()).isEqualTo(1);
+        assertThat(changes.closeExpired()).hasSize(1);
 
         assertThat(changes.findRequest(requestId).orElseThrow().statusLabel()).isEqualTo("不可");
     }
@@ -420,5 +425,57 @@ class DateChangeServiceTest {
         assertThat(changes.decisionView(requestId).orElseThrow().customerContact()).isEqualTo("090-1234-5678");
         assertThat(changes.openRequestIdOf(orderId)).contains(requestId);
         assertThat(changes.openRequestIdOf(orderId + 9999)).isEmpty();
+    }
+
+    @Test
+    void 希望の出荷日がすでに過去になった申込は_判断の画面を開いても落ちず_期限切れで閉じられる() {
+        // 元の届け日 6/8（出荷日 6/7 は未来）を、6/4 に早める申込。6/5 になると、希望の出荷日 6/3 は過去
+        long orderId = ((PlaceResult.Placed) orders.place(new PlaceCommand(customerId, "x6", productId, "山田花子",
+                "東京都千代田区 1-1", "03-0000-0000", d(8), null))).orderId();
+        long requestId = changes.request(customerId, orderId, d(4));
+        now("2026-06-05T09:00:00");
+
+        assertThat(changes.closeExpired()).extracting(RequestView::requestId).containsExactly(requestId);
+
+        assertThat(changes.decisionView(requestId).orElseThrow().request().statusLabel()).isEqualTo("不可");
+        assertThat(orders.findById(orderId).orElseThrow().deliveryDate()).isEqualTo(d(8));
+    }
+
+    @Test
+    void 期限切れの申込を不可にしても_不可で終わり_受注と確保は変わらない() {
+        long orderId = placedOrder("x7");
+        long requestId = changes.request(customerId, orderId, d(12));
+        now("2026-06-09T08:00:00");
+
+        assertThat(changes.reject(requestId, "staff-1")).isInstanceOf(DecisionResult.Rejected.class);
+
+        assertThat(changes.findRequest(requestId).orElseThrow().statusLabel()).isEqualTo("不可");
+        assertThat(orders.findById(orderId).orElseThrow().deliveryDate()).isEqualTo(d(10));
+        assertThat(reservedShipDate(orderId)).isEqualTo(d(9));
+    }
+
+    @Test
+    void 期限切れと期限内が混ざっていても_期限切れだけを閉じる() {
+        long late1 = placedAt("x8", 5);
+        long late2 = placedAt("x9", 5);
+        long fresh = placedAt("x10", 9);
+        long r1 = changes.request(customerId, late1, d(7));
+        long r2 = changes.request(customerId, late2, d(8));
+        long r3 = changes.request(customerId, fresh, d(10));
+        now("2026-06-07T08:00:00");
+
+        assertThat(changes.closeExpired()).extracting(RequestView::requestId).containsExactlyInAnyOrder(r1, r2);
+
+        assertThat(changes.findRequest(r3).orElseThrow().statusLabel()).isEqualTo("申込中");
+    }
+
+    @Test
+    void 判断の画面の文字列表現には_連絡先を出さない() {
+        long contactCustomer = customers.register("連絡花子", "chg-contact2", "correct-horse-1", "090-9999-8888");
+        long orderId = ((PlaceResult.Placed) orders.place(new PlaceCommand(contactCustomer, "x11", productId,
+                "山田花子", "東京都千代田区 1-1", "03-0000-0000", d(10), null))).orderId();
+        long requestId = changes.request(contactCustomer, orderId, d(12));
+
+        assertThat(changes.decisionView(requestId).orElseThrow().toString()).doesNotContain("090-9999-8888");
     }
 }

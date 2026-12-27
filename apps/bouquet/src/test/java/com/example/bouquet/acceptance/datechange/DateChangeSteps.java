@@ -333,9 +333,9 @@ public class DateChangeSteps {
         assertThat(changes.openRequests()).isEmpty();
     }
 
-    @ならば("出荷日を過ぎていたため確定できなかったと示される")
+    @ならば("出荷日の当日以降のため確定できなかったと示される")
     public void 期限切れで確定できない() {
         assertThat(result.getResponse().getStatus()).isEqualTo(302);
-        assertThat(result.getFlashMap().get("error").toString()).contains("出荷日を過ぎていた");
+        assertThat(result.getFlashMap().get("error").toString()).contains("出荷日の当日以降");
     }
 }

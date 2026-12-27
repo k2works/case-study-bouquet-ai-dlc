@@ -279,9 +279,8 @@ public class OrderService {
      */
     @Transactional(readOnly = true)
     public boolean isPastDeliveryDateChangeDeadline(long orderId) {
-        return orders.findById(new OrderId(orderId))
-                .flatMap(o -> o.changeObstacle(LocalDate.now(clock)))
-                .map(v -> v.field().equals("status") || v.field().equals("shipDate")).orElse(false);
+        return orders.findById(new OrderId(orderId)).map(o -> o.isPastChangeDeadline(LocalDate.now(clock)))
+                .orElse(false);
     }
 
     /** 得意先の連絡先（スタッフが申込の相談をするため）。個人情報なので、判断の画面にだけ使う。 */

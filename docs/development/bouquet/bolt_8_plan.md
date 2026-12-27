@@ -51,21 +51,21 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-27T02:10:00Z }
 
 - 例外の変換（`OrderViolation`・`StockViolation`・`DomainViolation` → `DateChangeViolation`）を、1 か所の変換に寄せる。申込中の文言は定数にする。
 - `obstacle` の仮の日付（いまの届け日の翌日）をやめ、`Order` に「変更を申し込める状態か」を問う `changeObstacle(today)` を足し、`changeDeliveryDate` もこれを使う（規則は 1 か所）。
-- `OrderView.changeable()` の文字列比較をやめ、`OrderView` に `status`（`OrderStatus`）の真偽値 `ordered` を持たせる。
+- `OrderView.changeable()` の文字列比較は、**見送り**（`OrderView` は 7 か所で構築されており、変更が大きい）。連絡先は、`OrderView` を変えず `OrderService.customerContact` で読む。
 
 ## 4. ステップ計画
 
 各ステップで、テストとビルドの成功を確かめてからコミットする。設計文書の反映は、ステップの完了条件に含める。テストは、コミットするデータを自分で消す。
 
-- [ ] 1. 計画を書く（本書）。人の承認は、完了時にまとめて受ける
-- [ ] 2. 引き継ぎ 1・5 のテスト: 確定の最後の競り負け（申込の確定）と在庫の違反で、確保・受注・申込が戻る。複数単品で、2 つ目の単品が足りないとき不可になり、1 つ目の確保も変わらない。**トランザクションの外・実データ**（既存の `DateChangeServiceRollbackTest` の流儀）
-- [ ] 3. 引き継ぎ 4 の整理（`Order.changeObstacle`、`OrderView.ordered`、例外の変換）。既存のテストが緑のまま（リファクタリング）
-- [ ] 4. 引き継ぎ 2: 期限切れの自動クローズ。赤→緑（一覧・判断画面・確定・不可の各経路、境界値: 出荷日の前日は有効、当日は期限切れ）
-- [ ] 5. 引き継ぎ 3: 連絡先・直接リンク・件数の見出し。画面のテストは、描画された内容まで確かめる
-- [ ] 6. 受入シナリオ: `届け日の変更.feature` に、期限切れの申込の扱い（スタッフが開くと閉じる）を足す。承認は完了時
-- [ ] 7. 設計文書の反映（A-15 の画面、`domain-model.md` の 3.7 に期限切れ、ADR-0010 に追記、ユーザーストーリー US-18 の受入条件）
-- [ ] 8. 検証: `./gradlew build jigReports schemaspy`、全体テスト複数回、PIT、`dependencyCheckAnalyze --rerun`（調査件数）、`okf:check`
-- [ ] 9. レビュー（`developing-review`）と対応、ふりかえり、完了報告、索引・log の同期
+- [x] 1. 計画を書く（本書）。人の承認は、完了時にまとめて受ける
+- [x] 2. 引き継ぎ 1・5 のテスト: 確定の最後の競り負け（申込の確定）と在庫の違反で、確保・受注・申込が戻る。複数単品で、2 つ目の単品が足りないとき不可になり、1 つ目の確保も変わらない。**トランザクションの外・実データ**（既存の `DateChangeServiceRollbackTest` の流儀）
+- [x] 3. 引き継ぎ 4 の整理（`Order.changeObstacle`、例外の変換。`OrderView.ordered` は見送り）。既存のテストが緑のまま（リファクタリング）
+- [x] 4. 引き継ぎ 2: 期限切れの自動クローズ。赤→緑（一覧・判断画面・確定・不可の各経路、境界値: 出荷日の前日は有効、当日は期限切れ）
+- [x] 5. 引き継ぎ 3: 連絡先・直接リンク・件数の見出し。画面のテストは、描画された内容まで確かめる
+- [x] 6. 受入シナリオ: `届け日の変更.feature` に、期限切れの申込の扱い（スタッフが開くと閉じる）を足す。承認は完了時
+- [x] 7. 設計文書の反映（A-15 の画面、`domain-model.md` の 3.7 に期限切れ、ADR-0010 に追記、ユーザーストーリー US-18 の受入条件）
+- [x] 8. 検証: `./gradlew build jigReports schemaspy`、全体テスト複数回、PIT、`dependencyCheckAnalyze --rerun`（調査件数）、`okf:check`
+- [x] 9. レビュー（3 名。[結果](../../review/bouquet/bolt_8_review_20261227.md)）と対応、ふりかえり、[完了報告](./bolt_8_report.md)、索引・log の同期
 - [ ] 10. デモ環境の配備は、**指示を待つ**（push・配備はしない）
 
 ## 5. 完了条件（DoD）

@@ -35,7 +35,7 @@ public class DateChangeAdminController {
 
     @GetMapping
     public String list(Model model) {
-        changes.closeExpired();
+        model.addAttribute("closedRequests", changes.closeExpired());
         model.addAttribute("requests", changes.openRequests());
         return "datechange/admin-date-change-requests";
     }
@@ -86,7 +86,7 @@ public class DateChangeAdminController {
                     s.itemName() + "の在庫が " + s.firstShortageDate() + " に足りないため確定できませんでした。"
                             + "申込は不可にしました" + order);
             case DecisionResult.Expired ignored -> redirect.addFlashAttribute("error",
-                    "出荷日を過ぎていたため、確定できませんでした。申込は不可にしました" + order);
+                    "出荷日の当日以降（または出荷済）のため、確定できませんでした。申込は不可にしました" + order);
             case DecisionResult.AlreadyDecided a ->
                     redirect.addFlashAttribute("error", "この申込はすでに判断済み（" + a.statusLabel() + "）です");
         }

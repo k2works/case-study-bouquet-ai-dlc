@@ -8,6 +8,11 @@
   <p th:if="${!#lists.isEmpty(requests)}" id="open-count"><strong th:text="${#lists.size(requests)} + ' 件'">2 件</strong>の申込が判断を待っています。</p>
   <div th:replace="~{fragments/messages :: flash}"></div>
   <div th:if="${error}" class="errors" role="alert" th:text="${error}">誤り</div>
+  <div th:if="${!#lists.isEmpty(closedRequests)}" class="errors" role="alert" id="closed-notice">
+    <p>判断されないまま期限を過ぎた申込を、不可で閉じました。得意先へご連絡ください（元の届け日のままお届けします）。</p>
+    <ul><li th:each="c : ${closedRequests}"><a th:href="@{/admin/date-change-requests/{id}(id=${c.requestId()})}"
+        th:text="'受注 ' + ${c.orderId()} + '（' + ${c.customerName()} + '様。希望の届け日 ' + ${c.requestedDeliveryDate()} + '）'">受注 7</a></li></ul>
+  </div>
   <table th:if="${!#lists.isEmpty(requests)}">
     <thead><tr><th>申込日時</th><th>受注番号</th><th>得意先</th><th>商品</th><th>いまの届け日</th><th>希望の届け日</th><th>変更回数</th><th></th></tr></thead>
     <tbody>

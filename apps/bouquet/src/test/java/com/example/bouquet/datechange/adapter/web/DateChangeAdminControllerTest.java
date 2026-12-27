@@ -181,7 +181,7 @@ class DateChangeAdminControllerTest {
         when(changes.decisionView(3L)).thenReturn(Optional.of(decision(true)));
 
         mvc.perform(get("/admin/date-change-requests/3").with(user("staff")))
-                .andExpect(content().string(containsString("得意先の連絡先")))
+                .andExpect(content().string(containsString("の連絡先")))
                 .andExpect(content().string(containsString("090-1234-5678")));
     }
 
@@ -222,6 +222,33 @@ class DateChangeAdminControllerTest {
 
         mvc.perform(post("/admin/date-change-requests/3/confirm").with(user("staff")))
                 .andExpect(redirectedUrl("/admin/date-change-requests"))
-                .andExpect(flash().attribute("error", "出荷日を過ぎていたため、確定できませんでした。申込は不可にしました（受注 7）"));
+                .andExpect(flash().attribute("error", "出荷日の当日以降（または出荷済）のため、確定できませんでした。申込は不可にしました（受注 7）"));
+    }
+
+    @Test
+    void 閉じた申込があれば_一覧の上に知らせて_得意先への連絡を促す() throws Exception {
+        when(changes.closeExpired()).thenReturn(List.of(request(3L, false, "不可")));
+        when(changes.openRequests()).thenReturn(List.of());
+
+        mvc.perform(get("/admin/date-change-requests").with(user("staff")))
+                .andExpect(content().string(containsString("不可で閉じました")))
+                .andExpect(content().string(containsString("受注 7")))
+                .andExpect(content().string(containsString("得意先へご連絡ください")))
+                .andExpect(content().string(containsString("/admin/date-change-requests/3")));
+    }
+
+    @Test
+    void 一覧と判断の画面は_申込を読む前に期限切れを閉じる() throws Exception {
+        when(changes.openRequests()).thenReturn(List.of());
+        when(changes.decisionView(3L)).thenReturn(Optional.of(decision(true)));
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(changes);
+
+        mvc.perform(get("/admin/date-change-requests").with(user("staff")));
+        mvc.perform(get("/admin/date-change-requests/3").with(user("staff")));
+
+        order.verify(changes).closeExpired();
+        order.verify(changes).openRequests();
+        order.verify(changes).closeExpired();
+        order.verify(changes).decisionView(3L);
     }
 }

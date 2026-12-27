@@ -100,7 +100,10 @@ class DateChangeStatusAdviceTest {
         when(changes.statusOf(7L)).thenReturn(Optional.of(status("不可", false)));
 
         mvc.perform(get("/shop/orders/7").with(user("hana")))
-                .andExpect(content().string(containsString("変更できませんでした。元の届け日のままお届けします")));
+                .andExpect(content().string(containsString("変更できませんでした。元の届け日のままお届けします")))
+                .andExpect(content().string(containsString("出荷日までに変更を確定できませんでした")))
+                .andExpect(content().string(not(containsString("在庫の都合"))))
+                .andExpect(content().string(not(containsString("もう一度申し込めます"))));
     }
 
     @Test

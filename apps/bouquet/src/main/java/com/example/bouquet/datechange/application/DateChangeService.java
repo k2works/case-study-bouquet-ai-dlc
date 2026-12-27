@@ -79,6 +79,11 @@ public class DateChangeService {
      */
     public record DecisionView(RequestView request, LocalDate newShipDate, List<ItemTrend> items, boolean canConfirm,
                                String shortageItemName, LocalDate firstShortageDate, String customerContact) {
+        /** 連絡先は個人情報なので、文字列表現に出さない。 */
+        @Override
+        public String toString() {
+            return "DecisionView[requestId=" + request.requestId() + "]";
+        }
     }
 
     /** 判断の結果。在庫が足りない、すでに判断済みは、通常の結果で返す。 */
@@ -142,8 +147,11 @@ public class DateChangeService {
     /**
      * 申込を確定する（受注スタッフ）。在庫が足りれば、確保を新しい出荷日へ移し、受注の届け日を変える。
      * 足りなければ、何も変えずに申込を不可にして {@link DecisionResult.ShortOfStock} を返す。
-     * 受注が確定できない状態になっていた（出荷済・上限）、受注の更新が競り負けた、の場合は
+     * 受注が確定できない状態になっていた（上限）、受注の更新が競り負けた、の場合は
      * {@link DateChangeViolation} で、全部を戻す。
+     *
+     * 出荷済・期限切れ（元の出荷日の当日以降、希望の出荷日が過去）の申込は、不可で閉じて
+     * {@link DecisionResult.Expired} を返す。
      *
      * @param actor 判断した人（ログ用のログイン ID）
      */
@@ -152,7 +160,7 @@ public class DateChangeService {
         if (request.isDecided()) {
             return new DecisionResult.AlreadyDecided(request.status().label());
         }
-        if (orders.isPastDeliveryDateChangeDeadline(request.orderId())) {
+        if (isExpired(request)) {
             close(request, "期限切れ（確定の操作）", actor);
             return new DecisionResult.Expired();
         }
@@ -261,7 +269,7 @@ public class DateChangeService {
                 shortageItem, shortageDate, contact));
     }
 
-    /** 申込中の申込。申込日時の古い順。 */
+    /** 申込中の申込。いまの届け日が近い順。 */
     @Transactional(readOnly = true)
     public List<RequestView> openRequests() {
         return requests.findOpen().stream().map(this::toView).flatMap(Optional::stream)
@@ -296,20 +304,25 @@ public class DateChangeService {
     }
 
     /**
-     * 判断されないまま期限（元の出荷日の当日）を過ぎた申込を、不可で閉じる。閉じた件数を返す。受注・確保・変更回数は
-     * 変えない。スタッフが一覧・判断の画面を開いたときに呼ぶ（定時ジョブは作らない）。
+     * 判断されないまま期限を過ぎた申込を、不可で閉じる。閉じた申込を返す（スタッフに知らせるため）。受注・確保・
+     * 変更回数は変えない。スタッフが一覧・判断の画面を開いたときに呼ぶ（定時ジョブは作らない）。
+     * 期限切れは、受注が出荷済、元の出荷日の当日以降、または希望の出荷日がすでに過去のとき。
      */
-    public int closeExpired() {
-        int closed = 0;
+    public List<RequestView> closeExpired() {
+        List<RequestView> closed = new java.util.ArrayList<>();
         for (DateChangeRequest request : requests.findOpen()) {
-            if (orders.isPastDeliveryDateChangeDeadline(request.orderId())
-                    && requests.decide(request.reject(LocalDateTime.now(clock)))) {
+            if (isExpired(request) && requests.decide(request.reject(LocalDateTime.now(clock)))) {
                 LOG.info("届け日の変更を不可で閉じました（期限切れ）: 担当=自動, 受注={}, 申込={}", request.orderId(),
                         request.id().value());
-                closed++;
+                toView(request).ifPresent(closed::add);
             }
         }
         return closed;
+    }
+
+    private boolean isExpired(DateChangeRequest request) {
+        return orders.isPastDeliveryDateChangeDeadline(request.orderId())
+                || request.requestedDeliveryDate().minusDays(1).isBefore(LocalDate.now(clock));
     }
 
     /** 受注の申込中の申込の番号（受注の画面から、判断の画面へ直接移るため）。 */
