@@ -1,5 +1,9 @@
 # Docs Update Log
 
+## 2026-12-27
+* **Update**: [demo_environment](/operation/bouquet/demo_environment.md) を更新（claude-code/claude-sonnet-5-5）
+* **Update**: [bolt_7_plan](/development/bouquet/bolt_7_plan.md) を更新（claude-code/claude-sonnet-5-5）
+
 ## 2026-12-26
 * **Update**: [bolt_7_plan](/development/bouquet/bolt_7_plan.md) を更新（claude-code/claude-sonnet-5-5）
 * **Update**: [data-model](/design/bouquet/data-model.md) を更新（claude-code/claude-sonnet-5-5）

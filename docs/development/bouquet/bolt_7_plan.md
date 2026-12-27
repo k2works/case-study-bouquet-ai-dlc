@@ -4,7 +4,7 @@ title: "Bolt 7 計画 - フェーズ 3 の後半（届け日の変更）"
 description: "Bolt 7 の計画。得意先が届け日の変更を申し込み（US-17）、受注スタッフが新しい出荷日の在庫推移を見て可否を判断して確定する（US-18）。確定は、受注・確保の移動・申込の状態を 1 つのトランザクションで更新する。Bolt 6 の持ち越し（D-3・D-5〜D-7・D-10）を前提整備として片づける。"
 tags: [plan, bolt, phase-3]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T11:47:33Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-27T00:38:53Z }
 ---
 
 # Bolt 7 計画 - フェーズ 3 の後半（届け日の変更）
@@ -246,14 +246,14 @@ OrderService --> Order
 - [x] 14. （完了。`DateChangeAdminController`・`admin-date-change-requests.html`・`admin-date-change-decision.html`。判断の情報は `DateChangeService.decisionView`（新しい出荷日の前後 7 日の在庫推移を元の受注の確保を除いて示し、不足の印と確定できる見込みを返す）。在庫側に `ItemStock.projectWithout`・`StockService.projectionWithout`・`previewMove` を追加。画面テスト 12 件、認可の行列に 13 行を追加） A-15（申込の一覧・判断）: 申込中の一覧（申込日時の古い順）、判断の画面（受注の内容、新しい出荷日の在庫推移、不足の印）、確定・不可。確定の間に足りなくなったときは、不可として表示する
 - [x] 15. （完了。`order` は `datechange` に依存しないまま、`datechange` 側の `DateChangeStatusAdvice`（`dateChanges` を全画面のモデルに足す。使うときだけ読む）と `datechange/status.html` の部品を、受注の画面のテンプレートが差し込む形にした。`DateChangeService.statusOf`・`openOrderIds` を追加。画面テスト 6 件で、申込中・変更しました・変更できませんでした・印を描画内容まで確認） 結果の表示: 注文履歴・詳細に、状態（申込中・変更しました・変更できませんでした。元の届け日のままお届けします）。受注一覧・詳細に「変更の申込中」の印
 - [x] 16. （完了。ArchUnit に 5 規則を追加して 37 件緑。一時の違反コードを入れ、4 規則が検出することを確認して戻した。確保の移動と受注の届け日更新の呼び出し元は、datechange のサービスだけ） 認可と構造（`AccessControlTest` の行列は、ステップ 14・13 で追加済み。残りは ArchUnit）: `AccessControlTest` の行列に `/shop/orders/{id}/date-change` と `/admin/date-change-requests/**` を足す。ArchUnit に `datechange` の依存規則を足す（B1）
-- [ ] 17. デモデータ（`DemoDataRunner`）に申込中の変更を 1 件足す。**足したら全体テストを複数回流して、結果が揺れないことを確かめる**（Bolt 4 の学び）。`dev` プロファイルで起動して確かめる
+- [x] 17. （完了。デモデータに山田 花子の申込中 1 件を追加。`dev` 起動で確認。全体テストを 3 回流して揺れなし。あわせて、顧客のデモアカウント `demo-shop` を追加（ログイン画面の「顧客として試す」）） デモデータ（`DemoDataRunner`）に申込中の変更を 1 件足す。**足したら全体テストを複数回流して、結果が揺れないことを確かめる**（Bolt 4 の学び）。`dev` プロファイルで起動して確かめる
 
 ### 検証と仕上げ
 
 - [ ] 18. 全体ビルド（`./gradlew build jigReports schemaspy`）。テスト件数の増減と、スキップがないことを確認。全体テストを複数回流す
 - [ ] 19. 検査: PIT（ドメインの変異スコア 80% 以上）、`dependencyCheckAnalyze`（調査件数つきで未対応 0 件。「0 件」を信じず件数を確かめる）、`okf:check`（ERROR 0）、JaCoCo
 - [ ] 20. デモ環境に配備し、ブラウザで一通り確かめる（申込 → 一覧 → 判断 → 確定・不可 → 結果の表示）。**配備は指示を待つ**。Bolt 6 の配備後に起きたログイン操作の制約（私はパスワードを入力しない）を前提にする
-- [ ] 21. 運用手順書: 届け日変更の運用（申込の確認、判断の基準、結果の伝え方）を書く。ログに残る項目（B13）を記す
+- [x] 21. （完了。`docs/operation/bouquet/demo_environment.md` に「届け日の変更の運用」を追加。ログの項目は B13） 運用手順書: 届け日変更の運用（申込の確認、判断の基準、結果の伝え方）を書く。ログに残る項目（B13）を記す
 - [ ] 22. 開発成果物のレビュー（`developing-review`）と、ふりかえり。仮説（運用が回るか、結果を画面で受け取れるか）の評価と、次の Bolt への引き継ぎ
 
 ## 6. 完了条件（DoD）
