@@ -5,6 +5,7 @@ import com.example.bouquet.datechange.domain.model.request.DateChangeRequest;
 import com.example.bouquet.datechange.domain.model.request.DateChangeRequestId;
 import com.example.bouquet.datechange.domain.model.request.DateChangeRequestRepository;
 import com.example.bouquet.datechange.domain.model.request.DateChangeRequestRepository.OpenRequestExists;
+import com.example.bouquet.datechange.domain.model.request.RequestStatus;
 import com.example.bouquet.order.application.OrderService;
 import com.example.bouquet.order.application.OrderService.LineView;
 import com.example.bouquet.order.application.OrderService.OrderView;
@@ -264,6 +265,24 @@ public class DateChangeService {
     @Transactional(readOnly = true)
     public List<RequestView> openRequests() {
         return requests.findOpen().stream().map(this::toView).flatMap(Optional::stream).toList();
+    }
+
+    /** 受注の最新の申込の状態。受注の画面に結果を示すための読み取り（得意先の絞り込みは、呼ぶ側の画面が済ませている）。 */
+    public record StatusView(String statusLabel, boolean open, LocalDate requestedDeliveryDate) {
+    }
+
+    /** 受注の最新の申込の状態。申込がなければ空。 */
+    @Transactional(readOnly = true)
+    public Optional<StatusView> statusOf(long orderId) {
+        return requests.findLatestByOrderId(orderId).map(r -> new StatusView(r.status().label(),
+                r.status() == RequestStatus.REQUESTED, r.requestedDeliveryDate()));
+    }
+
+    /** 届け日の変更が申込中の受注の ID。 */
+    @Transactional(readOnly = true)
+    public java.util.Set<Long> openOrderIds() {
+        return requests.findOpen().stream().map(DateChangeRequest::orderId)
+                .collect(java.util.stream.Collectors.toSet());
     }
 
     /** 得意先自身の受注の最新の申込。他の得意先の受注は、存在しないものとして空を返す。 */

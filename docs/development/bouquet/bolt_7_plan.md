@@ -244,8 +244,8 @@ OrderService --> Order
 
 - [x] 13. （完了。`datechange.adapter.web.DateChangeShopController`、`datechange/shop-date-change.html`。画面テスト 9 件で、成功・拒否・エラー・他人の受注・得意先でないログインを描画内容まで確認。変更できない理由は `OrderService.deliveryDateChangeObstacle`（例外を投げない）で示す。履歴・詳細の「届け日を変更する」は受注済かつ回数 3 未満のときだけ） C-07（得意先の申込）: 注文履歴・詳細に「届け日を変更する」を出す条件（受注済・回数 3 未満）。申込のフォーム、受け付け・拒否（理由）、PRG。**画面は、成功・拒否・エラーのそれぞれについて、描画された HTML のメッセージまで確かめる**。入力の誤りのとき、入力済みの値が消えない。他人の受注の ID は読めず、申し込めない
 - [x] 14. （完了。`DateChangeAdminController`・`admin-date-change-requests.html`・`admin-date-change-decision.html`。判断の情報は `DateChangeService.decisionView`（新しい出荷日の前後 7 日の在庫推移を元の受注の確保を除いて示し、不足の印と確定できる見込みを返す）。在庫側に `ItemStock.projectWithout`・`StockService.projectionWithout`・`previewMove` を追加。画面テスト 12 件、認可の行列に 13 行を追加） A-15（申込の一覧・判断）: 申込中の一覧（申込日時の古い順）、判断の画面（受注の内容、新しい出荷日の在庫推移、不足の印）、確定・不可。確定の間に足りなくなったときは、不可として表示する
-- [ ] 15. 結果の表示: 注文履歴・詳細に、状態（申込中・変更しました・変更できませんでした。元の届け日のままお届けします）。受注一覧・詳細に「変更の申込中」の印
-- [ ] 16. 認可と構造: `AccessControlTest` の行列に `/shop/orders/{id}/date-change` と `/admin/date-change-requests/**` を足す。ArchUnit に `datechange` の依存規則を足す（B1）
+- [x] 15. （完了。`order` は `datechange` に依存しないまま、`datechange` 側の `DateChangeStatusAdvice`（`dateChanges` を全画面のモデルに足す。使うときだけ読む）と `datechange/status.html` の部品を、受注の画面のテンプレートが差し込む形にした。`DateChangeService.statusOf`・`openOrderIds` を追加。画面テスト 6 件で、申込中・変更しました・変更できませんでした・印を描画内容まで確認） 結果の表示: 注文履歴・詳細に、状態（申込中・変更しました・変更できませんでした。元の届け日のままお届けします）。受注一覧・詳細に「変更の申込中」の印
+- [ ] 16. 認可と構造（`AccessControlTest` の行列は、ステップ 14・13 で追加済み。残りは ArchUnit）: `AccessControlTest` の行列に `/shop/orders/{id}/date-change` と `/admin/date-change-requests/**` を足す。ArchUnit に `datechange` の依存規則を足す（B1）
 - [ ] 17. デモデータ（`DemoDataRunner`）に申込中の変更を 1 件足す。**足したら全体テストを複数回流して、結果が揺れないことを確かめる**（Bolt 4 の学び）。`dev` プロファイルで起動して確かめる
 
 ### 検証と仕上げ

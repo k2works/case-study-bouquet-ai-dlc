@@ -1,0 +1,60 @@
+package com.example.bouquet.datechange.adapter.web;
+
+import com.example.bouquet.datechange.application.DateChangeService;
+import com.example.bouquet.datechange.application.DateChangeService.StatusView;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ModelAttribute;
+
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * 受注の画面に、届け日の変更の結果を示すための読み取り口
+ *
+ * <p>{@code order} は {@code datechange} に依存しない（B1）。そのため、受注の画面（Thymeleaf）は、この
+ * 画面部品（{@code datechange/status} の fragment）を差し込んで使い、状態は {@code dateChanges} 経由で読む。
+ * 値は、画面が使うときに初めて読む（使わない画面では、何も読まない）。
+ */
+@ControllerAdvice
+class DateChangeStatusAdvice {
+
+    private final ObjectProvider<DateChangeService> service;
+
+    DateChangeStatusAdvice(ObjectProvider<DateChangeService> service) {
+        this.service = service;
+    }
+
+    @ModelAttribute("dateChanges")
+    Lookup dateChanges() {
+        return new Lookup(service);
+    }
+
+    /** 画面から呼ぶ読み取り。申込中の受注の一覧は、1 回の表示で 1 度だけ読む。 */
+    public static final class Lookup {
+
+        private final ObjectProvider<DateChangeService> service;
+        private Set<Long> open;
+
+        private Lookup(ObjectProvider<DateChangeService> service) {
+            this.service = service;
+        }
+
+        public boolean isOpen(long orderId) {
+            DateChangeService s = service.getIfAvailable();
+            if (s == null) {
+                return false;
+            }
+            if (open == null) {
+                open = s.openOrderIds();
+            }
+            return open.contains(orderId);
+        }
+
+        public StatusView status(long orderId) {
+            DateChangeService s = service.getIfAvailable();
+            Optional<StatusView> status = s == null ? Optional.empty() : s.statusOf(orderId);
+            return status.orElse(null);
+        }
+    }
+}

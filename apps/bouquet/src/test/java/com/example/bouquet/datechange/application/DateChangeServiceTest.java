@@ -327,4 +327,27 @@ class DateChangeServiceTest {
         assertThat(changes.decisionView(requestId).orElseThrow().canConfirm()).isFalse();
         assertThat(changes.decisionView(999_999L)).isEmpty();
     }
+
+    @Test
+    void 受注ごとの最新の申込の状態と_申込中の受注の一覧を読める() {
+        long none = 987_654L; // 申込のない受注（在庫を使わない）
+        long open = placedOrder("s1");
+        long confirmed = placedOrder("s2");
+        long rejected = placedOrder("s3");
+        changes.request(customerId, open, d(12));
+        changes.confirm(changes.request(customerId, confirmed, d(9)), "staff-1");
+        changes.reject(changes.request(customerId, rejected, d(9)), "staff-1");
+
+        assertThat(changes.statusOf(none)).isEmpty();
+        assertThat(changes.statusOf(open)).get().satisfies(s -> {
+            assertThat(s.statusLabel()).isEqualTo("申込中");
+            assertThat(s.open()).isTrue();
+            assertThat(s.requestedDeliveryDate()).isEqualTo(d(12));
+        });
+        assertThat(changes.statusOf(confirmed)).get().extracting(DateChangeService.StatusView::statusLabel)
+                .isEqualTo("確定");
+        assertThat(changes.statusOf(rejected)).get().extracting(DateChangeService.StatusView::statusLabel)
+                .isEqualTo("不可");
+        assertThat(changes.openOrderIds()).contains(open).doesNotContain(none, confirmed, rejected);
+    }
 }

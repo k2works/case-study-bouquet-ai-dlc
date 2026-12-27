@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja">
+<body>
+<!-- 得意先の注文の詳細に、届け日の変更の結果を示す -->
+<section th:fragment="shopStatus(orderId)" th:if="${dateChanges != null and dateChanges.status(orderId) != null}"
+         class="notice" role="status" th:with="s=${dateChanges.status(orderId)}">
+  <p th:if="${s.open()}">届け日の変更を申し込み中です（希望の届け日 <span th:text="${s.requestedDeliveryDate()}">2026-06-12</span>）。お店が在庫を確かめて、結果をお知らせします。</p>
+  <p th:if="${!s.open() and s.statusLabel() == '確定'}">届け日を変更しました（<span th:text="${s.requestedDeliveryDate()}">2026-06-12</span>）。</p>
+  <p th:if="${!s.open() and s.statusLabel() == '不可'}">変更できませんでした。元の届け日のままお届けします。</p>
+</section>
+<!-- 受注の一覧の行に、変更の申込中の印を出す -->
+<span th:fragment="adminMark(orderId)" th:if="${dateChanges != null and dateChanges.isOpen(orderId)}"
+      class="badge">変更の申込中</span>
+<!-- 受注の詳細に、変更の申込中の印と判断への導線を出す -->
+<p th:fragment="adminDetail(orderId)" th:if="${dateChanges != null and dateChanges.isOpen(orderId)}" role="status">
+  <span class="badge">変更の申込中</span>
+  <a th:href="@{/admin/date-change-requests}">届け日の変更の申込を判断する</a></p>
+</body>
+</html>
