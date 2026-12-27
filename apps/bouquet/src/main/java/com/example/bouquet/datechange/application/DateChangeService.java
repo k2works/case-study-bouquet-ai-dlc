@@ -264,18 +264,21 @@ public class DateChangeService {
     /** 申込中の申込。申込日時の古い順。 */
     @Transactional(readOnly = true)
     public List<RequestView> openRequests() {
-        return requests.findOpen().stream().map(this::toView).flatMap(Optional::stream).toList();
+        return requests.findOpen().stream().map(this::toView).flatMap(Optional::stream)
+                .sorted(java.util.Comparator.comparing(RequestView::currentDeliveryDate)).toList();
     }
 
     /** 受注の最新の申込の状態。受注の画面に結果を示すための読み取り（得意先の絞り込みは、呼ぶ側の画面が済ませている）。 */
-    public record StatusView(String statusLabel, boolean open, LocalDate requestedDeliveryDate) {
+    public record StatusView(String statusLabel, boolean open, LocalDate requestedDeliveryDate,
+                             boolean confirmed, boolean rejected) {
     }
 
     /** 受注の最新の申込の状態。申込がなければ空。 */
     @Transactional(readOnly = true)
     public Optional<StatusView> statusOf(long orderId) {
         return requests.findLatestByOrderId(orderId).map(r -> new StatusView(r.status().label(),
-                r.status() == RequestStatus.REQUESTED, r.requestedDeliveryDate()));
+                r.status() == RequestStatus.REQUESTED, r.requestedDeliveryDate(),
+                r.status() == RequestStatus.CONFIRMED, r.status() == RequestStatus.REJECTED));
     }
 
     /** 届け日の変更が申込中の受注の ID。 */

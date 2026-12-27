@@ -44,7 +44,7 @@
       <td th:text="${o.customerName()}">花子</td>
       <td th:text="${o.destinationName()}">山田花子</td>
       <td><span th:text="${o.statusLabel()}">受注済</span>
-        <span th:replace="~{datechange/status :: adminMark(${o.orderId()})}"></span></td>
+        <span th:replace="~{datechange/status :: openMark(${o.orderId()})}"></span></td>
     </tr>
     </tbody>
   </table>

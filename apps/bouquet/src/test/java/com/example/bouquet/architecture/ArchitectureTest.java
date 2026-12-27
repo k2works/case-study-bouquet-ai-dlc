@@ -218,6 +218,16 @@ class ArchitectureTest {
             .because("届け日の変更は、他の Unit の応用層（サービス）の契約だけを使う。判断の画面が読む在庫推移の値の型（stock.domain.model.simulation）は例外として読む");
 
     @ArchTest
+    static final ArchRule unit_datechangeは在庫のドメインのうち推移の値の型だけを読む = noClasses()
+            .that().resideInAPackage("com.example.bouquet.datechange..")
+            .should().dependOnClassesThat(
+                    com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage("com.example.bouquet.stock.domain..")
+                            .and(com.tngtech.archunit.base.DescribedPredicate.not(
+                                    com.tngtech.archunit.core.domain.JavaClass.Predicates
+                                            .resideInAPackage("com.example.bouquet.stock.domain.model.simulation.."))))
+            .because("在庫のドメインのうち、読んでよいのは判断の画面が使う推移の値の型（simulation）だけ。ほかは在庫のサービスの契約を通す");
+
+    @ArchTest
     static final ArchRule 他のUnitは届け日の変更に依存しない = noClasses()
             .that().resideInAnyPackage("com.example.bouquet.order..", "com.example.bouquet.stock..",
                     "com.example.bouquet.catalog..", "com.example.bouquet.procurement..",

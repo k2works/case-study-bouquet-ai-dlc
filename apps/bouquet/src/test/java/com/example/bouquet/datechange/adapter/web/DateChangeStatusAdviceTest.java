@@ -64,7 +64,7 @@ class DateChangeStatusAdviceTest {
     }
 
     private static StatusView status(String label, boolean open) {
-        return new StatusView(label, open, LocalDate.of(2026, 6, 12));
+        return new StatusView(label, open, LocalDate.of(2026, 6, 12), "確定".equals(label), "不可".equals(label));
     }
 
     @BeforeEach

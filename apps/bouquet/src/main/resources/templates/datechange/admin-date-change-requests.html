@@ -4,7 +4,7 @@
 <head><title>届け日の変更の申込</title></head>
 <body>
 <main>
-  <h2>届け日の変更の申込（申込の古い順）</h2>
+  <h2>届け日の変更の申込（いまの届け日が近い順）</h2>
   <div th:replace="~{fragments/messages :: flash}"></div>
   <div th:if="${error}" class="errors" role="alert" th:text="${error}">誤り</div>
   <table th:if="${!#lists.isEmpty(requests)}">

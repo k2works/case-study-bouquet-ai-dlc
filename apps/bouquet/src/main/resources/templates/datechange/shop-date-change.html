@@ -20,7 +20,7 @@
         method="post">
     <div th:replace="~{fragments/messages :: errors}"></div>
     <label for="deliveryDate">新しい届け日（必須。出荷日は届け日の前日）</label>
-    <input type="text" id="deliveryDate" th:field="*{deliveryDate}" placeholder="2026-06-12" inputmode="numeric">
+    <input type="date" id="deliveryDate" th:field="*{deliveryDate}">
     <span class="error" th:errors="*{deliveryDate}"></span>
     <p>申し込んだあと、お店が在庫を確かめて、結果を注文の詳細でお知らせします。</p>
     <button type="submit">申し込む</button>

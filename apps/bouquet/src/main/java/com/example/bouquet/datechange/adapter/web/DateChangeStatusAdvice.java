@@ -10,13 +10,13 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * 受注の画面に、届け日の変更の結果を示すための読み取り口
+ * 受注・注文履歴の画面に、届け日の変更の結果を示すための読み取り口
  *
  * <p>{@code order} は {@code datechange} に依存しない（B1）。そのため、受注の画面（Thymeleaf）は、この
  * 画面部品（{@code datechange/status} の fragment）を差し込んで使い、状態は {@code dateChanges} 経由で読む。
  * 値は、画面が使うときに初めて読む（使わない画面では、何も読まない）。
  */
-@ControllerAdvice
+@ControllerAdvice(basePackages = "com.example.bouquet.order.adapter.web")
 class DateChangeStatusAdvice {
 
     private final ObjectProvider<DateChangeService> service;
