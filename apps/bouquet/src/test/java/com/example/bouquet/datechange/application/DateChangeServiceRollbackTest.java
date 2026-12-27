@@ -5,6 +5,7 @@ import com.example.bouquet.catalog.domain.model.item.ItemId;
 import com.example.bouquet.catalog.domain.model.product.CompositionLine;
 import com.example.bouquet.customer.application.CustomerService;
 import com.example.bouquet.datechange.application.DateChangeService.DateChangeViolation;
+import com.example.bouquet.datechange.domain.model.request.DateChangeRequestRepository;
 import com.example.bouquet.order.application.OrderService;
 import com.example.bouquet.order.application.OrderService.PlaceCommand;
 import com.example.bouquet.order.application.OrderService.PlaceResult;
@@ -42,11 +43,13 @@ class DateChangeServiceRollbackTest {
     Clock clock;
     @MockitoSpyBean
     OrderRepository orderRepository;
+    @MockitoSpyBean
+    DateChangeRequestRepository requestRepository;
     @Autowired
     DateChangeService changes;
     @Autowired
     OrderService orders;
-    @Autowired
+    @MockitoSpyBean
     StockService stock;
     @Autowired
     CatalogService catalog;
@@ -56,6 +59,9 @@ class DateChangeServiceRollbackTest {
     CustomerService customers;
 
     private long itemId;
+    private long item2Id;
+    private long product2Id;
+    private long order2Id;
     private long productId;
     private long orderId;
     private long customerId;
@@ -79,7 +85,17 @@ class DateChangeServiceRollbackTest {
     @AfterEach
     void cleanUp() {
         // 固定名の H2 は JVM 内で共有される。コミットしたデータは、他のテストを狂わせるため消す
-        jdbc.update("DELETE FROM dch_date_change_request WHERE order_id = ?", orderId);
+        jdbc.update("DELETE FROM dch_date_change_request WHERE order_id IN (?, ?)", orderId, order2Id);
+        if (order2Id != 0) {
+            jdbc.update("DELETE FROM stk_reservation WHERE order_id = ?", order2Id);
+            jdbc.update("DELETE FROM ord_order_line WHERE order_id = ?", order2Id);
+            jdbc.update("DELETE FROM ord_order WHERE order_id = ?", order2Id);
+            jdbc.update("DELETE FROM stk_lot WHERE item_id = ?", item2Id);
+            jdbc.update("DELETE FROM stk_item_stock WHERE item_id = ?", item2Id);
+            jdbc.update("DELETE FROM cat_product_composition WHERE product_id = ?", product2Id);
+            jdbc.update("DELETE FROM cat_product WHERE product_id = ?", product2Id);
+            jdbc.update("DELETE FROM cat_item WHERE item_id = ?", item2Id);
+        }
         jdbc.update("DELETE FROM stk_reservation WHERE item_id = ?", itemId);
         jdbc.update("DELETE FROM ord_order_line WHERE order_id = ?", orderId);
         jdbc.update("DELETE FROM ord_order WHERE order_id = ?", orderId);
@@ -108,5 +124,63 @@ class DateChangeServiceRollbackTest {
                 Long.class, requestId)).isEqualTo(orderId);
         assertThat(orders.findById(orderId).orElseThrow().deliveryDate()).isEqualTo(LocalDate.of(2026, 6, 10));
         assertThat(orders.findById(orderId).orElseThrow().changeCount()).isZero();
+    }
+
+    @Test
+    void 申込の確定が競り負けたら_確保の移動も受注の更新も戻る() {
+        long requestId = changes.request(customerId, orderId, LocalDate.of(2026, 6, 12));
+        // 確定の最後（申込の確定）で、ほかの操作が先に判断していた（更新件数 0）状態を作る
+        Mockito.doReturn(false).when(requestRepository).decide(Mockito.any());
+
+        assertThatThrownBy(() -> changes.confirm(requestId, "staff-1")).isInstanceOf(DateChangeViolation.class);
+
+        assertThat(jdbc.queryForObject("SELECT ship_date FROM stk_reservation WHERE order_id = ?", LocalDate.class,
+                orderId)).isEqualTo(LocalDate.of(2026, 6, 9));
+        assertThat(jdbc.queryForObject("SELECT status FROM dch_date_change_request WHERE request_id = ?",
+                String.class, requestId)).isEqualTo("REQUESTED");
+        assertThat(orders.findById(orderId).orElseThrow().deliveryDate()).isEqualTo(LocalDate.of(2026, 6, 10));
+        assertThat(orders.findById(orderId).orElseThrow().changeCount()).isZero();
+    }
+
+    @Test
+    void 在庫の契約が違反を返したら_確保も受注も申込も変わらない() {
+        long requestId = changes.request(customerId, orderId, LocalDate.of(2026, 6, 12));
+        Mockito.doThrow(new StockService.StockViolation("shipDate", "出荷日が不正です")).when(stock)
+                .move(Mockito.anyLong(), Mockito.any(), Mockito.anyList());
+
+        assertThatThrownBy(() -> changes.confirm(requestId, "staff-1")).isInstanceOf(DateChangeViolation.class);
+
+        assertThat(jdbc.queryForObject("SELECT ship_date FROM stk_reservation WHERE order_id = ?", LocalDate.class,
+                orderId)).isEqualTo(LocalDate.of(2026, 6, 9));
+        assertThat(jdbc.queryForObject("SELECT status FROM dch_date_change_request WHERE request_id = ?",
+                String.class, requestId)).isEqualTo("REQUESTED");
+        assertThat(orders.findById(orderId).orElseThrow().deliveryDate()).isEqualTo(LocalDate.of(2026, 6, 10));
+    }
+
+    @Test
+    void 複数の単品の2つ目が足りないとき_不可になり_1つ目の確保も動かない() {
+        String suffix = Long.toString(System.nanoTime());
+        long supplierId = catalog.registerSupplier("複数単品の仕入先" + suffix, null).id().value();
+        item2Id = catalog.registerItem("複数単品の2つ目" + suffix, 14, 10, 2, supplierId).id().value();
+        // 2つ目の単品は、元の出荷日（6/9）には足りるが、新しい出荷日（6/11）には足りない（6/10 に期限を迎える）
+        stock.receive(item2Id, item2Id, LocalDate.of(2026, 6, 1), 3);
+        product2Id = catalog.registerProduct("複数単品の商品" + suffix, 4000,
+                List.of(new CompositionLine(new ItemId(itemId), 1), new CompositionLine(new ItemId(item2Id), 3)))
+                .id().value();
+        order2Id = ((PlaceResult.Placed) orders.place(new PlaceCommand(customerId, "chg-multi-" + suffix, product2Id,
+                "山田花子", "東京都千代田区 1-1", "03-0000-0000", LocalDate.of(2026, 6, 10), null))).orderId();
+        // 在庫を、新しい出荷日に足りない状態にする（2つ目のロットを、新しい出荷日の前に期限切れにする）
+        jdbc.update("UPDATE stk_lot SET expiry_date = ? WHERE item_id = ?", LocalDate.of(2026, 6, 10), item2Id);
+        long requestId = changes.request(customerId, order2Id, LocalDate.of(2026, 6, 12));
+
+        DateChangeService.DecisionResult result = changes.confirm(requestId, "staff-1");
+
+        assertThat(result).isInstanceOf(DateChangeService.DecisionResult.ShortOfStock.class);
+        assertThat(jdbc.queryForList("SELECT DISTINCT ship_date FROM stk_reservation WHERE order_id = ?",
+                LocalDate.class, order2Id)).containsExactly(LocalDate.of(2026, 6, 9));
+        assertThat(jdbc.queryForObject("SELECT status FROM dch_date_change_request WHERE request_id = ?",
+                String.class, requestId)).isEqualTo("REJECTED");
+        assertThat(orders.findById(order2Id).orElseThrow().deliveryDate()).isEqualTo(LocalDate.of(2026, 6, 10));
+        assertThat(orders.findById(order2Id).orElseThrow().changeCount()).isZero();
     }
 }
