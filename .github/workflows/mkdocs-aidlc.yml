@@ -1,0 +1,61 @@
+# take-2 の AI-DLC の記録（aidlc/spaces/default）を、GitHub Pages の take-2/ に公開します。
+# 既存の main のサイト（gh-pages の直下）を消さないよう、keep_files と destination_dir を指定します。
+name: Deploy MkDocs (AI-DLC records, take-2)
+
+on:
+  push:
+    branches:
+      - take-2
+    paths:
+      - "aidlc/spaces/default/**"
+      - "mkdocs-aidlc.yml"
+      - ".github/workflows/mkdocs-aidlc.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@v4
+
+      - name: Use Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install MkDocs
+        run: pip install mkdocs mkdocs-material pymdown-extensions
+
+      - name: Collect sources
+        run: |
+          mkdir -p site-src-aidlc
+          rsync -a --exclude='audit' --exclude='.aidlc-engine' aidlc/spaces/default/ site-src-aidlc/
+          mkdir -p site-src-aidlc/assets
+          cp -r docs/assets/css docs/assets/js site-src-aidlc/assets/
+          cat > site-src-aidlc/index.md <<'EOF'
+          # AI-DLC の記録
+
+          フレール・メモワール WEB ショップの AI-DLC の記録です（`aidlc/spaces/default`）。
+
+          - `intents/`：計画から Build and Test、CI Pipeline までの成果物（要件、設計、コード生成、レビュー、確かめの結果）
+          - `memory/`：チームとプロジェクトの決まり
+          - `knowledge/`、`codekb/`：知識の置き場
+          EOF
+
+      - name: Build documentation
+        run: mkdocs build -f mkdocs-aidlc.yml
+
+      - name: Deploy to GitHub Pages (take-2/)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site-aidlc
+          destination_dir: take-2
+          keep_files: true
