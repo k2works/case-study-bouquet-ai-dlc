@@ -205,6 +205,50 @@ class ArchitectureTest {
             .should().callMethod(com.example.bouquet.order.application.OrderService.class, "markShipped", long.class)
             .because("受注の出荷済への更新は、在庫の消し込み・出荷の実績と同じトランザクションで行う。出荷のサービスを通してだけ呼ぶ");
 
+    // ---- Bolt 7 の Unit（datechange）の依存の向き（ADR-0010。datechange → order・stock・customer。逆行しない） ----
+
+    @ArchTest
+    static final ArchRule unit_datechangeは受注と在庫と得意先の契約だけを使う = noClasses()
+            .that().resideInAPackage("com.example.bouquet.datechange..")
+            .should().dependOnClassesThat().resideInAnyPackage("com.example.bouquet.catalog..",
+                    "com.example.bouquet.order.domain..", "com.example.bouquet.order.adapter..",
+                    "com.example.bouquet.stock.adapter..", "com.example.bouquet.customer.domain..",
+                    "com.example.bouquet.customer.adapter..", "com.example.bouquet.account..",
+                    "com.example.bouquet.procurement..", "com.example.bouquet.shipping..")
+            .because("届け日の変更は、他の Unit の応用層（サービス）の契約だけを使う。判断の画面が読む在庫推移の値の型（stock.domain.model.simulation）は例外として読む");
+
+    @ArchTest
+    static final ArchRule 他のUnitは届け日の変更に依存しない = noClasses()
+            .that().resideInAnyPackage("com.example.bouquet.order..", "com.example.bouquet.stock..",
+                    "com.example.bouquet.catalog..", "com.example.bouquet.procurement..",
+                    "com.example.bouquet.customer..", "com.example.bouquet.account..",
+                    "com.example.bouquet.shipping..")
+            .should().dependOnClassesThat().resideInAPackage("com.example.bouquet.datechange..")
+            .because("依存 DAG は datechange → order・stock・customer。受注の画面に結果を示すのは、datechange の画面部品をテンプレートが差し込む形で行い、Java では依存しない（B1）");
+
+    @ArchTest
+    static final ArchRule 届け日の変更のドメインは他のUnitに依存しない = noClasses()
+            .that().resideInAPackage("com.example.bouquet.datechange.domain..")
+            .should().dependOnClassesThat().resideInAnyPackage("com.example.bouquet.order..",
+                    "com.example.bouquet.stock..", "com.example.bouquet.catalog..", "com.example.bouquet.customer..",
+                    "com.example.bouquet.account..", "com.example.bouquet.procurement..",
+                    "com.example.bouquet.shipping..")
+            .because("届け日の変更のドメインは、他の Unit の型を知らない。値（受注 ID・日付）だけで持つ");
+
+    @ArchTest
+    static final ArchRule 届け日の変更の確定で受注を変えるのは届け日の変更のサービスだけ = noClasses()
+            .that().resideOutsideOfPackages("..datechange.application..", "..order.application..")
+            .should().callMethod(com.example.bouquet.order.application.OrderService.class, "changeDeliveryDate",
+                    long.class, java.time.LocalDate.class)
+            .because("受注の届け日の更新は、在庫の移動・申込の確定と同じトランザクションで行う。届け日の変更のサービスを通してだけ呼ぶ（ADR-0010）");
+
+    @ArchTest
+    static final ArchRule 確保の移動を呼ぶのは届け日の変更のサービスだけ = noClasses()
+            .that().resideOutsideOfPackages("..datechange.application..", "..stock.application..")
+            .should().callMethod(com.example.bouquet.stock.application.StockService.class, "move", long.class,
+                    java.time.LocalDate.class, java.util.List.class)
+            .because("確保の移動は、受注の届け日の更新と同じトランザクションで行う。届け日の変更のサービスを通してだけ呼ぶ（ADR-0010）");
+
     // ---- 自動発注しない（BR-08。P9） ----
 
     @ArchTest
