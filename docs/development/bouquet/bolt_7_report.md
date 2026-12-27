@@ -4,7 +4,7 @@ title: "Bolt 7 完了報告 - 届け日の変更（US-17・US-18）"
 description: "Bolt 7（unit-date-change）の成果・検査結果・ふりかえり・引き継ぎ。デモ環境 v21 に配備し、画面で通して確認した。"
 tags: [report, bolt, phase-3]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-27T01:54:38Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-27T01:55:22Z }
 ---
 
 # Bolt 7 完了報告 - 届け日の変更（US-17・US-18）
@@ -73,7 +73,7 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-27T01:54:38Z }
 
 ## 6. 事後承認の対象（確認必須の操作）
 
-人の承認を受けたら、この節に承認日を書く。
+**2026-12-27 に、5 項目すべてが承認された（k2works）。**
 
 | 項目 | 内容 |
 | :--- | :--- |
