@@ -211,8 +211,11 @@ public class DateChangeService {
         if (byOrder.isPresent()) {
             return byOrder;
         }
-        if (requests.findOpenByOrderId(orderId).isPresent()) {
-            return Optional.of(OPEN_EXISTS);
+        Optional<DateChangeRequest> open = requests.findOpenByOrderId(orderId);
+        if (open.isPresent()) {
+            return Optional.of(isExpired(open.get())
+                    ? "この受注の届け日の変更の申込は、期限を過ぎています。お急ぎのときは、お店へお電話ください"
+                    : OPEN_EXISTS);
         }
         return Optional.empty();
     }
@@ -278,15 +281,17 @@ public class DateChangeService {
 
     /** 受注の最新の申込の状態。受注の画面に結果を示すための読み取り（得意先の絞り込みは、呼ぶ側の画面が済ませている）。 */
     public record StatusView(String statusLabel, boolean open, LocalDate requestedDeliveryDate,
-                             boolean confirmed, boolean rejected) {
+                             boolean confirmed, boolean rejected, boolean expired) {
     }
 
     /** 受注の最新の申込の状態。申込がなければ空。 */
     @Transactional(readOnly = true)
     public Optional<StatusView> statusOf(long orderId) {
+        // 期限切れは、読むときに判定する（状態は書き換えない）。スタッフが閉じるまでの、実態とのずれを防ぐ
         return requests.findLatestByOrderId(orderId).map(r -> new StatusView(r.status().label(),
                 r.status() == RequestStatus.REQUESTED, r.requestedDeliveryDate(),
-                r.status() == RequestStatus.CONFIRMED, r.status() == RequestStatus.REJECTED));
+                r.status() == RequestStatus.CONFIRMED, r.status() == RequestStatus.REJECTED,
+                !r.isDecided() && isExpired(r)));
     }
 
     /** 届け日の変更が申込中の受注の ID。 */

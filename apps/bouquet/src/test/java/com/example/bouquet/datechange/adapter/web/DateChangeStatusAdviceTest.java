@@ -63,8 +63,12 @@ class DateChangeStatusAdviceTest {
                 LocalDateTime.of(2026, 6, 1, 10, 0), List.of(new LineView(1L, "バラ", 3)));
     }
 
+    private static StatusView expiredStatus() {
+        return new StatusView("申込中", true, LocalDate.of(2026, 6, 12), false, false, true);
+    }
+
     private static StatusView status(String label, boolean open) {
-        return new StatusView(label, open, LocalDate.of(2026, 6, 12), "確定".equals(label), "不可".equals(label));
+        return new StatusView(label, open, LocalDate.of(2026, 6, 12), "確定".equals(label), "不可".equals(label), false);
     }
 
     @BeforeEach
@@ -145,5 +149,39 @@ class DateChangeStatusAdviceTest {
 
         mvc.perform(get("/admin/orders/7").with(user("staff")))
                 .andExpect(content().string(containsString("/admin/date-change-requests/42")));
+    }
+
+    @Test
+    void 期限切れの申込は_得意先の詳細に受付終了と示し_申込中とは示さない() throws Exception {
+        when(changes.statusOf(7L)).thenReturn(Optional.of(expiredStatus()));
+
+        mvc.perform(get("/shop/orders/7").with(user("hana")))
+                .andExpect(content().string(containsString("受付を終了しました（この申込は期限を過ぎました）。元の届け日のままお届けします")))
+                .andExpect(content().string(not(containsString("申込中です"))));
+    }
+
+    @Test
+    void 期限切れの申込は_スタッフの受注詳細に_期限切れの印で示す() throws Exception {
+        when(changes.openOrderIds()).thenReturn(Set.of(7L));
+        when(changes.openRequestIdOf(7L)).thenReturn(Optional.of(42L));
+        when(changes.statusOf(7L)).thenReturn(Optional.of(expiredStatus()));
+
+        mvc.perform(get("/admin/orders/7").with(user("staff")))
+                .andExpect(content().string(containsString("期限切れ（要連絡）")))
+                .andExpect(content().string(not(containsString("変更の申込中</span>"))));
+    }
+
+    @Test
+    void 期限切れの印は_得意先の一覧には要連絡と出さず_スタッフの一覧には出す() throws Exception {
+        when(changes.openOrderIds()).thenReturn(Set.of(7L));
+        when(changes.statusOf(7L)).thenReturn(Optional.of(expiredStatus()));
+
+        String shop = mvc.perform(get("/shop/orders").with(user("hana"))).andReturn().getResponse()
+                .getContentAsString();
+        String admin = mvc.perform(get("/admin/orders").with(user("staff"))).andReturn().getResponse()
+                .getContentAsString();
+
+        org.assertj.core.api.Assertions.assertThat(shop).contains("変更の受付終了").doesNotContain("要連絡");
+        org.assertj.core.api.Assertions.assertThat(admin).contains("期限切れ（要連絡）");
     }
 }

@@ -35,6 +35,7 @@ class DateChangeStatusAdvice {
 
         private final ObjectProvider<DateChangeService> service;
         private Set<Long> open;
+        private final java.util.Map<Long, StatusView> statuses = new java.util.HashMap<>();
 
         private Lookup(ObjectProvider<DateChangeService> service) {
             this.service = service;
@@ -58,9 +59,12 @@ class DateChangeStatusAdvice {
         }
 
         public StatusView status(long orderId) {
-            DateChangeService s = service.getIfAvailable();
-            Optional<StatusView> status = s == null ? Optional.empty() : s.statusOf(orderId);
-            return status.orElse(null);
+            // 同じ画面で何度も呼ばれるので、受注ごとに 1 回だけ読む
+            return statuses.computeIfAbsent(orderId, id -> {
+                DateChangeService s = service.getIfAvailable();
+                Optional<StatusView> status = s == null ? Optional.empty() : s.statusOf(id);
+                return status.orElse(null);
+            });
         }
     }
 }

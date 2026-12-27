@@ -58,7 +58,9 @@ class DateChangeServiceRollbackTest {
     @Autowired
     CustomerService customers;
 
+    private long supplierId;
     private long itemId;
+    private long supplier2Id;
     private long item2Id;
     private long product2Id;
     private long order2Id;
@@ -71,7 +73,7 @@ class DateChangeServiceRollbackTest {
         Mockito.when(clock.getZone()).thenReturn(ZoneId.of("UTC"));
         Mockito.when(clock.instant()).thenReturn(Instant.parse("2026-06-01T01:00:00Z"));
         String suffix = Long.toString(System.nanoTime());
-        long supplierId = catalog.registerSupplier("変更の巻き戻し試験の仕入先" + suffix, null).id().value();
+        supplierId = catalog.registerSupplier("変更の巻き戻し試験の仕入先" + suffix, null).id().value();
         itemId = catalog.registerItem("変更の巻き戻し試験の単品" + suffix, 14, 10, 2, supplierId).id().value();
         stock.receive(itemId, itemId, LocalDate.of(2026, 6, 1), 10);
         productId = catalog.registerProduct("変更の巻き戻し試験の商品" + suffix, 3000,
@@ -106,6 +108,7 @@ class DateChangeServiceRollbackTest {
         jdbc.update("DELETE FROM cat_item WHERE item_id = ?", itemId);
         jdbc.update("DELETE FROM cus_destination WHERE customer_id = ?", customerId);
         jdbc.update("DELETE FROM cus_customer WHERE customer_id = ?", customerId);
+        jdbc.update("DELETE FROM cat_supplier WHERE supplier_id IN (?, ?)", supplierId, supplier2Id);
     }
 
     @Test
@@ -160,8 +163,8 @@ class DateChangeServiceRollbackTest {
     @Test
     void 複数の単品の2つ目が足りないとき_不可になり_1つ目の確保も動かない() {
         String suffix = Long.toString(System.nanoTime());
-        long supplierId = catalog.registerSupplier("複数単品の仕入先" + suffix, null).id().value();
-        item2Id = catalog.registerItem("複数単品の2つ目" + suffix, 14, 10, 2, supplierId).id().value();
+        supplier2Id = catalog.registerSupplier("複数単品の仕入先" + suffix, null).id().value();
+        item2Id = catalog.registerItem("複数単品の2つ目" + suffix, 14, 10, 2, supplier2Id).id().value();
         // 2つ目の単品は、元の出荷日（6/9）には足りるが、新しい出荷日（6/11）には足りない（6/10 に期限を迎える）
         stock.receive(item2Id, item2Id, LocalDate.of(2026, 6, 1), 3);
         product2Id = catalog.registerProduct("複数単品の商品" + suffix, 4000,
@@ -176,11 +179,25 @@ class DateChangeServiceRollbackTest {
         DateChangeService.DecisionResult result = changes.confirm(requestId, "staff-1");
 
         assertThat(result).isInstanceOf(DateChangeService.DecisionResult.ShortOfStock.class);
-        assertThat(jdbc.queryForList("SELECT DISTINCT ship_date FROM stk_reservation WHERE order_id = ?",
-                LocalDate.class, order2Id)).containsExactly(LocalDate.of(2026, 6, 9));
+        assertThat(((DateChangeService.DecisionResult.ShortOfStock) result).itemName()).startsWith("複数単品の2つ目");
+        assertThat(jdbc.queryForList("SELECT item_id, ship_date, quantity FROM stk_reservation WHERE order_id = ?",
+                order2Id)).hasSize(2).allSatisfy(row -> assertThat(row.get("SHIP_DATE").toString())
+                .isEqualTo("2026-06-09"));
         assertThat(jdbc.queryForObject("SELECT status FROM dch_date_change_request WHERE request_id = ?",
                 String.class, requestId)).isEqualTo("REJECTED");
         assertThat(orders.findById(order2Id).orElseThrow().deliveryDate()).isEqualTo(LocalDate.of(2026, 6, 10));
         assertThat(orders.findById(order2Id).orElseThrow().changeCount()).isZero();
+    }
+
+    @Test
+    void 期限切れの申込を閉じる更新が競り負けたら_閉じた件数に数えない() {
+        long requestId = changes.request(customerId, orderId, LocalDate.of(2026, 6, 12));
+        Mockito.when(clock.instant()).thenReturn(Instant.parse("2026-06-09T01:00:00Z"));
+        Mockito.doReturn(false).when(requestRepository).decide(Mockito.any());
+
+        assertThat(changes.closeExpired()).isEmpty();
+
+        assertThat(jdbc.queryForObject("SELECT status FROM dch_date_change_request WHERE request_id = ?",
+                String.class, requestId)).isEqualTo("REQUESTED");
     }
 }

@@ -14,7 +14,7 @@
       <td th:text="${o.deliveryDate()}">2026-06-10</td>
       <td th:text="${o.destinationName()}">山田花子</td>
       <td><span th:text="${o.statusLabel()}">受注済</span>
-        <span th:replace="~{datechange/status :: openMark(${o.orderId()})}"></span></td>
+        <span th:replace="~{datechange/status :: openMark(${o.orderId()}, false)}"></span></td>
       <td><a th:if="${o.changeable()}" th:href="@{/shop/orders/{id}/date-change(id=${o.orderId()})}">届け日を変更する</a></td>
     </tr>
     </tbody>

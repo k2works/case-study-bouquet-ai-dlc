@@ -478,4 +478,43 @@ class DateChangeServiceTest {
 
         assertThat(changes.decisionView(requestId).orElseThrow().toString()).doesNotContain("090-9999-8888");
     }
+
+    @Test
+    void 期限を過ぎた申込中の申込は_閉じる前でも_状態の読み取りで期限切れと分かる() {
+        long orderId = placedOrder("x12");
+        changes.request(customerId, orderId, d(12));
+        assertThat(changes.statusOf(orderId).orElseThrow().expired()).isFalse();
+        now("2026-06-09T08:00:00");
+
+        DateChangeService.StatusView status = changes.statusOf(orderId).orElseThrow();
+
+        assertThat(status.expired()).isTrue();
+        assertThat(status.open()).isTrue();
+        // 読んだだけでは、状態を書き換えない
+        assertThat(changes.openRequests()).hasSize(1);
+    }
+
+    @Test
+    void 判断済みの申込は_期限を過ぎても_期限切れとは示さない() {
+        long orderId = placedOrder("x13");
+        long requestId = changes.request(customerId, orderId, d(12));
+        changes.reject(requestId, "staff-1");
+        now("2026-06-09T08:00:00");
+
+        assertThat(changes.statusOf(orderId).orElseThrow().expired()).isFalse();
+    }
+
+    @Test
+    void 希望の届け日が過ぎた申込と_出荷済の受注の申込も_期限切れと分かる() {
+        long early = placedAt("x14", 8);
+        changes.request(customerId, early, d(4));
+        long shipped = placedOrder("x15");
+        changes.request(customerId, shipped, d(12));
+        jdbc.update("UPDATE ord_order SET status = 'SHIPPED' WHERE order_id = ?", shipped);
+        now("2026-06-05T09:00:00");
+
+        assertThat(changes.statusOf(early).orElseThrow().expired()).isTrue();
+        assertThat(changes.statusOf(shipped).orElseThrow().expired()).isTrue();
+        assertThat(changes.obstacle(customerId, early)).get().asString().contains("期限を過ぎています");
+    }
 }

@@ -22,7 +22,7 @@
     <label for="deliveryDate">新しい届け日（必須。出荷日は届け日の前日）</label>
     <input type="date" id="deliveryDate" th:field="*{deliveryDate}">
     <span class="error" th:errors="*{deliveryDate}"></span>
-    <p>申し込んだあと、お店が在庫を確かめて、結果を注文の詳細でお知らせします。</p>
+    <p>申し込んだあと、お店が在庫を確かめて、結果を注文の詳細でお知らせします。お急ぎのときは、お店へお電話ください。</p>
     <button type="submit">申し込む</button>
   </form>
   <p><a th:href="@{/shop/orders/{id}(id=${order.orderId()})}">注文の詳細へ戻る</a></p>

@@ -15,6 +15,8 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
+import java.time.Clock;
+import java.time.LocalDate;
 
 /**
  * スタッフの届け日変更の判断（A-15）
@@ -28,15 +30,19 @@ import java.security.Principal;
 public class DateChangeAdminController {
 
     private final DateChangeService changes;
+    private final Clock clock;
 
-    public DateChangeAdminController(DateChangeService changes) {
+    public DateChangeAdminController(DateChangeService changes, Clock clock) {
         this.changes = changes;
+        this.clock = clock;
     }
 
     @GetMapping
     public String list(Model model) {
         model.addAttribute("closedRequests", changes.closeExpired());
         model.addAttribute("requests", changes.openRequests());
+        // 元の出荷日（届け日の前日）が明日以前の申込は、本日中に判断する（届け日が今日から 2 日後まで）
+        model.addAttribute("urgentLimit", LocalDate.now(clock).plusDays(2));
         return "datechange/admin-date-change-requests";
     }
 

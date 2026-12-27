@@ -338,4 +338,10 @@ public class DateChangeSteps {
         assertThat(result.getResponse().getStatus()).isEqualTo(302);
         assertThat(result.getFlashMap().get("error").toString()).contains("出荷日の当日以降");
     }
+
+    @ならば("^「([^」]*)」の受注の詳細に、「届け日の変更の受付を終了しました」が表示され、「申込中です」は表示されない$")
+    public void 詳細に受付終了が表示される(String name) throws Exception {
+        result = actors.open(customer(name), "/shop/orders/" + orderOf(name).orderId());
+        assertThat(page()).contains("届け日の変更の受付を終了しました").doesNotContain("申込中です");
+    }
 }

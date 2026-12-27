@@ -59,6 +59,7 @@ abstract class ConcurrentDateChangeScenarios {
     @Autowired
     CustomerService customers;
 
+    private long supplierId;
     private long productId;
     private long itemId;
     private long customerId;
@@ -71,7 +72,7 @@ abstract class ConcurrentDateChangeScenarios {
 
     private void prepare(int stockQuantity) {
         String suffix = Long.toString(System.nanoTime());
-        long supplierId = catalog.registerSupplier("並行変更の仕入先" + suffix, null).id().value();
+        supplierId = catalog.registerSupplier("並行変更の仕入先" + suffix, null).id().value();
         itemId = catalog.registerItem("並行変更の単品" + suffix, 14, 10, 2, supplierId).id().value();
         stock.receive(itemId, itemId, LocalDate.of(2026, 6, 1), stockQuantity);
         customerId = customers.registerPhoneCustomer("並行変更の得意先", "090-2222-" + suffix.substring(suffix.length() - 4));
@@ -95,6 +96,7 @@ abstract class ConcurrentDateChangeScenarios {
         jdbc.update("DELETE FROM cat_item WHERE item_id = ?", itemId);
         jdbc.update("DELETE FROM cus_destination WHERE customer_id = ?", customerId);
         jdbc.update("DELETE FROM cus_customer WHERE customer_id = ?", customerId);
+        jdbc.update("DELETE FROM cat_supplier WHERE supplier_id = ?", supplierId);
     }
 
     private PlaceCommand command(LocalDate delivery) {
@@ -248,5 +250,37 @@ abstract class ConcurrentDateChangeScenarios {
         }
         assertThat(changes.openRequests().stream().filter(r -> r.productName().startsWith("並行変更の商品")))
                 .isEmpty();
+    }
+
+    @Test
+    void 期限切れの申込に_自動クローズと確定と不可が同時に来ても_閉じるのは1回だけで_受注と確保は変わらない() throws Exception {
+        prepare(10);
+        long orderId = place(DELIVERY);
+        long requestId = changes.request(customerId, orderId, EARLIER);
+        // 元の出荷日（6/9）の当日になり、申込は期限切れになる
+        org.mockito.Mockito.when(clock.instant()).thenReturn(Instant.parse("2026-06-09T01:00:00Z"));
+
+        List<Callable<Object>> tasks = new ArrayList<>();
+        for (int i = 0; i < THREADS; i++) {
+            int kind = i % 3;
+            tasks.add(() -> switch (kind) {
+                case 0 -> changes.closeExpired();
+                case 1 -> changes.confirm(requestId, "staff");
+                default -> changes.reject(requestId, "staff");
+            });
+        }
+        List<Object> results = runConcurrently(tasks);
+
+        long closedByAuto = results.stream().filter(List.class::isInstance).mapToLong(r -> ((List<DateChangeService.RequestView>) r).stream()
+                .filter(v -> v.requestId() == requestId).count()).sum();
+        long closedByStaff = results.stream().filter(r -> r instanceof DecisionResult.Expired
+                || r instanceof DecisionResult.Rejected).count();
+        assertThat(closedByAuto + closedByStaff).as("申込を閉じた操作は 1 回だけ").isEqualTo(1);
+        assertThat(results.stream().filter(DecisionResult.Confirmed.class::isInstance)).isEmpty();
+        OrderService.OrderView order = orders.findById(orderId).orElseThrow();
+        assertThat(order.deliveryDate()).isEqualTo(DELIVERY);
+        assertThat(order.changeCount()).isZero();
+        assertThat(reservedShipDate(orderId)).isEqualTo(DELIVERY.minusDays(1));
+        assertThat(changes.findRequest(requestId).orElseThrow().statusLabel()).isEqualTo("不可");
     }
 }

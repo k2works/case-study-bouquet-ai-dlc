@@ -24,7 +24,8 @@
       <td th:text="${r.currentDeliveryDate()}">2026-06-10</td>
       <td th:text="${r.requestedDeliveryDate()}">2026-06-12</td>
       <td th:text="${r.changeCount()} + ' 回'">1 回</td>
-      <td><a th:href="@{/admin/date-change-requests/{id}(id=${r.requestId()})}">判断する</a></td>
+      <td><strong th:if="${!r.currentDeliveryDate().isAfter(urgentLimit) or !r.requestedDeliveryDate().isAfter(urgentLimit.minusDays(1))}" class="badge">本日中に判断</strong>
+        <a th:href="@{/admin/date-change-requests/{id}(id=${r.requestId()})}">判断する</a></td>
     </tr>
     </tbody>
   </table>

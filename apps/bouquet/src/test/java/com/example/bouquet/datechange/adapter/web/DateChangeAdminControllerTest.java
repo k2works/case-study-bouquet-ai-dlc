@@ -33,8 +33,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** スタッフの届け日変更の判断（A-15）の Web 層テスト。成功・不可・不足・判断済みを、描画された内容まで確かめる。 */
 @WebMvcTest(DateChangeAdminController.class)
-@Import(PermitAllSecurityTestConfig.class)
+@Import({PermitAllSecurityTestConfig.class, DateChangeAdminControllerTest.FixedClockConfig.class})
 class DateChangeAdminControllerTest {
+
+    @org.springframework.boot.test.context.TestConfiguration
+    static class FixedClockConfig {
+        @org.springframework.context.annotation.Bean
+        java.time.Clock clock() {
+            return java.time.Clock.fixed(java.time.Instant.parse("2026-06-01T01:00:00Z"),
+                    java.time.ZoneId.of("Asia/Tokyo"));
+        }
+    }
 
     @Autowired
     MockMvc mvc;
@@ -250,5 +259,36 @@ class DateChangeAdminControllerTest {
         order.verify(changes).openRequests();
         order.verify(changes).closeExpired();
         order.verify(changes).decisionView(3L);
+    }
+
+    private static RequestView requestWithDelivery(long id, LocalDate delivery) {
+        return new RequestView(id, 7L, 5L, "花子", "バラの花束", delivery, delivery.plusDays(2), 0, "申込中", true,
+                LocalDateTime.of(2026, 5, 30, 9, 30), null, List.of(new LineView(1L, "バラ", 3)));
+    }
+
+    @Test
+    void 元の出荷日が明日以前の申込にだけ_本日中に判断の印を出す() throws Exception {
+        // 今日は 6/1。届け日 6/3（出荷日 6/2＝明日）は印あり、6/4（出荷日 6/3）は印なし
+        when(changes.openRequests()).thenReturn(List.of(requestWithDelivery(3L, LocalDate.of(2026, 6, 3))));
+        String urgent = mvc.perform(get("/admin/date-change-requests").with(user("staff"))).andReturn().getResponse()
+                .getContentAsString();
+        when(changes.openRequests()).thenReturn(List.of(requestWithDelivery(4L, LocalDate.of(2026, 6, 4))));
+        String relaxed = mvc.perform(get("/admin/date-change-requests").with(user("staff"))).andReturn().getResponse()
+                .getContentAsString();
+
+        org.assertj.core.api.Assertions.assertThat(urgent).contains("本日中に判断");
+        org.assertj.core.api.Assertions.assertThat(relaxed).doesNotContain("本日中に判断");
+    }
+
+    @Test
+    void 希望の届け日が近い申込も_本日中に判断の印を出す() throws Exception {
+        // 元の届け日は先でも、希望の届け日が 6/2（出荷日 6/1＝今日）なら、今日が最後の判断の日
+        RequestView early = new RequestView(5L, 7L, 5L, "花子", "バラの花束", LocalDate.of(2026, 6, 20),
+                LocalDate.of(2026, 6, 2), 0, "申込中", true, LocalDateTime.of(2026, 5, 30, 9, 30), null,
+                List.of(new LineView(1L, "バラ", 3)));
+        when(changes.openRequests()).thenReturn(List.of(early));
+
+        mvc.perform(get("/admin/date-change-requests").with(user("staff")))
+                .andExpect(content().string(containsString("本日中に判断")));
     }
 }
