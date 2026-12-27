@@ -320,12 +320,12 @@
                                 </thead>
                                 <tbody>
                                 <tr>
-                                    <td>ck_dch_status</td>
-                                    <td>((status)::text &#61; ANY ((ARRAY[&#39;REQUESTED&#39;::character varying, &#39;CONFIRMED&#39;::character varying, &#39;REJECTED&#39;::character varying])::text[]))</td>
-                                </tr>
-                                <tr>
                                     <td>ck_dch_open</td>
                                     <td>((((status)::text &#61; &#39;REQUESTED&#39;::text) AND (open_order_id IS NOT NULL) AND (open_order_id &#61; order_id)) OR (((status)::text &lt;&gt; &#39;REQUESTED&#39;::text) AND (open_order_id IS NULL)))</td>
+                                </tr>
+                                <tr>
+                                    <td>ck_dch_status</td>
+                                    <td>((status)::text &#61; ANY ((ARRAY[&#39;REQUESTED&#39;::character varying, &#39;CONFIRMED&#39;::character varying, &#39;REJECTED&#39;::character varying])::text[]))</td>
                                 </tr>
                                 </tbody>
                             </table>
