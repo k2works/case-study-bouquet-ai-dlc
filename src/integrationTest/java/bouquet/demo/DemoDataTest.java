@@ -112,4 +112,69 @@ class DemoDataTest {
       assertThat(page).doesNotContain("value=\"demo\"");
     }
   }
+
+  @Test
+  @DisplayName("お客様向けのログインの画面に架空の得意先の値が入っていて、そのままログインし、花束と注文の履歴が見える")
+  void customerSideWorksWithPrefilledValues() {
+    try (var app = demo()) {
+      var login = app.get(DemoLogin.class);
+      var client = new WebClient(app.port());
+
+      var page = client.get("/shop/login");
+      assertThat(page.statusCode()).isEqualTo(200);
+      assertThat(page.body())
+          .contains(
+              "value=\"" + login.customerEmail() + "\"",
+              "value=\"" + login.customerPassword() + "\"");
+
+      var response =
+          client.post(
+              "/shop/login", "email", login.customerEmail(), "password", login.customerPassword());
+      assertThat(response.statusCode()).isEqualTo(303);
+
+      var products = client.get("/shop/products");
+      assertThat(products.statusCode()).isEqualTo(200);
+      assertThat(products.body()).contains("記念日の赤バラ花束");
+      var orders = client.get("/shop/orders");
+      assertThat(orders.statusCode()).isEqualTo(200);
+      assertThat(orders.body()).contains("記念日の赤バラ花束");
+      assertThat(client.get("/shop").statusCode()).isEqualTo(303);
+
+      var detail = client.get("/shop/products/ANNIVERSARY-RED");
+      assertThat(detail.statusCode()).isEqualTo(200);
+      assertThat(detail.body()).contains("記念日の赤バラ花束");
+      assertThat(client.get("/shop/order?product=ANNIVERSARY-RED").statusCode()).isEqualTo(200);
+
+      var before = count("shop_order");
+      var placed = false;
+      for (var day = 4; day < 30 && !placed; day++) {
+        var date = java.time.LocalDate.of(2026, 4, 1).plusDays(day).toString();
+        var fields =
+            new String[] {
+              "productCode", "ANNIVERSARY-RED",
+              "deliveryDate", date,
+              "recipientName", "届け先 太郎",
+              "recipientAddress", "東京都千代田区 1-1",
+              "recipientPhone", "03-1234-5678",
+              "senderName", "例 一郎",
+              "message", "おめでとう"
+            };
+        var review = client.post("/shop/order/review", fields);
+        if (review.statusCode() != 200) {
+          continue;
+        }
+        var key = java.util.regex.Pattern.compile("name=\"submissionKey\"[^>]*value=\"([^\"]+)\"");
+        var matcher = key.matcher(review.body());
+        assertThat(matcher.find()).isTrue();
+        var withKey = new String[fields.length + 2];
+        withKey[0] = "submissionKey";
+        withKey[1] = matcher.group(1);
+        System.arraycopy(fields, 0, withKey, 2, fields.length);
+        var confirmed = client.post("/shop/order", withKey);
+        placed = confirmed.statusCode() == 303;
+      }
+      assertThat(placed).isTrue();
+      assertThat(count("shop_order")).isEqualTo(before + 1);
+    }
+  }
 }

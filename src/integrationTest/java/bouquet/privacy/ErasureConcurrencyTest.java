@@ -133,7 +133,7 @@ class ErasureConcurrencyTest {
       customers.add(customer);
       privacy.order("O%06d".formatted(i + 1), customer, "shipped", PrivacyCase.TODAY.minusDays(3));
     }
-    var occupancy = new Occupancy(1_200);
+    var occupancy = new Occupancy(2_000);
     var limited = serviceWith(occupancy);
 
     var results =

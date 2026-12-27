@@ -13,13 +13,13 @@
     <input type="hidden" name="next" th:if="${next}" th:value="${next}">
     <div class="field">
       <label for="email">メールアドレス (必須)</label>
-      <input id="email" name="email" type="email" th:value="${email}" autocomplete="username" autocapitalize="none" spellcheck="false" required data-testid="email"
+      <input id="email" name="email" type="email" th:value="${#strings.isEmpty(email) and demoLogin != null ? demoLogin.customerEmail() : email}" autocomplete="username" autocapitalize="none" spellcheck="false" required data-testid="email"
              th:attr="aria-invalid=${errors.of('email') != null ? 'true' : null}, aria-describedby=${errors.of('email') != null ? 'email-error' : null}">
       <div th:replace="~{shop/parts :: fieldError(${errors}, 'email')}"></div>
     </div>
     <div class="field">
       <label for="password">パスワード (必須)</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" required data-testid="password"
+      <input id="password" name="password" type="password" th:value="${demoLogin != null ? demoLogin.customerPassword() : null}" autocomplete="current-password" required data-testid="password"
              th:attr="aria-invalid=${errors.of('password') != null ? 'true' : null}, aria-describedby=${errors.of('password') != null ? 'password-error' : null}">
       <div th:replace="~{shop/parts :: fieldError(${errors}, 'password')}"></div>
     </div>

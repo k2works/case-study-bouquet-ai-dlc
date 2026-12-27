@@ -17,6 +17,9 @@ public class DemoLogin {
   /** 架空の担当者の ID。 */
   public static final String STAFF_ID = "demo";
 
+  /** 架空の得意先のメールアドレス。 */
+  public static final String CUSTOMER_EMAIL = "demo-customer@example.com";
+
   private static final String LETTERS = "abcdefghijkmnpqrstuvwxyz23456789";
   private static final int LENGTH = 16;
 
@@ -48,8 +51,13 @@ public class DemoLogin {
     return password;
   }
 
-  /** 架空の得意先の、今回の起動で作ったパスワード。画面には出さない。 */
-  String customerPassword() {
+  /** 架空の得意先のメールアドレス。お客様向けのログインの画面に入れる。 */
+  public String customerEmail() {
+    return CUSTOMER_EMAIL;
+  }
+
+  /** 架空の得意先の、今回の起動で作ったパスワード。お客様向けのログインの画面に入れる。 */
+  public String customerPassword() {
     return customerPassword;
   }
 

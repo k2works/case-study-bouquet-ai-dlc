@@ -47,7 +47,7 @@ class DemoData implements SmartInitializingSingleton {
       List.of("flyway_schema_history", "health_probe", "service_state", "purchase_number_counter");
 
   private static final String STAFF_NAME = "デモ担当（架空）";
-  private static final String CUSTOMER_EMAIL = "demo-customer@example.com";
+  private static final String CUSTOMER_EMAIL = DemoLogin.CUSTOMER_EMAIL;
   private static final String PHONE = "000-0000-0000";
   private static final String ADDRESS = "東京都例区例町 1-2-3";
   private static final int ORDER_DATE_TRIES = 8;

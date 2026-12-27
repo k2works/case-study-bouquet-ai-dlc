@@ -173,7 +173,9 @@ jobs:
           ok=0
           for i in $(seq 1 30); do
             code="$(curl -s -o page.html -w '%{http_code}' "${url}login" || true)"
-            if [ "$code" = "200" ] && grep -q 'value="demo"' page.html; then ok=1; break; fi
+            shop="$(curl -s -o shop.html -w '%{http_code}' "${url}shop/login" || true)"
+            if [ "$code" = "200" ] && grep -q 'value="demo"' page.html \
+              && [ "$shop" = "200" ] && grep -q 'value="demo-customer@example.com"' shop.html; then ok=1; break; fi
             sleep 10
           done
           if [ "$ok" != "1" ]; then
@@ -181,4 +183,4 @@ jobs:
             heroku rollback -a "$HEROKU_APP" || true
             exit 1
           fi
-          echo "デモを確かめました: ${url}login"
+          echo "デモを確かめました: ${url}login ${url}shop/login"
