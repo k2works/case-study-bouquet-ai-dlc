@@ -174,6 +174,11 @@ public class DateChangeSteps {
         result = actors.open(staff(), "/admin/date-change-requests/" + requestIdOf(name));
     }
 
+    @もし("受注スタッフが申込の一覧を開く")
+    public void 申込の一覧を開く() throws Exception {
+        result = actors.open(staff(), "/admin/date-change-requests");
+    }
+
     // ---- 結果：申込（US-17） ----
 
     @ならば("申し込みが受け付けられ、受注スタッフの判断待ちになる")
@@ -316,5 +321,21 @@ public class DateChangeSteps {
     public void すでに判断済み(String delivery) {
         assertThat(result.getFlashMap().get("error").toString()).contains("すでに判断済み");
         assertThat(orderOf(subject).deliveryDate()).isEqualTo(LocalDate.parse(delivery));
+    }
+
+    @ならば("^(\\S+)の申込は期限切れとして不可で閉じられ、受注の届け日は (\\S+) のままである$")
+    public void 期限切れで閉じられる(String name, String delivery) {
+        OrderView order = orderOf(name);
+        assertThat(order.deliveryDate()).isEqualTo(LocalDate.parse(delivery));
+        assertThat(order.changeCount()).isZero();
+        assertThat(changes.statusOf(order.orderId())).get()
+                .satisfies(s -> assertThat(s.statusLabel()).isEqualTo("不可"));
+        assertThat(changes.openRequests()).isEmpty();
+    }
+
+    @ならば("出荷日を過ぎていたため確定できなかったと示される")
+    public void 期限切れで確定できない() {
+        assertThat(result.getResponse().getStatus()).isEqualTo(302);
+        assertThat(result.getFlashMap().get("error").toString()).contains("出荷日を過ぎていた");
     }
 }
