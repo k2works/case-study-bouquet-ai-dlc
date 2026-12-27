@@ -1,0 +1,175 @@
+{
+  "stage": "code-generation",
+  "unit": "u9-order-cancel",
+  "version": 1,
+  "writes": [
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/CancelOutcome.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/OrderCancellation.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/OrderDetail.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/application/Ordering.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/domain/Cancellation.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/domain/FoundOrder.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/domain/OrderRepository.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/domain/OrderState.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/ordering/infrastructure/JdbcOrderRepository.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/shared/operationlog/LogValues.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/shared/operationlog/OperationLog.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/CancelNotice.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/DetailReading.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/OrderCancelController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/OrderDeskScreen.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/OrdersController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/PhoneOrderNotice.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/example/bouquet/staffui/StaffAddresses.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/assets/app.css"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/staffui/orders.html"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/ComponentBoundaryTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/bootstrap/PerfSeed.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/bootstrap/ResetCommandTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/ConcurrentUsePerf.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/EntryTestApp.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/OrderCancelCheckTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/OrderCancelDeskTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/OrderCancelFlowIT.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/OrderCancelMidnightTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/OrderCancelNoticeTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/OrderCancelSavingTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/OrderCancelScreenIT.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/OrderCancelSpeedPerf.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/OrderCancelTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/OrderDeskSpeedPerf.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/OrderDeskUsabilityIT.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/PhoneOrderCancelledHistoryIT.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/PhoneOrderCancelledNoticeTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/PhoneOrderHistoryIT.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/PhoneOrderSpeedPerf.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/SavedDataSurvivesIT.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/gateway/StorefrontCancelAbsenceTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/ordering/application/OrderInputExamplesTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/ordering/application/OrderingTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/ordering/domain/CancellationTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/ordering/infrastructure/BreakableOrders.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/ordering/infrastructure/OrderListQueriesTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/ordering/infrastructure/OrderRepositoryTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/screen/OrderDeskScreenIT.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/shared/operationlog/CancelLogTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/staffui/CancelNoticeTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/staffui/PhoneOrderNoticeTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/storefrontui/CancelCallProbe.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/example/bouquet/storefrontui/CancelReferenceProbe.java"
+    },
+    {
+      "path": "docs/log.md"
+    },
+    {
+      "path": "docs/operation/bouquet/アプリケーション開発環境セットアップ手順書.md"
+    }
+  ]
+}

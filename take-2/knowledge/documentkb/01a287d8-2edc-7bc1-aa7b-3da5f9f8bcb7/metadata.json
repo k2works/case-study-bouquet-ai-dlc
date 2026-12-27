@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a287d8-2edc-7bc1-aa7b-3da5f9f8bcb7",
+  "source": {
+    "kind": "managed",
+    "path": "documents/booster/開発ガイド_AI-DLC版.md"
+  },
+  "sha256": "f1f9288e4c793b658dc3a54002b2b2941ba0bbaea41d05ea5690b8b59c7eea0b",
+  "bytes": 27833,
+  "indexed_at": "2026-12-18T06:30:21.562Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 14003,
+    "truncated": false,
+    "source_revision": "f1f9288e4c793b658dc3a54002b2b2941ba0bbaea41d05ea5690b8b59c7eea0b"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a287d8-2edc-7bc1-aa7b-3da5f9f8bcb7/content.md",
+  "content_sha256": "f1f9288e4c793b658dc3a54002b2b2941ba0bbaea41d05ea5690b8b59c7eea0b",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

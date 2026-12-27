@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a287d8-2ed3-727b-b4ca-d4719ef8febe",
+  "source": {
+    "kind": "managed",
+    "path": "documents/booster/環境変数管理ガイド.md"
+  },
+  "sha256": "a4fa54590255ad6558200a0dfa3b1e6e625a673fa25e531718d5f2401ad029a5",
+  "bytes": 17121,
+  "indexed_at": "2026-12-18T06:30:21.562Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 11363,
+    "truncated": false,
+    "source_revision": "a4fa54590255ad6558200a0dfa3b1e6e625a673fa25e531718d5f2401ad029a5"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a287d8-2ed3-727b-b4ca-d4719ef8febe/content.md",
+  "content_sha256": "a4fa54590255ad6558200a0dfa3b1e6e625a673fa25e531718d5f2401ad029a5",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

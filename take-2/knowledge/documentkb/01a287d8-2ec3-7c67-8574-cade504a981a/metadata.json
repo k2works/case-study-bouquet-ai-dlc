@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a287d8-2ec3-7c67-8574-cade504a981a",
+  "source": {
+    "kind": "managed",
+    "path": "documents/booster/コーディングとテストガイド_AI-DLC版.md"
+  },
+  "sha256": "58c9a9a017b5dec443b4cfb9519f7f63eb6213b6e3be687bafd9e7d1a7436f88",
+  "bytes": 43059,
+  "indexed_at": "2026-12-18T06:30:21.562Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 23425,
+    "truncated": false,
+    "source_revision": "58c9a9a017b5dec443b4cfb9519f7f63eb6213b6e3be687bafd9e7d1a7436f88"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a287d8-2ec3-7c67-8574-cade504a981a/content.md",
+  "content_sha256": "58c9a9a017b5dec443b4cfb9519f7f63eb6213b6e3be687bafd9e7d1a7436f88",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

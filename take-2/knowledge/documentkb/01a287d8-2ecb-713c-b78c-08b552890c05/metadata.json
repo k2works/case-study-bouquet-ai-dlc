@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a287d8-2ecb-713c-b78c-08b552890c05",
+  "source": {
+    "kind": "managed",
+    "path": "documents/booster/ビジネスアーキテクチャ分析ガイド.md"
+  },
+  "sha256": "3bafc67d7cbc466c28925e3c6d1faee7aaa69044cbe4bf1c00ff2027723dc6c1",
+  "bytes": 15378,
+  "indexed_at": "2026-12-18T06:30:21.562Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 8058,
+    "truncated": false,
+    "source_revision": "3bafc67d7cbc466c28925e3c6d1faee7aaa69044cbe4bf1c00ff2027723dc6c1"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a287d8-2ecb-713c-b78c-08b552890c05/content.md",
+  "content_sha256": "3bafc67d7cbc466c28925e3c6d1faee7aaa69044cbe4bf1c00ff2027723dc6c1",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

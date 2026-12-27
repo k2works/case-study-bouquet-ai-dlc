@@ -1,0 +1,21 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u6-projection",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11", "NFR12", "NFR13", "NFR14"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.6, NFR1.7, NFR1.8" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.6, NFR2.7" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.9, NFR3.10, NFR3.11" },
+    { "id": "NFR4", "status": "N/A", "target": "U6 に直す操作がない。読む間の変更は NFR3.10 で扱う" },
+    { "id": "NFR5", "status": "N/A", "target": "U6 は新しい秘密を扱わない。U1 の NFR5.1 から NFR5.4 が続く" },
+    { "id": "NFR6", "status": "N/A", "target": "U6 は新しい待ち受けを開かない。U1 の NFR6.1 と NFR6.2 が続く" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.10, NFR7.11, NFR7.12" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.4" },
+    { "id": "NFR9", "status": "OK", "target": "NFR9.6, NFR9.7, NFR9.8" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.4" },
+    { "id": "NFR11", "status": "OK", "target": "NFR11.10, NFR11.11" },
+    { "id": "NFR12", "status": "OK", "target": "NFR12.7, NFR12.8" },
+    { "id": "NFR13", "status": "OK", "target": "NFR13.5, NFR13.6" },
+    { "id": "NFR14", "status": "OK", "target": "NFR14.6, NFR14.7" }
+  ]
+}

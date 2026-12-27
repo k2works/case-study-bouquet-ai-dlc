@@ -1,0 +1,42 @@
+{
+  "stage": "functional-design",
+  "unit": "u5-order-desk",
+  "upstream_ids": [
+    "AC3.1.1",
+    "AC3.1.2",
+    "AC3.1.3",
+    "AC3.1.4",
+    "AC3.2.1",
+    "AC3.2.2",
+    "AC3.2.3",
+    "AC3.3.1",
+    "AC3.3.2",
+    "AC3.3.3"
+  ],
+  "coverage": [
+    { "id": "AC3.1.1", "status": "N/A", "target": "u1-walking-skeleton" },
+    { "id": "AC3.1.2", "status": "OK", "target": "BR29.2" },
+    { "id": "AC3.1.3", "status": "OK", "target": "BR29.1, BR29.2, BR30.1" },
+    { "id": "AC3.1.4", "status": "N/A", "target": "u1-walking-skeleton" },
+    { "id": "AC3.2.1", "status": "OK", "target": "BR29.3, BR29.4, BR29.5" },
+    { "id": "AC3.2.2", "status": "OK", "target": "BR29.3" },
+    { "id": "AC3.2.3", "status": "OK", "target": "BR29.6, BR30.1" },
+    { "id": "AC3.3.1", "status": "OK", "target": "BR31.1" },
+    { "id": "AC3.3.2", "status": "OK", "target": "BR31.3" },
+    { "id": "AC3.3.3", "status": "OK", "target": "BR31.2" }
+  ],
+  "reverse": [
+    { "id": "BR30.2", "status": "N/A", "target": "NFR8 と U1 の BR9.1 を S2 のアドレスに当てはめる決まり（Q1）。ストーリーの受入条件にはない" },
+    { "id": "BR31.4", "status": "N/A", "target": "CT5 の getOrder の notFound の示し方（Q6）。ストーリーの受入条件にはない" },
+    { "id": "BR31.5", "status": "N/A", "target": "unit-of-work の U5 の「目印の欄」（Q7）。電話と取り消しの目印の受入条件は U8 と U9 が受け持つ" },
+    { "id": "BR32.1", "status": "N/A", "target": "NFR11 と U1 の BR9.2 を S2 の一覧と内容に当てはめる決まり。ストーリーの受入条件にはない" },
+    { "id": "BR32.2", "status": "N/A", "target": "NFR8 と、読んだことを記録しない決まり（Q9）。ストーリーの受入条件にはない" },
+    { "id": "BR3.3", "status": "N/A", "target": "U1 の決まりへの参照（出荷日は届け日の前日）。BR29.3 で届け日の絞り込みを出荷日に読み替える根拠として挙げた" },
+    { "id": "BR5.1", "status": "N/A", "target": "U1 の決まりへの参照（今日以降の一覧の並び）。BR29.2 で過去の並びを足す" },
+    { "id": "BR9.1", "status": "N/A", "target": "U1 の決まりへの参照（個人情報をアドレスと記録に出さない）。BR30.2 と BR32.2 で S2 にも当てはめる" },
+    { "id": "BR9.2", "status": "N/A", "target": "U1 の決まりへの参照（失敗したときの示し方と記録）。BR32.1 の根拠として挙げた" },
+    { "id": "BR9.3", "status": "N/A", "target": "U1 の決まりへの参照（今の日時は受け取る側の時計を日本時間で読む）。BR29.1 の今日の根拠として挙げた" },
+    { "id": "BR9.4", "status": "N/A", "target": "U1 の決まりへの参照（文字は文字として示す）。BR31.2 の根拠として挙げた" },
+    { "id": "BR21.1", "status": "N/A", "target": "U3 の決まりへの参照（受注に使われた花材は消せない）。BR31.3 で花材の名前がいつも読める根拠として挙げた" }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a287d8-2ed1-79ff-92f0-6ce37c10f3bf",
+  "source": {
+    "kind": "managed",
+    "path": "documents/booster/リリース・イテレーション計画ガイド_AI-DLC版.md"
+  },
+  "sha256": "688f5eb60c60d9a18c2502de9225c6ba2a4684fbb1febedbf6337fc6d002ec23",
+  "bytes": 47088,
+  "indexed_at": "2026-12-18T06:30:21.562Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 23400,
+    "truncated": false,
+    "source_revision": "688f5eb60c60d9a18c2502de9225c6ba2a4684fbb1febedbf6337fc6d002ec23"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a287d8-2ed1-79ff-92f0-6ce37c10f3bf/content.md",
+  "content_sha256": "688f5eb60c60d9a18c2502de9225c6ba2a4684fbb1febedbf6337fc6d002ec23",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

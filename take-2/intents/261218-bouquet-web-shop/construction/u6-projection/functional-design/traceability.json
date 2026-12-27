@@ -1,0 +1,174 @@
+{
+  "stage": "functional-design",
+  "unit": "u6-projection",
+  "upstream_ids": [
+    "AC4.2.1",
+    "AC4.2.2",
+    "AC4.2.3",
+    "AC4.2.4",
+    "AC4.3.1",
+    "AC4.3.2",
+    "AC4.3.3",
+    "AC4.3.4",
+    "AC4.3.5",
+    "AC4.3.6",
+    "AC4.4.1",
+    "AC4.4.2",
+    "AC4.4.3",
+    "AC4.4.4",
+    "AC4.4.5",
+    "AC4.4.6",
+    "AC4.5.1",
+    "AC4.5.2",
+    "AC4.5.3",
+    "AC4.5.4",
+    "AC4.5.5",
+    "AC4.6.1",
+    "AC4.6.2",
+    "AC4.6.3"
+  ],
+  "coverage": [
+    {
+      "id": "AC4.2.1",
+      "status": "OK",
+      "target": "BR14.2, BR17.2"
+    },
+    {
+      "id": "AC4.2.2",
+      "status": "OK",
+      "target": "BR14.2"
+    },
+    {
+      "id": "AC4.2.3",
+      "status": "N/A",
+      "target": "u2-inventory"
+    },
+    {
+      "id": "AC4.2.4",
+      "status": "N/A",
+      "target": "u2-inventory"
+    },
+    {
+      "id": "AC4.3.1",
+      "status": "N/A",
+      "target": "u2-inventory"
+    },
+    {
+      "id": "AC4.3.2",
+      "status": "OK",
+      "target": "BR14.1, BR14.2"
+    },
+    {
+      "id": "AC4.3.3",
+      "status": "OK",
+      "target": "BR14.1, BR14.4"
+    },
+    {
+      "id": "AC4.3.4",
+      "status": "OK",
+      "target": "BR15.2"
+    },
+    {
+      "id": "AC4.3.5",
+      "status": "OK",
+      "target": "BR14.2, BR15.2"
+    },
+    {
+      "id": "AC4.3.6",
+      "status": "OK",
+      "target": "BR14.2, BR15.4"
+    },
+    {
+      "id": "AC4.4.1",
+      "status": "OK",
+      "target": "BR14.1, BR14.5, BR17.1"
+    },
+    {
+      "id": "AC4.4.2",
+      "status": "OK",
+      "target": "BR14.1, BR14.4"
+    },
+    {
+      "id": "AC4.4.3",
+      "status": "OK",
+      "target": "BR14.1, BR14.4, BR15.3"
+    },
+    {
+      "id": "AC4.4.4",
+      "status": "OK",
+      "target": "BR15.6"
+    },
+    {
+      "id": "AC4.4.5",
+      "status": "OK",
+      "target": "BR16.1, BR16.2, BR17.1"
+    },
+    {
+      "id": "AC4.4.6",
+      "status": "OK",
+      "target": "BR16.4, BR17.4"
+    },
+    {
+      "id": "AC4.5.1",
+      "status": "OK",
+      "target": "BR14.3, BR17.1"
+    },
+    {
+      "id": "AC4.5.2",
+      "status": "OK",
+      "target": "BR14.3, BR14.4"
+    },
+    {
+      "id": "AC4.5.3",
+      "status": "OK",
+      "target": "BR15.1"
+    },
+    {
+      "id": "AC4.5.4",
+      "status": "OK",
+      "target": "BR14.3, BR15.1"
+    },
+    {
+      "id": "AC4.5.5",
+      "status": "OK",
+      "target": "BR14.3"
+    },
+    {
+      "id": "AC4.6.1",
+      "status": "OK",
+      "target": "BR17.2, BR14.1"
+    },
+    {
+      "id": "AC4.6.2",
+      "status": "OK",
+      "target": "BR15.4, BR14.3"
+    },
+    {
+      "id": "AC4.6.3",
+      "status": "OK",
+      "target": "BR17.2"
+    }
+  ],
+  "reverse": [
+    {
+      "id": "BR15.5",
+      "status": "N/A",
+      "target": "FR4.12 と要約から決めた、内訳の入荷予定の示し方"
+    },
+    {
+      "id": "BR16.3",
+      "status": "N/A",
+      "target": "Q2 の回答で決めた、絞り込みで外れる花材の知らせ"
+    },
+    {
+      "id": "BR17.3",
+      "status": "N/A",
+      "target": "要約で決めた、選び方をアドレスに残す決まり"
+    },
+    {
+      "id": "BR17.5",
+      "status": "N/A",
+      "target": "mockups の S3 で決まっている、次に進む先"
+    }
+  ]
+}

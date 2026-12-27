@@ -1,0 +1,92 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u9-order-cancel",
+  "upstream_ids": [
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "NFR7",
+    "NFR8",
+    "NFR9",
+    "NFR10",
+    "NFR11",
+    "NFR12",
+    "NFR13",
+    "NFR14"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "NFR1.30, NFR1.31, NFR1.32, NFR1.33"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "NFR2.24, NFR2.25"
+    },
+    {
+      "id": "NFR3",
+      "status": "OK",
+      "target": "NFR3.29, NFR3.30, NFR3.31, NFR3.32, NFR3.33"
+    },
+    {
+      "id": "NFR4",
+      "status": "N/A",
+      "target": "U9 は、花材、花束、在庫、入荷予定を直さない。受注の同時の取り消しは NFR3.30 で扱う。U1 から U3 の NFR4.1 から NFR4.7 が続く"
+    },
+    {
+      "id": "NFR5",
+      "status": "N/A",
+      "target": "U9 はパスワードと鍵を扱わない。U1 と U7 の NFR5.1 から NFR5.8 が続く"
+    },
+    {
+      "id": "NFR6",
+      "status": "N/A",
+      "target": "U9 は新しい待ち受けを開かない。取り消しも U1 の NFR6.1 と NFR6.2 の待ち受けで受け付ける"
+    },
+    {
+      "id": "NFR7",
+      "status": "OK",
+      "target": "NFR7.40, NFR7.41, NFR7.42"
+    },
+    {
+      "id": "NFR8",
+      "status": "OK",
+      "target": "NFR8.17"
+    },
+    {
+      "id": "NFR9",
+      "status": "OK",
+      "target": "NFR9.25, NFR9.26"
+    },
+    {
+      "id": "NFR10",
+      "status": "OK",
+      "target": "NFR10.14, NFR10.15"
+    },
+    {
+      "id": "NFR11",
+      "status": "OK",
+      "target": "NFR11.32, NFR11.33, NFR11.34"
+    },
+    {
+      "id": "NFR12",
+      "status": "OK",
+      "target": "NFR12.18"
+    },
+    {
+      "id": "NFR13",
+      "status": "OK",
+      "target": "NFR13.13"
+    },
+    {
+      "id": "NFR14",
+      "status": "OK",
+      "target": "NFR14.13"
+    }
+  ]
+}

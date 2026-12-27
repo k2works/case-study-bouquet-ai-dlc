@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a287d8-2ed4-7f54-9b21-e12a75d3865e",
+  "source": {
+    "kind": "managed",
+    "path": "documents/booster/要件定義ガイド.md"
+  },
+  "sha256": "186f2e114596be6d6b6e64851b1eba6b9579848760b6dd99053ce9ab7b49e634",
+  "bytes": 38904,
+  "indexed_at": "2026-12-18T06:30:21.562Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 21336,
+    "truncated": false,
+    "source_revision": "186f2e114596be6d6b6e64851b1eba6b9579848760b6dd99053ce9ab7b49e634"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a287d8-2ed4-7f54-9b21-e12a75d3865e/content.md",
+  "content_sha256": "186f2e114596be6d6b6e64851b1eba6b9579848760b6dd99053ce9ab7b49e634",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

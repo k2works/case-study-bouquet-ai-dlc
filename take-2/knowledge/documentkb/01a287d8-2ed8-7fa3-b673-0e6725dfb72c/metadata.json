@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a287d8-2ed8-7fa3-b673-0e6725dfb72c",
+  "source": {
+    "kind": "managed",
+    "path": "documents/booster/運用スクリプト作成ガイド.md"
+  },
+  "sha256": "e02852820cf41eaf2dea538e20066a674f0afbe353869dfa7cab124e3f77facf",
+  "bytes": 14578,
+  "indexed_at": "2026-12-18T06:30:21.562Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 10670,
+    "truncated": false,
+    "source_revision": "e02852820cf41eaf2dea538e20066a674f0afbe353869dfa7cab124e3f77facf"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a287d8-2ed8-7fa3-b673-0e6725dfb72c/content.md",
+  "content_sha256": "e02852820cf41eaf2dea538e20066a674f0afbe353869dfa7cab124e3f77facf",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

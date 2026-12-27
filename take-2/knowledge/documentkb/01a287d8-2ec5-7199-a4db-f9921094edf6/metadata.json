@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a287d8-2ec5-7199-a4db-f9921094edf6",
+  "source": {
+    "kind": "managed",
+    "path": "documents/booster/テスト戦略ガイド.md"
+  },
+  "sha256": "65e71a621480a6f6d55ae6b69550e3d05f6ade53a623f93f2a4764bba042b949",
+  "bytes": 43219,
+  "indexed_at": "2026-12-18T06:30:21.562Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 36595,
+    "truncated": false,
+    "source_revision": "65e71a621480a6f6d55ae6b69550e3d05f6ade53a623f93f2a4764bba042b949"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a287d8-2ec5-7199-a4db-f9921094edf6/content.md",
+  "content_sha256": "65e71a621480a6f6d55ae6b69550e3d05f6ade53a623f93f2a4764bba042b949",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

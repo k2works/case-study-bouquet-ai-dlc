@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a287d8-2ecf-7516-8d33-8c52dee09e3b",
+  "source": {
+    "kind": "managed",
+    "path": "documents/booster/リリースガイド.md"
+  },
+  "sha256": "e707d811b9e68c7077b3e331add9262e36ddd3945b5973c2abedae2e0d7d4b4d",
+  "bytes": 12918,
+  "indexed_at": "2026-12-18T06:30:21.562Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 8090,
+    "truncated": false,
+    "source_revision": "e707d811b9e68c7077b3e331add9262e36ddd3945b5973c2abedae2e0d7d4b4d"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a287d8-2ecf-7516-8d33-8c52dee09e3b/content.md",
+  "content_sha256": "e707d811b9e68c7077b3e331add9262e36ddd3945b5973c2abedae2e0d7d4b4d",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}

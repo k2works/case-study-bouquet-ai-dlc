@@ -1,0 +1,212 @@
+{
+  "stage": "nfr-design",
+  "unit": "u9-order-cancel",
+  "upstream_ids": [
+    "NFR1.30",
+    "NFR1.31",
+    "NFR1.32",
+    "NFR1.33",
+    "NFR2.24",
+    "NFR2.25",
+    "NFR3.29",
+    "NFR3.30",
+    "NFR3.31",
+    "NFR3.32",
+    "NFR3.33",
+    "NFR7.40",
+    "NFR7.41",
+    "NFR7.42",
+    "NFR8.17",
+    "NFR9.25",
+    "NFR9.26",
+    "NFR10.14",
+    "NFR10.15",
+    "NFR11.32",
+    "NFR11.33",
+    "NFR11.34",
+    "NFR12.18",
+    "NFR13.13",
+    "NFR14.13",
+    "NFR1.1",
+    "NFR1.10",
+    "NFR1.12",
+    "NFR1.26",
+    "NFR2.19",
+    "NFR2.22",
+    "NFR4.1",
+    "NFR4.7",
+    "NFR6.1"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.30",
+      "status": "OK",
+      "target": "PD37、PD41、RD75（操作の場所を移す先）"
+    },
+    {
+      "id": "NFR1.31",
+      "status": "OK",
+      "target": "PD38、PD39、PD41、SD50（見つからないの 2 通り）、RD75（cancel=notFound）、RD70（2 つのページ）"
+    },
+    {
+      "id": "NFR1.32",
+      "status": "OK",
+      "target": "PD40、PD41、RD67、RD69（CANCEL_BROKEN と STATE_BROKEN、押す前に立てる LIST_BROKEN と FIND_BROKEN）、RD75"
+    },
+    {
+      "id": "NFR1.33",
+      "status": "OK",
+      "target": "PD39、PD41、RD68（別のページで取り消し、U8 の pushState と popstate で戻る。Q14）"
+    },
+    {
+      "id": "NFR2.24",
+      "status": "OK",
+      "target": "SC21（増えた数で比べる）、PD41"
+    },
+    {
+      "id": "NFR2.25",
+      "status": "OK",
+      "target": "SC22、PD41"
+    },
+    {
+      "id": "NFR3.29",
+      "status": "OK",
+      "target": "RD65（1 つの更新の文、内容を読まない、CANCEL_BROKEN と STATE_BROKEN と FIND_BROKEN の確かめ、SavedDataSurvivesIT）"
+    },
+    {
+      "id": "NFR3.30",
+      "status": "OK",
+      "target": "RD70、SC21（2 つのページの窓。Q14）"
+    },
+    {
+      "id": "NFR3.31",
+      "status": "OK",
+      "target": "RD71、SC22"
+    },
+    {
+      "id": "NFR3.32",
+      "status": "OK",
+      "target": "RD68（2 つのページ。Q14）"
+    },
+    {
+      "id": "NFR3.33",
+      "status": "OK",
+      "target": "RD66、RD69（知らせを BR45.5 のとおり並べる。Q15）"
+    },
+    {
+      "id": "NFR7.40",
+      "status": "OK",
+      "target": "SD50、SD51"
+    },
+    {
+      "id": "NFR7.41",
+      "status": "OK",
+      "target": "SD52"
+    },
+    {
+      "id": "NFR7.42",
+      "status": "OK",
+      "target": "SD53（決まりと違反の部品 CancelCallProbe、PackagedJarIT）（呼び出しとメソッド参照。CancelReferenceProbe。Q16）"
+    },
+    {
+      "id": "NFR8.17",
+      "status": "OK",
+      "target": "SD52、SD54、OD20"
+    },
+    {
+      "id": "NFR9.25",
+      "status": "OK",
+      "target": "RD72"
+    },
+    {
+      "id": "NFR9.26",
+      "status": "OK",
+      "target": "RD72、RD75"
+    },
+    {
+      "id": "NFR10.14",
+      "status": "OK",
+      "target": "RD72"
+    },
+    {
+      "id": "NFR10.15",
+      "status": "OK",
+      "target": "RD72（ふつうのフォームの POST。Q1）"
+    },
+    {
+      "id": "NFR11.32",
+      "status": "OK",
+      "target": "OD20"
+    },
+    {
+      "id": "NFR11.33",
+      "status": "OK",
+      "target": "OD21、RD67"
+    },
+    {
+      "id": "NFR11.34",
+      "status": "OK",
+      "target": "OD22"
+    },
+    {
+      "id": "NFR12.18",
+      "status": "OK",
+      "target": "RD74"
+    },
+    {
+      "id": "NFR13.13",
+      "status": "OK",
+      "target": "RD74、SC22"
+    },
+    {
+      "id": "NFR14.13",
+      "status": "OK",
+      "target": "RD73"
+    },
+    {
+      "id": "NFR1.1",
+      "status": "N/A",
+      "target": "U1 の要件への参照（測るデータの花材 100 種類）。PD41 で同じデータを使う"
+    },
+    {
+      "id": "NFR1.10",
+      "status": "N/A",
+      "target": "U3 の要件への参照（「消す」の 2 秒）。PD37 から PD39 で取り消しに同じ目標を当てる"
+    },
+    {
+      "id": "NFR1.12",
+      "status": "N/A",
+      "target": "U3 の要件への参照（花束 50 種類のデータ）。PD41 で同じデータを使う"
+    },
+    {
+      "id": "NFR1.26",
+      "status": "N/A",
+      "target": "U8 の要件への参照（受け付けの 2 秒）。PD39 で NFR1.33 に U8 の PD34 の内訳を使う"
+    },
+    {
+      "id": "NFR2.19",
+      "status": "N/A",
+      "target": "U7 の要件への参照（同時の利用の測り方）。SC21 で同じ測り方を使う"
+    },
+    {
+      "id": "NFR2.22",
+      "status": "N/A",
+      "target": "U8 の要件への参照（スタッフ 3 人の操作）。SC21 で取り消しを足す"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "N/A",
+      "target": "U1 から U3 の要件への参照（同時の変更）。U9 は直さない。受注の同時の取り消しは RD70"
+    },
+    {
+      "id": "NFR4.7",
+      "status": "N/A",
+      "target": "U1 から U3 の要件への参照（同時の変更）。U9 は直さない。受注の同時の取り消しは RD70"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "N/A",
+      "target": "U1 の要件への参照（PC の中からの接続）。取り消しも今の待ち受けのまま（SD52）"
+    }
+  ]
+}

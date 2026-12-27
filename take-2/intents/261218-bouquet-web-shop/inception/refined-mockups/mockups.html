@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>画面の見本：フレール・メモワール WEB ショップ</title>
+<style>
+:root{
+  --text:#1f2a24; --sub:#54615a; --bg:#ffffff; --bg-soft:#f5f7f5; --line:#d5dbd7; --field:#7a877f;
+  --green:#1f5c3d; --green-dark:#164530; --green-soft:#eef5f0;
+  --short:#a11212; --short-bg:#fdecec; --waste:#7a4300; --waste-bg:#fff3dc;
+  --info:#1d4f7c; --info-bg:#e8f1f9; --gray-tag:#3d4842; --gray-bg:#e4e8e5; --focus:#0b57d0;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);background:#dfe4e0;font:16px/1.6 "Yu Gothic UI","Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+a{color:var(--green)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.guide{max-width:1280px;margin:0 auto;padding:24px 16px}
+.guide h1{font-size:24px;margin:0 0 8px}
+.guide ul{columns:2;padding-left:20px;margin:8px 0}
+.sheet{margin:0 auto 48px;padding:0 16px;max-width:1312px}
+.sheet>h2{font-size:18px;margin:0 0 4px}
+.sheet>p{margin:0 0 12px;color:var(--gray-tag)}
+.row{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.wide{overflow-x:auto}
+.phone{width:375px;max-width:100%;background:var(--bg);border:1px solid var(--field)}
+.desk{width:1280px;background:var(--bg);border:1px solid var(--field)}
+.note{font-size:14px;color:var(--gray-tag);margin:8px 0 4px}
+header.bar{border-bottom:1px solid var(--line);padding:12px 16px;font-weight:700;color:var(--green)}
+.body{padding:16px}
+.phone h3,.desk h3{font-size:22px;line-height:1.4;margin:0 0 16px}
+h4{font-size:18px;margin:24px 0 8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border-radius:6px;font:inherit;font-weight:700;cursor:pointer;border:2px solid var(--green);background:var(--bg);color:var(--green);text-decoration:none}
+.btn.main{background:var(--green);color:#fff}
+.btn.main:hover{background:var(--green-dark)}
+.btn.danger{border-color:var(--short);color:var(--short)}
+.btn.danger.main{background:var(--short);color:#fff}
+.btn[disabled]{background:var(--gray-bg);border-color:var(--gray-bg);color:var(--sub);cursor:not-allowed}
+.phone .btn{width:100%;margin-top:8px}
+.card{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:16px}
+.card .in{padding:12px 16px 16px}
+.card h4{margin:0}
+.photo{display:block;width:100%;height:190px}
+.nophoto{display:flex;align-items:center;justify-content:center;height:190px;background:var(--gray-bg);color:var(--gray-tag)}
+.price{font-size:18px;margin:4px 0 8px}
+label,.lab{display:block;font-weight:700;margin:12px 0 4px}
+.opt{font-weight:400;color:var(--sub);font-size:14px}
+input[type=text],input[type=tel],input[type=email],input[type=password],input[type=number],input[type=date],select,textarea{font:inherit;color:inherit;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--field);border-radius:6px;background:#fff}
+input.num{width:96px;text-align:right}
+.bad{border:2px solid var(--short)!important}
+.err{color:var(--short);font-weight:700;margin:4px 0 0;font-size:15px}
+.hint{color:var(--sub);font-size:14px;margin:4px 0 0}
+.msg{border-left:6px solid;padding:10px 14px;margin:0 0 16px;border-radius:4px}
+.msg.e{border-color:var(--short);background:var(--short-bg)}
+.msg.i{border-color:var(--info);background:var(--info-bg)}
+.msg.ok{border-color:var(--green);background:var(--green-soft)}
+.msg p{margin:0}.msg ul{margin:4px 0 0;padding-left:20px}
+dl{margin:0}dl div{display:flex;border-bottom:1px solid var(--line);padding:8px 0}
+dt{flex:0 0 104px;font-weight:700}dd{margin:0;overflow-wrap:anywhere}
+.big{font-size:28px;font-weight:700}
+.top{display:flex;align-items:center;border-bottom:1px solid var(--line);background:var(--green-soft);padding:0 24px}
+.top a{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;color:var(--text);text-decoration:none;border-bottom:4px solid transparent}
+.top a[aria-current]{font-weight:700;color:var(--green);border-bottom-color:var(--green)}
+.top .sp{flex:1}
+.desk .body{padding:24px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.head h3{margin:0}
+.tools{display:flex;gap:24px;align-items:flex-end;margin-bottom:16px}
+.tools label{margin-top:0}.tools select{width:200px}
+.seg{display:inline-flex;border:2px solid var(--green);border-radius:6px;overflow:hidden}
+.seg label{margin:0;min-height:40px;padding:6px 16px;display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer}
+.seg label:has(input:checked){background:var(--green);color:#fff;font-weight:700}
+.check{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;font-weight:400}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--green)}
+.seg input{accent-color:#fff}
+table{border-collapse:collapse;width:100%}
+caption{text-align:left;color:var(--sub);padding-bottom:8px}
+th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+thead th{background:var(--bg-soft);border-bottom:2px solid var(--field);white-space:nowrap}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.sel{background:var(--green-soft)}
+.tag{display:inline-block;padding:1px 8px;border-radius:4px;font-weight:700;font-size:14px;white-space:nowrap}
+.tag.s{background:var(--short-bg);color:var(--short);border:1px solid var(--short)}
+.tag.w{background:var(--waste-bg);color:var(--waste);border:1px solid var(--waste)}
+.tag.i{background:var(--info-bg);color:var(--info);border:1px solid var(--info)}
+.tag.g{background:var(--gray-bg);color:var(--gray-tag);border:1px solid var(--field)}
+.link{background:none;border:0;padding:0;min-height:32px;font:inherit;color:var(--green);text-decoration:underline;font-weight:700;cursor:pointer;text-align:left}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.panel{border:1px solid var(--field);border-radius:8px;padding:16px 20px 20px;min-width:0}
+.panel h4{margin-top:0}
+.line{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}
+.line label{margin-top:0}.line input[type=date]{width:170px}.line select{width:200px}
+.acts{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+.dlg{width:460px;max-width:100%;background:#fff;border:1px solid var(--field);border-radius:8px;padding:20px 24px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.dlg h3{font-size:20px;margin:0 0 12px}
+.later{display:inline-block;background:var(--gray-bg);color:var(--gray-tag);font-size:14px;padding:0 8px;border-radius:4px;margin-left:8px;font-weight:400}
+fieldset{border:0;padding:0;margin:12px 0}legend{font-weight:700;padding:0}
+.login{width:420px;margin:32px auto}
+@media (max-width:700px){.guide ul{columns:1}}
+</style>
+</head>
+<body>
+
+<div class="guide">
+  <h1>画面の見本：フレール・メモワール WEB ショップ</h1>
+  <p>色、大きさ、並びを確かめるための見本です。ボタンを押しても動きません。名前、住所、価格、本数はすべて架空で、今日は 2026/12/19 としています。1 つのファイルに全画面を並べているため、見出しの段だけは実際の画面と違います。</p>
+  <ul>
+    <li><a href="#c1">C1 商品一覧</a></li><li><a href="#c2">C2 注文の入力</a></li><li><a href="#c3">C3 内容の確認</a></li><li><a href="#c4">C4 注文の完了</a></li>
+    <li><a href="#s1">S1 ログイン</a></li><li><a href="#s2">S2 受注一覧</a></li><li><a href="#s3">S3 在庫推移</a></li><li><a href="#s4">S4 在庫と入荷予定の入力</a></li><li><a href="#s5">S5 花材の登録</a></li><li><a href="#s6">S6 花束の登録</a></li><li><a href="#s7">S7 電話注文の登録（後で足す）</a></li>
+  </ul>
+</div>
+
+<!-- 得意先 -->
+<section class="sheet" id="c1">
+  <h2>C1 商品一覧</h2><p>左は通常、右は注文できる花束がないとき。</p>
+  <div class="row">
+    <div class="phone"><header class="bar">フレール・メモワール</header><div class="body">
+      <h3>花束を選ぶ</h3>
+      <div class="card">
+        <svg class="photo" viewBox="0 0 340 190" role="img" aria-label="赤いバラと白いカスミソウの丸い花束"><rect width="340" height="190" fill="#eef5f0"/><path d="M170 180 120 90M170 180V80M170 180l50-90" stroke="#1f5c3d" stroke-width="6"/><g fill="#b3263a"><circle cx="120" cy="80" r="26"/><circle cx="170" cy="60" r="28"/><circle cx="220" cy="80" r="26"/></g><g fill="#fff" stroke="#9aa89f"><circle cx="90" cy="60" r="7"/><circle cx="145" cy="35" r="7"/><circle cx="198" cy="34" r="7"/><circle cx="252" cy="60" r="7"/></g></svg>
+        <div class="in"><h4>春のバラの花束</h4><p class="price">5,500 円（税込）</p><a class="btn main" href="#c2" aria-label="春のバラの花束を注文する">この花束を注文する</a></div>
+      </div>
+      <div class="card">
+        <div class="nophoto">写真はありません</div>
+        <div class="in"><h4>チューリップの花束</h4><p class="price">3,800 円（税込）</p><a class="btn main" href="#c2" aria-label="チューリップの花束を注文する">この花束を注文する</a></div>
+      </div>
+    </div></div>
+    <div class="phone"><header class="bar">フレール・メモワール</header><div class="body"><h3>花束を選ぶ</h3><p>いま注文できる花束はありません。</p></div></div>
+  </div>
+</section>
+
+<section class="sheet" id="c2">
+  <h2>C2 注文の入力</h2><p>左は入力したところ、右は誤りがあるとき。</p>
+  <div class="row">
+    <div class="phone"><header class="bar">フレール・メモワール</header><div class="body">
+      <p><a href="#c1">花束を選び直す</a></p>
+      <h3>注文の内容を入力する</h3>
+      <p>春のバラの花束　<strong>5,500 円（税込）</strong></p>
+      <h4>1. 届け日</h4>
+      <label for="a1">届け日</label><select id="a1"><option>2026/12/22（火）</option><option>2026/12/23（水）</option></select>
+      <p class="hint">12/22 から 1/18 までの日を選べます</p>
+      <h4>2. 届け先</h4>
+      <label for="a2">お名前</label><input type="text" id="a2" value="見本 花子">
+      <label for="a3">住所</label><textarea id="a3" rows="2">見本市見本町 1-2-3</textarea>
+      <label for="a4">電話番号</label><input type="tel" id="a4" value="000-0000-0000"><p class="hint">半角の数字とハイフン（例：000-0000-0000）</p>
+      <h4>3. お届けメッセージ</h4>
+      <label for="a5">メッセージ <span class="opt">（任意、200 文字まで）</span></label><textarea id="a5" rows="3">お誕生日おめでとう</textarea>
+      <h4>4. ご注文者の連絡先</h4>
+      <label for="a6">お名前</label><input type="text" id="a6" value="見本 太郎">
+      <label for="a7">電話番号</label><input type="tel" id="a7" value="000-0000-0000">
+      <label for="a8">メールアドレス <span class="opt">（任意）</span></label><input type="email" id="a8">
+      <div class="msg i" style="margin-top:20px"><p>お支払い方法は店からご案内します。</p></div>
+      <a class="btn main" href="#c3">内容を確認する</a>
+    </div></div>
+    <div class="phone"><header class="bar">フレール・メモワール</header><div class="body">
+      <p><a href="#c1">花束を選び直す</a></p>
+      <h3>注文の内容を入力する</h3>
+      <div class="msg e"><p><strong>2 か所を直してください</strong></p><ul><li><a href="#b4">届け先の電話番号を入力してください</a></li><li><a href="#b8">メールアドレスの形を確かめてください</a></li></ul></div>
+      <h4>2. 届け先</h4>
+      <label for="b4">電話番号</label><input class="bad" type="tel" id="b4" aria-invalid="true" aria-describedby="b4e"><p class="err" id="b4e">誤り：電話番号を入力してください（例：000-0000-0000）</p>
+      <h4>4. ご注文者の連絡先</h4>
+      <label for="b8">メールアドレス <span class="opt">（任意）</span></label><input class="bad" type="email" id="b8" value="mihon.example.com" aria-invalid="true" aria-describedby="b8e"><p class="err" id="b8e">誤り：「@」を 1 つ入れてください（例：mihon@example.com）</p>
+      <p class="note">ほかの欄は省略しています。入力した内容は消えません。</p>
+    </div></div>
+  </div>
+</section>
+
+<section class="sheet" id="c3">
+  <h2>C3 内容の確認</h2><p>左から、通常、花束が変わっていたとき、送れなかったとき。</p>
+  <div class="row">
+    <div class="phone"><header class="bar">フレール・メモワール</header><div class="body">
+      <h3>内容を確認する</h3>
+      <dl><div><dt>花束</dt><dd>春のバラの花束</dd></div><div><dt>価格</dt><dd>5,500 円（税込）</dd></div><div><dt>届け日</dt><dd>2026/12/22（火）</dd></div><div><dt>届け先</dt><dd>見本 花子 様<br>見本市見本町 1-2-3<br>000-0000-0000</dd></div><div><dt>メッセージ</dt><dd>お誕生日おめでとう</dd></div><div><dt>ご注文者</dt><dd>見本 太郎 様<br>000-0000-0000<br>メールアドレス：なし</dd></div></dl>
+      <p>お支払い方法は店からご案内します。</p>
+      <a class="btn main" href="#c4">この内容で注文する</a><a class="btn" href="#c2">入力に戻って直す</a>
+    </div></div>
+    <div class="phone"><header class="bar">フレール・メモワール</header><div class="body">
+      <h3>内容を確認する</h3>
+      <div class="msg e"><p><strong>注文は完了していません</strong></p><p>確認している間に、花束の内容が変わりました。</p><ul><li>価格：5,500 円 から 6,000 円</li></ul><p>新しい内容を確かめて、もう一度注文してください。</p></div>
+      <dl><div><dt>花束</dt><dd>春のバラの花束</dd></div><div><dt>価格</dt><dd><strong>6,000 円（税込）</strong></dd></div></dl>
+      <button class="btn main" type="button">この内容で注文する</button><button class="btn" type="button">入力に戻って直す</button>
+    </div></div>
+    <div class="phone"><header class="bar">フレール・メモワール</header><div class="body">
+      <h3>内容を確認する</h3>
+      <div class="msg e"><p><strong>注文は完了していません</strong></p><p>注文を送れませんでした。入力した内容は残っています。もう一度お試しください。</p></div>
+      <button class="btn main" type="button">この内容で注文する</button>
+      <p class="note">送っている間の表示：</p>
+      <button class="btn main" type="button" disabled>送信しています…</button>
+    </div></div>
+  </div>
+</section>
+
+<section class="sheet" id="c4">
+  <h2>C4 注文の完了</h2><p>自動の知らせは送らないため、受注番号を控えてもらいます。</p>
+  <div class="phone"><header class="bar">フレール・メモワール</header><div class="body">
+    <h3>ご注文を受け付けました</h3>
+    <p style="margin:0">受注番号</p><p class="big" style="margin:0 0 12px">A-0012</p>
+    <dl><div><dt>花束</dt><dd>春のバラの花束</dd></div><div><dt>届け日</dt><dd>2026/12/22（火）</dd></div><div><dt>店の連絡先</dt><dd>000-0000-0000</dd></div></dl>
+    <div class="msg i" style="margin-top:16px"><p>確認のメールは送られません。受注番号を控えてください。お問い合わせのときにお聞きします。</p></div>
+    <a class="btn" href="#c1">花束の一覧に戻る</a>
+  </div></div>
+</section>
+
+<!-- スタッフ -->
+<section class="sheet" id="s1">
+  <h2>S1 ログイン</h2><p>ログイン名かパスワードを誤ったとき。時間切れと、5 回続けて誤ったときは、同じ場所に理由を示します。</p>
+  <div class="wide"><div class="desk"><header class="bar">フレール・メモワール　スタッフ用</header><div class="login">
+    <h3>ログイン</h3>
+    <div class="msg e"><p>ログイン名かパスワードが違います</p></div>
+    <label for="l1">ログイン名</label><input type="text" id="l1" value="hana">
+    <label for="l2">パスワード</label><input type="password" id="l2">
+    <div class="acts"><button class="btn main" type="button">ログインする</button></div>
+  </div></div></div>
+</section>
+
+<section class="sheet" id="s2">
+  <h2>S2 受注一覧</h2><p>最初は、出荷日が今日以降の受注を、近い順に示します。</p>
+  <div class="wide"><div class="desk">
+    <div class="top"><a href="#s2" aria-current="page">受注</a><a href="#s3">在庫推移</a><a href="#s5">花材</a><a href="#s6">花束</a><span class="sp"></span><span>受付 花</span><a href="#s1">ログアウト</a></div>
+    <div class="body">
+      <div class="head"><h3>受注一覧</h3><span><a class="btn" href="#s7">電話の注文を登録する</a><span class="later">後で足す</span></span></div>
+      <div class="tools">
+        <div class="seg" role="radiogroup" aria-label="出荷日の範囲"><label><input type="radio" name="r" checked>今日以降</label><label><input type="radio" name="r">過去</label></div>
+        <div><label for="o1">届け日</label><select id="o1"><option>すべて</option></select></div>
+        <div><label for="o2">出荷日</label><select id="o2"><option>すべて</option><option>12/21（月）</option></select></div>
+        <strong style="margin-left:auto">6 件</strong>
+      </div>
+      <table><caption>受注番号を選ぶと、下に内容を示します</caption>
+        <thead><tr><th scope="col">受注番号</th><th scope="col">受注日時</th><th scope="col">花束</th><th scope="col">出荷日</th><th scope="col">届け日</th><th scope="col">届け先</th><th scope="col">目印</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><button class="link" type="button">A-0009</button></th><td>12/16 15:20</td><td>赤いバラの花束</td><td>12/19（土）</td><td>12/20（日）</td><td>例 一郎</td><td></td></tr>
+          <tr><th scope="row"><button class="link" type="button">A-0008</button></th><td>12/16 10:05</td><td>ガーベラの花束</td><td>12/20（日）</td><td>12/21（月）</td><td>例 三郎</td><td></td></tr>
+          <tr><th scope="row"><button class="link" type="button">A-0010</button></th><td>12/17 11:30</td><td>春のバラの花束</td><td>12/20（日）</td><td>12/21（月）</td><td>例 良子</td><td><span class="tag i">電話</span></td></tr>
+          <tr><th scope="row"><button class="link" type="button">A-0011</button></th><td>12/18 14:12</td><td>チューリップの花束</td><td>12/21（月）</td><td>12/22（火）</td><td>例 次郎</td><td></td></tr>
+          <tr class="sel"><th scope="row"><button class="link" type="button" aria-expanded="true">A-0012</button></th><td>12/19 09:40</td><td>春のバラの花束</td><td>12/21（月）</td><td>12/22（火）</td><td>見本 花子</td><td></td></tr>
+          <tr><th scope="row"><button class="link" type="button">A-0013</button></th><td>12/19 10:02</td><td>ガーベラの花束</td><td>12/22（火）</td><td>12/23（水）</td><td>例 五郎</td><td><span class="tag g">取り消し</span></td></tr>
+        </tbody></table>
+      <div class="head" style="margin-top:24px"><h4 style="margin:0">A-0012　春のバラの花束</h4><span><button class="btn danger" type="button">この受注を取り消す</button><span class="later">後で足す</span></span></div>
+      <div class="two">
+        <dl><div><dt>届け先</dt><dd>見本 花子 様<br>見本市見本町 1-2-3<br>000-0000-0000</dd></div><div><dt>メッセージ</dt><dd>お誕生日おめでとう</dd></div></dl>
+        <dl><div><dt>ご注文者</dt><dd>見本 太郎 様<br>000-0000-0000<br>メールアドレス：なし</dd></div><div><dt>価格</dt><dd>5,500 円（税込、注文時）</dd></div><div><dt>必要な花材</dt><dd>バラ（赤）5 本、カスミソウ 3 本（注文時）</dd></div></dl>
+      </div>
+    </div></div></div>
+  <p class="note">受注を取り消すとき（後で足す）：</p>
+  <div class="dlg" role="group" aria-label="取り消しの確認の見本"><h3>受注を取り消しますか</h3><p>A-0012　春のバラの花束（出荷日 12/21）</p><p>取り消すと、元に戻せません。在庫推移の出庫予定からも除かれます。</p><div class="acts"><button class="btn" type="button">取り消さずに戻る</button><button class="btn danger main" type="button">はい、取り消す</button></div></div>
+</section>
+
+<section class="sheet" id="s3">
+  <h2>S3 在庫推移</h2><p>不足のある花材、廃棄のある花材、そのほかの順に並びます。バラ（赤）を選んだところです。</p>
+  <div class="wide"><div class="desk">
+    <div class="top"><a href="#s2">受注</a><a href="#s3" aria-current="page">在庫推移</a><a href="#s5">花材</a><a href="#s6">花束</a><span class="sp"></span><span>仕入 守</span><a href="#s1">ログアウト</a></div>
+    <div class="body">
+      <div class="head"><h3>在庫推移</h3><a class="btn main" href="#s4">在庫と入荷予定を入力する</a></div>
+      <div class="tools" style="align-items:center">
+        <div class="seg" role="radiogroup" aria-label="表示する期間"><label><input type="radio" name="p" checked>7 日間</label><label><input type="radio" name="p">30 日間</label></div>
+        <label class="check"><input type="checkbox">不足か廃棄のある花材だけ</label>
+      </div>
+      <table><caption>1 日の終わりの見込み（本）。「不足」は足りない本数、「廃棄」はその日に使えなくなる本数です</caption>
+        <thead><tr><th scope="col">花材</th><th scope="col" class="n">12/19（土）今日</th><th scope="col" class="n">12/20（日）</th><th scope="col" class="n">12/21（月）</th><th scope="col" class="n">12/22（火）</th><th scope="col" class="n">12/23（水）</th><th scope="col" class="n">12/24（木）</th><th scope="col" class="n">12/25（金）</th><th scope="col">最後の入力</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><button class="link" type="button">カスミソウ</button></th><td class="n">2</td><td class="n"><span class="tag s">不足 1</span></td><td class="n"><span class="tag s">不足 4</span></td><td class="n">6</td><td class="n">6</td><td class="n">6</td><td class="n">6</td><td>12/19 09:05</td></tr>
+          <tr class="sel"><th scope="row"><button class="link" type="button" aria-expanded="true">バラ（赤）</button></th><td class="n">20</td><td class="n">15</td><td class="n">30</td><td class="n">30</td><td class="n">20<br><span class="tag w">廃棄 10</span></td><td class="n">20</td><td class="n">20</td><td>12/19 09:10</td></tr>
+          <tr><th scope="row"><button class="link" type="button">チューリップ</button><br><a class="tag i" href="#s4">入荷の確認待ち 15 本（12/18）</a></th><td class="n">40</td><td class="n">40</td><td class="n">35</td><td class="n">35</td><td class="n">35</td><td class="n">0<br><span class="tag w">廃棄 35</span></td><td class="n">0</td><td>12/18 08:50<br><span class="tag g">入力が古い</span></td></tr>
+          <tr><th scope="row"><button class="link" type="button">ガーベラ</button></th><td colspan="7"><span class="tag g">在庫が未入力</span>　見込みは計算できません。出庫予定：12/20 に 5 本　<a href="#s4">在庫を入力する</a></td><td>なし</td></tr>
+          <tr><th scope="row"><button class="link" type="button">ユリ（白）</button><br><span class="tag w">期限切れ 8 本</span></th><td class="n">20</td><td class="n">20</td><td class="n">20</td><td class="n">20</td><td class="n">20</td><td class="n">20</td><td class="n">20</td><td>12/18 08:55<br><span class="tag g">入力が古い</span></td></tr>
+        </tbody></table>
+      <div class="head" style="margin-top:32px"><h4 style="margin:0">バラ（赤）の内訳</h4><a href="#s4">バラ（赤）の在庫と入荷予定を入力する</a></div>
+      <table><caption>日ごとの動き（本）</caption>
+        <thead><tr><th scope="col">項目</th><th scope="col" class="n">12/19</th><th scope="col" class="n">12/20</th><th scope="col" class="n">12/21</th><th scope="col" class="n">12/22</th><th scope="col" class="n">12/23</th><th scope="col" class="n">12/24</th><th scope="col" class="n">12/25</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">廃棄予定</th><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">10</td><td class="n">0</td><td class="n">0</td></tr>
+          <tr><th scope="row">入荷予定</th><td class="n">0</td><td class="n">0</td><td class="n">20</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
+          <tr><th scope="row">出庫予定</th><td class="n">10</td><td class="n">5</td><td class="n">5</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
+          <tr><th scope="row">見込み</th><td class="n"><strong>20</strong></td><td class="n"><strong>15</strong></td><td class="n"><strong>30</strong></td><td class="n"><strong>30</strong></td><td class="n"><strong>20</strong></td><td class="n"><strong>20</strong></td><td class="n"><strong>20</strong></td></tr>
+        </tbody></table>
+      <table style="margin-top:24px;width:640px"><caption>入荷分ごとの本数</caption>
+        <thead><tr><th scope="col">入荷日</th><th scope="col">種類</th><th scope="col" class="n">本数</th><th scope="col">使える最後の日</th></tr></thead>
+        <tbody><tr><th scope="row">12/17</th><td>現在の在庫</td><td class="n">30</td><td>12/22 まで</td></tr><tr><th scope="row">12/21</th><td>入荷予定</td><td class="n">20</td><td>12/26 まで</td></tr></tbody></table>
+    </div></div></div>
+</section>
+
+<section class="sheet" id="s4">
+  <h2>S4 在庫と入荷予定の入力</h2><p>チューリップの入荷予定が 1 件、確認待ちになっているところです。2 つの枠は、別々に保存します。</p>
+  <div class="wide"><div class="desk">
+    <div class="top"><a href="#s2">受注</a><a href="#s3" aria-current="true">在庫推移</a><a href="#s5">花材</a><a href="#s6">花束</a><span class="sp"></span><span>仕入 守</span><a href="#s1">ログアウト</a></div>
+    <div class="body">
+      <p><a href="#s3">在庫推移に戻る</a></p>
+      <div class="head"><h3>在庫と入荷予定を入力する</h3><div class="line" style="margin:0"><div><label for="z0">花材</label><select id="z0"><option>チューリップ</option><option>バラ（赤）</option></select><p class="hint">選ぶと、下の内容が変わります</p></div></div></div>
+      <div class="two">
+        <section class="panel" aria-labelledby="zh1"><h4 id="zh1">現在の在庫</h4>
+          <div class="msg i"><p><strong>今日の出荷の分を引く前の本数を入れてください</strong></p><p>保存すると、前の内容と入れ替わります。</p></div>
+          <div class="line"><div><label for="z1">入荷日</label><input type="date" id="z1" value="2026-12-18" max="2026-12-19"></div><div><label for="z2">残りの本数</label><input class="num" type="number" id="z2" value="40" min="0"></div><button class="btn" type="button" aria-label="12/18 入荷の行を除く">行を除く</button></div>
+          <button class="btn" type="button">入荷日を足す</button>
+          <p class="hint" style="margin-top:16px">最後の入力：12/18 08:50 <span class="tag g">入力が古い</span></p>
+          <div class="acts"><button class="btn main" type="button">現在の在庫を保存する</button><button class="btn" type="button">入力を元に戻す</button></div>
+        </section>
+        <section class="panel" aria-labelledby="zh2"><h4 id="zh2">入荷予定</h4>
+          <p class="hint" style="margin-bottom:12px">保存しても、在庫の「最後の入力」は変わりません。届いたら「入荷した」を押してください。</p>
+          <div class="line"><div><span class="lab" style="margin-top:0">入荷する日</span><span>12/18　15 本</span><br><span class="tag i">入荷の確認待ち</span></div><button class="btn main" type="button" aria-label="12/18 の 15 本を入荷した">入荷した</button><button class="btn" type="button" aria-label="12/18 の予定を除く">行を除く</button></div>
+          <div class="line"><div><label for="z3">入荷する日</label><input type="date" id="z3" value="2026-12-23" min="2026-12-19"></div><div><label for="z4">本数</label><input class="num" type="number" id="z4" value="20" min="0"></div><button class="btn" type="button" aria-label="12/23 の 20 本を入荷した" disabled>入荷した</button><button class="btn" type="button" aria-label="12/23 の行を除く">行を除く</button></div>
+          <p class="hint">12/23 の行は、まだ保存していません。保存すると「入荷した」を押せます。</p>
+          <button class="btn" type="button" style="margin-top:12px">入荷予定を足す</button>
+          <div class="acts"><button class="btn main" type="button">入荷予定を保存する</button><button class="btn" type="button">入力を元に戻す</button></div>
+        </section>
+      </div>
+    </div></div></div>
+  <p class="note">「入荷した」を押したとき（左）と、ほかの人が先に直していたとき（右）：</p>
+  <div class="row">
+    <div class="dlg" role="group" aria-label="入荷の確認の見本"><h3>チューリップを在庫に移す</h3>
+      <div class="line"><div><label for="y1">入荷日</label><input type="date" id="y1" value="2026-12-18" max="2026-12-19"></div><div><label for="y2">本数</label><input class="num" type="number" id="y2" value="15" min="0"></div></div>
+      <fieldset><legend>12/18 に在庫を入力したときに、この花材をもう数えましたか</legend><label class="check"><input type="radio" name="k">まだ数えていない（在庫に足す）</label><label class="check"><input type="radio" name="k">もう数えた（予定だけを消す）</label></fieldset>
+      <div class="acts"><button class="btn" type="button">やめる</button><button class="btn main" type="button">在庫に移す</button></div></div>
+    <div class="dlg" style="box-shadow:none"><div class="msg e"><p><strong>保存していません</strong></p><p>ほかの人が 12/19 09:12 に、この花材の在庫を直しました。</p><ul><li>今の在庫：12/18 入荷 35 本</li><li>あなたの入力：12/18 入荷 40 本（残っています）</li></ul></div><div class="acts"><button class="btn" type="button">今の在庫を読み込む</button><button class="btn main" type="button">自分の入力で保存し直す</button></div></div>
+  </div>
+</section>
+
+<section class="sheet" id="s5">
+  <h2>S5 花材の登録</h2><p>バラ（赤）を直そうとして、消せない理由が示されたところです。</p>
+  <div class="wide"><div class="desk">
+    <div class="top"><a href="#s2">受注</a><a href="#s3">在庫推移</a><a href="#s5" aria-current="page">花材</a><a href="#s6">花束</a><span class="sp"></span><span>仕入 守</span><a href="#s1">ログアウト</a></div>
+    <div class="body"><div class="head"><h3>花材</h3><button class="btn main" type="button">花材を足す</button></div>
+      <div class="two"><table><thead><tr><th scope="col">花材名</th><th scope="col" class="n">品質維持日数</th><th scope="col">操作</th></tr></thead><tbody><tr><th scope="row">カスミソウ</th><td class="n">7 日</td><td><button class="btn" type="button" aria-label="カスミソウを直す">直す</button></td></tr><tr class="sel"><th scope="row">バラ（赤）</th><td class="n">5 日</td><td><button class="btn" type="button" aria-label="バラ（赤）を直す">直す</button></td></tr><tr><th scope="row">チューリップ</th><td class="n">5 日</td><td><button class="btn" type="button" aria-label="チューリップを直す">直す</button></td></tr><tr><th scope="row">ガーベラ</th><td class="n">6 日</td><td><button class="btn" type="button" aria-label="ガーベラを直す">直す</button></td></tr><tr><th scope="row">ユリ（白）</th><td class="n">10 日</td><td><button class="btn" type="button" aria-label="ユリ（白）を直す">直す</button></td></tr></tbody></table>
+      <section class="panel" aria-labelledby="xh"><h4 id="xh">バラ（赤）を直す</h4>
+        <div class="msg e"><p><strong>バラ（赤）は消せません</strong></p><ul><li>花束で使っています：春のバラの花束、赤いバラの花束</li><li>受注で使っています：3 件</li><li>在庫が 30 本、入荷予定が 20 本あります</li></ul></div>
+        <label for="x1">花材名</label><input type="text" id="x1" value="バラ（赤）">
+        <label for="x2">品質維持日数（日）</label><input class="num" type="number" id="x2" value="5" min="1"><p class="hint">入荷した日の翌日を 1 日目と数えます。直すと、すでに入荷した分も新しい日数で計算し直します</p>
+        <div class="acts"><button class="btn main" type="button">保存する</button><button class="btn" type="button">やめる</button><button class="btn danger" type="button" style="margin-left:auto">この花材を消す</button></div></section></div>
+    </div></div></div>
+</section>
+
+<section class="sheet" id="s6">
+  <h2>S6 花束の登録</h2><p>受け付けない写真を選んだところです。</p>
+  <div class="wide"><div class="desk">
+    <div class="top"><a href="#s2">受注</a><a href="#s3">在庫推移</a><a href="#s5">花材</a><a href="#s6" aria-current="page">花束</a><span class="sp"></span><span>花井 結</span><a href="#s1">ログアウト</a></div>
+    <div class="body"><div class="head"><h3>花束</h3><button class="btn main" type="button">花束を足す</button></div>
+      <table><thead><tr><th scope="col">花束名</th><th scope="col" class="n">価格（税込）</th><th scope="col">構成</th><th scope="col">写真</th><th scope="col">商品一覧</th><th scope="col">操作</th></tr></thead><tbody>
+        <tr class="sel"><th scope="row">春のバラの花束</th><td class="n">5,500 円</td><td>バラ（赤）5 本、カスミソウ 3 本</td><td>あり</td><td>出す</td><td><button class="btn" type="button" aria-label="春のバラの花束を直す">直す</button></td></tr>
+        <tr><th scope="row">チューリップの花束</th><td class="n">3,800 円</td><td>チューリップ 5 本</td><td>なし</td><td>出す</td><td><button class="btn" type="button" aria-label="チューリップの花束を直す">直す</button></td></tr>
+        <tr><th scope="row">赤いバラの花束</th><td class="n">8,800 円</td><td>バラ（赤）10 本、カスミソウ 2 本</td><td>なし</td><td><span class="tag g">出さない</span></td><td><button class="btn" type="button" aria-label="赤いバラの花束を直す">直す</button></td></tr>
+        <tr><th scope="row">ガーベラの花束</th><td class="n">3,200 円</td><td>ガーベラ 5 本</td><td>なし</td><td><span class="tag g">出さない</span></td><td><button class="btn" type="button" aria-label="ガーベラの花束を直す">直す</button></td></tr></tbody></table>
+      <section class="panel" style="margin-top:24px" aria-labelledby="wh"><h4 id="wh">春のバラの花束を直す</h4>
+        <p class="hint">名前、価格、構成を直しても、すでに受けた注文の内容は変わりません。</p>
+        <div class="two"><div>
+          <label for="w1">花束名</label><input type="text" id="w1" value="春のバラの花束">
+          <label for="w2">価格（円、税込）</label><input class="num" type="number" id="w2" value="5500" min="1">
+          <label for="w3">写真 <span class="opt">（任意、1 枚）</span></label><input class="bad" type="file" id="w3" aria-invalid="true" aria-describedby="w3h w3e"><p class="hint" id="w3h">JPEG、PNG、WebP で、5 MB まで</p><p class="err" id="w3e">誤り：「hanataba.pdf」は写真として使えません。JPEG、PNG、WebP のどれかを選んでください</p>
+          <label for="w4">写真の説明</label><input type="text" id="w4" value="赤いバラと白いカスミソウの丸い花束"><p class="hint">写真が見えない人に、読み上げで伝わります</p>
+        </div><div>
+          <fieldset style="margin-top:12px"><legend>構成</legend>
+            <div class="line" style="margin-top:8px"><div><label for="w5">花材</label><select id="w5"><option>バラ（赤）</option></select></div><div><label for="w6">本数</label><input class="num" type="number" id="w6" value="5" min="1"></div><button class="btn" type="button" aria-label="バラ（赤）を構成から除く">行を除く</button></div>
+            <div class="line"><div><label for="w7">花材</label><select id="w7"><option>カスミソウ</option></select></div><div><label for="w8">本数</label><input class="num" type="number" id="w8" value="3" min="1"></div><button class="btn" type="button" aria-label="カスミソウを構成から除く">行を除く</button></div>
+            <button class="btn" type="button">花材を足す</button></fieldset>
+          <fieldset><legend>商品一覧</legend><label class="check"><input type="radio" name="d" checked>出す</label><label class="check"><input type="radio" name="d">出さない</label></fieldset>
+        </div></div>
+        <div class="acts"><button class="btn main" type="button">保存する</button><button class="btn" type="button">やめる</button><button class="btn danger" type="button" style="margin-left:auto">この花束を消す</button></div></section>
+    </div></div></div>
+</section>
+
+<section class="sheet" id="s7">
+  <h2>S7 電話注文の登録 <span class="later">後で足す</span></h2><p>WEB の注文と同じ項目を、スタッフが入力します。</p>
+  <div class="wide"><div class="desk">
+    <div class="top"><a href="#s2" aria-current="true">受注</a><a href="#s3">在庫推移</a><a href="#s5">花材</a><a href="#s6">花束</a><span class="sp"></span><span>受付 花</span><a href="#s1">ログアウト</a></div>
+    <div class="body"><p><a href="#s2">受注一覧に戻る</a></p><h3>電話の注文を登録する</h3>
+      <div class="two"><section class="panel" aria-labelledby="vh1"><h4 id="vh1">花束と届け先</h4>
+        <label for="v1">花束</label><select id="v1"><option>春のバラの花束（5,500 円）</option></select>
+        <label for="v2">届け日</label><select id="v2"><option>2026/12/22（火）</option></select><p class="hint">12/22 から 1/18 までの日を選べます</p>
+        <label for="v3">届け先のお名前</label><input type="text" id="v3"><label for="v4">届け先の住所</label><input type="text" id="v4"><label for="v5">届け先の電話番号</label><input type="tel" id="v5"></section>
+      <section class="panel" aria-labelledby="vh2"><h4 id="vh2">メッセージとご注文者</h4>
+        <label for="v6">お届けメッセージ <span class="opt">（任意、200 文字まで）</span></label><textarea id="v6" rows="3"></textarea>
+        <label for="v7">ご注文者のお名前</label><input type="text" id="v7"><label for="v8">ご注文者の電話番号</label><input type="tel" id="v8"><label for="v9">ご注文者のメールアドレス <span class="opt">（任意）</span></label><input type="email" id="v9"></section></div>
+      <div class="acts"><button class="btn main" type="button">内容を確認する</button><a class="btn" href="#s2">やめる</a></div>
+    </div></div></div>
+</section>
+</body>
+</html>

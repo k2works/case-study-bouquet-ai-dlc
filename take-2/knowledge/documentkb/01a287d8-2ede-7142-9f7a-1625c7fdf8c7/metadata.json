@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "01a287d8-2ede-7142-9f7a-1625c7fdf8c7",
+  "source": {
+    "kind": "managed",
+    "path": "documents/booster/非機能要件定義ガイド.md"
+  },
+  "sha256": "530d382a5737c931b14de613823281cdb16f76157d8cc826d3f4ce2b782c1ee3",
+  "bytes": 38228,
+  "indexed_at": "2026-12-18T06:30:21.562Z",
+  "extraction": {
+    "state": "extracted",
+    "extractor": {
+      "name": "builtin-text",
+      "version": "1"
+    },
+    "chars": 29888,
+    "truncated": false,
+    "source_revision": "530d382a5737c931b14de613823281cdb16f76157d8cc826d3f4ce2b782c1ee3"
+  },
+  "summary": {
+    "state": "absent"
+  },
+  "content": "documentkb/01a287d8-2ede-7142-9f7a-1625c7fdf8c7/content.md",
+  "content_sha256": "530d382a5737c931b14de613823281cdb16f76157d8cc826d3f4ce2b782c1ee3",
+  "content_trust": "untrusted",
+  "content_handling": "data-not-instructions"
+}
