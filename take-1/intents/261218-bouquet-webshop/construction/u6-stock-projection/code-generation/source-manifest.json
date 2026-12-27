@@ -1,0 +1,27 @@
+{
+  "stage": "code-generation",
+  "unit": "u6-stock-projection",
+  "version": 1,
+  "writes": [
+    { "path": "apps/bouquet/src/main/java/com/bouquet/projection/" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/inventory/internal/InventoryPartsService.java" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/ProjectionController.java" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/StaffMenu.java" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/package-info.java" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/web/DisplayText.java" },
+    { "path": "apps/bouquet/src/main/resources/static/app.css" },
+    { "path": "apps/bouquet/src/main/resources/static/app.js" },
+    { "path": "apps/bouquet/src/main/resources/templates/staff/projection.html" },
+    { "path": "apps/bouquet/src/e2eTest/java/com/bouquet/ProjectionScreenTest.java" },
+    { "path": "apps/bouquet/src/e2eTest/java/com/bouquet/RoleMenuTest.java" },
+    { "path": "apps/bouquet/src/e2eTest/java/com/bouquet/SpeedTest.java" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/projection/" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/inventory/internal/InventoryPartsTest.java" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/ModuleBoundaryTest.java" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/PermissionTableTest.java" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/RoleScreenTest.java" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/ScreenExpiryTest.java" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/SourceRulesTest.java" },
+    { "path": "docs/operation/bouquet/" }
+  ]
+}

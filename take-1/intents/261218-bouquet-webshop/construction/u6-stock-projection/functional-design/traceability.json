@@ -1,0 +1,40 @@
+{
+  "stage": "functional-design",
+  "unit": "u6-stock-projection",
+  "upstream_ids": ["AC4.1.1","AC4.1.2","AC4.1.3","AC4.1.4","AC4.1.5","AC4.1.6","AC4.2.1","AC4.2.2","AC4.2.3","AC4.2.4","AC4.2.5","AC4.2.6","AC4.4.1","AC4.4.2","AC4.4.3","AC4.4.4","AC4.4.5","AC4.4.6","AC4.5.1","AC4.5.2","AC4.5.3","AC4.6.1","AC4.6.2","AC4.6.3","AC4.7.1","AC4.7.2","AC5.2.1","AC5.2.2","AC5.2.3","AC5.2.4"],
+  "coverage": [
+    { "id": "AC4.1.1", "status": "N/A", "target": "u5-inventory" },
+    { "id": "AC4.1.2", "status": "N/A", "target": "u5-inventory" },
+    { "id": "AC4.1.3", "status": "N/A", "target": "u5-inventory" },
+    { "id": "AC4.1.4", "status": "N/A", "target": "u5-inventory" },
+    { "id": "AC4.1.5", "status": "N/A", "target": "u5-inventory" },
+    { "id": "AC4.1.6", "status": "OK", "target": "BR28.2" },
+    { "id": "AC4.2.1", "status": "N/A", "target": "u5-inventory" },
+    { "id": "AC4.2.2", "status": "N/A", "target": "u5-inventory" },
+    { "id": "AC4.2.3", "status": "OK", "target": "BR28.2" },
+    { "id": "AC4.2.4", "status": "OK", "target": "BR29.2" },
+    { "id": "AC4.2.5", "status": "N/A", "target": "u5-inventory" },
+    { "id": "AC4.2.6", "status": "OK", "target": "BR28.2" },
+    { "id": "AC4.4.1", "status": "OK", "target": "BR28.1, BR28.2" },
+    { "id": "AC4.4.2", "status": "OK", "target": "BR28.8" },
+    { "id": "AC4.4.3", "status": "OK", "target": "BR28.8" },
+    { "id": "AC4.4.4", "status": "OK", "target": "BR28.6" },
+    { "id": "AC4.4.5", "status": "OK", "target": "BR28.7" },
+    { "id": "AC4.4.6", "status": "OK", "target": "BR29.1" },
+    { "id": "AC4.5.1", "status": "OK", "target": "BR28.3, BR28.4" },
+    { "id": "AC4.5.2", "status": "OK", "target": "BR28.9" },
+    { "id": "AC4.5.3", "status": "OK", "target": "BR28.4" },
+    { "id": "AC4.6.1", "status": "OK", "target": "BR28.5, BR28.9" },
+    { "id": "AC4.6.2", "status": "OK", "target": "BR28.5" },
+    { "id": "AC4.6.3", "status": "OK", "target": "BR28.5" },
+    { "id": "AC4.7.1", "status": "OK", "target": "BR28.10" },
+    { "id": "AC4.7.2", "status": "OK", "target": "BR28.10" },
+    { "id": "AC5.2.1", "status": "N/A", "target": "u2-accounts" },
+    { "id": "AC5.2.2", "status": "OK", "target": "BR29.1" },
+    { "id": "AC5.2.3", "status": "OK", "target": "BR29.1" },
+    { "id": "AC5.2.4", "status": "N/A", "target": "u2-accounts" }
+  ],
+  "reverse": [
+    { "id": "BR29.3", "status": "N/A", "target": "S-07 の最初に出す単品の決まり（Q1）。FR9.1 の画面の動き" }
+  ]
+}

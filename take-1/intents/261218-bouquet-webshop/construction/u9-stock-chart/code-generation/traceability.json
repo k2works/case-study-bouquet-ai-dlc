@@ -1,0 +1,158 @@
+{
+  "stage": "code-generation",
+  "unit": "u9-stock-chart",
+  "upstream_ids": [
+    "AC4.8.1",
+    "AC4.8.2",
+    "BR39.1",
+    "BR39.2",
+    "BR39.3",
+    "BR39.4",
+    "BR39.5",
+    "BR39.6",
+    "BR39.7",
+    "NFR1.44",
+    "NFR1.45",
+    "NFR1.46",
+    "NFR2.29",
+    "NFR2.30",
+    "NFR2.31",
+    "NFR2.32",
+    "NFR3.9",
+    "NFR5.49",
+    "NFR5.50",
+    "NFR8.71",
+    "NFR11.25",
+    "NFR11.26",
+    "NFR1.31",
+    "NFR1.32",
+    "NFR1.33"
+  ],
+  "coverage": [
+    {
+      "id": "AC4.8.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/StockChartScreenTest.java"
+    },
+    {
+      "id": "AC4.8.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/StockChartScreenTest.java"
+    },
+    {
+      "id": "BR39.1",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/staffconsole/StockChartTest.java"
+    },
+    {
+      "id": "BR39.2",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/staffconsole/ProjectionChartTest.java"
+    },
+    {
+      "id": "BR39.3",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/staffconsole/ChartScaleTest.java"
+    },
+    {
+      "id": "BR39.4",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/staffconsole/StockChartTest.java"
+    },
+    {
+      "id": "BR39.5",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/staffconsole/ChartSummaryTest.java"
+    },
+    {
+      "id": "BR39.6",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/staffconsole/ProjectionChartTest.java"
+    },
+    {
+      "id": "BR39.7",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/StockChartScreenTest.java"
+    },
+    {
+      "id": "NFR1.44",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/SpeedTest.java"
+    },
+    {
+      "id": "NFR1.45",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/SpeedTest.java"
+    },
+    {
+      "id": "NFR1.46",
+      "status": "N/A",
+      "target": "u9-stock-chart（20 人の負荷は Build and Test で U6 と合わせて行う）"
+    },
+    {
+      "id": "NFR2.29",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/StockChartScreenTest.java"
+    },
+    {
+      "id": "NFR2.30",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/StockChartScreenTest.java"
+    },
+    {
+      "id": "NFR2.31",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/StockChartScreenTest.java"
+    },
+    {
+      "id": "NFR2.32",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/StockChartScreenTest.java"
+    },
+    {
+      "id": "NFR3.9",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/StockChartScreenTest.java"
+    },
+    {
+      "id": "NFR5.49",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/staffconsole/StockChartTest.java"
+    },
+    {
+      "id": "NFR5.50",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/StockChartScreenTest.java"
+    },
+    {
+      "id": "NFR8.71",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/staffconsole/ProjectionChartTest.java"
+    },
+    {
+      "id": "NFR11.25",
+      "status": "OK",
+      "target": "apps/bouquet/src/test/java/com/bouquet/SourceRulesTest.java"
+    },
+    {
+      "id": "NFR11.26",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/StockChartScreenTest.java"
+    },
+    {
+      "id": "NFR1.31",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/SpeedTest.java"
+    },
+    {
+      "id": "NFR1.32",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/SpeedTest.java"
+    },
+    {
+      "id": "NFR1.33",
+      "status": "OK",
+      "target": "apps/bouquet/src/e2eTest/java/com/bouquet/SpeedTest.java"
+    }
+  ]
+}

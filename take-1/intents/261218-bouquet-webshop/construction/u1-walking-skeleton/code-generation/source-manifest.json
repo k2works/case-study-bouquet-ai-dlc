@@ -1,0 +1,652 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-walking-skeleton",
+  "version": 1,
+  "writes": [
+    {
+      "path": ".github/workflows/bouquet-ci.yml"
+    },
+    {
+      "path": "apps/bouquet/.env.example"
+    },
+    {
+      "path": "apps/bouquet/.gitignore"
+    },
+    {
+      "path": "apps/bouquet/.gitkeep"
+    },
+    {
+      "path": "apps/bouquet/.prettierrc.json"
+    },
+    {
+      "path": "apps/bouquet/README.md"
+    },
+    {
+      "path": "apps/bouquet/build.gradle.kts"
+    },
+    {
+      "path": "apps/bouquet/buildscript-gradle.lockfile"
+    },
+    {
+      "path": "apps/bouquet/compose.yaml"
+    },
+    {
+      "path": "apps/bouquet/config/checkstyle/checkstyle.xml"
+    },
+    {
+      "path": "apps/bouquet/eslint.config.js"
+    },
+    {
+      "path": "apps/bouquet/gradle.lockfile"
+    },
+    {
+      "path": "apps/bouquet/gradle.properties"
+    },
+    {
+      "path": "apps/bouquet/gradle/libs.versions.toml"
+    },
+    {
+      "path": "apps/bouquet/gradle/wrapper/gradle-wrapper.jar"
+    },
+    {
+      "path": "apps/bouquet/gradle/wrapper/gradle-wrapper.properties"
+    },
+    {
+      "path": "apps/bouquet/gradlew"
+    },
+    {
+      "path": "apps/bouquet/gradlew.bat"
+    },
+    {
+      "path": "apps/bouquet/package-lock.json"
+    },
+    {
+      "path": "apps/bouquet/package.json"
+    },
+    {
+      "path": "apps/bouquet/settings-gradle.lockfile"
+    },
+    {
+      "path": "apps/bouquet/settings.gradle.kts"
+    },
+    {
+      "path": "apps/bouquet/src/e2eTest/java/com/bouquet/AccessTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/e2eTest/java/com/bouquet/AccessibilityTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/e2eTest/java/com/bouquet/BrowserTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/e2eTest/java/com/bouquet/Hands.java"
+    },
+    {
+      "path": "apps/bouquet/src/e2eTest/java/com/bouquet/MainFlowTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/e2eTest/java/com/bouquet/ScreenBehaviorTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/e2eTest/java/com/bouquet/SpeedTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/BouquetApplication.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/internal/AccountsPartsService.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/internal/AccountsScreenService.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/internal/Customer.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/internal/CustomerRepository.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/internal/EmailAddress.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/internal/LoginSession.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/internal/LoginSessionStore.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/internal/PasswordHasher.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/internal/PasswordRule.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/internal/SessionTokens.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/internal/StaffMember.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/internal/StaffMemberRepository.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/internal/StaffSeeder.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/package-info.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/parts/CustomerContact.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/parts/CustomerContacts.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/parts/Operator.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/parts/OperatorCheck.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/parts/Requirement.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/parts/package-info.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/screen/AccountsScreen.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/screen/Credentials.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/screen/CustomerRegistration.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/screen/LoginTicket.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/screen/OperatorView.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/accounts/screen/package-info.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/BouquetSnapshot.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/SaleStatus.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/internal/Bouquet.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/internal/BouquetComponent.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/internal/BouquetRepository.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/internal/CatalogPartsService.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/internal/CatalogReader.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/internal/CatalogScreenService.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/internal/Item.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/internal/ItemRepository.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/package-info.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/parts/BouquetForOrder.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/parts/CatalogParts.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/parts/OrderingTerms.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/parts/UsablePeriod.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/parts/package-info.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/screen/BouquetRegistration.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/screen/CatalogScreen.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/screen/ItemRegistration.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/screen/ItemView.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/catalog/screen/package-info.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/internal/CustomerOrder.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/internal/CustomerOrderComponent.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/internal/CustomerOrderRepository.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/internal/OrderChannel.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/internal/OrderSubmission.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/internal/OrderSubmissionStore.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/internal/OrderingScreenService.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/package-info.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/screen/OrderDraft.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/screen/OrderEntry.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/screen/OrderListRow.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/screen/OrderNumber.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/screen/OrderStatus.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/screen/OrderingScreen.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/screen/OwnOrder.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/screen/PlacedOrder.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/screen/Recipient.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/screen/SubmissionKey.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/ordering/screen/package-info.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/shared/Entrance.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/shared/EventLog.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/shared/FieldError.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/shared/FieldReason.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/shared/InputCheck.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/shared/JapanClock.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/shared/Limits.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/shared/OperatorKind.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/shared/RefusalReason.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/shared/Result.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/shared/Role.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/shared/SessionToken.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/shared/SetupException.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/shared/UnguessableValue.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/shared/package-info.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/BouquetRows.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/BouquetsController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/ItemChoices.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/ItemsController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/MenuItem.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/OrdersController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/StaffLoginController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/StaffMenu.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/StaffPages.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/package-info.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/storefront/BouquetChoice.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/storefront/CustomerLoginController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/storefront/OrderController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/storefront/ProductsController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/storefront/StorefrontPages.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/storefront/Visitor.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/storefront/package-info.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/web/Alert.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/web/AllowedAddresses.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/web/CookieSettings.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/web/DisplayText.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/web/ErrorPageController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/web/FormInput.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/web/HealthController.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/web/LoginCookies.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/web/MissingSettingFailureAnalyzer.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/web/Pages.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/web/RequestLogFilter.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/web/ResponseHeaders.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/web/SetupFailureAnalyzer.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/web/ShopContact.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/web/WebSecurityConfiguration.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/java/com/bouquet/web/package-info.java"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/META-INF/spring.factories"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/application-dev.yml"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/application.yml"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/db/migration/V1__accounts.sql"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/db/migration/V2__catalog.sql"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/db/migration/V3__ordering.sql"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/logback-spring.xml"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/static/app.css"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/static/app.js"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/staff/bouquet-form.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/staff/frame.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/staff/item-form.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/staff/items.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/staff/login.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/staff/orders.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/staff/unavailable.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/storefront/frame.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/storefront/login.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/storefront/order-confirmation.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/storefront/order-done.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/storefront/order-input.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/storefront/parts.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/storefront/products.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/storefront/register.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/web/parts.html"
+    },
+    {
+      "path": "apps/bouquet/src/main/resources/templates/web/problem.html"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/BouquetApplicationTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/FaultTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/MigrationTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/ModuleBoundaryTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/OutageTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/PermissionTableTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/PrivacyTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/ScreenTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/SeedCommandTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/SourceRulesTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/accounts/AccountsSchemaTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/accounts/AccountsScreenTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/accounts/OperatorCheckTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/AccountsStoreTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/PasswordHasherTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/SessionTokensTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/accounts/internal/StaffSeederTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/catalog/CatalogSchemaTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/catalog/internal/CatalogRulesTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/catalog/internal/CatalogStoreTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/catalog/internal/ItemTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/ordering/OrderingSchemaTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/OrderingRulesTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/ordering/internal/OrderingStoreTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/ordering/screen/OrderNumberTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/shared/EntranceTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/shared/InputCheckTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/shared/JapanClockTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/shared/ResultTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/testing/BrokenInsert.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/testing/Concurrently.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/testing/DatabaseTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/testing/HttpBrowser.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/testing/QueryCounter.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/testing/RunningShop.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/testing/TestAccounts.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/testing/TestClock.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/testing/TestPostgres.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/testing/TestShop.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/web/StartupSettingsTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/java/com/bouquet/web/WebSecurityTest.java"
+    },
+    {
+      "path": "apps/bouquet/src/test/resources/application-test.yml"
+    },
+    {
+      "path": "docs/operation/bouquet/index.md"
+    },
+    {
+      "path": "docs/operation/bouquet/アプリケーション開発環境セットアップ手順書.md"
+    },
+    {
+      "path": "mkdocs.yml"
+    }
+  ]
+}

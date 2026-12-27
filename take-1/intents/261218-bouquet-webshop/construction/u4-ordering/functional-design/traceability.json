@@ -1,0 +1,52 @@
+{
+  "stage": "functional-design",
+  "unit": "u4-ordering",
+  "upstream_ids": [
+    "AC1.2.1", "AC1.2.2", "AC1.2.3",
+    "AC2.4.1", "AC2.4.2", "AC2.4.3", "AC2.4.4", "AC2.4.5", "AC2.4.6", "AC2.4.7",
+    "AC2.5.1", "AC2.5.2", "AC2.5.3", "AC2.5.4", "AC2.5.5", "AC2.5.6",
+    "AC3.1.1", "AC3.1.2", "AC3.1.3", "AC3.1.4", "AC3.1.5",
+    "AC3.2.1", "AC3.2.2",
+    "AC3.3.1", "AC3.3.2", "AC3.3.3", "AC3.3.4", "AC3.3.5",
+    "AC5.2.1", "AC5.2.2", "AC5.2.3", "AC5.2.4"
+  ],
+  "coverage": [
+    { "id": "AC1.2.1", "status": "OK", "target": "BR17.1, BR17.3" },
+    { "id": "AC1.2.2", "status": "N/A", "target": "u5-inventory" },
+    { "id": "AC1.2.3", "status": "N/A", "target": "u3-catalog" },
+    { "id": "AC2.4.1", "status": "OK", "target": "BR17.1, BR17.4" },
+    { "id": "AC2.4.2", "status": "OK", "target": "BR17.1, BR17.2" },
+    { "id": "AC2.4.3", "status": "OK", "target": "BR17.1, BR17.2" },
+    { "id": "AC2.4.4", "status": "OK", "target": "BR17.2" },
+    { "id": "AC2.4.5", "status": "OK", "target": "BR17.2" },
+    { "id": "AC2.4.6", "status": "N/A", "target": "u1-walking-skeleton" },
+    { "id": "AC2.4.7", "status": "OK", "target": "BR17.2" },
+    { "id": "AC2.5.1", "status": "N/A", "target": "u1-walking-skeleton" },
+    { "id": "AC2.5.2", "status": "OK", "target": "BR18.1, BR18.2" },
+    { "id": "AC2.5.3", "status": "OK", "target": "BR18.3, BR15.2" },
+    { "id": "AC2.5.4", "status": "OK", "target": "BR18.3, BR17.1" },
+    { "id": "AC2.5.5", "status": "OK", "target": "BR18.5" },
+    { "id": "AC2.5.6", "status": "OK", "target": "BR18.6, BR18.7" },
+    { "id": "AC3.1.1", "status": "N/A", "target": "u1-walking-skeleton" },
+    { "id": "AC3.1.2", "status": "OK", "target": "BR19.2" },
+    { "id": "AC3.1.3", "status": "OK", "target": "BR19.4" },
+    { "id": "AC3.1.4", "status": "OK", "target": "BR19.1, BR19.3" },
+    { "id": "AC3.1.5", "status": "OK", "target": "BR19.2" },
+    { "id": "AC3.2.1", "status": "OK", "target": "BR20.1" },
+    { "id": "AC3.2.2", "status": "OK", "target": "BR20.1" },
+    { "id": "AC3.3.1", "status": "OK", "target": "BR21.1, BR21.2, BR21.3" },
+    { "id": "AC3.3.2", "status": "OK", "target": "BR21.1" },
+    { "id": "AC3.3.3", "status": "OK", "target": "BR20.2, BR21.2" },
+    { "id": "AC3.3.4", "status": "OK", "target": "BR22.1" },
+    { "id": "AC3.3.5", "status": "OK", "target": "BR21.4, BR23.3" },
+    { "id": "AC5.2.1", "status": "OK", "target": "BR23.3" },
+    { "id": "AC5.2.2", "status": "OK", "target": "BR23.3" },
+    { "id": "AC5.2.3", "status": "OK", "target": "BR23.3" },
+    { "id": "AC5.2.4", "status": "OK", "target": "BR23.2" }
+  ],
+  "reverse": [
+    { "id": "BR18.4", "status": "N/A", "target": "契約 C4。断られた確定のあと、同じ番号でやり直せるための決まり（AC2.5.3、AC2.5.4 の続き）" },
+    { "id": "BR19.3", "status": "N/A", "target": "オーナーが Q1 で決めた、一覧のページ分け。NFR1 の 2 秒以内を、約 9,000 件の状態で守るため" },
+    { "id": "BR23.1", "status": "N/A", "target": "オーナーが Q2 で決めた、取り消した受注を得意先が開いたときの表示（FR4.8、FR6.3）" }
+  ]
+}

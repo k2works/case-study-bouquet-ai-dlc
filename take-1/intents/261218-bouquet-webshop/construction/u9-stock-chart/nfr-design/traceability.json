@@ -1,0 +1,104 @@
+{
+  "stage": "nfr-design",
+  "unit": "u9-stock-chart",
+  "upstream_ids": [
+    "NFR1.44",
+    "NFR1.31",
+    "NFR1.32",
+    "NFR1.45",
+    "NFR1.46",
+    "NFR1.33",
+    "NFR2.29",
+    "NFR2.30",
+    "NFR2.31",
+    "NFR2.32",
+    "NFR3.9",
+    "NFR5.49",
+    "NFR5.50",
+    "NFR8.71",
+    "NFR11.25",
+    "NFR11.26"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.44",
+      "status": "OK",
+      "target": "performance-design.md"
+    },
+    {
+      "id": "NFR1.31",
+      "status": "OK",
+      "target": "performance-design.md"
+    },
+    {
+      "id": "NFR1.32",
+      "status": "OK",
+      "target": "performance-design.md"
+    },
+    {
+      "id": "NFR1.45",
+      "status": "OK",
+      "target": "performance-design.md"
+    },
+    {
+      "id": "NFR1.46",
+      "status": "OK",
+      "target": "performance-design.md"
+    },
+    {
+      "id": "NFR1.33",
+      "status": "OK",
+      "target": "performance-design.md"
+    },
+    {
+      "id": "NFR2.29",
+      "status": "OK",
+      "target": "performance-design.md"
+    },
+    {
+      "id": "NFR2.30",
+      "status": "OK",
+      "target": "performance-design.md"
+    },
+    {
+      "id": "NFR2.31",
+      "status": "OK",
+      "target": "performance-design.md"
+    },
+    {
+      "id": "NFR2.32",
+      "status": "OK",
+      "target": "performance-design.md"
+    },
+    {
+      "id": "NFR3.9",
+      "status": "OK",
+      "target": "performance-design.md"
+    },
+    {
+      "id": "NFR5.49",
+      "status": "OK",
+      "target": "security-design.md"
+    },
+    {
+      "id": "NFR5.50",
+      "status": "OK",
+      "target": "security-design.md"
+    },
+    {
+      "id": "NFR8.71",
+      "status": "OK",
+      "target": "logical-components.md"
+    },
+    {
+      "id": "NFR11.25",
+      "status": "OK",
+      "target": "logical-components.md"
+    },
+    {
+      "id": "NFR11.26",
+      "status": "OK",
+      "target": "logical-components.md"
+    }
+  ]
+}

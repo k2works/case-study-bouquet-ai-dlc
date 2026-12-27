@@ -1,0 +1,22 @@
+{
+  "stage": "functional-design",
+  "unit": "u8-phone-order",
+  "upstream_ids": ["AC3.4.1", "AC3.4.2", "AC3.4.3", "AC3.4.4", "AC3.4.5", "AC3.4.6", "AC3.4.7", "AC5.2.1", "AC5.2.2", "AC5.2.3", "AC5.2.4"],
+  "coverage": [
+    { "id": "AC3.4.1", "status": "OK", "target": "BR38.6, BR38.7" },
+    { "id": "AC3.4.2", "status": "OK", "target": "BR38.3" },
+    { "id": "AC3.4.3", "status": "OK", "target": "BR38.2" },
+    { "id": "AC3.4.4", "status": "OK", "target": "BR38.4" },
+    { "id": "AC3.4.5", "status": "OK", "target": "BR38.3" },
+    { "id": "AC3.4.6", "status": "OK", "target": "BR38.4" },
+    { "id": "AC3.4.7", "status": "N/A", "target": "u7-operations-tools" },
+    { "id": "AC5.2.1", "status": "OK", "target": "BR38.1" },
+    { "id": "AC5.2.2", "status": "OK", "target": "BR38.1" },
+    { "id": "AC5.2.3", "status": "OK", "target": "BR38.1" },
+    { "id": "AC5.2.4", "status": "OK", "target": "BR38.1" }
+  ],
+  "reverse": [
+    { "id": "BR38.5", "status": "N/A", "target": "FR4.7 と契約 C4 の二重の確定の防止を、電話注文にも当てはめる決まり（Q1）" },
+    { "id": "BR38.8", "status": "N/A", "target": "AC3.4.7 は U7 が作る。U8 の受注が U7 の消去の対象になることの確かめ" }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u3-catalog",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.12, NFR1.13, NFR1.14, NFR1.15, NFR1.16（20 人、90 日分の負荷テストは Build and Test）" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.8, NFR2.9, NFR2.10, NFR2.11" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.4（Chrome、Safari、Edge での確認は Build and Test）" },
+    { "id": "NFR4", "status": "N/A", "target": "U2 のログインの仕組みをそのまま使い、U3 では認証を変えない" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.14, NFR5.15, NFR5.16, NFR5.17, NFR5.18, NFR5.19, NFR5.20" },
+    { "id": "NFR6", "status": "OK", "target": "NFR6.10" },
+    { "id": "NFR7", "status": "N/A", "target": "U3 は個人情報を保存しない。消去の道具は U7" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.15, NFR8.16, NFR8.17, NFR8.18, NFR8.19, NFR8.20, NFR8.21, NFR8.22, NFR8.23, NFR8.24" },
+    { "id": "NFR9", "status": "OK", "target": "NFR9.4" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.9, NFR10.10, NFR10.11, NFR10.12" },
+    { "id": "NFR11", "status": "OK", "target": "NFR11.8, NFR11.9" }
+  ]
+}

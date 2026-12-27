@@ -1,0 +1,23 @@
+{
+  "stage": "code-generation",
+  "unit": "u9-stock-chart",
+  "version": 1,
+  "writes": [
+    { "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/ChartScale.java" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/StockChart.java" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/ChartSummary.java" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/ChartText.java" },
+    { "path": "apps/bouquet/src/main/java/com/bouquet/staffconsole/ProjectionController.java" },
+    { "path": "apps/bouquet/src/main/resources/templates/staff/projection.html" },
+    { "path": "apps/bouquet/src/main/resources/static/app.css" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/staffconsole/ChartScaleTest.java" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/staffconsole/StockChartTest.java" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/staffconsole/ChartSummaryTest.java" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/staffconsole/ProjectionChartTest.java" },
+    { "path": "apps/bouquet/src/test/java/com/bouquet/SourceRulesTest.java" },
+    { "path": "apps/bouquet/src/e2eTest/java/com/bouquet/StockChartScreenTest.java" },
+    { "path": "apps/bouquet/src/e2eTest/java/com/bouquet/SpeedTest.java" },
+    { "path": "docs/operation/bouquet/アプリケーション開発環境セットアップ手順書.md" },
+    { "path": "docs/operation/bouquet/index.md" }
+  ]
+}

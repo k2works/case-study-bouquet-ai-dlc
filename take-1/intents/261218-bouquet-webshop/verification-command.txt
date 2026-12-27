@@ -1,0 +1,1 @@
+apps/bouquet/gradlew -p apps/bouquet verifyAll --no-build-cache --rerun-tasks
