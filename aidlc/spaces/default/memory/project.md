@@ -98,3 +98,4 @@
 
 <!-- Project-specific corrections from human feedback. -->
 <!-- Format: NEVER/ALWAYS [behavior] (learned [date]) -->
+- デモ環境に限り、依頼者の指示（2026-12-26）で、「最初の版は開発用の PC だけで動かす」の例外として、架空のデータだけのデモ用アプリを Heroku（Eco と Heroku Postgres Essential）に配備してよい。契約と請求の確認、Heroku の API キーの登録は依頼者が行い、AI は鍵の値を扱わない。それ以外の配置は引き続き行わない (learned 2026-12-26)

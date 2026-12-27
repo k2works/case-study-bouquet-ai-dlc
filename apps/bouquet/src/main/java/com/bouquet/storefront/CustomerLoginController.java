@@ -9,6 +9,7 @@ import com.bouquet.accounts.screen.Credentials;
 import com.bouquet.accounts.screen.CustomerRegistration;
 import com.bouquet.accounts.screen.LoginTicket;
 import com.bouquet.catalog.BouquetSnapshot;
+import com.bouquet.shared.DemoLogin;
 import com.bouquet.shared.Result;
 import com.bouquet.shared.SessionToken;
 import com.bouquet.web.AccountField;
@@ -21,7 +22,9 @@ import com.bouquet.web.ReturnAddress;
 import com.bouquet.web.ReturnAddresses;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Controller;
+import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -38,11 +41,17 @@ class CustomerLoginController {
   private final StorefrontPages pages;
   private final AccountsScreen accounts;
   private final LoginCookies cookies;
+  private final ObjectProvider<DemoLogin> demoLogin;
 
-  CustomerLoginController(StorefrontPages pages, AccountsScreen accounts, LoginCookies cookies) {
+  CustomerLoginController(
+      StorefrontPages pages,
+      AccountsScreen accounts,
+      LoginCookies cookies,
+      ObjectProvider<DemoLogin> demoLogin) {
     this.pages = pages;
     this.accounts = accounts;
     this.cookies = cookies;
+    this.demoLogin = demoLogin;
   }
 
   @GetMapping("/login")
@@ -50,11 +59,22 @@ class CustomerLoginController {
     FormInput sent = FormInput.of(query);
     BouquetChoice choice = BouquetChoice.in(returnIn(sent));
     Result<BouquetSnapshot> bouquet = chosenBouquet(choice);
-    return bouquet instanceof Result.Failed
-        ? Pages.failure()
-        : form(LOGIN, returnIn(sent), FormInput.empty())
+    if (bouquet instanceof Result.Failed) {
+      return Pages.failure();
+    }
+    ModelAndView screen =
+        form(LOGIN, returnIn(sent), FormInput.empty())
             .addObject("bouquetName", nameOf(bouquet))
             .addObject("notice", LoginNotice.textOf(sent.get(LoginNotice.PARAMETER)));
+    // デモ起動のときだけ、架空の得意先のログイン名とパスワードを入れておく
+    demoLogin.ifAvailable(demo -> {
+      MultiValueMap<String, String> filled = new LinkedMultiValueMap<>();
+      filled.add("email", demo.customerEmail());
+      screen
+          .addObject("form", FormInput.of(filled))
+          .addObject("demoPassword", demo.customerPassword());
+    });
+    return screen;
   }
 
   @PostMapping("/login")

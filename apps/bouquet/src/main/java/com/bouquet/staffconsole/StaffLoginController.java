@@ -3,6 +3,7 @@ package com.bouquet.staffconsole;
 import com.bouquet.accounts.screen.AccountsScreen;
 import com.bouquet.accounts.screen.Credentials;
 import com.bouquet.accounts.screen.LoginTicket;
+import com.bouquet.shared.DemoLogin;
 import com.bouquet.shared.Result;
 import com.bouquet.shared.SessionToken;
 import com.bouquet.web.AccountField;
@@ -15,7 +16,9 @@ import com.bouquet.web.ReturnAddress;
 import com.bouquet.web.ReturnAddresses;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Controller;
+import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,18 +32,32 @@ class StaffLoginController {
   private final StaffPages pages;
   private final AccountsScreen accounts;
   private final LoginCookies cookies;
+  private final ObjectProvider<DemoLogin> demoLogin;
 
-  StaffLoginController(StaffPages pages, AccountsScreen accounts, LoginCookies cookies) {
+  StaffLoginController(
+      StaffPages pages,
+      AccountsScreen accounts,
+      LoginCookies cookies,
+      ObjectProvider<DemoLogin> demoLogin) {
     this.pages = pages;
     this.accounts = accounts;
     this.cookies = cookies;
+    this.demoLogin = demoLogin;
   }
 
   @GetMapping("/staff/login")
   ModelAndView login(@RequestParam MultiValueMap<String, String> query) {
     FormInput sent = FormInput.of(query);
-    return form(returnIn(sent), FormInput.empty())
-        .addObject("notice", LoginNotice.textOf(sent.get(LoginNotice.PARAMETER)));
+    ModelAndView screen =
+        form(returnIn(sent), FormInput.empty())
+            .addObject("notice", LoginNotice.textOf(sent.get(LoginNotice.PARAMETER)));
+    // デモ起動のときだけ、架空のスタッフのログイン名とパスワードを入れておく
+    demoLogin.ifAvailable(demo -> {
+      MultiValueMap<String, String> filled = new LinkedMultiValueMap<>();
+      filled.add("email", demo.email());
+      screen.addObject("form", FormInput.of(filled)).addObject("demoPassword", demo.password());
+    });
+    return screen;
   }
 
   /** 成功なら、戻り先か、使える最初の画面へ進みます（BR10.6、BR6.2）。 */

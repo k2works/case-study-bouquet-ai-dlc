@@ -1,0 +1,13 @@
+# デモ環境（Heroku など）で動かすときの設定です。架空のデータだけを置きます。
+# データベースの場所は、置き場所の環境変数（SPRING_DATASOURCE_URL など）から渡されます。
+bouquet:
+  cookies:
+    # 公開のアドレスは https なので、Cookie に Secure を付けたままにします
+    secure: true
+
+server:
+  # 置き場所が決める番号（PORT）で、外から受け付けます
+  address: 0.0.0.0
+  port: ${PORT:8080}
+  # 置き場所の入口（Heroku のルーター）が付けた、https かどうかの見出しを信じます
+  forward-headers-strategy: framework

@@ -1,0 +1,7 @@
+.gradle
+build
+target
+var
+var-demo
+node_modules
+.env.local

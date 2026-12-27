@@ -89,6 +89,7 @@ nav:
       - bouquet:
           - 概要: operation/bouquet/index.md
           - アプリケーション開発環境セットアップ手順書: operation/bouquet/アプリケーション開発環境セットアップ手順書.md
+          - デモ環境セットアップ手順書: operation/bouquet/デモ環境セットアップ手順書.md
   - レビュー:
       - 概要: review/index.md
       - bouquet:
