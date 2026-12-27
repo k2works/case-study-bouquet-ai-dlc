@@ -4,7 +4,9 @@ name: verify
 
 on:
   push:
-    branches: [pure-aidlc]
+    branches: [pure-aidlc, take-3]
+  # デモ環境へ配備し直すときに、手で動かす。
+  workflow_dispatch:
 
 # 新しい push があっても前の確認を止めない。どの push で壊れたかを分かるようにするため、
 # 待つ列を 1 つに限る concurrency も使わない。
@@ -109,3 +111,74 @@ jobs:
           jq -r '.[] | [.name, .version, .ids, .score] | @tsv' "$RUNNER_TEMP/found.json"
           # 7.0 以上（高い、重大）で失敗にする。点数のない問題は、低いと決めつけずに失敗にする。
           jq -e 'all(.score != "" and (.score | tonumber) < 7)' "$RUNNER_TEMP/found.json"
+
+  # 架空のデータだけのデモ環境（Heroku）へ配備する。verify が通った take-3 の push と、手で動かしたときだけ動く。
+  # 最初の版は PC の中だけで動かす決まりの例外（docs/デモ環境セットアップ手順書.md、project.md の Corrections）。
+  deploy-demo:
+    name: デモ環境へ配備する
+    needs: verify
+    if: ${{ github.ref == 'refs/heads/take-3' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # 配備できるブランチを take-3 だけにした Environment（demo-take3）。secret HEROKU_API_KEY と、変数 HEROKU_APP を持つ。
+    environment: demo-take3
+    # 配備どうしは 1 つずつ動かす。release の途中で止めない。
+    concurrency:
+      group: deploy-demo
+      cancel-in-progress: false
+    env:
+      HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+      HEROKU_APP: ${{ vars.HEROKU_APP }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+          cache-dependency-path: "*.lockfile"
+
+      - name: 設定を確かめる
+        run: |
+          test -n "$HEROKU_API_KEY" || { echo "secret HEROKU_API_KEY が空です"; exit 1; }
+          test -n "$HEROKU_APP" || { echo "変数 HEROKU_APP が空です"; exit 1; }
+
+      - name: 入れ物に入れるファイル（jar と、使い手を除いた表の変更）を作る
+        run: ./gradlew --console=plain demoFiles -PappVersion="demo-${GITHUB_SHA::7}"
+
+      - name: Heroku の Container Registry にログインする
+        run: echo "$HEROKU_API_KEY" | docker login --username=_ --password-stdin registry.heroku.com
+
+      # Heroku は Docker v2 の manifest だけを受けるので、oci-mediatypes=false、provenance と sbom なしで作る。
+      - name: デモの入れ物を作って送る
+        run: |
+          docker buildx build . \
+            --file Dockerfile.demo \
+            --platform linux/amd64 \
+            --provenance=false --sbom=false \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --output "type=image,name=registry.heroku.com/${HEROKU_APP}/web,oci-mediatypes=false,push=true"
+
+      - name: release する
+        run: |
+          npm install --global heroku
+          heroku container:release web -a "$HEROKU_APP"
+          heroku ps:type web=eco -a "$HEROKU_APP"
+
+      - name: デモを確かめる。起動しなければ、直前の release に戻す
+        run: |
+          url="$(heroku apps:info -a "$HEROKU_APP" --json | python3 -c 'import sys,json; print(json.load(sys.stdin)["app"]["web_url"])')"
+          ok=0
+          for i in $(seq 1 30); do
+            code="$(curl -s -o page.html -w '%{http_code}' "${url}login" || true)"
+            if [ "$code" = "200" ] && grep -q 'value="demo"' page.html; then ok=1; break; fi
+            sleep 10
+          done
+          if [ "$ok" != "1" ]; then
+            echo "デモが起動しなかったため、直前の release に戻します"
+            heroku rollback -a "$HEROKU_APP" || true
+            exit 1
+          fi
+          echo "デモを確かめました: ${url}login"

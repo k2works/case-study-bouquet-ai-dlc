@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.lang.reflect.Proxy;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -92,5 +93,16 @@ class WebPartsTest {
 
     assertThat(signal.kind()).isEqualTo(CommonFailure.NOT_FOUND);
     assertThat(signal.getMessage()).isEqualTo("NOT_FOUND");
+  }
+
+  @Test
+  @DisplayName("localhost のほかは、デモ環境が足した末尾のときだけ受ける")
+  void acceptsOnlyLocalHostsUnlessSuffixesAreGiven() {
+    var plain = new EntryFilter(null, List.of());
+    var demo = new EntryFilter(null, List.of(), List.of(".herokuapp.com"));
+    assertThat(plain.isKnownHost("localhost")).isTrue();
+    assertThat(plain.isKnownHost("x.herokuapp.com")).isFalse();
+    assertThat(demo.isKnownHost("x.herokuapp.com")).isTrue();
+    assertThat(demo.isKnownHost("evil.example.com")).isFalse();
   }
 }

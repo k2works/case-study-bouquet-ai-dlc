@@ -1,0 +1,18 @@
+# デモ環境（Heroku Container Registry）用の入れ物。架空のデータだけで動く。
+# jar と、使い手を除いた表の変更は ./gradlew demoFiles が先に作る（CI の deploy-demo ジョブも同じ）。通常の入れ物（Dockerfile）とは別。
+FROM eclipse-temurin:25-jre-noble
+
+WORKDIR /app
+COPY build/libs/bouquet.jar bouquet.jar
+# Heroku Postgres の使い手は 1 つで、使い手を作れない。使い手の作成と権限を除いた表の変更を使う。
+COPY build/demo-migration migration
+COPY docker/demo/entrypoint.sh entrypoint.sh
+RUN chmod 555 entrypoint.sh
+
+USER 10001:10001
+
+# demo のプロファイルで、起動のたびに架空のデータから作り直す。待ち受ける番号は、置き場所の PORT から読む。
+ENV SPRING_PROFILES_ACTIVE=demo
+# Eco dyno（メモリ 512 MB）に収める。
+ENV JAVA_TOOL_OPTIONS="-Xmx300m -XX:+UseSerialGC -Xss512k -XX:ReservedCodeCacheSize=64m -XX:MaxMetaspaceSize=192m -Dbouquet.migration.locations=filesystem:/app/migration -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8"
+ENTRYPOINT ["/app/entrypoint.sh"]

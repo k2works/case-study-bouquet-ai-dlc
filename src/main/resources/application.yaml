@@ -60,6 +60,8 @@ bouquet:
   database:
     url: ${DB_URL:}
     user: app
+    # 使い手の名前を、置き場所に決められるときだけ指定する（デモ環境）。空なら、役目で決まる名前を使う。
+    login: ${DB_LOGIN:}
     app-password: ${DB_APP_PASSWORD:}
     owner-password: ${DB_OWNER_PASSWORD:}
     # 表を変える命令だけが読む。控えを読む使い手のパスワードを、移行のたびに置き換える。

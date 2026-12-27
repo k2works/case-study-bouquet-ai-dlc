@@ -24,7 +24,9 @@ import org.springframework.context.annotation.Configuration;
   "bouquet.stockplanning",
   "bouquet.purchasing",
   "bouquet.ordering",
-  "bouquet.privacy"
+  "bouquet.privacy",
+  // デモ環境のための部品。プロファイル demo で画面を動かすときだけ働く。
+  "bouquet.demo"
 })
 public class BouquetApplication {
 

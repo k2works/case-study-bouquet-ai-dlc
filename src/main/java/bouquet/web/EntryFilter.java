@@ -27,10 +27,21 @@ public class EntryFilter extends OncePerRequestFilter {
 
   private final RequestLog requestLog;
   private final List<Area> areas;
+  private final List<String> hostSuffixes;
 
   public EntryFilter(RequestLog requestLog, List<Area> areas) {
+    this(requestLog, areas, List.of());
+  }
+
+  /** hostSuffixes は、localhost のほかに受ける宛先の末尾（デモ環境だけが設定する。例: .herokuapp.com）。 */
+  public EntryFilter(RequestLog requestLog, List<Area> areas, List<String> hostSuffixes) {
     this.requestLog = requestLog;
     this.areas = areas;
+    this.hostSuffixes = hostSuffixes;
+  }
+
+  boolean isKnownHost(String name) {
+    return HOSTS.contains(name) || hostSuffixes.stream().anyMatch(name::endsWith);
   }
 
   @Override
@@ -43,7 +54,7 @@ public class EntryFilter extends OncePerRequestFilter {
       SecurityHeaders.add(request, response);
       var area = areaOf(request);
       var refused =
-          HOSTS.contains(request.getServerName())
+          isKnownHost(request.getServerName())
               ? area.checkRequest(request)
               : CommonFailure.WRONG_HOST;
       if (refused != null) {

@@ -352,6 +352,44 @@ tasks.jar {
     enabled = false
 }
 
+// デモ環境（Heroku Postgres）の使い手は 1 つだけで、使い手を作れない。表の変更のうち、使い手の作成と権限（bouquet_app、bouquet_backup）だけを除いた写しを作る。
+// 通常の変更（src/main/resources/db/migration）は変えない。デモの入れ物だけが、この写しを使う。
+val demoMigrations = tasks.register("demoMigrations") {
+    description = "デモ環境の入れ物に入れる、使い手の作成と権限を除いた表の変更を作る"
+    group = "build"
+    val source = layout.projectDirectory.dir("src/main/resources/db/migration")
+    val target = layout.buildDirectory.dir("demo-migration")
+    inputs.dir(source)
+    outputs.dir(target)
+    doLast {
+        val out = target.get().asFile
+        out.deleteRecursively()
+        out.mkdirs()
+        val grants = Regex("(?m)^GRANT [^;]*TO bouquet_app;[ \\t]*\\r?\\n")
+        val passwordReset = Regex("(?s)-- 控えを読む使い手のパスワードを.*?\\n\\$\\$;?[ \\t]*(\\r?\\n)?")
+        val backupReader = Regex("(?s)-- 控えを読むだけの使い手.*?\\n\\$\\$;[ \\t]*\\r?\\n")
+        source.asFile.listFiles { file -> file.name.endsWith(".sql") }!!.sortedBy { it.name }.forEach { file ->
+            val text = file.readText().replace(grants, "").replace(backupReader, "").replace(passwordReset, "")
+            // 除ききれていなければ、気づかずに配備しない。
+            if (Regex("CREATE ROLE|pg_read_all_data|(?m)^\\s*GRANT .* TO bouquet_").containsMatchIn(text)) {
+                throw GradleException("${file.name}: 使い手の作成か権限が残っています。")
+            }
+            out.resolve(file.name).writeText(text)
+        }
+    }
+}
+
+// 結合テストが、この写しで表を作れることを確かめる。
+integrationTestTask {
+    dependsOn(demoMigrations)
+}
+
+tasks.register("demoFiles") {
+    description = "デモ環境の入れ物に入れるファイルを作る（jar と、使い手を除いた表の変更）"
+    group = "build"
+    dependsOn(tasks.bootJar, demoMigrations)
+}
+
 tasks.register("containerFiles") {
     description = "入れ物に入れるファイルを作る。./bouquet が使う"
     group = "build"

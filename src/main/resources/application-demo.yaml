@@ -1,0 +1,25 @@
+# デモ環境（Heroku など）で動かすときの設定。プロファイル demo（SPRING_PROFILES_ACTIVE=demo）のときだけ読む。
+# 架空のデータだけを置く。保存場所の場所と名前は、置き場所の環境変数（DATABASE_URL）から入れる（docker/demo/entrypoint.sh）。
+bouquet:
+  # 置き場所の一時のディスクは、起動のたびに消える。書ける場所に置く。
+  log-directory: ${java.io.tmpdir}/bouquet/logs
+  photo-directory: ${java.io.tmpdir}/bouquet/photos
+  ledger:
+    directory: ${java.io.tmpdir}/bouquet/ledger
+  backup:
+    directory: ${java.io.tmpdir}/bouquet/backups
+  web:
+    # 公開のアドレスは https なので、Cookie に Secure を付けたままにする。
+    secure-cookies: true
+    # 公開のアドレスは Heroku の名前。localhost のほかに、これで終わる宛先を受ける（デモだけ）。
+    host-suffixes: .herokuapp.com
+  database:
+    # 借り物の保存場所には、使い手が 1 つしかない。表を作る使い手と、ふだんの使い手を、これで兼ねる。
+    user: owner
+
+server:
+  # 置き場所が決める番号（PORT）で、外から受け付ける。
+  address: 0.0.0.0
+  port: ${PORT:8080}
+  # 置き場所の入口（Heroku のルーター）が付けた、https かどうかの見出しを信じる。
+  forward-headers-strategy: framework

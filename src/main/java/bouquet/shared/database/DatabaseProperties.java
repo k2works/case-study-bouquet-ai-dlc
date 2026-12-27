@@ -9,6 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * 保存場所の設定。
  *
  * @param user 動かす役目が使う使い手
+ * @param login 使い手の名前を決められない置き場所（デモ環境の借り物の保存場所）のための名前。空なら、役目で決まる名前を使う
  * @param appPassword DB_APP_PASSWORD
  * @param ownerPassword DB_OWNER_PASSWORD
  * @param startupWait 起動のとき、つながるまで待つ時間
@@ -18,6 +19,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record DatabaseProperties(
     String url,
     User user,
+    String login,
     String appPassword,
     String ownerPassword,
     Duration startupWait,
@@ -43,8 +45,9 @@ public record DatabaseProperties(
     if (!missing.isEmpty()) {
       throw new StartupException("起動の設定が足りません: " + String.join("、", missing));
     }
-    return new DatabaseSettings(
-        url, isOwner ? DatabaseSettings.OWNER : DatabaseSettings.APP, password);
+    var username =
+        !login.isBlank() ? login : isOwner ? DatabaseSettings.OWNER : DatabaseSettings.APP;
+    return new DatabaseSettings(url, username, password);
   }
 
   @Override

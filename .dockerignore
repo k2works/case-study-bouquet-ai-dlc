@@ -2,3 +2,5 @@
 *
 !build/libs/bouquet.jar
 !build/classes/java/healthCheck
+!build/demo-migration
+!docker/demo/entrypoint.sh

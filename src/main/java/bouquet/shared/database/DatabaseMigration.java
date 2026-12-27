@@ -22,6 +22,11 @@ public class DatabaseMigration {
   /** 置き換えの値を渡す環境変数の名前。 */
   public static final String BACKUP_PASSWORD_VARIABLE = "DB_BACKUP_PASSWORD";
 
+  /** 表の変更のファイルの場所を替える、システムプロパティの名前。デモ環境の入れ物だけが使う。 */
+  public static final String LOCATIONS_PROPERTY = "bouquet.migration.locations";
+
+  private static final String DEFAULT_LOCATIONS = "classpath:db/migration";
+
   private final @Nullable String backupPassword;
   private final Flyway flyway;
 
@@ -36,7 +41,7 @@ public class DatabaseMigration {
     var configuration =
         Flyway.configure()
             .dataSource(dataSource)
-            .locations("classpath:db/migration")
+            .locations(System.getProperty(LOCATIONS_PROPERTY, DEFAULT_LOCATIONS))
             // 保存場所のほうが新しいことは許す。前の版に戻しても起動できるようにするため（NFR14.2）。
             .ignoreMigrationPatterns("*:future")
             .cleanDisabled(true);

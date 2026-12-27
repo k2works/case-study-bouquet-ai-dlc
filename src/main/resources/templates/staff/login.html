@@ -9,13 +9,13 @@
     <input type="hidden" name="next" th:if="${next}" th:value="${next}">
     <div class="field">
       <label for="staffId">担当者ID (必須)</label>
-      <input id="staffId" name="staffId" type="text" th:value="${staffId}" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus data-testid="staff-id"
+      <input id="staffId" name="staffId" type="text" th:value="${#strings.isEmpty(staffId) and demoLogin != null ? demoLogin.staffId() : staffId}" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus data-testid="staff-id"
              th:attr="aria-invalid=${errors.of('staffId') != null ? 'true' : null}, aria-describedby=${errors.of('staffId') != null ? 'staffId-error' : null}">
       <div th:replace="~{staff/parts :: fieldError(${errors}, 'staffId')}"></div>
     </div>
     <div class="field">
       <label for="password">パスワード (必須)</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" required data-testid="password"
+      <input id="password" name="password" type="password" th:value="${demoLogin != null ? demoLogin.password() : null}" autocomplete="current-password" required data-testid="password"
              th:attr="aria-invalid=${errors.of('password') != null ? 'true' : null}, aria-describedby=${errors.of('password') != null ? 'password-error' : null}">
       <div th:replace="~{staff/parts :: fieldError(${errors}, 'password')}"></div>
     </div>

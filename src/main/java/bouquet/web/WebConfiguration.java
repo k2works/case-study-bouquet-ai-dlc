@@ -12,8 +12,15 @@ import org.springframework.core.Ordered;
 class WebConfiguration {
 
   @Bean
-  FilterRegistrationBean<EntryFilter> entryFilter(RequestLog requestLog, List<Area> areas) {
-    var registration = new FilterRegistrationBean<>(new EntryFilter(requestLog, areas));
+  FilterRegistrationBean<EntryFilter> entryFilter(
+      RequestLog requestLog,
+      List<Area> areas,
+      @org.springframework.beans.factory.annotation.Value("${bouquet.web.host-suffixes:}")
+          List<String> hostSuffixes) {
+    var registration =
+        new FilterRegistrationBean<>(
+            new EntryFilter(
+                requestLog, areas, hostSuffixes.stream().filter(s -> !s.isBlank()).toList()));
     registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
     return registration;
   }

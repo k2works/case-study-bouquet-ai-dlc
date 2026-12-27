@@ -760,22 +760,25 @@ class ArchitectureTest {
   @DisplayName("時計と起動で動く仕事は、決めた一覧のとおり。一覧にない仕事が増えたら失敗する（BR48.1）")
   void timerAndStartupJobsAreListed() {
     var found = new java.util.TreeSet<String>();
-    CLASSES.forEach(type -> {
-      type.getMethods().stream()
-          .filter(method ->
-              method.isAnnotatedWith("org.springframework.scheduling.annotation.Scheduled")
-                  || method.isAnnotatedWith("org.springframework.context.event.EventListener"))
-          .forEach(method -> found.add(type.getSimpleName() + "." + method.getName()));
-      if (type.isAssignableTo("org.springframework.context.SmartLifecycle")
-          || type.isAssignableTo("org.springframework.beans.factory.SmartInitializingSingleton")
-          || type.isAssignableTo("org.springframework.boot.ApplicationRunner")
-          || type.isAssignableTo("org.springframework.boot.CommandLineRunner")) {
-        found.add(type.getSimpleName() + "#lifecycle");
-      }
-      type.getMethods().stream()
-          .filter(method -> method.isAnnotatedWith("jakarta.annotation.PostConstruct"))
-          .forEach(method -> found.add(type.getSimpleName() + "." + method.getName()));
-    });
+    // bouquet.demo は、プロファイル demo（デモ環境）のときだけ作られる。通常の起動と休止の扱いには関わらないため、数えない。
+    CLASSES.stream()
+        .filter(type -> !type.getPackageName().equals("bouquet.demo"))
+        .forEach(type -> {
+          type.getMethods().stream()
+              .filter(method ->
+                  method.isAnnotatedWith("org.springframework.scheduling.annotation.Scheduled")
+                      || method.isAnnotatedWith("org.springframework.context.event.EventListener"))
+              .forEach(method -> found.add(type.getSimpleName() + "." + method.getName()));
+          if (type.isAssignableTo("org.springframework.context.SmartLifecycle")
+              || type.isAssignableTo("org.springframework.beans.factory.SmartInitializingSingleton")
+              || type.isAssignableTo("org.springframework.boot.ApplicationRunner")
+              || type.isAssignableTo("org.springframework.boot.CommandLineRunner")) {
+            found.add(type.getSimpleName() + "#lifecycle");
+          }
+          type.getMethods().stream()
+              .filter(method -> method.isAnnotatedWith("jakarta.annotation.PostConstruct"))
+              .forEach(method -> found.add(type.getSimpleName() + "." + method.getName()));
+        });
     // 休止の間に保存場所へ触れてよいのは ServiceFlagInitializer だけ。ほかは飛ばすか、保存場所を使わない。
     assertThat(found)
         .containsExactlyInAnyOrder(
