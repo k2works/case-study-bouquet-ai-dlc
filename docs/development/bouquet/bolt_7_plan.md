@@ -4,7 +4,7 @@ title: "Bolt 7 計画 - フェーズ 3 の後半（届け日の変更）"
 description: "Bolt 7 の計画。得意先が届け日の変更を申し込み（US-17）、受注スタッフが新しい出荷日の在庫推移を見て可否を判断して確定する（US-18）。確定は、受注・確保の移動・申込の状態を 1 つのトランザクションで更新する。Bolt 6 の持ち越し（D-3・D-5〜D-7・D-10）を前提整備として片づける。"
 tags: [plan, bolt, phase-3]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-27T00:38:53Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-27T00:47:28Z }
 ---
 
 # Bolt 7 計画 - フェーズ 3 の後半（届け日の変更）
@@ -250,11 +250,11 @@ OrderService --> Order
 
 ### 検証と仕上げ
 
-- [ ] 18. 全体ビルド（`./gradlew build jigReports schemaspy`）。テスト件数の増減と、スキップがないことを確認。全体テストを複数回流す
-- [ ] 19. 検査: PIT（ドメインの変異スコア 80% 以上）、`dependencyCheckAnalyze`（調査件数つきで未対応 0 件。「0 件」を信じず件数を確かめる）、`okf:check`（ERROR 0）、JaCoCo
+- [x] 18. （完了。`./gradlew build jigReports schemaspy` 成功。全体テスト 1098 件（スキップ 0・失敗 0）を 3 回流して揺れなし。受入シナリオは 149 件のうち届け日の変更 17 件を含めて緑） 全体ビルド（`./gradlew build jigReports schemaspy`）。テスト件数の増減と、スキップがないことを確認。全体テストを複数回流す
+- [x] 19. （完了。PIT: ドメイン全体の変異スコア 91%（411/453）・行カバレッジ 92%、datechange.domain は変異 95%・行 100%、order.domain.order は変異 100%。`dependencyCheckAnalyze` は UP-TO-DATE で飛ばされたため `--rerun` で再実行し、調査 119 件・脆弱性 0 件・抑制 2 件（既存）。`okf:check` は ERROR 0 / WARN 12（既知）） 検査: PIT（ドメインの変異スコア 80% 以上）、`dependencyCheckAnalyze`（調査件数つきで未対応 0 件。「0 件」を信じず件数を確かめる）、`okf:check`（ERROR 0）、JaCoCo
 - [ ] 20. デモ環境に配備し、ブラウザで一通り確かめる（申込 → 一覧 → 判断 → 確定・不可 → 結果の表示）。**配備は指示を待つ**。Bolt 6 の配備後に起きたログイン操作の制約（私はパスワードを入力しない）を前提にする
 - [x] 21. （完了。`docs/operation/bouquet/demo_environment.md` に「届け日の変更の運用」を追加。ログの項目は B13） 運用手順書: 届け日変更の運用（申込の確認、判断の基準、結果の伝え方）を書く。ログに残る項目（B13）を記す
-- [ ] 22. 開発成果物のレビュー（`developing-review`）と、ふりかえり。仮説（運用が回るか、結果を画面で受け取れるか）の評価と、次の Bolt への引き継ぎ
+- [x] 22. （完了。レビュー 5 名の統合は `docs/review/bouquet/bolt_7_review_20261227.md`。高 5 件のうち 4 件を修正、1 件と中・低の一部を次の Bolt へ引き継ぎ） 開発成果物のレビュー（`developing-review`）と、ふりかえり。仮説（運用が回るか、結果を画面で受け取れるか）の評価と、次の Bolt への引き継ぎ
 
 ## 6. 完了条件（DoD）
 

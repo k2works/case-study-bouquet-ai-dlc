@@ -4,7 +4,7 @@ title: "ADR-0010: 届け日の変更の確定の契約・ロックの順序・�
 description: "届け日の変更は、得意先の申込と受注スタッフの判断の 2 段で行う。確定は、申込の行ロック → 確保の移動 → 受注の条件つき更新を 1 トランザクションで行い、出荷とのロックの逆順を避ける。不可は変更回数に数えない。Unit をまたぐ画面は、合成専用の層を作らず、自分の Unit の下に置く。"
 tags: [adr, datechange, order, stock, concurrency]
 status: draft
-generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T11:35:04Z }
+generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-27T00:47:28Z }
 ---
 
 # ADR-0010: 届け日の変更の確定の契約・ロックの順序・画面の部品の置き場
@@ -63,6 +63,8 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T11:35:04Z }
 
 ### 5. 在庫推移の表示は、元の受注の確保を除いた値を示す
 
+「確定できる見込みか」は、`StockService.previewMove`（ロックも保存もしない試算）で出す。確定の時点では `move` が改めて判定する。
+
 判断の画面（A-15）は、新しい出荷日を含む期間（既定: 前後 7 日）の、単品ごとの在庫推移を示す。確定の判断（`move`）は、元の受注の確保を外してから新しい出荷日で確保し直すので、表示も同じ前提に揃え、「この受注の確保を除いた値」と画面に添える。表示と判断のずれ（確保の二重の数え）を防ぐ。表示と `move` の結果が一致することを、テストで突き合わせる。
 
 ### 6. 結果の連絡は画面だけ。確定・不可は、ログに残す
@@ -74,6 +76,7 @@ generated: { by: claude-code/claude-sonnet-5-5, at: 2026-12-26T11:35:04Z }
 
 - 新しい Unit `datechange` は、`order` と `stock` に依存する（`datechange → order・stock`）。`order`・`stock` は `datechange` を知らない。ArchUnit で固定する。
 - `datechange` の画面（C-07・A-15）は、**自分の Unit の下に置く**。受注の読み取りは `OrderService` の契約を呼ぶ。
+- 受注の画面（`order` のテンプレート 4 つ）に結果を示すため、`datechange/status` の Thymeleaf 部品を差し込む。モデルの `dateChanges` は `datechange` の `@ControllerAdvice`（`order.adapter.web` の画面だけに効く）が足す。Java の依存は B1 を守るが、テンプレートの段では `order` が部品名・`dateChanges`・URL を知る。ArchUnit では見えないので、受注の画面の描画テスト（`DateChangeStatusAdviceTest`）を契約テストとして保つ。
 - 画面の合成専用の層は、今は作らない。画面が 3 つ以上の Unit にまたがるようになってから判断する。ADR-0009 で `AdminCustomerController` を `order` の下に置いた判断は、そのまま残す（customer の書き込みを呼べる場所の制限は、持ち越し D-5 として別に扱う）。
 
 ## 結果
