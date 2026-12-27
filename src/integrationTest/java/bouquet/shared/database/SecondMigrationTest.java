@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import bouquet.testing.Fixtures;
 import bouquet.testing.TestDatabase;
 import java.sql.SQLException;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -48,7 +47,7 @@ class SecondMigrationTest {
   @DisplayName("Unit 1 の表とデータに当てても、中身が残り、2 回続けても変わらない")
   void addsToFirstVersion() {
     var target = TestDatabase.empty();
-    Flyway.configure().dataSource(target.ownerDataSource()).target("1").load().migrate();
+    TestDatabase.flywayTo(target.ownerDataSource(), "1").migrate();
     Fixtures.item(target.asOwner(), "BA001", 3);
     target.asOwner().sql(PRODUCTS).update();
     target
@@ -57,13 +56,13 @@ class SecondMigrationTest {
             "INSERT INTO staff_member (staff_id, name, is_admin, password_proof, is_temporary)"
                 + " VALUES ('sato', '佐藤', true, 'x', false)")
         .update();
-    var migration = new DatabaseMigration(target.ownerDataSource());
+    var migration = new DatabaseMigration(target.ownerDataSource(), TestDatabase.BACKUP_PASSWORD);
 
     // 番号 1 の後に当たる変更は、番号 2 と、Unit 3 の番号 3 の 2 つ。
     // 番号 2、3、4 の 3 つ（Unit 4 で番号 4 が足されたため、2 から 3 に直した）。
     // 番号 2、3、4、5 の 4 つ（Unit 5 で番号 5 が足されたため、3 から 4 に直した）。
     // 番号 2、3、4、5、6 の 5 つ（Unit 6 で番号 6 が足されたため、4 から 5 に直した）。
-    assertThat(migration.migrate()).isEqualTo(6);
+    assertThat(migration.migrate()).isEqualTo(7);
     assertThat(migration.migrate()).isZero();
 
     assertThat(target.asOwner().sql("SELECT name FROM product").query(String.class).list())

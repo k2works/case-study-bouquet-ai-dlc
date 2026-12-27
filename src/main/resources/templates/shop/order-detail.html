@@ -17,6 +17,9 @@
       <dt>贈り主のお名前</dt><dd th:text="${order.senderName()}"></dd>
       <dt>メッセージ</dt><dd th:text="${order.message() == null or order.message().isEmpty() ? '（なし）' : order.message()}"></dd>
     </th:block>
+    <th:block th:if="${order.isAnonymized()}">
+      <dt>お届け先と贈り主</dt><dd><span th:replace="~{shared/erased :: erased}"></span></dd>
+    </th:block>
   </dl>
   <div class="notice" data-testid="change-note">
     <p>お届け日の変更は、お電話で受け付けます。</p>

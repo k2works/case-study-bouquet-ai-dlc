@@ -18,12 +18,21 @@ class DatabaseConfiguration {
   private static final Duration SLOW_QUERY = Duration.ofSeconds(1);
 
   @Bean
-  HikariDataSource connectionPool(DatabaseProperties properties) {
+  HikariDataSource connectionPool(
+      DatabaseProperties properties,
+      @org.springframework.beans.factory.annotation.Value("${bouquet.database.pool:}")
+          String kind) {
     var settings = properties.settings();
     var pool =
-        properties.checkSchema()
-            ? ConnectionPools.main(settings)
-            : ConnectionPools.migration(settings);
+        switch (kind) {
+          case "command" -> ConnectionPools.command(settings);
+          case "migration" -> ConnectionPools.migration(settings);
+          case "main" -> ConnectionPools.main(settings);
+          default ->
+              properties.checkSchema()
+                  ? ConnectionPools.main(settings)
+                  : ConnectionPools.migration(settings);
+        };
     try {
       DatabaseStartup.waitUntilReady(pool, properties.startupWait());
       if (properties.checkSchema()) {

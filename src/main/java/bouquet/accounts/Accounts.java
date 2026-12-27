@@ -7,6 +7,7 @@ import bouquet.shared.FieldErrors;
 import bouquet.shared.Refusal;
 import bouquet.shared.Result;
 import bouquet.shared.Secret;
+import bouquet.shared.ServiceFlag;
 import bouquet.shared.database.Transactions;
 import java.time.Clock;
 import java.time.Duration;
@@ -50,6 +51,8 @@ public class Accounts {
   private final OperationLog operationLog;
   private final Transactions transactions;
   private final Clock clock;
+  private final ServiceStateStore serviceStates;
+  private final ServiceFlag serviceFlag;
 
   Accounts(
       AccountStore store,
@@ -57,7 +60,11 @@ public class Accounts {
       LoginEvents events,
       OperationLog operationLog,
       Transactions transactions,
-      Clock clock) {
+      Clock clock,
+      ServiceStateStore serviceStates,
+      ServiceFlag serviceFlag) {
+    this.serviceStates = serviceStates;
+    this.serviceFlag = serviceFlag;
     this.store = store;
     this.passwords = passwords;
     this.events = events;
@@ -134,6 +141,9 @@ public class Accounts {
 
   /** 操作する担当者を確かめ、ログインの期限を延ばす（F5）。画面の部品は、すべての操作で最初に呼ぶ。 */
   public Result<StaffIdentity> identifyStaff(Secret sessionToken) {
+    if (serviceFlag.isSuspended()) {
+      return Result.refused(SERVICE_SUSPENDED);
+    }
     var hash = SessionTokens.hash(sessionToken);
     return transactions.runKeepingChanges(Actor.system("identify-staff"), () -> checkSession(hash));
   }
@@ -220,6 +230,11 @@ public class Accounts {
 
   // ---- 許しと氏名 ----
 
+  /** 担当者であることを確かめる（K2）。役割は問わない。得意先のログインの状態は not-logged-in で断る。 */
+  public Result<Actor> requireStaff(Actor actor) {
+    return actor.isStaff() ? Result.done(actor) : Result.refused(Refusal.NOT_LOGGED_IN);
+  }
+
   /** 管理者であることを確かめる（K2）。 */
   public Result<Actor> requireAdmin(Actor actor) {
     return actor.isStaff() && actor.isAdmin() ? Result.done(actor) : Result.refused(ADMIN_ONLY);
@@ -285,6 +300,59 @@ public class Accounts {
           record(actor, "temporary-password.issued", staffId, "仮のパスワードを出し直した");
           return Result.done(issued);
         });
+  }
+
+  // ---- 休止（U8。呼び元は privacy だけ） ----
+
+  /** 保存場所の休止の状態。 */
+  public ServiceState getServiceState() {
+    return serviceStates.read();
+  }
+
+  /**
+   * 休止を始める。すでに休止なら、何も変えない（BR48.1）。理由は restore-redo。旗と印は、呼ぶ側が扱う。
+   *
+   * @return 今の状態
+   */
+  public Result<ServiceState> suspendService() {
+    return transactions.runInOneTransaction(
+        Actor.system("service-suspend"),
+        () -> {
+          var current = serviceStates.lock();
+          if (!current.isSuspended()) {
+            serviceStates.write(true, "restore-redo", clock.instant());
+          }
+          return Result.done(serviceStates.read());
+        });
+  }
+
+  /** 休止を終える。休止でなければ、何も変えない。旗と印は、呼ぶ側が扱う。 */
+  public Result<ServiceState> resumeService() {
+    return transactions.runInOneTransaction(
+        Actor.system("service-resume"),
+        () -> {
+          var current = serviceStates.lock();
+          if (current.isSuspended()) {
+            serviceStates.write(false, "", clock.instant());
+          }
+          return Result.done(serviceStates.read());
+        });
+  }
+
+  /**
+   * 社内と得意先のログインの状態を、すべて終える（BR48.3）。何度行っても同じ。
+   *
+   * @return 終えた件数
+   */
+  public int endAllSessions() {
+    return transactions
+        .runInOneTransaction(
+            Actor.system("end-all-sessions"),
+            () ->
+                Result.done(
+                    serviceStates.deleteAllStaffSessions()
+                        + serviceStates.deleteAllCustomerSessions()))
+        .value();
   }
 
   /** 操作の記録に残す。パスワードと氏名は渡さない（BR7.3）。 */

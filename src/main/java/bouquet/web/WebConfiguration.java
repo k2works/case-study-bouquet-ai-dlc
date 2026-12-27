@@ -1,5 +1,6 @@
 package bouquet.web;
 
+import bouquet.shared.ServiceFlag;
 import java.util.List;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -14,6 +15,14 @@ class WebConfiguration {
   FilterRegistrationBean<EntryFilter> entryFilter(RequestLog requestLog, List<Area> areas) {
     var registration = new FilterRegistrationBean<>(new EntryFilter(requestLog, areas));
     registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+    return registration;
+  }
+
+  /** 休止の間、すべての入口を断る。守りのヘッダーと記録の入口の後、Spring Security の前。 */
+  @Bean
+  FilterRegistrationBean<ServiceStateFilter> serviceStateFilter(ServiceFlag flag) {
+    var registration = new FilterRegistrationBean<>(new ServiceStateFilter(flag));
+    registration.setOrder(ServiceStateFilter.ORDER);
     return registration;
   }
 }

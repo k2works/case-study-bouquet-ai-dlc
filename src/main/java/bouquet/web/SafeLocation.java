@@ -83,6 +83,8 @@ public final class SafeLocation {
     kept.put("couldNotShipped", FLAG);
     // U5: 注文の入力へ進む商品、前の届け先の写し、注文の完了の印。
     kept.put("copy", WORD);
+    // U8: 個人情報を消した後の結果の印（completed、resumed）。得意先の番号と検索の語は残さない。
+    kept.put("erasure", WORD);
     kept.put("placed", FLAG);
     kept.put("product", CODE);
     kept.put("kind", Pattern.compile("[a-z.-]{1,40}"));

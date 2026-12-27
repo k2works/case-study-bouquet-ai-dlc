@@ -86,6 +86,14 @@ class PhotoDirectory {
     return new PhotoFile(Files.readAllBytes(directory.resolve(name)));
   }
 
+  /** 大きい写真と小さい写真の両方のファイルがあるか。 */
+  boolean isComplete(String photoId) {
+    var large =
+        Files.isRegularFile(directory.resolve(photoId + ".jpg"))
+            || Files.isRegularFile(directory.resolve(photoId + ".png"));
+    return large && Files.isRegularFile(directory.resolve(photoId + SMALL));
+  }
+
   /** 1 枚の写真のファイルを、書きかけも含めてすべて消す。もうなければ何もしない。 */
   void delete(String photoId) throws IOException {
     for (var ending : List.of(".jpg", ".png", SMALL)) {

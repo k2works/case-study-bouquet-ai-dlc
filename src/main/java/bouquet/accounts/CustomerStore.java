@@ -116,6 +116,45 @@ class CustomerStore {
         .update();
   }
 
+  /** 今の取引の中だけ、行の押さえを待つ時間を短くする。 */
+  void limitLockWait(java.time.Duration wait) {
+    jdbc.sql("SET LOCAL lock_timeout = '" + wait.toMillis() + "ms'").update();
+  }
+
+  /** 得意先を使えない状態にする（個人情報を消す求めの間だけ）。版は進めない。 */
+  void deactivate(String customerId) {
+    jdbc.sql(
+            "/* accounts.deactivateCustomer */ UPDATE customer SET is_active = false"
+                + " WHERE customer_id = :id")
+        .param("id", customerId)
+        .update();
+  }
+
+  /** 得意先を使える状態に戻す。版を 1 進める。 */
+  void activate(String customerId) {
+    jdbc.sql(
+            "/* accounts.activateCustomer */ UPDATE customer SET is_active = true,"
+                + " version = version + 1 WHERE customer_id = :id")
+        .param("id", customerId)
+        .update();
+  }
+
+  /** 氏名、メールアドレス、パスワードの情報を消す。版を 1 進める（BR46.3）。 */
+  void anonymize(String customerId, Instant at) {
+    jdbc.sql(
+            """
+            /* accounts.anonymizeCustomer */
+            UPDATE customer
+            SET name = NULL, email = NULL, password_proof = NULL, is_active = false,
+                is_temporary = false, temporary_expires_at = NULL, anonymized_at = :at,
+                version = version + 1
+            WHERE customer_id = :id AND anonymized_at IS NULL
+            """)
+        .param("id", customerId)
+        .param("at", SqlTime.toSql(at))
+        .update();
+  }
+
   /** 同じパスワードを、新しい強さの形に置き換える。版は進めない。 */
   void upgradeProof(String customerId, String proof) {
     jdbc.sql(

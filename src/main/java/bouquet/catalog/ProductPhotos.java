@@ -37,6 +37,15 @@ public class ProductPhotos {
     this.clock = clock;
   }
 
+  /**
+   * 商品に付いているのに、ファイルがそろっていない写真の数（控えから戻した後の確かめ (f)。写真は控えに入らないため。NFR9.20）。
+   *
+   * <p>読むだけ。数えるだけで、直さない。
+   */
+  public int missingFileCount() {
+    return (int) store.readAttached().stream().filter(id -> !directory.isComplete(id)).count();
+  }
+
   /** ファイルを置き終え、まだどの商品にも付いていない写真。 */
   record Stored(String photoId, PhotoFormat format) {}
 

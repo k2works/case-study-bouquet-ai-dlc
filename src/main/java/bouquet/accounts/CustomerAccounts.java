@@ -10,6 +10,7 @@ import bouquet.shared.FieldErrors;
 import bouquet.shared.Refusal;
 import bouquet.shared.Result;
 import bouquet.shared.Secret;
+import bouquet.shared.ServiceFlag;
 import bouquet.shared.database.Transactions;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -23,6 +24,7 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -49,6 +51,20 @@ public class CustomerAccounts {
   /** 登録のとき、使える得意先に同じメールアドレスがある。 */
   public static final String EMAIL_TAKEN = "email-taken";
 
+  /** 休止の間の、社内と得意先の確かめの断り。 */
+  public static final String SERVICE_SUSPENDED = Accounts.SERVICE_SUSPENDED;
+
+  /** 個人情報をすでに消した得意先。 */
+  public static final String ALREADY_ERASED = "already-erased";
+
+  /** 確定の途中の注文の終わりを、待ちきれなかった。 */
+  public static final String SUSPEND_TIMEOUT = "suspend-timeout";
+
+  /** 得意先を使えなくする取引の回数と、1 回ごとに行の押さえを待つ時間（合わせて 10 秒）。 */
+  private static final int SUSPEND_ATTEMPTS = 2;
+
+  private static final Duration SUSPEND_LOCK_WAIT = Duration.ofSeconds(5);
+
   /** 仮のパスワードの有効な時間（24 時間）。 */
   static final Duration TEMPORARY_TIME = Duration.ofHours(24);
 
@@ -66,6 +82,7 @@ public class CustomerAccounts {
   private final OperationLog operationLog;
   private final Transactions transactions;
   private final Clock clock;
+  private final ServiceFlag serviceFlag;
 
   CustomerAccounts(
       CustomerStore store,
@@ -73,7 +90,9 @@ public class CustomerAccounts {
       Passwords passwords,
       OperationLog operationLog,
       Transactions transactions,
-      Clock clock) {
+      Clock clock,
+      ServiceFlag serviceFlag) {
+    this.serviceFlag = serviceFlag;
     this.store = store;
     this.attempts = attempts;
     this.passwords = passwords;
@@ -208,6 +227,9 @@ public class CustomerAccounts {
 
   /** 操作する得意先を確かめ、ログインの期限を延ばす（BR29.6）。受け付ける側が、すべての操作で最初に呼ぶ。 */
   public Result<CustomerIdentity> identifyCustomer(Secret sessionToken) {
+    if (serviceFlag.isSuspended()) {
+      return Result.refused(SERVICE_SUSPENDED);
+    }
     var hash = SessionTokens.hash(sessionToken);
     return transactions.runKeepingChanges(
         Actor.system("identify-customer"), () -> checkSession(hash));
@@ -422,6 +444,120 @@ public class CustomerAccounts {
         customer.isActive(),
         customer.anonymizedAt() != null,
         customer.version());
+  }
+
+  // ---- 個人情報を消す求めのための停止と消去（U8。呼び元は privacy だけ） ----
+
+  /**
+   * 得意先を使えない状態にし、ログインの状態を終える。確定の途中の注文があれば、終わりを待つ（BR46.3）。
+   *
+   * <p>取引を 2 回まで行い、1 回ごとに行の押さえを 5 秒まで待つ。待ちきれなければ suspend-timeout で断り、得意先は使える状態のまま。
+   * すでに使えない状態なら、何も変えず成功する。
+   *
+   * @return 終えたログインの状態の件数
+   */
+  public Result<Integer> suspendCustomer(String customerId) {
+    if (!CUSTOMER_ID.matcher(customerId).matches()) {
+      return Result.refused(Refusal.NOT_FOUND);
+    }
+    for (var attempt = 1; attempt <= SUSPEND_ATTEMPTS; attempt++) {
+      try {
+        return transactions.runInOneTransaction(
+            Actor.system("customer-suspend"),
+            () -> {
+              store.limitLockWait(SUSPEND_LOCK_WAIT);
+              var locked = store.lock(customerId);
+              if (locked.isEmpty()) {
+                return Result.refused(Refusal.NOT_FOUND);
+              }
+              if (locked.get().anonymizedAt() != null) {
+                return Result.refused(ALREADY_ERASED);
+              }
+              if (locked.get().isActive()) {
+                store.deactivate(customerId);
+              }
+              return Result.done(store.deleteSessionsOf(customerId));
+            });
+      } catch (DataAccessException e) {
+        if (!isLockTimeout(e)) {
+          throw e;
+        }
+        LOG.atInfo()
+            .addKeyValue("event", "privacy.suspend-waiting")
+            .addKeyValue("customerId", customerId)
+            .addKeyValue("attempt", attempt)
+            .log("確定の途中の注文の終わりを待ちきれませんでした。");
+      }
+    }
+    return Result.refused(SUSPEND_TIMEOUT);
+  }
+
+  /** 得意先を読む（U8 の手順が使う。読み取りだけ）。なければ空。 */
+  public Optional<CustomerRecord> findCustomer(String customerId) {
+    if (!CUSTOMER_ID.matcher(customerId).matches()) {
+      return Optional.empty();
+    }
+    return store.find(customerId).map(CustomerAccounts::recordOf);
+  }
+
+  /** 行の押さえを待つ時間の切れ（SQLSTATE 55P03）か。 */
+  private static boolean isLockTimeout(Throwable failure) {
+    for (var cause = failure; cause != null; cause = cause.getCause()) {
+      if (cause instanceof java.sql.SQLException sql && "55P03".equals(sql.getSQLState())) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** 得意先を使える状態に戻し、版を 1 進める。すでに使えるなら、何も変えない（BR46.6）。 */
+  public Result<CustomerRecord> resumeCustomer(String customerId) {
+    if (!CUSTOMER_ID.matcher(customerId).matches()) {
+      return Result.refused(Refusal.NOT_FOUND);
+    }
+    return transactions.runInOneTransaction(
+        Actor.system("customer-resume"),
+        () -> {
+          var locked = store.lock(customerId);
+          if (locked.isEmpty()) {
+            return Result.refused(Refusal.NOT_FOUND);
+          }
+          if (locked.get().anonymizedAt() != null) {
+            return Result.refused(ALREADY_ERASED);
+          }
+          if (!locked.get().isActive()) {
+            store.activate(customerId);
+          }
+          return Result.done(recordOf(store.find(customerId).orElseThrow()));
+        });
+  }
+
+  /**
+   * 氏名、メールアドレス、パスワードの情報を消し、ログインの状態を終え、使えない状態にする（BR46.3）。何度行っても同じ。
+   *
+   * <p>得意先の行を先に押さえる（押さえる順の先頭）。呼ぶ側の取引に加わる。
+   */
+  public Result<CustomerRecord> anonymizeCustomer(String customerId) {
+    if (!CUSTOMER_ID.matcher(customerId).matches()) {
+      return Result.refused(Refusal.NOT_FOUND);
+    }
+    return transactions.runInOneTransaction(
+        Actor.system("customer-anonymize"),
+        () -> {
+          var locked = store.lock(customerId);
+          if (locked.isEmpty()) {
+            return Result.refused(Refusal.NOT_FOUND);
+          }
+          var customer = locked.get();
+          if (customer.anonymizedAt() == null) {
+            if (customer.email() != null) {
+              attempts.reset(LoginAttempts.digestOf(customer.email()));
+            }
+            store.anonymize(customerId, clock.instant());
+          }
+          store.deleteSessionsOf(customerId);
+          return Result.done(recordOf(store.find(customerId).orElseThrow()));
+        });
   }
 
   // ---- 片付け ----

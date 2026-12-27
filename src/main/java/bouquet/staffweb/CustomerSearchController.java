@@ -4,6 +4,7 @@ import bouquet.accounts.CustomerAccounts;
 import bouquet.accounts.CustomerRecord;
 import bouquet.accounts.StaffIdentity;
 import bouquet.accounts.TemporaryPassword;
+import bouquet.privacy.PrivacyProtection;
 import bouquet.shared.JapaneseText;
 import bouquet.shared.Refusal;
 import bouquet.shared.Result;
@@ -13,6 +14,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.HashMap;
 import java.util.List;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,19 +34,31 @@ class CustomerSearchController {
   private static final Pattern CUSTOMER_ID = Pattern.compile("[0-9a-f]{32}");
 
   private final CustomerAccounts customers;
+  private final PrivacyProtection privacy;
 
-  CustomerSearchController(CustomerAccounts customers) {
+  CustomerSearchController(CustomerAccounts customers, PrivacyProtection privacy) {
     this.customers = customers;
+    this.privacy = privacy;
   }
 
   /** 画面に示す得意先 1 人。 */
-  public record Row(String customerId, String name, String email, String state, boolean canIssue) {}
+  public record Row(
+      String customerId,
+      String name,
+      String email,
+      String state,
+      boolean canIssue,
+      boolean anonymized) {}
+
+  /** 途中で止まっている求めの 1 行。得意先の番号と求めた日だけ。 */
+  public record Stalled(String customerId, String requestedOn) {}
 
   @Screen
   @GetMapping(PATH)
   ModelAndView search(
       @RequestAttribute(RequestFacts.IDENTITY) StaffIdentity identity,
       @RequestParam(defaultValue = "") String q,
+      @RequestParam(required = false) String erasure,
       HttpServletRequest request) {
     var word = q.strip();
     var model = new HashMap<String, Object>();
@@ -52,6 +66,8 @@ class CustomerSearchController {
     model.put("searched", !word.isEmpty());
     model.put("rows", List.<Row>of());
     model.put("message", null);
+    model.put("status", statusOf(erasure));
+    model.put("stalled", stalled(identity));
     if (word.isEmpty()) {
       return Pages.show("customers/customers", model);
     }
@@ -68,12 +84,37 @@ class CustomerSearchController {
 
   private static Row rowOf(CustomerRecord record) {
     var state = record.isAnonymized() ? "個人情報を消去済み" : record.isActive() ? "使用中" : "停止中";
+    // 消去済みかどうかは anonymized_at で決める。欄が空かどうかでは決めない（BR51.1）。
+    var erased = record.isAnonymized();
     return new Row(
         record.customerId(),
-        record.name() == null ? "（消去済み）" : record.name(),
-        record.email() == null ? "（消去済み）" : record.email(),
+        erased ? PrivacyMessages.ERASED_SHORT : String.valueOf(record.name()),
+        erased ? PrivacyMessages.ERASED_SHORT : String.valueOf(record.email()),
         state,
-        record.isActive() && !record.isAnonymized());
+        record.isActive() && !erased,
+        erased);
+  }
+
+  private static @Nullable String statusOf(@Nullable String erasure) {
+    if ("completed".equals(erasure)) {
+      return PrivacyMessages.COMPLETED;
+    }
+    return "resumed".equals(erasure) ? PrivacyMessages.RESUMED : null;
+  }
+
+  /** 止まっている求め。読めなければ、枠を出さない（検索は止めない）。 */
+  private List<Stalled> stalled(StaffIdentity identity) {
+    try {
+      var found = privacy.listStalledRequests(identity.actor());
+      if (!found.isDone()) {
+        return List.of();
+      }
+      return found.value().stream()
+          .map(row -> new Stalled(row.customerId(), JapaneseText.date(row.requestedOn())))
+          .toList();
+    } catch (BusyException e) {
+      return List.of();
+    }
   }
 
   @Screen

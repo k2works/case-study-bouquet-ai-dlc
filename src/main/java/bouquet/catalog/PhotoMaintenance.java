@@ -1,5 +1,6 @@
 package bouquet.catalog;
 
+import bouquet.shared.ServiceFlag;
 import java.io.IOException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,9 +21,12 @@ class PhotoMaintenance {
   private final PhotoDirectory directory;
   private final PhotoCleanup cleanup;
 
-  PhotoMaintenance(PhotoDirectory directory, PhotoCleanup cleanup) {
+  private final ServiceFlag flag;
+
+  PhotoMaintenance(PhotoDirectory directory, PhotoCleanup cleanup, ServiceFlag flag) {
     this.directory = directory;
     this.cleanup = cleanup;
+    this.flag = flag;
   }
 
   /** 書けなくても起動は続ける。写真のほかの仕事は続けられるためである（NFR9.6）。 */
@@ -40,6 +44,11 @@ class PhotoMaintenance {
 
   @Scheduled(initialDelayString = "PT1M", fixedRateString = "PT24H")
   void cleanUp() {
+    if (flag.isSuspended()) {
+      // 休止の間（戻している途中など）は、写真を消さず、保存場所にも触れない（BR48.1）。
+      LOG.atInfo().addKeyValue("event", "photo.cleanup-skipped").log("休止の間のため、写真の片付けを飛ばしました。");
+      return;
+    }
     cleanup.run();
   }
 }

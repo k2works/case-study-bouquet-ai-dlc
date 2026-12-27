@@ -53,7 +53,8 @@ public final class Fixtures {
             DELETE FROM stock_change; DELETE FROM stock_lot;
             DELETE FROM product_recipe_line; DELETE FROM product;
             DELETE FROM item; DELETE FROM supplier; DELETE FROM product_photo;
-            DELETE FROM shop_contact; DELETE FROM operation_entry
+            DELETE FROM shop_contact; DELETE FROM operation_entry;
+            UPDATE service_state SET is_suspended = false, reason = NULL, changed_at = now()
             """)
         .update();
   }

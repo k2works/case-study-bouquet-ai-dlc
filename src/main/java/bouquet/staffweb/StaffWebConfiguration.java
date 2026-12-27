@@ -114,5 +114,11 @@ class StaffWebConfiguration {
     registry.registerOperationKind("order.bundled", "結束済みにした");
     registry.registerOperationKind("order.shipped", "出荷済みにした");
     registry.registerOperationKind("order.could-not-ship", "出荷できずにした");
+    registry.registerOperationKind("customer.erasure-completed", "個人情報を消した");
+    registry.registerOperationKind("customer.erasure-declined", "出荷前の受注があるため、個人情報を消さなかった");
+    registry.registerOperationKind("system.daily-run", "1 日 1 回の処理");
+    registry.registerOperationKind("system.restored", "控えから戻した");
+    registry.registerOperationKind("system.service-suspended", "休止を始めた");
+    registry.registerOperationKind("system.service-resumed", "休止を終えた");
   }
 }

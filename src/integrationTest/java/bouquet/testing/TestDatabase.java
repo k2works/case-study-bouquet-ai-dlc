@@ -20,6 +20,10 @@ import org.testcontainers.utility.MountableFile;
 public final class TestDatabase {
   private static final String OWNER_PASSWORD = randomPassword();
   private static final String APP_PASSWORD = randomPassword();
+
+  /** 控えを取る使い手のパスワード。無作為の 24 バイトを 16 進数 48 文字にしたもの。固定の値は書かない。 */
+  public static final String BACKUP_PASSWORD = randomBackupPassword();
+
   private static final AtomicInteger NUMBER = new AtomicInteger();
 
   private final PostgreSQLContainer container;
@@ -45,22 +49,31 @@ public final class TestDatabase {
   /** 表を作り終えたデータベースを作る。 */
   public static TestDatabase migrated() {
     var database = empty();
-    new DatabaseMigration(database.ownerDataSource()).migrate();
+    new DatabaseMigration(database.ownerDataSource(), BACKUP_PASSWORD).migrate();
     return database;
   }
 
   /** ほかと分けた入れ物を起動する。止めたり戻したりするテストのため。 */
   public static TestDatabase separateContainer() {
     var database = new TestDatabase(start(), "bouquet");
-    new DatabaseMigration(database.ownerDataSource()).migrate();
+    new DatabaseMigration(database.ownerDataSource(), BACKUP_PASSWORD).migrate();
     return database;
   }
 
   /** 確定のたびに保存装置へ書く、本番と同じ設定の入れ物を起動する。速さの測定のため。 */
   public static TestDatabase durable() {
     var database = new TestDatabase(start("fsync=on"), "bouquet");
-    new DatabaseMigration(database.ownerDataSource()).migrate();
+    new DatabaseMigration(database.ownerDataSource(), BACKUP_PASSWORD).migrate();
     return database;
+  }
+
+  /** 版を指定して上げる Flyway。afterMigrate.sql の置き換えの値を持つ。古い版の確かめ用。 */
+  public static org.flywaydb.core.Flyway flywayTo(DataSource ownerDataSource, String target) {
+    return org.flywaydb.core.Flyway.configure()
+        .dataSource(ownerDataSource)
+        .target(target)
+        .placeholders(java.util.Map.of("backupPassword", BACKUP_PASSWORD))
+        .load();
   }
 
   public DatabaseSettings owner() {
@@ -77,6 +90,11 @@ public final class TestDatabase {
 
   public DataSource appDataSource() {
     return new DriverManagerDataSource(url(), DatabaseSettings.APP, APP_PASSWORD);
+  }
+
+  /** 控えを取る使い手（bouquet_backup）としてのつなぎ。 */
+  public DataSource backupDataSource() {
+    return new DriverManagerDataSource(url(), DatabaseSettings.BACKUP, BACKUP_PASSWORD);
   }
 
   /** 表の持ち主としての問い合わせ。準備と、結果の確かめに使う。 */
@@ -102,6 +120,12 @@ public final class TestDatabase {
   /** その場で作る、使い捨てのパスワード。 */
   public static String randomPassword() {
     var bytes = new byte[16];
+    new SecureRandom().nextBytes(bytes);
+    return HexFormat.of().formatHex(bytes);
+  }
+
+  private static String randomBackupPassword() {
+    var bytes = new byte[24];
     new SecureRandom().nextBytes(bytes);
     return HexFormat.of().formatHex(bytes);
   }

@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import bouquet.testing.Fixtures;
 import bouquet.testing.TestDatabase;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -28,7 +27,7 @@ class SeventhMigrationTest {
   @DisplayName("版 6 から上げると 1 件だけ適用し、続けても 0 件。表の数と権限は変わらない")
   void appliesOnceOverSixth() {
     var target = TestDatabase.empty();
-    Flyway.configure().dataSource(target.ownerDataSource()).target("6").load().migrate();
+    TestDatabase.flywayTo(target.ownerDataSource(), "6").migrate();
     var owner = target.asOwner();
     Fixtures.item(owner, "BA001", 3);
     var tablesBefore =
@@ -43,10 +42,11 @@ class SeventhMigrationTest {
                     + " WHERE grantee = 'bouquet_app'")
             .query(Integer.class)
             .single();
-    var migration = new DatabaseMigration(target.ownerDataSource());
+    // 番号 8 の表の変更があるため、番号 7 を上限にして上げる。
+    var migration = TestDatabase.flywayTo(target.ownerDataSource(), "7");
 
-    assertThat(migration.migrate()).isEqualTo(1);
-    assertThat(migration.migrate()).isZero();
+    assertThat(migration.migrate().migrationsExecuted).isEqualTo(1);
+    assertThat(migration.migrate().migrationsExecuted).isZero();
 
     assertThat(
             owner
@@ -111,7 +111,9 @@ class SeventhMigrationTest {
   @Test
   @DisplayName("表は 23 のまま。新しい列も表も足さない")
   void addsNoTable() {
-    var database = TestDatabase.migrated();
+    // 番号 8 の表の変更が表を足すため、番号 7 までで確かめる（番号 7 の意味は変わらない）。
+    var database = TestDatabase.empty();
+    TestDatabase.flywayTo(database.ownerDataSource(), "7").migrate();
 
     assertThat(
             database

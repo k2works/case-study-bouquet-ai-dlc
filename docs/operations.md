@@ -4,7 +4,7 @@
 
 ## 初めに知っておくこと
 
-- **毎日の控えは自動では取らない。** PC が壊れると、データは戻せない。控えが要る日は、下の「写しを手で取る」を行う。
+- **毎日の控えは、仕組みが日本時間の 2:00 に取る（2:00 は暫定。事業責任者の確認待ち）**（下の「個人情報の保護と控え」）。PC が壊れると、この PC の中の控えは戻せない。外へ写す手順は「控えを外へ写すとき」にある。写真は控えに入らない（「写真の写し」）。
 - 画面は、動かしている PC の中からだけ開ける。ほかの機器からは開けない。
 - `.env`（パスワード）、`backups/`（得意先などの情報を含む写し）、`logs/`、`photos/` は、Git に入れず、人に渡さない。
 - 商品の写真は、保存場所の中ではなく、`photos/` にファイルとして置く。`./bouquet` が作り、この PC の持ち主だけが読み書きできるようにする。中のファイルの名前を変えたり、手で消したりしない。商品から外れた写真は、31 日たつと仕組みが消す。
@@ -64,10 +64,18 @@
 
 1. 今のコードから、新しい版の入れ物を作る。版の名前は Git の番号の初めの 12 文字である。確定していない変更があれば、後ろに日時が付く。
 2. 止める。
-3. 表の変更があるときだけ、`backups/` に写しを取り、読めることを確かめる。写しを取れなければ、上げない。
+3. 表の変更があるときだけ、`backups/` に写しを取り、読めることを確かめる。写しを取れなければ、上げない。写しは新しい版の入れ物の道具（`pg_dump` 18）で、表の持ち主の使い手として取る（この 1 回の命令にだけ、持ち主のパスワードを渡す）。
 4. 表を変え、新しい版で起動し、60 秒以内に使えるようになることを確かめる。
 
-版は新しいものから 3 個、`upgrade` が取った写しは 5 個を残し、その前を消す。
+版は新しいものから 3 個を残し、その前を消す。写しは、毎日の処理が作った日から 30 日たつと消す。
+
+U7 の版から U8 に上げるときは、次の点が加わる。
+
+- **インターネットが要る。** 新しい版の入れ物を作るときに、`pg_dump` 18 を配布元から取る。つながらなければ、版は上げず、今の版のまま動く。取った後は、控えを取る、戻す、毎日の処理にネットは要らない。
+- `.env` に `DB_BACKUP_PASSWORD=` の 1 行が足される（`upgrade` が無作為に作る。`.env` は持ち主だけが読める）。
+- 上げる写しは、表の持ち主の使い手で取る。写しの一覧（`bouquet-….dump.json`）の種類は `upgrade`、`schemaVersion` は上げる前の番号である。
+- 上げている間は画面が使えない。表の変更は、表が 1 つ、索引が 4 つ、読むだけの使い手が 1 つ増える。上げる時間は、規模のデータではまだ測っていない（未測定）。小さい試験用のデータでは数秒で終わる。
+- 古い版（U1 から U6）から上げても、写しは取れる（まだない表は 0 件として一覧に書く）。
 
 ## 前の版に戻す
 
@@ -107,10 +115,10 @@
      --clean --create --exit-on-error < backups/bouquet-<日時>.dump
    ```
 
-3. 写しを取ったときの版で起動する。新しい版で起動すると、表がもう一度変わる。
+3. 写しを取ったときの版で起動する。新しい版で起動すると、表がもう一度変わる。表の形が今の版と合わなくなっているため、確かめ（`rollback-check`）を通らない。この場合だけ、`--force-rollback` を付ける。
 
    ```sh
-   ./bouquet rollback <版>
+   ./bouquet rollback --force-rollback <版>
    ```
 
 ### 在庫予定と廃棄がない版（Unit ②、`5e7b334`）に戻したとき
@@ -473,21 +481,20 @@ week | grep '"event":"todo.source-failed"' | cut -c10-19 | uniq -c        # 日�
 
 ## 写しを手で取る
 
-動かしたまま取れる。名前を `manual-` で始めると、`upgrade` は消さない。
+動かしたまま取れる。
 
 ```sh
-mkdir -p backups
-(umask 077; docker exec bouquet-pure-db-1 pg_dump --username=bouquet_owner --format=custom bouquet \
-  > "backups/manual-$(date +%Y%m%d-%H%M%S).dump")
+./bouquet backup           # 同じ日の控えがあっても取る（毎日の控えだけが、同じ日は飛ばす）
+./bouquet backup --force   # 毎日の控えがある日でも取る
 ```
 
-読めることを、次の命令で確かめる。表の名前が並べばよい。
+控えは `backups/bouquet-<日付>-<時刻>.dump` と、同じ名前に `.json` を足した一覧になる。読めることは、取るときに仕組みが確かめる（表の目次を読む）。手で確かめるなら、次の命令を使う。
 
 ```sh
-docker exec -i bouquet-pure-db-1 pg_restore --list < backups/manual-<日時>.dump
+docker exec -i bouquet-pure-db-1 pg_restore --list < backups/bouquet-<日時>.dump
 ```
 
-PC の故障に備えるなら、できたファイルを別の場所にも置く。得意先の情報を含むため、置き場所に注意する。
+**以前の手順（`pg_dump` を手で動かして `manual-` で始まる名前にする）は使わない。** すでに `backups/` にある `manual-` で始まる古い写しは、仕組みは触らない（消さない）。要らなければ持ち主が手で消す。戻す命令の対象にもならない（名前の形が違う）。
 
 ### 写真の写し
 
@@ -506,6 +513,172 @@ PC の故障に備えるなら、できたファイルを別の場所にも置�
 cp -p backups/photos-<日時>/* photos/
 ./bouquet start
 ```
+
+## 個人情報の保護と控え
+
+### 控えが含むもの
+
+`backups/` の控えは、得意先の氏名、メールアドレス、届け先などを含む。**個人情報を消した後も、消す前に取った控えには、最長 30 日（控えを消すまで）残る。** 控えから戻したときは、控えの外にある求めの記録（`ledger/`）をもとに、消した得意先をもう一度消す。この PC は FileVault（ディスクの暗号化）を入れていることを前提にする。控えと `ledger/` は持ち主だけが読める（`backups/`、`ledger/` は 0700、ファイルは 0600）。
+
+#### 控えを外へ写すとき
+
+外の記憶装置やクラウドへ写した控えは、**写した人が 30 日で消す**。仕組みは、外へ写したものを消せない。
+
+### 控えの取り方と置き場所
+
+- 毎日の控え: 日本時間の 2:00（暫定。事業責任者の確認待ち）に、1 日 1 回の処理が取る（種類 `daily`）。同じ日にすでにあれば、取らない。
+- 手で取る: `./bouquet backup`（種類 `manual`。同じ日でも取る）、`./bouquet backup --force`。2 つ同時には動かない（片方は「ほかの処理が動いています」と、終了番号 1 で終わる）。
+- 上げる前の写し（`upgrade`）と、戻す前の写し（`before-restore`）。
+- どの控えも、作った日から 30 日たつと、毎日の処理が消す。名前の形が違うもの（`manual-` で始まる古い手の写しなど）は、仕組みは消さない。
+- 大きさの目安は、1 年分の受注（約 4 万件）と操作の記録（約 29 万行）で、約 3 MB（3,162,470 バイト。測った 3 回 × 5 個、すべて同じ大きさ）。上限の目安 150 MB の 2% ほど。ただし測ったデータは同じ文字の並びが多く、実際の店では数倍になることがある。`backups/` の全体で 5 GB までを目安にする。
+
+### 戻す手順
+
+```sh
+./bouquet restore <控えの名前> [指定]     # 例: ./bouquet restore bouquet-20261226-020000.dump
+./bouquet restore --continue             # 戻す途中で止まったとき
+```
+
+1. `ls backups/` で戻す控え（`.dump`）を選ぶ。戻す前に、今の状態の控えが自動で取られる（戻す前の写し）。
+2. 画面を止め、控えを取り込む。取り込みが終わるまで、印（`ledger/restore-marker.json`）の `stage` は `restoring` である。
+3. 取り込みの後、表の変更を済ませ、印を `redoing` にする。次に、控えを取った後に受けた消す求めを、もう一度行う（消し直し）。
+4. 確かめ（下の (a) から (f)）に通れば、休止を終えて画面を開く。
+
+**指定は 3 つあり、どれも危険がある。** 付けると画面に警告が出る。
+
+| 指定 | 使うとき | 危険 |
+|---|---|---|
+| `--allow-old-backup` | 31 日より前の控えを戻す | 消した個人情報が戻ってしまう |
+| `--without-erasure-records` | `ledger/` がなく、読めない | 消した個人情報を、もう一度消せない |
+| `--skip-safety-copy` | 空きがなく、戻す前の写しを取れない | 戻した後に、今の状態へ戻れない |
+
+#### 止まったとき
+
+| 止まった所 | 印の `stage` | 続け方 |
+|---|---|---|
+| 取り込みの途中 | `restoring` | 同じ命令（`./bouquet restore <同じ控えの名前>`）をもう一度。戻す前の写しは取り直さない |
+| 消し直しと確かめの途中 | `redoing` | `./bouquet restore --continue` |
+
+どちらも、続けるまで画面は休止のまま（全部の入口が 503）である。
+
+#### 戻した後の確かめ
+
+(a) 表の変更が済んでいる。(b) 件数と本数が、控えの一覧と合う（一覧のない古い控えは省く）。(c) 受注と使用予定にずれがない。(d) 個人情報が残っていない（求めの得意先と、期限切れの受注）。(e) 確かめ中の求めが残っていない。(f) 注文番号の連番が、控えを取った後の番号まで進んでいる。
+
+加えて、U7 の 5 つの確かめを行う。
+
+```sh
+./bouquet check-orders      # ずれがない
+```
+
+```sql
+-- 入荷分の不変条件（received と initial を除く）
+SELECT count(*) FROM stock_lot l WHERE l.remaining_quantity <>
+  l.received_quantity + coalesce((SELECT sum(c.quantity) FROM stock_change c
+   WHERE c.lot_id = l.lot_id AND c.kind NOT IN ('received', 'initial')), 0);          -- 0
+-- 種類 bundled の行は、すべて受注番号を持つ
+SELECT count(*) FROM stock_change WHERE kind = 'bundled' AND order_number IS NULL;   -- 0
+-- 材料と結束の行の本数が、受注ごとに合う
+SELECT count(*) FROM shop_order o WHERE o.status IN ('bundled', 'shipped')
+  AND (SELECT coalesce(sum(-c.quantity), 0) FROM stock_change c
+        WHERE c.order_number = o.order_number AND c.kind = 'bundled')
+   <> (SELECT coalesce(sum(m.quantity), 0) FROM shop_order_material m
+        WHERE m.order_number = o.order_number);                                       -- 0
+-- 結束済み、出荷済み、出荷できずの受注に、使用予定がない
+SELECT count(*) FROM planned_use p JOIN shop_order o ON o.order_number = p.order_number
+ WHERE o.status IN ('bundled', 'shipped', 'could-not-ship');                          -- 0
+```
+
+戻すと、担当者と得意先のログインの状態は使えなくなる。入り直す。
+
+#### 戻すのにかかる時間
+
+**所要時間（実測）**: 受注約 4 万件の控えの取り込み（pg_restore の段）は、`-j 2` で 6.3 から 6.8 秒、`-j 3` で 5.9 から 6.6 秒（各 3 回）。休止、安全の写し、確認、消し直しを含む全体の手順の実測は、この PC ではまだ取れていない（未測定）。目安は目標 30 分以内、必須 1 時間以内。人がする操作は、控えを選ぶ、状態を見る、の命令 3 つ以内。
+
+#### 注文番号の重なり
+
+控えを取った後に確定した注文の番号は、戻した後、使い回さない（連番は、控えを取った後の番号まで進める）。ただし、保存場所が読めない故障から、**別の場所の控え**で戻すと、控えの後の番号が再び使われ得る。このときは、控えより後の注文を、得意先へ確かめる。
+
+### `ledger/`（消す求めの記録）
+
+- 置き場所は、この PC の `ledger/`（入れ物の中の `/app/ledger`。同じ場所を共有する）。**消さない。** 消すと、戻したときに、消した得意先をもう一度消せない。
+- `ledger/erasure/<32 桁>.jsonl`（求めごとに 1 ファイル）と、戻す途中の印、毎日の処理の記録がある。
+- 壊れた求め（読めない行がある）があれば、`status` が警告する。そのファイルは消さず、中身を確かめる。末尾の途中の行は、仕組みが落として読む。
+- 空のとき（`ledger/` がない、ファイルがない）は、戻すときに指定 `--without-erasure-records` が要る。
+- 書けないとき（権限、空き）は、`status` が警告し、消す操作は「記録を書けない」と断る。直るまで、消す操作は行えない。
+
+### 得意先の個人情報を消す
+
+- 画面は、得意先の一覧（S9）。「個人情報を消す」から確かめの窓が開く。出荷前の受注があると、行わず、その受注を示す。
+- 出荷した後に消すと、氏名、メールアドレス、パスワード、受注の届け先と、操作の記録の個人の欄が空になる。受注の状態、版、数と、在庫の増減は変わらない。
+- 受注が `ErasureLimits.MAX_ORDERS`（今は 1,000 件）を超える得意先は、画面からは消せない。持ち主が手で行う: 個人の欄を、受注を分けて何回かに分けて空にする（開発者に聞く）。
+- 途中で止まった求めは、一覧の「止まった求め」から続けられる（`status` が 1 時間以上止まった求めを警告する）。
+
+### 休止の見方
+
+控えから戻している間と、戻した後の確かめが終わるまで、画面は休止になる。画面は「休止中」（503）を返し、`/health/live` と `/health/ready` だけ通る。休止の理由は `service_state` の表（`SELECT * FROM service_state;`）で見る。印がないまま休止しているときは、`status` が警告する。終えるには、`./bouquet restore --continue`。
+
+### 1 日 1 回の処理
+
+日本時間の **2:00**（暫定。事業責任者の確認待ち）に動く。動かなかった日は、起動の 5 分後から 1 時間ごとに追い付く。手で動かすには `./bouquet daily`（動いている間は断られる）。順に、期限が過ぎた受注の個人情報を消す（出荷した日から 1 年。出荷していなければ届け日から 1 年）、控えを取る、古い控えと求めの記録を消す。最後に動いた日時から 36 時間たつと、`status` が警告する。
+
+### `status` の警告 10 と対処
+
+| 警告 | 対処 |
+|---|---|
+| 控えを 2 日以上作れていません。 | `./bouquet daily` か `./bouquet backup`。出なければ `logs/` の `backup.failed` の `reason` |
+| 求めの記録を書けません。 | `ledger/` の権限と空きを直す |
+| 止まっている求めがあります。 | S9 の「止まった求め」から続ける |
+| 控えを消せていません。 | `backups/` の権限。`backup.cleanup-failed` の行 |
+| ディスクの空きが少なくなっています。 | 10 GB 未満。要らない控え、記録を消す |
+| backups か ledger の権限が広すぎます。 | `chmod 700` する（`./bouquet` はふだん自動で狭める） |
+| 1 日 1 回の処理が動いていません。 | `./bouquet daily`。`daily.run-failed` の行 |
+| 期限が過ぎた受注が残っています。 | `./bouquet daily` |
+| 壊れた求めがあります。 | 「`ledger/`」の項 |
+| 印がないまま休止しています。 | `./bouquet restore --continue`、できなければ開発者に聞く |
+
+`status` は、警告があれば終了番号 1。保存場所を止めても、5 秒以内に、読めた分の警告と理由を示す。
+
+### 足した出来事の数え方（U8）
+
+`logs/bouquet.*.json` の `event` で数える。値と欄は、実際の出力で確かめた名前である。
+
+```sh
+count '"event":"privacy.erasure-completed"'     # 消した得意先
+count '"event":"privacy.erasure-declined"'      # 断った求め
+count '"event":"retention.chunk-completed"'     # 期限の消去の区切り（chunkNo、orderCount、entryCount、hasNext）
+count '"event":"daily.run-completed"'           # 1 日 1 回の処理（millis、mode）
+count '"event":"backup.completed"'              # 控え（kind、millis、sizeBytes）
+count '"event":"restore.step-completed"'        # 戻す手順の段ごとの時間
+count '"event":"service.suspended"'             # 休止に入った回数
+```
+
+欄に個人の情報は入らない。
+
+### 前の版（U7）に戻す
+
+```sh
+./bouquet rollback <U7 の版>
+```
+
+今の版が U8 のときは、先に確かめ（`rollback-check`）が、戻す途中の印と止まった消す求めがないことを見る。あれば、戻さず、理由を示す。それでも戻すときは `./bouquet rollback --force-rollback <版>`（消す求めが途中のまま残るおそれがある。記録は `.bouquet/rollback-forced.log`）。U7 の版は、V8 の表のままで動く。
+
+#### 表まで完全に戻す（U8 を取り消す）
+
+1. 今の状態の控えを取る（`./bouquet backup`）。
+2. `docker stop bouquet-pure-app-1`
+3. 上げる前の写し（種類 `upgrade`、`schemaVersion` が 7）を入れる: `docker exec -i bouquet-pure-db-1 pg_restore --username=bouquet_owner --dbname=postgres --clean --create --exit-on-error < backups/<上げる前の写し>.dump`
+4. `./bouquet rollback --force-rollback <U7 の版>`
+5. `./bouquet check-orders` で、ずれがないことを見る。休止の表と履歴の 8 がないことは、`SELECT count(*) FROM service_state;` が失敗すること、で確かめる。
+
+もう一度上げるときは、`./bouquet upgrade`。
+
+### そのほか
+
+- **入れ物の道具を新しくする**: 控えの道具（`pg_dump`、`pg_restore`）は、入れ物を作るときに、配布元の鍵で確かめて入れる。保存場所のイメージ（`postgres:18.7`）を上げたら、道具の版を同じにして、`./bouquet upgrade` で入れ物を作り直す。配布元の鍵の指紋は、公開前に見直す。
+- **時刻の決め方**: 控えの名前、1 日 1 回の処理、期限は日本時間（`Asia/Tokyo`）で決める。保存場所の時計は UTC である。
+- **公開の前の見直し**: 控えの暗号化、控えの外への複写、役割の限定、HTTPS、回数の制限は、まだ作っていない。公開する前に見直す。
+- **容量**: `backups/` の目安は 5 GB まで、ディスクの空きは 10 GB 以上。
 
 ## 失敗を調べる
 

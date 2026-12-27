@@ -2,8 +2,7 @@
 <html lang="ja" xmlns:th="http://www.thymeleaf.org" th:replace="~{staff/frame :: page(${message}, ~{::main})}">
 <body>
 <main id="main" tabindex="-1" class="narrow">
-  <h1 th:text="${message}" data-testid="failure"></h1>
-  <p th:if="${canReload}"><a class="button" th:href="@{${location}}" data-testid="reload">もう一度読み込む</a></p>
+  <h1 th:text="${message}" data-testid="failure"></h1>  <p th:if="${canReload}"><a class="button" th:href="@{${location}}" data-testid="reload">もう一度読み込む</a></p>
   <form th:if="${canResend}" method="post" th:action="@{${location}}" data-testid="resend-form">
     <p>入れた内容は残っています。</p>
     <p th:if="${lostPhoto}">選んだ写真は残っていません。送った後に、写真をもう一度選んでください。</p>

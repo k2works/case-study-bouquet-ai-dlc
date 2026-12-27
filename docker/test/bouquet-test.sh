@@ -28,6 +28,8 @@ readonly UNIT4=f76d31b
 readonly UNIT5=4630030
 # Unit ⑥ を終えたときのコード。
 readonly UNIT6=c5589d8
+# Unit ⑦ を終えたときのコード。
+readonly UNIT7=514fba7
 # 試しの担当者のパスワード。この試しの中だけで使い、終わると消える。
 readonly PASSPHRASE="試しの 合言葉 2026 花"
 # 試しの得意先のパスワードとメールアドレス。画面と記録には出さない。
@@ -265,6 +267,10 @@ trap clean_up EXIT
 clean_up
 copy_sources
 
+PORT="${PORT:-}"
+# BOUQUET_TEST_ONLY=u8 のときは、Unit ⑧ の節だけを動かす（手元で節を作るときの近道。最後の確かめは全部を動かす）。
+if [ "${BOUQUET_TEST_ONLY:-}" != u8 ]; then
+
 # ---- 準備の前 ----
 
 echo "準備の前"
@@ -343,7 +349,8 @@ run get /login
 check "ログインの画面が開く" says "業務用ログイン"
 check "確認用の日付の帯は出ない" test "${OUTPUT#*確認用の日付}" = "$OUTPUT"
 bouquet status
-check "版と状態を示す" succeeded_saying "$(current)"
+check "版と状態を示す（控えがまだないため、控えの警告も出る）" says "$(current)"
+check "控えがまだないと、警告して終了番号 1" refused_saying "控えを 2 日以上作れていません"
 bouquet start
 check "動いている間の start は、そのまま場所を示す" succeeded_saying "http://localhost:$PORT"
 
@@ -404,24 +411,9 @@ cat >"$COPY/src/main/resources/db/migration/V900__trial.sql" <<'SQL'
 -- 上げ戻しを確かめるための、試しの変更。build/ の下の写しにだけある。
 ALTER TABLE item ADD COLUMN trial text NOT NULL DEFAULT '';
 SQL
-# 写しの一覧の終わりが遅れて届くことがある。途中で読むのをやめると、正しい写しを失敗と見てしまう。
-mkdir "$COPY/slow"
-cat >"$COPY/slow/docker" <<'SH'
-#!/usr/bin/env bash
-# 写しの一覧だけ、終わりの行を遅らせる docker。
-case "$*" in
-  *"pg_restore --list"*)
-    "$REAL_DOCKER" "$@" || exit
-    sleep 1
-    echo "; 一覧の終わり"
-    ;;
-  *) exec "$REAL_DOCKER" "$@" ;;
-esac
-SH
-chmod +x "$COPY/slow/docker"
-BOUQUET_VERSION=third run env "REAL_DOCKER=$(command -v docker)" "PATH=$COPY/slow:$PATH" "$COPY/bouquet" upgrade
+BOUQUET_VERSION=third bouquet upgrade
 check "表の変更がある版に上げる" succeeded
-check "一覧の終わりが遅れて届いても、先に写しを取る" same "$(backups)" 1
+check "先に写しを取る（一覧の確かめは BackupServiceTest が行う）" same "$(backups)" 1
 check "写しは持ち主だけが読める" same "$(mode_of "$(find "$COPY/backups" -name '*.dump')")" 600
 check "新しい列がある" same "$(sql "SELECT count(*) FROM information_schema.columns WHERE column_name = 'trial'")" 1
 
@@ -459,7 +451,8 @@ sql "UPDATE item SET name = '壊れた名前'" >/dev/null
 run docker exec -i "$DB" pg_restore --username=bouquet_owner --dbname=postgres \
   --clean --create --exit-on-error <"$(find "$COPY/backups" -name '*.dump' | sort | head -n 1)"
 check "写しを入れる" succeeded
-bouquet rollback second
+# 表を戻した後は、表の形が今の版と合わないため、確かめ（rollback-check）を通らない。強制の指定で戻す。
+bouquet rollback --force-rollback second
 check "写しを取ったときの版で起動する" succeeded
 check "足した列がない、前の表に戻る" same "$(sql "SELECT count(*) FROM information_schema.columns WHERE column_name = 'trial'")" 0
 check "写しのときのデータに戻る" same "$(sql 'SELECT name FROM item')" "バラ 赤"
@@ -727,7 +720,7 @@ send "$RECORD" --data-urlencode "_csrf=$(hidden "$RECORD" _csrf)" --data-urlenco
 check "同じ送信ごとの番号をもう一度送っても、件数が増えない" same "$(sql 'SELECT count(*) FROM purchase_order')" 1
 
 RECEIVE=/purchases/P000010/receive
-send "$RECEIVE" --data-urlencode "_csrf=$(hidden "$RECEIVE" _csrf)" --data-urlencode "date=$(sql 'SELECT current_date')" \
+send "$RECEIVE" --data-urlencode "_csrf=$(hidden "$RECEIVE" _csrf)" --data-urlencode "date=$(sql "SELECT (now() AT TIME ZONE 'Asia/Tokyo')::date")" \
   --data-urlencode "quantity=190" --data-urlencode "version=$(hidden "$RECEIVE" version)" \
   --data-urlencode "key=$(hidden "$RECEIVE" key)" --data-urlencode "confirmed=yes"
 check "入荷する" says "/purchases/P000010/received"
@@ -1226,8 +1219,8 @@ check "Unit ⑥ の版で、ずれの確認が 0 で終わる" succeeded_saying 
 echo "Unit ⑦ に上げる"
 TABLES_BEFORE="$(sql "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")"
 GRANTS_BEFORE="$(sql "SELECT count(*) FROM information_schema.role_table_grants WHERE grantee = 'bouquet_app'")"
-rm -r "$COPY/src" "$COPY/docker"
-copy_sources
+# Unit ⑦ の源で上げる。今の源では、番号 8 の表の変更も当たり、番号 7 だけを完全に戻す確かめが成り立たない。
+copy_sources_of "$UNIT7"
 BOUQUET_VERSION=unit7 bouquet upgrade
 check "Unit ⑥ の版から上げる" succeeded
 check "表が変わるため、先に写しを取る" same "$(backups)" 1
@@ -1385,10 +1378,453 @@ bouquet check-orders
 check "ずれの確認が 0 で終わる" succeeded_saying "ずれはありません"
 check "操作の記録の件数が、写しのときと同じ" same "$(sql 'SELECT count(*) FROM operation_entry')" "$OPERATIONS"
 
-echo "待ち受けの口（Unit ⑦）"
+fi
+
+# ---- Unit ⑦ の版から Unit ⑧ に上げる（NFR14、個人情報の保護と控え） ----
+
+contains() { [[ "$1" == *"$2"* ]]; }
+PORT="${PORT:-$(free_port)}"
+
+# 得意先を別のメールアドレスで登録する。Cookie 入れは作り直す。
+shop_register_other() {
+  rm -f "$COPY/customer-cookies"
+  shop_send /shop/register --data-urlencode "_csrf=$(shop_hidden /shop/register _csrf)" \
+    --data-urlencode "name=もう一人の お客" --data-urlencode "email=other-customer@example.com" \
+    --data-urlencode "password=$SHOP_PASSPHRASE"
+}
+
+# 控えの置き場所の、いちばん新しい控え（.dump）の道。
+newest_dump() { find "$COPY/backups" -name '*.dump' | sort | tail -n 1; }
+
+# 保存場所に、つなぎの名前ごとの本数を問い合わせる。
+connections() { sql "SELECT count(*) FROM pg_stat_activity WHERE application_name = '$1'"; }
+
+echo "Unit ⑦ の版（個人情報の保護と控えの前）"
+clean_up
+mkdir -p "$COPY"
+git -C "$ROOT" archive "$UNIT7" bouquet compose.yaml Dockerfile .dockerignore .env.example docker gradle gradlew \
+  build.gradle.kts settings.gradle.kts gradle.lockfile buildscript-gradle.lockfile src/main src/healthCheck |
+  tar -xf - -C "$COPY"
+BOUQUET_VERSION=unit7base bouquet setup
+check "Unit ⑦ の版を用意する" succeeded
+check "Unit ⑦ の .env には、控えを読む使い手のパスワードがない" same "$(env_value DB_BACKUP_PASSWORD)" ""
+use_port "$PORT"
+bouquet create-admin sato 佐藤
+TEMPORARY="$(printf '%s\n' "$OUTPUT" | sed -n 's/^仮のパスワード: //p')"
+bouquet start
+check "Unit ⑦ の版で起動する" succeeded
+send /login --data-urlencode "_csrf=$(hidden /login _csrf)" \
+  --data-urlencode "staffId=sato" --data-urlencode "password=$TEMPORARY"
+send /password --data-urlencode "_csrf=$(hidden /password _csrf)" \
+  --data-urlencode "newPassword=$PASSPHRASE" --data-urlencode "newPasswordAgain=$PASSPHRASE"
+check "パスワードを決めて入る" says "303 "
+TODAY="(now() AT TIME ZONE 'Asia/Tokyo')::date"
+sql "INSERT INTO supplier (supplier_id, name, contact, updated_by, updated_at) VALUES ('S1', '花の市場', '03', 'sato', now());
+     INSERT INTO item (item_code, name, supplier_id, shelf_life_days, lead_time_days, purchase_unit, updated_by, updated_at)
+     VALUES ('BA001', 'バラ 赤', 'S1', 3, 2, 100, 'sato', now());
+     INSERT INTO stock_lot (lot_id, item_code, arrival_date, expiry_date, received_quantity, remaining_quantity, origin, purchase_number)
+     VALUES ('LOT1', 'BA001', $TODAY - 1, $TODAY + 30, 1000, 1000, 'purchase', 'P000001');
+     INSERT INTO stock_change (stock_change_id, lot_id, kind, quantity, quantity_before, quantity_after, business_date, staff_id, recorded_at)
+     VALUES ('CH1', 'LOT1', 'received', 1000, 0, 1000, $TODAY - 1, 'sato', now())" >/dev/null
+send /basic-info/products/new --data-urlencode "_csrf=$(hidden /basic-info/products/new _csrf)" \
+  --data-urlencode "productCode=HT001" --data-urlencode "name=春のブーケ" --data-urlencode "description=" \
+  --data-urlencode "priceIncludingTax=3300" --data-urlencode "recipeItem=BA001" --data-urlencode "recipeQuantity=4"
+check "Unit ⑦ の版で商品を登録する" says "saved=registered"
+# 得意先 C1 の受注 3 件（O000001 から O000003）と、C2 の受注 1 件（O000004）。
+shop_register
+check "得意先 C1 を登録する" says "303 "
+for OFFSET in 6 7 8; do
+  shop_place_order "$(sql "SELECT $TODAY + $OFFSET")"
+done
+check "C1 の O000003 まで確定する" says "/shop/orders/O000003"
+shop_register_other
+check "得意先 C2 を登録する" says "303 "
+shop_place_order "$(sql "SELECT $TODAY + 9")"
+check "C2 の O000004 を確定する" says "/shop/orders/O000004"
+sql "UPDATE shop_order SET delivery_date = $TODAY + 1, ship_date = $TODAY WHERE order_number IN ('O000001', 'O000002', 'O000003');
+     UPDATE planned_use SET ship_date = $TODAY WHERE order_number IN ('O000001', 'O000002', 'O000003')" >/dev/null
+DAY="$(sql "SELECT $TODAY")"
+C1="$(sql "SELECT customer_id FROM customer WHERE email = '$(printf '%s' "$SHOP_EMAIL")'")"
+C2="$(sql "SELECT customer_id FROM customer WHERE email = 'other-customer@example.com'")"
+bouquet check-orders
+check "Unit ⑦ の版で、ずれの確認が 0 で終わる（入れ物の受け渡し 1）" succeeded_saying "ずれはありません"
+check "受注は 4 件" same "$(sql 'SELECT count(*) FROM shop_order')" 4
+
+echo "Unit ⑧ に上げる"
+TABLES_BEFORE="$(sql "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")"
+ORDERS_BEFORE="$(sql "SELECT string_agg(order_number || ':' || status || ':' || version, ',' ORDER BY order_number) FROM shop_order")"
+rm -r "$COPY/src" "$COPY/docker"
+copy_sources
+BOUQUET_VERSION=unit8 bouquet upgrade
+check "Unit ⑦ の版から上げる" succeeded
+check ".env に DB_BACKUP_PASSWORD が足される" test "$(env_value DB_BACKUP_PASSWORD | wc -c)" -ge 32
+check ".env は持ち主だけが読める" same "$(mode_of "$COPY/.env")" 600
+check "表の変更があるため、写しが 1 つ" same "$(backups)" 1
+check "写しは持ち主だけが読める" same "$(mode_of "$(newest_dump)")" 600
+check "写しの一覧は、表の変更の番号 7 を持つ" contains "$(cat "$(newest_dump).json")" '"schemaVersion":7'
+check "写しの種類は upgrade" contains "$(cat "$(newest_dump).json")" '"kind":"upgrade"'
+check "控えの置き場所は持ち主だけが入れる" same "$(mode_of "$COPY/backups")" 700
+check "求めの記録の置き場所は持ち主だけが入れる" same "$(mode_of "$COPY/ledger")" 700
+check "表が 1 つ増える" same "$(sql "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")" "$((TABLES_BEFORE + 1))"
+check "版 8 が成功している" same "$(sql "SELECT success FROM flyway_schema_history WHERE version = '8'")" t
+check "部分索引 4 つが有効" same \
+  "$(sql "SELECT count(*) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname IN ('shop_order_unerased_shipped_idx', 'shop_order_unerased_other_idx', 'operation_entry_personal_order_idx', 'operation_entry_personal_customer_idx') AND i.indisvalid")" 4
+check "受注は変わらない" same "$(sql "SELECT string_agg(order_number || ':' || status || ':' || version, ',' ORDER BY order_number) FROM shop_order")" "$ORDERS_BEFORE"
+check "bouquet_backup はログインでき、読める" same \
+  "$(docker exec -e PGPASSWORD="$(env_value DB_BACKUP_PASSWORD)" "$DB" psql -h 127.0.0.1 -U bouquet_backup -d bouquet -tAc 'SELECT count(*) FROM shop_order')" 4
+run docker exec -e PGPASSWORD="$(env_value DB_BACKUP_PASSWORD)" "$DB" psql -h 127.0.0.1 -U bouquet_backup -d bouquet -tAc "UPDATE shop_order SET message = 'x'"
+check "bouquet_backup は書けない" refused
+check "操作の記録は、個人情報の列だけ更新できる" same \
+  "$(sql "SELECT has_column_privilege('bouquet_app', 'operation_entry', 'personal_content', 'UPDATE') AND NOT has_column_privilege('bouquet_app', 'operation_entry', 'operation_kind', 'UPDATE') AND NOT has_table_privilege('bouquet_app', 'operation_entry', 'DELETE')")" t
+check "/health/ready が通る" is_ready
+bouquet check-orders
+check "ずれの確認が 0 で終わる" succeeded_saying "ずれはありません"
+check "動いている版は unit8" same "$(docker inspect --format '{{.Config.Image}}' "$APP")" "$IMAGE:unit8"
+check "入れ物に U8 の命令の印がある" same "$(docker image inspect --format '{{ index .Config.Labels "bouquet.commands" }}' "$IMAGE:unit8")" u8
+
+echo "控え"
+bouquet backup
+check "控えを取る" succeeded_saying "控えを作りました"
+check "控えは 2 つ" same "$(backups)" 2
+check "取りかけのファイルが残らない" same "$(find "$COPY/backups" -name '*.partial' | wc -l | tr -d ' ')" 0
+check "控えは持ち主だけが読める" same "$(mode_of "$(newest_dump)")" 600
+check "控えの一覧は、取った時点の受注の件数を持つ" contains "$(cat "$(newest_dump).json")" '"orderCount":4'
+check "控えの表の一覧と、保存場所の表が合う" same \
+  "$(docker exec -i "$DB" pg_restore --list <"$(newest_dump)" | grep -c 'TABLE DATA public')" \
+  "$(sql "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'")"
+bouquet backup
+check "手で取る控えは、同じ日でも取る（同じ日の控えを飛ばすのは、毎日の控えだけ）" succeeded_saying "控えを作りました"
+check "手で取った控えは 3 つ" same "$(backups)" 3
+# 別の処理が、同じ鍵のロックを持っている間に動かす（時間で狙わず、ロックを持たせて確かめる）。
+KEY="$((0x626F757175657401))"
+hold_lock() {
+  docker exec "$DB" psql -U bouquet_owner -d bouquet -tAc "SELECT pg_advisory_lock($KEY), pg_sleep($1)" >/dev/null 2>&1 &
+  HOLDER=$!
+  local i
+  for i in $(seq 1 50); do
+    if [ "$(sql "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND granted")" -ge 1 ]; then return 0; fi
+    sleep 0.2
+  done
+  return 1
+}
+release_lock() {
+  wait "$HOLDER" 2>/dev/null
+  HOLDER=""
+}
+hold_lock 25
+check "別の処理がロックを持つ" succeeded
+bouquet backup --force
+check "ロックを持つ間に取ろうとすると、断られる（終了番号 1）" refused_saying "ほかの処理が動いています"
+check "断られたときは、控えが増えない" same "$(backups)" 3
+release_lock
+
+# 戻す確かめに使う控え。C1 を消す前（受注 4 件、出荷前）の状態。
+RESTORE_SOURCE="$(basename "$(newest_dump)")"
+
+echo "消す（出荷前の受注があるとき）"
+ERASE="/customers/$C1/erasure"
+not_redirected() { [ "${OUTPUT#303 }" = "$OUTPUT" ]; }
+run visit "http://127.0.0.1:$PORT$ERASE"
+check "出荷前の受注があると、消す画面は断り、受注を示す" says "O000001"
+send "$ERASE" --data-urlencode "_csrf=$(hidden /basic-info/products/new _csrf)" \
+  --data-urlencode "version=$(sql "SELECT version FROM customer WHERE customer_id = '$C1'")"
+check "出荷前の受注があると、消さない" not_redirected
+check "C1 の個人情報は残っている" same "$(sql "SELECT name IS NOT NULL AND anonymized_at IS NULL FROM customer WHERE customer_id = '$C1'")" t
+run visit --get --data-urlencode "q=お客" "http://127.0.0.1:$PORT/customers"
+check "C1 の「消す」が使える" says "$ERASE"
+
+echo "消す（出荷した後）"
+BUNDLE_CSRF="$(hidden "/bundling?shipDate=$DAY" _csrf)"
+send /bundling/bundle --data-urlencode "_csrf=$BUNDLE_CSRF" --data-urlencode "shipDate=$DAY" \
+  --data-urlencode "confirmed=true" --data-urlencode "target=O000001:1" --data-urlencode "target=O000002:1" \
+  --data-urlencode "target=O000003:1"
+check "C1 の 3 件を結束する" says "bundledCount=3"
+send /bundling/ship --data-urlencode "_csrf=$BUNDLE_CSRF" --data-urlencode "shipDate=$DAY" \
+  --data-urlencode "target=O000001:2" --data-urlencode "target=O000002:2" --data-urlencode "target=O000003:2"
+check "C1 の 3 件を出荷する" says "shippedCount=3"
+STOCK_CHANGES="$(sql 'SELECT count(*) FROM stock_change')"
+SHIPPED_BEFORE="$(sql "SELECT string_agg(order_number || ':' || status || ':' || version, ',' ORDER BY order_number) FROM shop_order WHERE customer_id = '$C1'")"
+run visit "http://127.0.0.1:$PORT$ERASE"
+check "出荷した後の画面は、消す確かめを示す" says "name=\"version\""
+send "$ERASE" --data-urlencode "_csrf=$(hidden "$ERASE" _csrf)" --data-urlencode "version=$(hidden "$ERASE" version)"
+check "C1 の個人情報を消す" says "erasure=completed"
+check "C1 の氏名、メールアドレス、パスワードの値が空になる" same \
+  "$(sql "SELECT name IS NULL AND email IS NULL AND password_proof IS NULL AND anonymized_at IS NOT NULL AND NOT is_active FROM customer WHERE customer_id = '$C1'")" t
+check "C1 の受注の個人情報が空になる" same \
+  "$(sql "SELECT count(*) FROM shop_order WHERE customer_id = '$C1' AND (recipient_name IS NOT NULL OR recipient_address IS NOT NULL OR recipient_phone IS NOT NULL OR sender_name IS NOT NULL OR message IS NOT NULL)")" 0
+check "C1 の操作の記録の個人情報が空になる" same \
+  "$(sql "SELECT count(*) FROM operation_entry WHERE customer_id = '$C1' AND personal_content IS NOT NULL")" 0
+check "受注の状態、版、数は変わらない" same \
+  "$(sql "SELECT string_agg(order_number || ':' || status || ':' || version, ',' ORDER BY order_number) FROM shop_order WHERE customer_id = '$C1'")" "$SHIPPED_BEFORE"
+check "入荷分の増減は変わらない" same "$(sql 'SELECT count(*) FROM stock_change')" "$STOCK_CHANGES"
+check "C1 のログインの状態は使えない" same "$(sql "SELECT count(*) FROM customer_session WHERE customer_id = '$C1'")" 0
+check "C2 の個人情報は残る" same "$(sql "SELECT name IS NOT NULL AND anonymized_at IS NULL FROM customer WHERE customer_id = '$C2'")" t
+check "C2 の受注は残る" same "$(sql "SELECT recipient_name IS NOT NULL FROM shop_order WHERE order_number = 'O000004'")" t
+send "$ERASE" --data-urlencode "_csrf=$(hidden /basic-info/products/new _csrf)" --data-urlencode "version=1"
+check "同じ送信をもう一度すると、消した後だと断られる" not_redirected
+check "求めのファイルは、断った分と消した分の 2 つ" same "$(find "$COPY/ledger/erasure" -name '*.jsonl' | wc -l | tr -d ' ')" 2
+check "求めのファイルは、持ち主だけが読める" same "$(mode_of "$(find "$COPY/ledger/erasure" -name '*.jsonl' | head -n 1)")" 600
+check "断った求めは 2 行、消した求めは 3 行" same \
+  "$(for file in "$COPY"/ledger/erasure/*.jsonl; do wc -l <"$file" | tr -d ' '; done | sort | tr '\n' ' ')" "2 3 "
+check "操作の記録は、断った分と消した分が 1 件ずつ" same \
+  "$(sql "SELECT string_agg(operation_kind || ':' || count, ',' ORDER BY operation_kind) FROM (SELECT operation_kind, count(*) FROM operation_entry WHERE operation_kind LIKE 'customer.erasure%' GROUP BY 1) t")" \
+  "customer.erasure-completed:1,customer.erasure-declined:1"
+bouquet check-orders
+check "消した後も、ずれの確認が 0 で終わる" succeeded_saying "ずれはありません"
+
+echo "道具の版"
+run docker run --rm --entrypoint pg_dump "$IMAGE:unit8" --version
+check "控えを取る道具は、保存場所と同じ 18 系" succeeded_saying "pg_dump (PostgreSQL) 18."
+run docker run --rm --entrypoint pg_restore "$IMAGE:unit8" --version
+check "戻す道具は、保存場所と同じ 18 系" succeeded_saying "pg_restore (PostgreSQL) 18."
+
+echo "毎日の処理"
+bouquet daily
+check "1 日 1 回の処理が終わる" succeeded
+hold_lock 25
+bouquet daily
+check "ロックを持つ間は、毎日の処理も断られる" refused_saying "ほかの処理が動いています"
+release_lock
+MAX_COMMAND=0
+"$COPY/bouquet" daily >"$COPY/daily.out" 2>&1 &
+DAILY_PID=$!
+while kill -0 "$DAILY_PID" 2>/dev/null; do
+  NOW_COMMAND="$(connections bouquet-command)"
+  if [ "$NOW_COMMAND" -gt "$MAX_COMMAND" ]; then MAX_COMMAND="$NOW_COMMAND"; fi
+  sleep 0.2
+done
+wait "$DAILY_PID"
+check "命令の使う口は 3 本以内" test "$MAX_COMMAND" -le 3
+
+echo "status と警告"
+bouquet status
+check "警告がなければ、status は 0 で終わる" succeeded
+check "status に氏名もパスワードも出ない" test "${OUTPUT#*試しの お客}" = "$OUTPUT"
+# 1 時間より前から止まっている求めを、1 つ作る（C1 の求めの 1 行目を、C2 のものに替える）。
+COMPLETED_FILE="$(grep -l 'completed' "$COPY"/ledger/erasure/*.jsonl | head -n 1)"
+STALLED_ID=0123456789abcdef0123456789abcdef
+STALLED_FILE="$COPY/ledger/erasure/$STALLED_ID.jsonl"
+head -n 1 "$COMPLETED_FILE" | sed -e "s/$C1/$C2/g" -e "s/$(basename "$COMPLETED_FILE" .jsonl)/$STALLED_ID/g" >"$STALLED_FILE"
+chmod 600 "$STALLED_FILE"
+python3 -c 'import os, sys, time; t = time.time() - 7200; os.utime(sys.argv[1], (t, t))' "$STALLED_FILE"
+bouquet status
+check "止まった求めがあると、警告して終了番号 1" refused_saying "止まっている求めがあります"
+bouquet rollback unit7base
+check "止まった求めがあると、前の版に戻さない" refused_saying "前の版には戻しませんでした"
+check "戻さなかった版は、そのまま" same "$(current)" unit8
+bouquet rollback --force-rollback unit7base
+check "強制の指定なら、確かめを通さずに戻す" succeeded
+check "強制で戻した記録が残る" test -s "$COPY/.bouquet/rollback-forced.log"
+check "前の版（Unit ⑦）で動く" same "$(docker inspect --format '{{.Config.Image}}' "$APP")" "$IMAGE:unit7base"
+check "前の版が、番号 8 の表のままで動く" is_ready
+rm "$STALLED_FILE"
+bouquet rollback unit8
+check "どちらもなければ、通常の戻しで Unit ⑧ の版に戻れる" succeeded
+check "Unit ⑧ の版で動く" same "$(docker inspect --format '{{.Config.Image}}' "$APP")" "$IMAGE:unit8"
+check "動いている" is_ready
+bouquet rollback unit7base
+check "確かめに通れば、通常の戻しで前の版に戻れる" succeeded
+bouquet rollback unit8
+check "もう一度、Unit ⑧ の版に戻す" succeeded
+bouquet check-orders
+check "戻しの後も、ずれの確認が 0 で終わる" succeeded_saying "ずれはありません"
+STATUS_START="$SECONDS"
+docker stop "$DB" >/dev/null
+bouquet status
+STATUS_SECONDS="$((SECONDS - STATUS_START))"
+check "保存場所を止めても、status は終わる（読めた分の警告と理由を示す）" test -n "$OUTPUT"
+check "保存場所を止めても、status は 15 秒以内に終わる（確かめの待ちは 2 秒）" test "$STATUS_SECONDS" -le 15
+docker start "$DB" >/dev/null
+until [ "$(docker inspect --format '{{.State.Health.Status}}' "$DB")" = healthy ]; do sleep 1; done
+check "保存場所を起こすと、また使える" is_ready
+
+echo "控えから戻す"
+shop_place_order "$(sql "SELECT $TODAY + 10")"
+check "C2 の O000005 を確定する（控えより後）" says "/shop/orders/O000005"
+OPERATIONS_BEFORE_RESTORE="$(sql 'SELECT count(*) FROM operation_entry')"
+restore_stage() { sed -n 's/.*"stage" *: *"\([a-z]*\)".*/\1/p' "$COPY/ledger/restore-marker.json" 2>/dev/null | head -n 1; }
+wait_stage() {
+  local i
+  for i in $(seq 1 1200); do
+    if [ "$(restore_stage)" = "$1" ]; then return 0; fi
+    sleep 0.05
+  done
+  return 1
+}
+# 入れ物ができるまで待ってから、強制終了する。
+kill_service() {
+  local id i
+  for i in $(seq 1 600); do
+    id="$(docker ps -q --filter "label=com.docker.compose.project=$BOUQUET_PROJECT" --filter "label=com.docker.compose.service=$1")"
+    if [ -n "$id" ]; then
+      docker kill $id >/dev/null
+      return
+    fi
+    sleep 0.05
+  done
+  return 1
+}
+staff_login() {
+  rm -f "$COPY/cookies"
+  send /login --data-urlencode "_csrf=$(hidden /login _csrf)" --data-urlencode "staffId=sato" --data-urlencode "password=$PASSPHRASE"
+}
+
+bouquet restore nothing.dump
+check "控えの名前の形が違うと、断る" refused_saying "控えの名前の形"
+bouquet restore bouquet-20000101-000000.dump
+check "ない控えは、断る（何も変えない）" refused
+check "断ったときは、印を作らない" test ! -e "$COPY/ledger/restore-marker.json"
+bouquet start
+check "断った後は、止めた画面を起動し直せる" succeeded
+check "断ったときは、受注が残っている" same "$(sql 'SELECT count(*) FROM shop_order')" 5
+
+echo "止める場所で強制終了（取り込みの途中）"
+"$COPY/bouquet" restore "$RESTORE_SOURCE" >"$COPY/restore-killed.out" 2>&1 &
+RESTORE_PID=$!
+wait_stage restoring
+check "印の段が restoring になる" succeeded
+kill_service restore
+wait "$RESTORE_PID"
+KILLED_STATUS=$?
+check "強制終了で、restore は失敗で終わる" test "$KILLED_STATUS" -ne 0
+check "印の段は restoring のまま" same "$(restore_stage)" restoring
+check "印は持ち主だけが読める" same "$(mode_of "$COPY/ledger/restore-marker.json")" 600
+bouquet restore --continue
+check "取り込みの途中なら、--continue は断り、同じ命令を案内する" refused_saying "同じ名前でもう一度"
+bouquet restore "$RESTORE_SOURCE"
+check "同じ命令をもう一度行うと、取り込みから戻し切る" succeeded_saying "戻しました"
+check "戻す前の写しの一覧がある" test "$(grep -l '"kind":"before-restore"' "$COPY"/backups/*.json | wc -l | tr -d ' ')" -ge 1
+check "戻す前の写しは、取り直さない（1 つだけ）" same "$(grep -l '"kind":"before-restore"' "$COPY"/backups/*.json | wc -l | tr -d ' ')" 1
+check "印が消えている" test ! -e "$COPY/ledger/restore-marker.json"
+check "控えのとき、受注は 4 件（O000005 は無い）" same "$(sql 'SELECT count(*) FROM shop_order')" 4
+check "消した得意先は、消し直されている" same "$(sql "SELECT name IS NULL AND anonymized_at IS NOT NULL FROM customer WHERE customer_id = '$C1'")" t
+check "消し直された C1 の受注に、個人情報がない" same \
+  "$(sql "SELECT count(*) FROM shop_order WHERE customer_id = '$C1' AND recipient_name IS NOT NULL")" 0
+check "C2 は残る" same "$(sql "SELECT name IS NOT NULL FROM customer WHERE customer_id = '$C2'")" t
+check "休止は終わっている" same "$(sql 'SELECT is_suspended FROM service_state')" f
+check "戻した後に動く" is_ready
+check "入荷分の不変条件（received と initial を除く）が成り立つ" same \
+  "$(sql "SELECT count(*) FROM stock_lot l WHERE l.remaining_quantity <> l.received_quantity + coalesce((SELECT sum(c.quantity) FROM stock_change c WHERE c.lot_id = l.lot_id AND c.kind NOT IN ('received', 'initial')), 0)")" 0
+check "種類 bundled の行は、すべて受注番号を持つ" same "$(sql "SELECT count(*) FROM stock_change WHERE kind = 'bundled' AND order_number IS NULL")" 0
+check "材料と結束の行の本数が、受注ごとに合う" same \
+  "$(sql "SELECT count(*) FROM shop_order o WHERE o.status IN ('bundled', 'shipped') AND (SELECT coalesce(sum(-c.quantity), 0) FROM stock_change c WHERE c.order_number = o.order_number AND c.kind = 'bundled') <> (SELECT coalesce(sum(m.quantity), 0) FROM shop_order_material m WHERE m.order_number = o.order_number)")" 0
+check "結束済み、出荷済み、出荷できずの受注に、使用予定がない" same \
+  "$(sql "SELECT count(*) FROM planned_use p JOIN shop_order o ON o.order_number = p.order_number WHERE o.status IN ('bundled', 'shipped', 'could-not-ship')")" 0
+check "写しを取ったときの状態に戻る（受注 4 件はすべて受付済み）" same "$(sql "SELECT count(*) FROM shop_order WHERE status = 'accepted'")" 4
+bouquet check-orders
+check "戻した後、ずれの確認が 0 で終わる" succeeded_saying "ずれはありません"
+run visit --output /dev/null --write-out '%{http_code} %{redirect_url}' "http://127.0.0.1:$PORT/customers"
+check "戻した後、担当者のログインの状態は使えない（ログインの画面へ戻される）" says "/login"
+shop_send /shop/orders/O000004
+check "戻した後、得意先のログインの状態は使えない" test "${OUTPUT#200 }" = "$OUTPUT"
+staff_login
+check "担当者として入り直せる" says "303 "
+shop_send /shop/login --data-urlencode "_csrf=$(shop_hidden /shop/login _csrf)" \
+  --data-urlencode "email=other-customer@example.com" --data-urlencode "password=$SHOP_PASSPHRASE"
+check "得意先 C2 として入り直せる" says "303 "
+shop_place_order "$(sql "SELECT $TODAY + 10")"
+check "控えより後に確定していた番号 O000005 は、使い回さない（次は O000006）" says "/shop/orders/O000006"
+
+echo "止める場所で強制終了（消し直しと確かめの途中）"
+"$COPY/bouquet" restore "$RESTORE_SOURCE" >"$COPY/restore-killed.out" 2>&1 &
+RESTORE_PID=$!
+wait_stage redoing
+check "印の段が redoing になる" succeeded
+kill_service redo
+wait "$RESTORE_PID"
+KILLED_STATUS=$?
+check "強制終了で、restore は失敗で終わる" test "$KILLED_STATUS" -ne 0
+check "印の段は redoing のまま" same "$(restore_stage)" redoing
+bouquet restore --continue
+check "--continue で、消し直しと確かめを終える" succeeded_saying "戻しました"
+check "戻す前の写しは、この 2 回目の分と合わせて 2 つ" same "$(grep -l '"kind":"before-restore"' "$COPY"/backups/*.json | wc -l | tr -d ' ')" 2
+check "印が消えている" test ! -e "$COPY/ledger/restore-marker.json"
+check "休止は終わっている" same "$(sql 'SELECT is_suspended FROM service_state')" f
+check "戻した後に動く" is_ready
+
+echo "休止の間の全入口"
+sql "UPDATE service_state SET is_suspended = true, reason = 'restore-redo'" >/dev/null
+docker restart "$APP" >/dev/null
+for i in $(seq 1 60); do
+  if is_ready; then break; fi
+  sleep 1
+done
+for path in /login /shop /orders /customers /bundling /basic-info/products /product-photos/1 /nothing-here; do
+  run visit --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:$PORT$path"
+  check "休止の間、$path は 503" same "$OUTPUT" 503
+done
+run visit --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:$PORT/health/live"
+check "休止の間も、動いているかの確かめは通る" same "$OUTPUT" 200
+sql "UPDATE service_state SET is_suspended = false, reason = NULL" >/dev/null
+docker restart "$APP" >/dev/null
+for i in $(seq 1 60); do
+  if is_ready; then break; fi
+  sleep 1
+done
+run get /login
+check "休止を終えると、ログインの画面が開く" says "業務用ログイン"
+staff_login
+check "担当者として入り直せる" says "303 "
+
+echo "外向きの通信を止める"
+run docker run --rm --dns 192.0.2.1 --entrypoint getent "$IMAGE:unit8" hosts apt.postgresql.org
+check "外の名前（apt.postgresql.org）が引けない状態になる" refused
+export COMPOSE_FILE="compose.yaml:docker/test/compose.isolated.yaml"
+bouquet backup --force
+check "外へつながらなくても、控えを取れる" succeeded_saying "控えを作りました"
+bouquet daily
+check "外へつながらなくても、毎日の処理が終わる" succeeded
+ISOLATED_SOURCE="$(basename "$(newest_dump)")"
+bouquet restore "$ISOLATED_SOURCE"
+check "外へつながらなくても、戻せる" succeeded_saying "戻しました"
+unset COMPOSE_FILE
+check "戻した後に動く" is_ready
+staff_login
+check "担当者として入り直せる" says "303 "
+
+echo "U8 より前の控えから戻して、番号 8 を再び動かす"
+UPGRADE_DUMP="$(grep -l '"kind":"upgrade"' "$COPY"/backups/*.json | head -n 1)"
+check "この控えは、番号 7 までの表の変更しか持たない" contains "$(cat "$UPGRADE_DUMP")" '"schemaVersion":7'
+UPGRADE_DUMP="$(basename "${UPGRADE_DUMP%.json}")"
+bouquet restore "$UPGRADE_DUMP"
+check "番号 7 までの控えを戻すと、番号 8 の表の変更をもう一度行って終わる" succeeded_saying "戻しました"
+check "番号 8 の表の変更が、また当たっている" same "$(sql "SELECT success FROM flyway_schema_history WHERE version = '8'")" t
+check "休止の表がある" same "$(sql 'SELECT count(*) FROM service_state')" 1
+check "部分索引 4 つが有効" same \
+  "$(sql "SELECT count(*) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname IN ('shop_order_unerased_shipped_idx', 'shop_order_unerased_other_idx', 'operation_entry_personal_order_idx', 'operation_entry_personal_customer_idx') AND i.indisvalid")" 4
+check "戻した後に動く" is_ready
+bouquet check-orders
+check "戻した後、ずれの確認が 0 で終わる" succeeded_saying "ずれはありません"
+
+echo "表まで完全に戻す（docs/operations.md の手順）"
+docker stop "$APP" >/dev/null
+run docker exec -i "$DB" pg_restore --username=bouquet_owner --dbname=postgres \
+  --clean --create --exit-on-error <"$COPY/backups/$UPGRADE_DUMP"
+check "番号 7 までの控えを、保存場所に入れる" succeeded
+bouquet rollback --force-rollback unit7base
+check "表が前の版のとき、確かめを通さず、前の版で起動し直す" succeeded
+check "番号 8 の表（休止の表）が無い" same "$(sql "SELECT count(*) FROM pg_class WHERE relname = 'service_state'")" 0
+check "履歴の番号 8 の行が無い" same "$(sql "SELECT count(*) FROM flyway_schema_history WHERE version = '8'")" 0
+check "前の版が動く" is_ready
+check "受注は、控えのときのまま（4 件）" same "$(sql 'SELECT count(*) FROM shop_order')" 4
+bouquet check-orders
+check "前の版で、ずれの確認が 0 で終わる" succeeded_saying "ずれはありません"
+
+echo "上げ直す"
+BACKUPS_BEFORE="$(backups)"
+BOUQUET_VERSION=unit8again bouquet upgrade
+check "もう一度 Unit ⑧ に上げる" succeeded
+check "表の変更があるため、先に写しを取る" same "$(backups)" "$((BACKUPS_BEFORE + 1))"
+check "版 8 が成功している" same "$(sql "SELECT success FROM flyway_schema_history WHERE version = '8'")" t
+check "休止の表がある" same "$(sql 'SELECT count(*) FROM service_state')" 1
+check "動いている" is_ready
+bouquet check-orders
+check "ずれの確認が 0 で終わる" succeeded_saying "ずれはありません"
+
+echo "待ち受けの口（Unit ⑧）"
 check "画面は 127.0.0.1 だけで待つ" same "$(docker port "$APP")" "8080/tcp -> 127.0.0.1:$PORT"
 check "保存場所は公開しない" same "$(docker port "$DB")" ""
-check "版は 3 つに収まる" same "$(images | tr '\n' ' ')" "unit6base unit7 unit7again "
+check "版は 3 つに収まる" same "$(images | tr '\n' ' ')" "unit7base unit8 unit8again "
 
 # ---- 終わり ----
 

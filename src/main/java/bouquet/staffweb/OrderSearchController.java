@@ -192,7 +192,11 @@ class OrderSearchController {
   }
 
   private static String nameOf(@Nullable CustomerName name) {
-    return name == null || name.name() == null ? "（個人情報を消去済み）" : name.name();
+    if (name == null) {
+      return "（不明）";
+    }
+    // 消去済みかどうかは、消去の印で決める。欄が空かどうかでは決めない（BR51.1）。
+    return name.isAnonymized() || name.name() == null ? PrivacyMessages.ERASED_SHORT : name.name();
   }
 
   private static @Nullable LocalDate date(String value, String label, List<String> problems) {

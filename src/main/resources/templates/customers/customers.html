@@ -4,6 +4,26 @@
 <main id="main" tabindex="-1">
   <h1>得意先</h1>
   <p th:if="${message}" class="notice notice-error" role="alert" data-testid="message" th:text="${message}"></p>
+  <p th:if="${status}" class="notice notice-success" role="status" data-testid="erasure-status"><span aria-hidden="true">v</span> <span th:text="${status}"></span></p>
+  <section th:unless="${stalled.isEmpty()}" aria-labelledby="stalled-heading" data-testid="stalled-requests">
+    <h2 id="stalled-heading">途中で止まっている消去</h2>
+    <p>得意先は、終わるまでログインできません。</p>
+    <table>
+      <caption class="visually-hidden">途中で止まっている消去の一覧</caption>
+      <thead><tr><th scope="col">得意先の番号</th><th scope="col">求めた日</th><th scope="col">操作</th></tr></thead>
+      <tbody>
+        <tr th:each="row : ${stalled}" th:data-testid="'stalled-' + ${row.customerId()}">
+          <th scope="row" th:text="${row.customerId()}"></th>
+          <td th:text="${row.requestedOn()}"></td>
+          <td>
+            <form method="post" th:action="@{/customers/{id}/erasure/resume(id=${row.customerId()})}">
+              <button type="submit" data-testid="resume">もう一度行う</button>
+            </form>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
   <form method="get" th:action="@{/customers}" role="search">
     <div class="field">
       <label for="q">お名前の一部</label>
@@ -20,7 +40,10 @@
         <th scope="row" th:text="${row.name()}"></th>
         <td th:text="${row.email()}"></td>
         <td th:text="${row.state()}"></td>
-        <td><a th:if="${row.canIssue()}" th:href="@{/customers/{id}/temporary-password(id=${row.customerId()})}" data-testid="issue">仮のパスワードを出す</a></td>
+        <td>
+          <a th:if="${row.canIssue()}" th:href="@{/customers/{id}/temporary-password(id=${row.customerId()})}" data-testid="issue">仮のパスワードを出す</a>
+          <a th:if="${row.canIssue()}" th:href="@{/customers/{id}/erasure(id=${row.customerId()})}" data-dialog data-testid="erase">個人情報を消す</a>
+        </td>
       </tr>
     </tbody>
   </table>

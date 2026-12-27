@@ -7,7 +7,6 @@ import bouquet.testing.Fixtures;
 import bouquet.testing.TestDatabase;
 import java.sql.SQLException;
 import java.util.List;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -88,7 +87,7 @@ class FifthMigrationTest {
   @DisplayName("V4 までの表とデータに当てても中身が残り、2 回続けても変わらない。連番は使用予定の最大から始まる")
   void addsToFourthVersion() {
     var target = TestDatabase.empty();
-    Flyway.configure().dataSource(target.ownerDataSource()).target("4").load().migrate();
+    TestDatabase.flywayTo(target.ownerDataSource(), "4").migrate();
     var owner = target.asOwner();
     Fixtures.item(owner, "BA001", 3);
     owner
@@ -102,10 +101,10 @@ class FifthMigrationTest {
               ('U4', 'O000003', 'BA001', '2026-04-10', 1)
             """)
         .update();
-    var migration = new DatabaseMigration(target.ownerDataSource());
+    var migration = new DatabaseMigration(target.ownerDataSource(), TestDatabase.BACKUP_PASSWORD);
 
     // 番号 5 と 6 の 2 つ（Unit 6 で番号 6 が足されたため、1 から 2 に直した）。
-    assertThat(migration.migrate()).isEqualTo(3);
+    assertThat(migration.migrate()).isEqualTo(4);
     assertThat(migration.migrate()).isZero();
 
     assertThat(owner.sql("SELECT count(*) FROM planned_use").query(Integer.class).single())

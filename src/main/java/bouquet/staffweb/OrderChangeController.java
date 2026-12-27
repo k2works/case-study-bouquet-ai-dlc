@@ -174,7 +174,8 @@ class OrderChangeController {
   }
 
   private static String nameOf(CustomerName name) {
-    return name.name() == null ? "消去済み" : name.name();
+    // 消去済みかどうかは、消去の印で決める。欄が空かどうかでは決めない（BR51.1）。
+    return name.isAnonymized() || name.name() == null ? PrivacyMessages.ERASED_SHORT : name.name();
   }
 
   private ModelAndView changedByOther(String orderNumber, Refusal refusal, String back) {

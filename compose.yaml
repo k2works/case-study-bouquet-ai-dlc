@@ -73,6 +73,59 @@ services:
     environment:
       DB_URL: jdbc:postgresql://db:5432/bouquet
       DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+      # 移行のたびに、控えを読む使い手のパスワードを置き換える。
+      DB_BACKUP_PASSWORD: ${DB_BACKUP_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # 手元の命令の役目。up では起動せず、./bouquet が run で使う（profiles）。
+  # 値は命令ごとの分だけ。ops には DB_OWNER_PASSWORD を入れない（上げる前の控えだけ、./bouquet が 1 回の run に渡す）。
+  # 1 つの命令の使う口は 3 本（NFR1.52）。app と同時に動く前提で、メモリは 1 GB。
+  ops:
+    <<: *app
+    profiles: [ops]
+    volumes:
+      - ./logs:/app/logs
+      - ./backups:/app/backups
+      - ./ledger:/app/ledger
+      - ./photos:/app/photos:ro
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/bouquet
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+      DB_BACKUP_PASSWORD: ${DB_BACKUP_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # 控えから戻す前半（取り込み）。表の持ち主として、backups と ledger を書ける。
+  restore:
+    <<: *app
+    profiles: [ops]
+    volumes:
+      - ./logs:/app/logs
+      - ./backups:/app/backups
+      - ./ledger:/app/ledger
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/bouquet
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+      DB_BACKUP_PASSWORD: ${DB_BACKUP_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # 控えから戻す後半（消し直しと確かめ）。ふだん使う使い手で、ledger だけを書ける。
+  redo:
+    <<: *app
+    profiles: [ops]
+    volumes:
+      - ./logs:/app/logs
+      - ./backups:/app/backups:ro
+      - ./ledger:/app/ledger
+      - ./photos:/app/photos:ro
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/bouquet
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
     depends_on:
       db:
         condition: service_healthy
@@ -82,6 +135,8 @@ services:
     volumes:
       - ./logs:/app/logs
       - ./photos:/app/photos
+      - ./backups:/app/backups
+      - ./ledger:/app/ledger
     # 写真を広げるときに、Java の外のメモリも使うため、migrate より多くする。
     mem_limit: 1536m
     # 受け取っている途中の写真を置く。1 つ 6 MB までなので、10 人分が入る。
@@ -90,6 +145,8 @@ services:
     environment:
       DB_URL: jdbc:postgresql://db:5432/bouquet
       DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+      # 1 日 1 回の処理が、控えを読む使い手で控えを取る。
+      DB_BACKUP_PASSWORD: ${DB_BACKUP_PASSWORD:-}
       BUSINESS_DATE: ${BUSINESS_DATE:-}
       # 入れ物の中では全部の口で待つ。ほかの機器からの守りは、下の公開を 127.0.0.1 に限ることで行う。
       SERVER_ADDRESS: 0.0.0.0

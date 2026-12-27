@@ -1,5 +1,7 @@
 package bouquet.cli;
 
+import bouquet.privacy.backup.BackupKind;
+import bouquet.privacy.calculation.RestoreGuards;
 import bouquet.shared.InputNormalizer;
 import bouquet.shared.Result;
 import bouquet.shared.StartupException;
@@ -38,6 +40,13 @@ public final class CommandLine {
         check-data add <単品コード> [--from 日付]  確認用のデータを入れる
         check-data remove <単品コード>             確認用のデータを消す
         check-orders                               受注と使用予定のずれを数える（読むだけ）
+        backup [--force | --kind upgrade]          控えを取る。--force は同じ日に控えがあっても取る。
+                                                   --kind upgrade は上げる前の控え（./bouquet upgrade が動かす）
+        daily                                      1 日 1 回の処理を手で動かす
+        rollback-check                             前の版に戻してよいかを確かめる（読むだけ）
+        restore-import <控えの名前> [指定]         控えを取り込む（./bouquet restore が動かす）。指定は
+                                                   --allow-old-backup --without-erasure-records --skip-safety-copy
+        restore-redo                               戻した後の消し直しと確かめ（./bouquet restore が動かす）
       """;
 
   private final Class<?> application;
@@ -126,8 +135,60 @@ public final class CommandLine {
           case "check-data" -> checkData(values);
           case "check-orders" ->
               values.isEmpty() ? new Command(name, "app", true, CommandActions::checkOrders) : null;
+          case "backup" -> backup(values);
+          case "daily" ->
+              values.isEmpty() ? new Command(name, "app", true, CommandActions::daily) : null;
+          case "rollback-check" ->
+              values.isEmpty()
+                  ? new Command(name, "app", true, CommandActions::rollbackCheck)
+                  : null;
+          case "restore-import" -> restoreImport(values);
+          case "restore-redo" ->
+              values.isEmpty() ? new Command(name, "app", true, CommandActions::restoreRedo) : null;
           default -> null;
         });
+  }
+
+  /** 控えを取り込む。持ち主の使い手で、表の版は確かめない（取り込みが表を入れ替える）。指定は 3 つだけ。 */
+  private static Command restoreImport(List<String> values) {
+    if (values.isEmpty()) {
+      return null;
+    }
+    var allowOld = false;
+    var withoutLedger = false;
+    var skipCopy = false;
+    for (var option : values.subList(1, values.size())) {
+      switch (option) {
+        case "--allow-old-backup" -> allowOld = true;
+        case "--without-erasure-records" -> withoutLedger = true;
+        case "--skip-safety-copy" -> skipCopy = true;
+        default -> {
+          return null;
+        }
+      }
+    }
+    var name = values.getFirst();
+    var options = new RestoreGuards.Options(allowOld, withoutLedger, skipCopy);
+    return new Command(
+        "restore-import", "owner", false, actions -> actions.restoreImport(name, options));
+  }
+
+  /** 控えを取る。同じ日に控えがあっても取るのは --force のときだけ。 */
+  private static Command backup(List<String> values) {
+    if (values.isEmpty()) {
+      return new Command("backup", "app", true, actions -> actions.backup(false));
+    }
+    if (values.equals(List.of("--kind", "upgrade"))) {
+      // 上げる前の控え。表の版は確かめず（まだ古い）、持ち主の使い手で取る。
+      return new Command(
+          "backup --kind upgrade",
+          "owner",
+          false,
+          actions -> actions.backup(BackupKind.UPGRADE, true));
+    }
+    return values.equals(List.of("--force"))
+        ? new Command("backup", "app", true, actions -> actions.backup(true))
+        : null;
   }
 
   private static Command migrate(List<String> values) {
@@ -164,6 +225,10 @@ public final class CommandLine {
     settings.forEach(setting -> properties.add("--" + setting));
     properties.add("--bouquet.database.user=" + command.user());
     properties.add("--bouquet.database.check-schema=" + command.checkSchema());
+    // 表を変える命令のほかは、3 本までのつなぎを使う（NFR1.52）。
+    if (command.checkSchema()) {
+      properties.add("--bouquet.database.pool=command");
+    }
     // 命令の画面には、命令の結果だけを出す。記録はファイルに残る。
     properties.add("--logging.threshold.console=OFF");
     try (var context =

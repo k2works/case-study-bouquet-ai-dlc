@@ -211,6 +211,7 @@ val calculationPackages = listOf(
     "bouquet.purchasing.calculation",
     "bouquet.ordering.calculation",
     "bouquet.accounts.calculation",
+    "bouquet.privacy.calculation",
 )
 
 // クラス単位の規則。名前の末尾の $* は、入れ子のクラスも含む。対象の一覧は、規則の includes から作る。
@@ -220,6 +221,17 @@ val calculationClasses = listOf(
     "bouquet.ordering.calculation.BundlingRules",
     "bouquet.ordering.calculation.BundlingInstructionRules",
     "bouquet.ordering.calculation.MonthlyCounts",
+    "bouquet.ordering.calculation.RetentionCutoff",
+    "bouquet.privacy.calculation.ErasureProgress",
+    "bouquet.privacy.calculation.ErasureRules",
+    "bouquet.privacy.calculation.LedgerLines",
+    "bouquet.privacy.calculation.LedgerRetention",
+    "bouquet.privacy.calculation.ServiceStateRules",
+    "bouquet.privacy.calculation.DailySchedule",
+    "bouquet.privacy.calculation.StatusRules",
+    "bouquet.privacy.calculation.BackupNames",
+    "bouquet.privacy.calculation.BackupRetention",
+    "bouquet.privacy.calculation.RestoreGuards",
 )
 
 fun classRuleIncludes(name: String) = listOf(name, "$name\$*")

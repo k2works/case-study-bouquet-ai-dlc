@@ -58,7 +58,8 @@ class DatabaseSchemaTest {
       """;
 
   @Test
-  @DisplayName("空の PostgreSQL 18 に、計画した 23 の表ができる（Unit 5 で得意先と受注まわりの 6 つを、Unit 6 で履歴の 1 つを足した）")
+  @DisplayName(
+      "空の PostgreSQL 18 に、計画した 24 の表ができる（Unit 5 で得意先と受注まわりの 6 つを、Unit 6 で履歴の 1 つを、Unit 8 で休止の 1 つを足した）")
   void createsAllTables() {
     var tables =
         database
@@ -93,14 +94,15 @@ class DatabaseSchemaTest {
             "shop_order",
             "shop_order_material",
             "order_draft",
-            "order_delivery_change");
+            "order_delivery_change",
+            "service_state");
   }
 
   @Test
   @DisplayName("2 回続けて動かしても、表とデータは変わらない")
   void migratingTwiceChangesNothing() {
     var target = TestDatabase.empty();
-    var migration = new DatabaseMigration(target.ownerDataSource());
+    var migration = new DatabaseMigration(target.ownerDataSource(), TestDatabase.BACKUP_PASSWORD);
 
     assertThat(migration.migrate()).isPositive();
     target.asOwner().sql(EXAMPLES).update();

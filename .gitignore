@@ -36,5 +36,6 @@ build/
 .env
 logs/
 backups/
+ledger/
 .bouquet/
 photos/

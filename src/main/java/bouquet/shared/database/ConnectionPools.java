@@ -5,6 +5,7 @@ import com.zaxxer.hikari.HikariDataSource;
 /** 保存場所へのつなぎ。本数と待つ時間は、infrastructure-specification.md の数による。 */
 public final class ConnectionPools {
   private static final int MAIN_CONNECTIONS = 20;
+  private static final int COMMAND_CONNECTIONS = 3;
   private static final long CONNECTION_WAIT_MILLIS = 5_000;
   private static final long HEALTH_CONNECTION_WAIT_MILLIS = 1_000;
 
@@ -15,6 +16,17 @@ public final class ConnectionPools {
     var pool = pool(settings, "main", MAIN_CONNECTIONS, CONNECTION_WAIT_MILLIS);
     pool.setMinimumIdle(2);
     // 保存場所が答えなくなっても、要求を待たせ続けない。問い合わせの上限（10 秒）より長くする。
+    pool.addDataSourceProperty("socketTimeout", "15");
+    pool.setConnectionInitSql(
+        "SET lock_timeout = '5s'; SET statement_timeout = '10s';"
+            + " SET idle_in_transaction_session_timeout = '30s'; SET TIME ZONE 'UTC'");
+    return pool;
+  }
+
+  /** 手元の命令（check-orders、daily、restore-redo など）が使うつなぎ。最小の待機は 0、3 本まで。 */
+  public static HikariDataSource command(DatabaseSettings settings) {
+    var pool = pool(settings, "command", COMMAND_CONNECTIONS, CONNECTION_WAIT_MILLIS);
+    pool.setMinimumIdle(0);
     pool.addDataSourceProperty("socketTimeout", "15");
     pool.setConnectionInitSql(
         "SET lock_timeout = '5s'; SET statement_timeout = '10s';"

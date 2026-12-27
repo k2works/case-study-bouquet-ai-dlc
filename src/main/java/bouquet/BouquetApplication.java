@@ -23,7 +23,8 @@ import org.springframework.context.annotation.Configuration;
   "bouquet.catalog",
   "bouquet.stockplanning",
   "bouquet.purchasing",
-  "bouquet.ordering"
+  "bouquet.ordering",
+  "bouquet.privacy"
 })
 public class BouquetApplication {
 

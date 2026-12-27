@@ -7,7 +7,6 @@ import bouquet.testing.Fixtures;
 import bouquet.testing.TestDatabase;
 import java.sql.SQLException;
 import java.util.List;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -87,7 +86,7 @@ class FourthMigrationTest {
   @DisplayName("Unit 1 から 3 の表とデータに当てても、中身が残り、2 回続けても変わらない。数え場所の最初の値は、残っている番号の最大")
   void addsToThirdVersion() {
     var target = TestDatabase.empty();
-    Flyway.configure().dataSource(target.ownerDataSource()).target("3").load().migrate();
+    TestDatabase.flywayTo(target.ownerDataSource(), "3").migrate();
     var owner = target.asOwner();
     Fixtures.item(owner, "BA001", 3);
     owner
@@ -102,11 +101,11 @@ class FourthMigrationTest {
                      ('L3', 'BA001', '2026-04-01', '2026-04-04', 100, 100, 'initial', NULL)
             """)
         .update();
-    var migration = new DatabaseMigration(target.ownerDataSource());
+    var migration = new DatabaseMigration(target.ownerDataSource(), TestDatabase.BACKUP_PASSWORD);
 
     // 番号 4 と 5 の 2 つ（Unit 5 で番号 5 が足されたため、1 から 2 に直した）。
     // 番号 4、5、6 の 3 つ（Unit 6 で番号 6 が足されたため、2 から 3 に直した）。
-    assertThat(migration.migrate()).isEqualTo(4);
+    assertThat(migration.migrate()).isEqualTo(5);
     assertThat(migration.migrate()).isZero();
 
     assertThat(
@@ -125,8 +124,8 @@ class FourthMigrationTest {
   @DisplayName("残っている入荷予定も入荷分もなければ、数え場所は 0 から始まる。入荷分だけが大きい番号を持つなら、それを使う")
   void startsCounterFromZeroOrLotNumber() {
     var empty = TestDatabase.empty();
-    Flyway.configure().dataSource(empty.ownerDataSource()).target("3").load().migrate();
-    new DatabaseMigration(empty.ownerDataSource()).migrate();
+    TestDatabase.flywayTo(empty.ownerDataSource(), "3").migrate();
+    new DatabaseMigration(empty.ownerDataSource(), TestDatabase.BACKUP_PASSWORD).migrate();
     assertThat(
             empty
                 .asOwner()
@@ -136,7 +135,7 @@ class FourthMigrationTest {
         .isZero();
 
     var lots = TestDatabase.empty();
-    Flyway.configure().dataSource(lots.ownerDataSource()).target("3").load().migrate();
+    TestDatabase.flywayTo(lots.ownerDataSource(), "3").migrate();
     Fixtures.item(lots.asOwner(), "BA001", 3);
     lots.asOwner()
         .sql(
@@ -146,7 +145,7 @@ class FourthMigrationTest {
               VALUES ('L1', 'BA001', '2026-04-01', '2026-04-04', 100, 100, 'purchase', 'P000012')
             """)
         .update();
-    new DatabaseMigration(lots.ownerDataSource()).migrate();
+    new DatabaseMigration(lots.ownerDataSource(), TestDatabase.BACKUP_PASSWORD).migrate();
     assertThat(
             lots.asOwner()
                 .sql("SELECT last_number FROM purchase_number_counter")

@@ -5,6 +5,7 @@ import bouquet.ordering.calculation.DeliveryChangeRules;
 import bouquet.ordering.calculation.MonthCount;
 import bouquet.ordering.calculation.OrderLimits;
 import bouquet.ordering.calculation.OrderStates;
+import bouquet.ordering.calculation.RetentionCutoff;
 import bouquet.shared.Actor;
 import bouquet.shared.BusinessCalendar;
 import bouquet.shared.Conflict;
@@ -13,6 +14,7 @@ import bouquet.shared.Refusal;
 import bouquet.shared.Result;
 import bouquet.shared.database.Transactions;
 import bouquet.stockplanning.StockPlanning;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -49,6 +51,7 @@ public class Ordering {
   private final Shipping shipping;
   private final CouldNotShipping couldNotShipping;
   private final BundlingReader bundlingReader;
+  private final Clock clock;
 
   Ordering(
       OrderConfirmation confirmation,
@@ -63,7 +66,9 @@ public class Ordering {
       Bundling bundling,
       Shipping shipping,
       CouldNotShipping couldNotShipping,
-      BundlingReader bundlingReader) {
+      BundlingReader bundlingReader,
+      Clock clock) {
+    this.clock = clock;
     this.bundling = bundling;
     this.shipping = shipping;
     this.couldNotShipping = couldNotShipping;
@@ -384,5 +389,41 @@ public class Ordering {
   /** 連番を、受注の表の最大の番号まで進める（U8 が、控えから戻した後に呼ぶ）。進めた後の値。 */
   public long advanceOrderNumberTo() {
     return numbers.advanceOrderNumberTo();
+  }
+
+  /** 連番を、今の値、受注の表の最大の番号、atLeast のいちばん大きいものに進める（U8）。何度行っても同じ。 */
+  public long advanceOrderNumberTo(long atLeast) {
+    return numbers.advanceOrderNumberTo(atLeast);
+  }
+
+  // ---- 個人情報を消す（U8。呼び元は privacy だけ） ----
+
+  /**
+   * 期限が過ぎた受注の個人情報を、注文番号の順に limit 件まで消す（BR45.1、BR45.2）。期限の判定は {@link RetentionCutoff} の 1 か所。
+   *
+   * @param today 今日（日本時間）
+   * @param limit 1 回に消す件数の上限
+   * @param after この番号より後だけを対象にする。なければ null
+   */
+  public ExpiredOrdersResult anonymizeExpiredOrders(
+      LocalDate today, int limit, @Nullable String after) {
+    var cutoff = RetentionCutoff.latestExpiredCountDate(today);
+    var erased = store.anonymizeExpired(cutoff, limit, after, clock.instant());
+    return new ExpiredOrdersResult(erased, erased.size() >= limit ? erased.getLast() : null);
+  }
+
+  /** 得意先のすべての受注（状態を問わない）の個人情報を消し、消した分を含めて全部の注文番号を返す。何度行っても同じ。 */
+  public List<String> anonymizeOrdersOfCustomer(String customerId) {
+    return store.anonymizeOfCustomer(customerId, clock.instant());
+  }
+
+  /** 得意先の、出荷前（受付済みと結束済み）の受注。注文番号の順。 */
+  public List<UnshippedOrder> listUnshippedOfCustomer(String customerId) {
+    return store.unshippedOfCustomer(customerId);
+  }
+
+  /** 得意先の全受注の注文番号（状態を問わない）。個人情報を消す求めの件数を数えるためだけに使う。取引の中では呼ばない。 */
+  public List<String> listOrderNumbersOfCustomer(String customerId) {
+    return store.orderNumbersOfCustomer(customerId);
   }
 }

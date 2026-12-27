@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import bouquet.testing.Fixtures;
 import bouquet.testing.TestDatabase;
 import java.sql.SQLException;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -154,7 +153,7 @@ class SixthMigrationTest {
   @DisplayName("V5 までの表とデータに当てても既存の行が変わらず、2 回続けても変わらない")
   void addsToFifthVersion() {
     var target = TestDatabase.empty();
-    Flyway.configure().dataSource(target.ownerDataSource()).target("5").load().migrate();
+    TestDatabase.flywayTo(target.ownerDataSource(), "5").migrate();
     var owner = target.asOwner();
     Fixtures.item(owner, "BA001", 3);
     Fixtures.product(owner, "PR1", "BA001");
@@ -176,9 +175,9 @@ class SixthMigrationTest {
             """)
         .param("customer", CUSTOMER_ID)
         .update();
-    var migration = new DatabaseMigration(target.ownerDataSource());
+    var migration = new DatabaseMigration(target.ownerDataSource(), TestDatabase.BACKUP_PASSWORD);
 
-    assertThat(migration.migrate()).isEqualTo(2);
+    assertThat(migration.migrate()).isEqualTo(3);
     assertThat(migration.migrate()).isZero();
 
     assertThat(

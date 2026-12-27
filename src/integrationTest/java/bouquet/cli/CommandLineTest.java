@@ -38,10 +38,10 @@ class CommandLineTest {
   @Test
   @DisplayName("表を作る。2 回続けて動かしても変わらず、残りの数を前もって調べられる")
   void migrates() {
-    assertThat(run("migrate", "--pending")).isEqualTo(new Outcome(0, "7\n", ""));
+    assertThat(run("migrate", "--pending")).isEqualTo(new Outcome(0, "8\n", ""));
     assertThat(tables()).isZero();
 
-    assertThat(run("migrate").out()).contains("表の変更を 7件 行いました。");
+    assertThat(run("migrate").out()).contains("表の変更を 8件 行いました。");
     assertThat(tables()).isPositive();
     assertThat(run("migrate").out()).contains("表の変更はありません。");
     assertThat(run("migrate", "--pending").out()).isEqualTo("0\n");
@@ -429,6 +429,7 @@ class CommandLineTest {
                 "bouquet.database.app-password=" + database.app().password(),
                 "bouquet.log-directory=" + logs));
     settings.add("bouquet.database.owner-password=" + database.owner().password());
+    settings.add("bouquet.database.backup-password=" + TestDatabase.BACKUP_PASSWORD);
     var status =
         new CommandLine(BouquetApplication.class, settings, print(out), print(err)).run(arguments);
     return new Outcome(status, text(out), text(err));

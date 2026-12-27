@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
  * <p>数える範囲は、受付済みで出荷日が今日以降の受注と、出荷日が今日以降の使用予定。確認用の番号（CHECK-）は数えない。
  */
 @Component
-class CheckOrders {
+class CheckOrders implements bouquet.privacy.ReconciliationCheck {
   /** ずれがあったときの、断りの理由。details にずれの一覧の文を入れる。 */
   static final String GAP = "reconciliation-gap";
 
@@ -38,7 +38,8 @@ class CheckOrders {
     this.calendar = calendar;
   }
 
-  Result<String> run() {
+  @Override
+  public Result<String> run() {
     var today = calendar.today();
     var orders = new HashMap<String, OrderTotal>();
     ordering.acceptedTotals(today).forEach(total -> orders.put(total.orderNumber(), total));

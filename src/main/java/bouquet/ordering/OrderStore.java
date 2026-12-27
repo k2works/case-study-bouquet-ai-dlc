@@ -315,6 +315,99 @@ class OrderStore {
         .list();
   }
 
+  /**
+   * 期限が過ぎた受注の個人情報を、注文番号の順に limit 件まで消す。消した番号を、注文番号の順に返す。
+   *
+   * <p>消すのは個人情報の 5 つと消した日時だけ。版、状態、日付、商品、価格、材料は変えない。選び出しは、V8 の部分索引（消していない受注だけ）を使う。
+   *
+   * @param cutoff 数え始めの日がこの日以前の受注が対象（{@code RetentionCutoff.latestExpiredCountDate}）
+   * @param after この番号より後だけを対象にする。なければ最初から
+   */
+  List<String> anonymizeExpired(
+      LocalDate cutoff, int limit, @Nullable String after, java.time.Instant at) {
+    var erased =
+        jdbc.sql(
+                """
+                /* ordering.anonymizeExpired */
+                WITH picked AS (
+                  -- 2 つの部分索引（出荷済みと、そのほか）を 1 つずつ読む。OR で 1 文にすると、
+                  -- 主キー順に全件を読んで捨てる計画になる（NFR1.50）。
+                  SELECT order_number FROM (
+                    SELECT order_number FROM shop_order
+                      WHERE anonymized_at IS NULL AND status = 'shipped'
+                        AND shipped_on <= :cutoff AND order_number > :after
+                    UNION ALL
+                    SELECT order_number FROM shop_order
+                      WHERE anonymized_at IS NULL AND status <> 'shipped'
+                        AND delivery_date <= :cutoff AND order_number > :after) u
+                   ORDER BY order_number
+                   LIMIT :limit),
+                target AS (
+                  SELECT order_number FROM shop_order
+                   WHERE order_number IN (SELECT order_number FROM picked)
+                     AND anonymized_at IS NULL
+                   ORDER BY order_number
+                   FOR UPDATE)
+                UPDATE shop_order o
+                   SET recipient_name = NULL, recipient_address = NULL, recipient_phone = NULL,
+                       sender_name = NULL, message = NULL, anonymized_at = :at
+                  FROM target
+                 WHERE o.order_number = target.order_number
+                RETURNING o.order_number
+                """)
+            .param("after", after == null ? "" : after)
+            .param("cutoff", cutoff)
+            .param("limit", limit)
+            .param("at", SqlTime.toSql(at))
+            .query(String.class)
+            .list();
+    return erased.stream().sorted().toList();
+  }
+
+  /** 得意先のすべての受注（状態を問わない）の個人情報を消す。消した分を含め、全部の注文番号を順に返す。何度行っても同じ。 */
+  List<String> anonymizeOfCustomer(String customerId, java.time.Instant at) {
+    jdbc.sql(
+            """
+            /* ordering.anonymizeOfCustomer */
+            WITH target AS (
+              SELECT order_number FROM shop_order
+               WHERE customer_id = :customerId AND anonymized_at IS NULL
+               ORDER BY order_number
+               FOR UPDATE)
+            UPDATE shop_order o
+               SET recipient_name = NULL, recipient_address = NULL, recipient_phone = NULL,
+                   sender_name = NULL, message = NULL, anonymized_at = :at
+              FROM target
+             WHERE o.order_number = target.order_number
+            """)
+        .param("customerId", customerId)
+        .param("at", SqlTime.toSql(at))
+        .update();
+    return orderNumbersOfCustomer(customerId);
+  }
+
+  /** 得意先の全受注の注文番号。順に。 */
+  List<String> orderNumbersOfCustomer(String customerId) {
+    return jdbc.sql(
+            "/* ordering.orderNumbersOfCustomer */ SELECT order_number FROM shop_order"
+                + " WHERE customer_id = :customerId ORDER BY order_number")
+        .param("customerId", customerId)
+        .query(String.class)
+        .list();
+  }
+
+  /** 得意先の、出荷前（受付済みと結束済み）の受注。注文番号の順。 */
+  List<UnshippedOrder> unshippedOfCustomer(String customerId) {
+    return jdbc.sql(
+            "/* ordering.unshippedOfCustomer */ SELECT order_number, status FROM shop_order"
+                + " WHERE customer_id = :customerId AND status IN ('accepted', 'bundled')"
+                + " ORDER BY order_number")
+        .param("customerId", customerId)
+        .query((row, number) ->
+            new UnshippedOrder(row.getString("order_number"), row.getString("status")))
+        .list();
+  }
+
   /** 受注の表の最大の注文番号の数。なければ 0。 */
   long maxOrderNumber() {
     return jdbc.sql(

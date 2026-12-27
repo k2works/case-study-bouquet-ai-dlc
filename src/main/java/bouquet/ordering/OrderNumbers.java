@@ -64,6 +64,15 @@ class OrderNumbers {
    * @return 進めた後の値
    */
   long advanceOrderNumberTo() {
+    return advanceOrderNumberTo(0);
+  }
+
+  /**
+   * 連番の値を、今の値、受注の表の最大の番号、atLeast のいちばん大きいものに進める。何度呼んでも結果は同じ。
+   *
+   * <p>控えから戻した後に、控えを取った後に取った番号（求めの記録が覚えている）まで進めるために、atLeast を使う。
+   */
+  long advanceOrderNumberTo(long atLeast) {
     // まだ 1 度も取っていない連番は、last_value が 1 でも、取った番号は 0 とみなす。
     var current =
         jdbc.sql(
@@ -71,7 +80,7 @@ class OrderNumbers {
                     + " FROM order_number_seq")
             .query(Long.class)
             .single();
-    var target = Math.max(current, store.maxOrderNumber());
+    var target = Math.max(Math.max(current, store.maxOrderNumber()), atLeast);
     if (target > current) {
       jdbc.sql("/* ordering.advanceSequence */ SELECT setval('order_number_seq', :value, true)")
           .param("value", target)

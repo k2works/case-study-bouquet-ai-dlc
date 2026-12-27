@@ -26,10 +26,13 @@
         <tr th:each="order : ${orders}" th:data-testid="'bundled-' + ${order.orderNumber()}">
           <td><input type="checkbox" name="target" th:id="'s-' + ${order.orderNumber()}" th:value="${order.orderNumber()} + ':' + ${order.version()}" checked th:attr="aria-label=${order.orderNumber()} + ' を選ぶ'"></td>
           <th scope="row" th:text="${order.orderNumber()}"></th>
-          <td th:text="${order.recipientName()}"></td>
-          <td th:text="${order.recipientAddress()}"></td>
-          <td th:text="${order.recipientPhone()}"></td>
-          <td th:text="${order.message() == null or order.message().isEmpty() ? '（なし）' : order.message()}"></td>
+          <td th:if="${order.anonymizedAt() != null}" colspan="4"><span th:replace="~{shared/erased :: erased}"></span></td>
+          <th:block th:if="${order.anonymizedAt() == null}">
+            <td th:text="${order.recipientName()}"></td>
+            <td th:text="${order.recipientAddress()}"></td>
+            <td th:text="${order.recipientPhone()}"></td>
+            <td th:text="${order.message() == null or order.message().isEmpty() ? '（なし）' : order.message()}"></td>
+          </th:block>
         </tr>
       </tbody>
     </table>

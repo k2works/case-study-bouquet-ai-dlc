@@ -67,6 +67,15 @@ class PhotoStore {
         .list();
   }
 
+  /** 商品に付いている（外れていない）写真の番号。 */
+  List<String> readAttached() {
+    return jdbc.sql(
+            "/* catalog.readAttachedPhotos */ SELECT photo_id FROM product_photo"
+                + " WHERE detached_at IS NULL ORDER BY photo_id")
+        .query(String.class)
+        .list();
+  }
+
   /** 番号のうち、写真の情報があるもの。 */
   List<String> readExisting(Collection<String> photoIds) {
     if (photoIds.isEmpty()) {

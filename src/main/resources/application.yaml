@@ -62,5 +62,7 @@ bouquet:
     user: app
     app-password: ${DB_APP_PASSWORD:}
     owner-password: ${DB_OWNER_PASSWORD:}
+    # 表を変える命令だけが読む。控えを読む使い手のパスワードを、移行のたびに置き換える。
+    backup-password: ${DB_BACKUP_PASSWORD:}
     startup-wait: 60s
     check-schema: true

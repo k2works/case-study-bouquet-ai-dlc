@@ -52,7 +52,7 @@ import tools.jackson.databind.JsonNode;
 @DisplayName("結束と出荷の負荷（NFR1.46、NFR7.35、NFR7.36、NFR7.40）")
 class BundlingLoadPerformance {
   private static final LocalDate TODAY = LocalDate.of(2026, 4, 1);
-  private static final Measurements MEASUREMENTS = new Measurements();
+  private static Measurements MEASUREMENTS = new Measurements();
   private static final int POOL = 200;
   private static final Actor SATO = Actor.staff(Staff.SATO, true);
   private static final Pattern SUBMISSION_KEY =
@@ -79,7 +79,11 @@ class BundlingLoadPerformance {
             context ->
                 context.registerBean(
                     "readGateWaits", BeanPostProcessor.class, () -> new ReadGateWaits()),
-            "bouquet.log-directory=" + logDirectory);
+            "bouquet.log-directory=" + logDirectory,
+            "bouquet.ledger.directory="
+                + Files.createTempDirectory(Path.of("build"), "perf-u8l-ledger"),
+            "bouquet.backup.directory="
+                + Files.createTempDirectory(Path.of("build"), "perf-u8l-backups"));
     Staff.createSatoWithPassword(app);
     ScaleData.insert(database.asOwner(), TODAY);
     ensurePool();
@@ -101,7 +105,7 @@ class BundlingLoadPerformance {
   static void finish() throws IOException {
     MEASUREMENTS.note("負荷の平均（終わり）: %.2f".formatted(load()));
     MEASUREMENTS.write(
-        Path.of("build/reports/performance/u7-load.md"), "U7 の負荷の測定", ScaleData.COUNTS);
+        Path.of("build/reports/performance/u7-load-end.md"), "U7 の負荷の測定（終わり）", ScaleData.COUNTS);
     app.close();
   }
 
@@ -780,6 +784,119 @@ class BundlingLoadPerformance {
   @Order(3)
   @DisplayName("通しの負荷: 得意先 50 人と社内 10 人が 5 分（NFR1.46、NFR7.36）")
   void wholeLoad() throws IOException {
+    runWholeLoad(() -> {}, 20L);
+  }
+
+  /** U8 の仕事（期限の消去、控え、10 件の求め）を重ねた通しの負荷。結果は u8-load.md（NFR1.52、NFR2.33）。 */
+  @Test
+  @Order(4)
+  @DisplayName("通しの負荷に U8 の仕事を重ねる: 期限の消去、控えの作成、求め 10 件（NFR1.52、NFR2.33）")
+  void wholeLoadWithPrivacy() throws IOException {
+    MEASUREMENTS.write(
+        Path.of("build/reports/performance/u7-load.md"), "U7 の負荷の測定", ScaleData.COUNTS);
+    MEASUREMENTS = new Measurements();
+    MEASUREMENTS.note("U8 の仕事を重ねた通しの負荷。負荷の平均（始め）: %.2f".formatted(load()));
+    var owner = database.asOwner();
+    PrivacyScaleData.insertHistory(owner, TODAY, 100_001, 36_500, 0, 365);
+    for (var n = 1; n <= 10; n++) {
+      owner
+          .sql(
+              """
+              INSERT INTO customer (customer_id, name, email, password_proof, is_active, created_at)
+              SELECT :id, 'LOAD-求め ' || :n, 'load-req-' || :n || '@example.com',
+                     sato.password_proof, true, DATE '2025-01-01'
+                FROM staff_member sato WHERE sato.staff_id = 'sato'
+              """)
+          .param("id", PrivacyScaleData.standardCustomer(n))
+          .param("n", n)
+          .update();
+      PrivacyScaleData.insertOrders(
+          owner,
+          TODAY,
+          PrivacyScaleData.standardCustomer(n),
+          80_001 + (n - 1) * 50,
+          50,
+          "false",
+          "shipped",
+          "shipped");
+    }
+    var privacy = app.get(bouquet.privacy.PrivacyProtection.class);
+    var staffActor = Actor.staff(Staff.SATO, false);
+    var failure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+    Runnable overlay =
+        () -> {
+          try {
+            pause(15_000);
+            var counts = MEASUREMENTS.measure("U8 期限の消去（1 回目）", privacy::runRetention);
+            MEASUREMENTS.note("期限の消去 1 回目: " + counts);
+            pause(15_000);
+            var runner =
+                new bouquet.testing.ContainerToolRunner(database.container().getContainerId());
+            var service =
+                new bouquet.privacy.backup.BackupService(
+                    runner,
+                    java.time.Clock.systemUTC(),
+                    Files.createTempDirectory(Path.of("build"), "perf-u8l-own-backups"),
+                    "perf",
+                    Duration.ofMinutes(10),
+                    () -> Long.MAX_VALUE);
+            var backupUser =
+                new bouquet.shared.database.DatabaseSettings(
+                    database.app().url(),
+                    bouquet.shared.database.DatabaseSettings.BACKUP,
+                    TestDatabase.BACKUP_PASSWORD);
+            var backup =
+                MEASUREMENTS.measure(
+                    "U8 控えの作成",
+                    () ->
+                        service.create(
+                            bouquet.privacy.backup.BackupKind.MANUAL,
+                            backupUser,
+                            () -> true,
+                            true));
+            MEASUREMENTS.note("控えの作成（通しの負荷の最中）: " + backup.getClass().getSimpleName());
+            pause(30_000);
+            var results =
+                Together.run(
+                    10,
+                    person -> {
+                      var customer = PrivacyScaleData.standardCustomer(person + 1);
+                      var version =
+                          database
+                              .asOwner()
+                              .sql("SELECT version FROM customer WHERE customer_id = :c")
+                              .param("c", customer)
+                              .query(Integer.class)
+                              .single();
+                      return MEASUREMENTS.measure(
+                          "U8 求め 10 件の同時",
+                          () -> privacy.requestErasure(staffActor, customer, version));
+                    },
+                    Duration.ofMinutes(2));
+            MEASUREMENTS.note(
+                "求め 10 件の同時: " + results.stream().map(Object::toString).distinct().toList());
+            pause(60_000);
+            MEASUREMENTS.measure("U8 期限の消去（2 回目）", privacy::runRetention);
+          } catch (Throwable e) {
+            failure.set(e);
+          }
+        };
+    try {
+      runWholeLoad(overlay, 18L);
+    } finally {
+      MEASUREMENTS.write(
+          Path.of("build/reports/performance/u8-load.md"), "U8 の通しの負荷の測定", ScaleData.COUNTS);
+    }
+    assertThat(failure.get()).as("重ねた U8 の仕事の失敗").isNull();
+    MEASUREMENTS.assertWithin("U8 期限の消去", 1, Duration.ofSeconds(60));
+    MEASUREMENTS.assertWithin("U8 控えの作成", 1, Duration.ofMinutes(10));
+    MEASUREMENTS.assertWithin("U8 求め 10 件", 10, Duration.ofSeconds(2));
+    MEASUREMENTS.write(
+        Path.of("build/reports/performance/u8-load.md"), "U8 の通しの負荷の測定", ScaleData.COUNTS);
+  }
+
+  private static void runWholeLoad(Runnable overlay, long maxInUse) throws IOException {
+    var overlayThread = Thread.ofPlatform().daemon().unstarted(overlay);
     var products = orderable();
     var customers = customersLoggedIn(50);
     var staff = staffLoggedIn(10);
@@ -789,6 +906,7 @@ class BundlingLoadPerformance {
     CONFIRMED.set(0);
     BUSY.set(0);
     var end = System.nanoTime() + Duration.ofMinutes(5).toNanos();
+    overlayThread.start();
     List<Object> results;
     long inUseMax;
     long openMax;
@@ -818,6 +936,11 @@ class BundlingLoadPerformance {
       inUseMax = sampler.inUseMax.get();
       openMax = sampler.openMax.get();
     }
+    try {
+      overlayThread.join(Duration.ofMinutes(5));
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
     assertThat(results).containsOnly("終わり");
     var reads = since("order.bundling-instruction-read", instructionSkip);
     var locks = lockTimeouts(skip);
@@ -838,7 +961,7 @@ class BundlingLoadPerformance {
             + BUSY.get()
             + "）");
     assertThat(locks).isZero();
-    assertThat(inUseMax).as("接続の使用中の最大").isLessThanOrEqualTo(20L);
+    assertThat(inUseMax).as("接続の使用中の最大").isLessThanOrEqualTo(maxInUse);
     assertThat(readGateP95Millis(gateSkip))
         .as("StaffReadGate の席の待ちの 95%（ms）")
         .isLessThanOrEqualTo(500);

@@ -11,9 +11,11 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -64,6 +66,31 @@ public class OperationLog {
         .param("customerId", entry.customerId())
         .param("content", entry.content())
         .param("personalContent", entry.personalContent())
+        .update();
+  }
+
+  /**
+   * 注文番号か得意先の番号で選んだ記録の個人情報だけを、元に戻せない形で空にし、消した日時を入れる（BR45.2、BR46.3）。
+   *
+   * <p>内容、日時、担当者、種類、対象は変えない。個人情報が残っているものだけを数える。何度呼んでも結果は同じ。呼び元は privacy だけ。
+   *
+   * @return 今回空にした件数
+   */
+  public int anonymizeEntries(Collection<String> orderNumbers, @Nullable String customerId) {
+    if (orderNumbers.isEmpty() && customerId == null) {
+      return 0;
+    }
+    return jdbc.sql(
+            """
+            /* operationlog.anonymizeEntries */
+            UPDATE operation_entry SET personal_content = NULL, anonymized_at = :at
+             WHERE personal_content IS NOT NULL
+               AND ((order_number IS NOT NULL AND order_number = ANY(:orderNumbers))
+                 OR (customer_id IS NOT NULL AND customer_id = :customerId))
+            """)
+        .param("at", SqlTime.toSql(clock.instant()))
+        .param("orderNumbers", orderNumbers.toArray(String[]::new))
+        .param("customerId", customerId, java.sql.Types.VARCHAR)
         .update();
   }
 

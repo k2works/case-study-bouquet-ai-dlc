@@ -34,6 +34,7 @@ class PhotoMaintenanceTest {
     try (var app = start(directory)) {
       assertThat(directory).isDirectory();
       assertThat(app.get(ScheduledTaskHolder.class).getScheduledTasks())
+          .filteredOn(scheduled -> scheduled.toString().contains("PhotoMaintenance"))
           .singleElement()
           .satisfies(scheduled -> {
             assertThat(scheduled.toString()).contains("PhotoMaintenance.cleanUp");

@@ -8,6 +8,9 @@ public record DatabaseSettings(String url, String username, String password) {
   /** ふだん使う使い手。 */
   public static final String APP = "bouquet_app";
 
+  /** 控えを読むだけの使い手。パスワードは移行のたびに置き換える。 */
+  public static final String BACKUP = "bouquet_backup";
+
   @Override
   public String toString() {
     return "DatabaseSettings[username=" + username + "]";

@@ -558,7 +558,10 @@ class BundlingPerformance {
       owner.sql("DROP INDEX stock_change_order_idx").update();
       owner.sql("DELETE FROM flyway_schema_history WHERE version = '7'").update();
       var started = System.nanoTime();
-      var applied = new DatabaseMigration(database.ownerDataSource()).migrate();
+      var applied =
+          new DatabaseMigration(
+                  database.ownerDataSource(), bouquet.testing.TestDatabase.BACKUP_PASSWORD)
+              .migrate();
       var taken = Duration.ofNanos(System.nanoTime() - started).toMillis();
       assertThat(applied).isEqualTo(1);
       assertThat(

@@ -16,8 +16,11 @@ readonly CURRENT="$STATE/current"
 # 作った版の名前を、古い順に 1 行ずつ残す。
 readonly VERSIONS="$STATE/versions"
 readonly KEPT_VERSIONS=3
-readonly KEPT_BACKUPS=5
 readonly READY_SECONDS=60
+# 戻す途中の印の置き場所（仕組みが書く。シェルは読むだけ）。
+readonly RESTORE_MARKER=ledger/restore-marker.json
+# 今の版が U8 の命令（backup、daily、restore ほか）を持つか、入れ物の LABEL で見分ける。
+readonly COMMANDS_LABEL=bouquet.commands
 
 usage() {
   cat <<'TEXT'
@@ -26,9 +29,14 @@ usage() {
   ./bouquet create-admin <担当者ID> <氏名>             最初の管理者を作る
   ./bouquet start [--date 2026-04-01]                  起動する。--date は確認用の日付
   ./bouquet stop                                       止める。データは残る
-  ./bouquet status                                     版と、動いているかを示す
+  ./bouquet status                                     版と、動いているかを示す。控えと求めの記録の警告も示す
+  ./bouquet backup [--force]                           控えを取る。--force は同じ日に控えがあっても取る
+  ./bouquet daily                                      1 日 1 回の処理を手で動かす
+  ./bouquet restore <控えの名前> [指定]                控えから戻す。指定: --allow-old-backup
+                                                       --without-erasure-records --skip-safety-copy
+  ./bouquet restore --continue                         戻す途中で止まったとき、続きから終える
   ./bouquet upgrade                                    今のコードから新しい版を作り、起動する
-  ./bouquet rollback <版>                              前の版で起動する。表は戻さない
+  ./bouquet rollback [--force-rollback] <版>           前の版で起動する。表は戻さない
   ./bouquet reset-admin-password <担当者ID>            管理者の仮のパスワードを出し直す
   ./bouquet check-data add <単品コード> [--from 日付]  確認用のデータを入れる
   ./bouquet check-data remove <単品コード>             確認用のデータを消す
@@ -83,6 +91,7 @@ setting() {
 load_settings() {
   DB_OWNER_PASSWORD="$(setting DB_OWNER_PASSWORD)"
   DB_APP_PASSWORD="$(setting DB_APP_PASSWORD)"
+  DB_BACKUP_PASSWORD="$(setting DB_BACKUP_PASSWORD)"
   APP_PORT="$(setting APP_PORT)"
   APP_UID="$(id -u)"
   APP_GID="$(id -g)"
@@ -97,11 +106,33 @@ load_settings() {
     APP_VERSION="$(cat "$CURRENT")"
     export APP_VERSION
   fi
-  export DB_OWNER_PASSWORD DB_APP_PASSWORD APP_PORT APP_UID APP_GID BUSINESS_DATE
+  export DB_OWNER_PASSWORD DB_APP_PASSWORD DB_BACKUP_PASSWORD APP_PORT APP_UID APP_GID BUSINESS_DATE
   # 先に作らないと、Docker が管理者の持ち物として作り、書けなくなる。
   mkdir -p logs
   # 商品の写真。作るときに、持ち主だけが読み書きできるようにする。
   mkdir -p -m 700 photos
+  # 控えと求めの記録は個人の情報を含むため、持ち主だけが読み書きできるようにする（広いままなら狭める）。
+  (umask 077 && mkdir -p backups ledger/erasure)
+  chmod 700 backups ledger ledger/erasure
+}
+
+# 控えを読む使い手のパスワードがなければ、止まる。上げる前の版の .env には、まだない。
+require_backup_password() {
+  if [ -z "$DB_BACKUP_PASSWORD" ]; then
+    die ".env に DB_BACKUP_PASSWORD がありません。./bouquet upgrade を動かすと足されます。"
+  fi
+}
+
+# 今の版の入れ物が持つ命令の印。U8 より前の版には、ない。
+image_commands() {
+  docker image inspect --format "{{ index .Config.Labels \"$COMMANDS_LABEL\" }}" "$IMAGE:$1" 2>/dev/null || true
+}
+
+# U8 の命令が要るときに、今の版が持たなければ止まる。
+require_u8() {
+  if [ "$(image_commands "$APP_VERSION")" != u8 ]; then
+    die "今の版（U7）にはこの命令がありません。"
+  fi
 }
 
 # .env は load_settings が読むため、Compose には読ませない。
@@ -130,6 +161,21 @@ as_app() {
 # 表の持ち主として、命令を 1 つ動かす。
 as_owner() {
   compose run --rm --no-deps --no-TTY migrate "$@"
+}
+
+# 控えと求めの記録の命令（backup、daily、rollback-check）。表の持ち主のパスワードは持たない。
+as_ops() {
+  compose run --rm --no-deps --no-TTY ops "$@"
+}
+
+# 控えから戻す前半（取り込み）。表の持ち主として、backups と ledger を書く。
+as_restore() {
+  compose run --rm --no-deps --no-TTY restore "$@"
+}
+
+# 控えから戻す後半（消し直しと確かめ）。ふだん使う使い手で、ledger を書く。
+as_redo() {
+  compose run --rm --no-deps --no-TTY redo "$@"
 }
 
 # ---- 番号の空き ----
@@ -196,8 +242,8 @@ build_version() {
   say "版 $version を作っています。"
   ./gradlew --quiet --console=plain containerFiles "-PappVersion=$version" ||
     die "組み立てに失敗しました。上の理由を直してから、もう一度動かしてください。"
-  docker build --quiet --tag "$IMAGE:$version" . >/dev/null ||
-    die "入れ物を作れませんでした。上の理由を直してから、もう一度動かしてください。"
+  # 入れ物を作るときに、道具（pg_dump 18）を配布元から取る。取れなければ、呼んだ側が、表にも仕組みにも触れる前に止める。
+  docker build --quiet --tag "$IMAGE:$version" . >/dev/null || return 1
   mkdir -p "$STATE"
   remember_version "$version"
 }
@@ -236,28 +282,10 @@ EOF
 
 # ---- 写し ----
 
-# 写しを取り、読めることを確かめる。できなければ 0 でない番号を返す。
-back_up() {
-  local name file
-  name="bouquet-$(date +%Y%m%d-%H%M%S).dump"
-  file="backups/$name"
-  mkdir -p backups
-  # 個人の情報を含むため、持ち主だけが読めるようにする。
-  if ! (umask 077 && compose exec --no-TTY db pg_dump --username=bouquet_owner --format=custom bouquet >"$file.partial"); then
-    rm -f "$file.partial"
-    return 1
-  fi
-  # grep -q は途中で読むのをやめ、書く側を失敗させることがあるため、最後まで読む。
-  if ! compose exec --no-TTY db pg_restore --list <"$file.partial" | grep 'TABLE DATA' >/dev/null; then
-    rm -f "$file.partial"
-    return 1
-  fi
-  mv "$file.partial" "$file"
-  say "写しを取りました: $file"
-  local old
-  find backups -name 'bouquet-*.dump' | sort -r | tail -n "+$((KEPT_BACKUPS + 1))" | while read -r old; do
-    rm "$old"
-  done
+# 上げる前の写し。新しい版の入れ物の道具（pg_dump 18）で取る。表の持ち主のパスワードは、この 1 回の run だけに渡す。
+# 個数の整理は、毎日の処理（30 日）が行う。シェルは消さない。
+back_up_for_upgrade() {
+  compose run --rm --no-deps --no-TTY -e DB_OWNER_PASSWORD ops backup --kind upgrade
 }
 
 # ---- 起動 ----
@@ -330,6 +358,7 @@ create_settings() {
       echo "# ./bouquet setup が作った値。Git に入れない。人に渡さない。"
       echo "DB_OWNER_PASSWORD=$(new_password)"
       echo "DB_APP_PASSWORD=$(new_password)"
+      echo "DB_BACKUP_PASSWORD=$(new_password)"
       echo "APP_PORT=8080"
     } >.env.next
   )
@@ -337,16 +366,34 @@ create_settings() {
   say ".env を作りました。"
 }
 
+# 前の版の .env には、控えを読む使い手のパスワードがない。なければ、無作為の値を 1 行足す。
+add_backup_password() {
+  if [ -n "$(setting DB_BACKUP_PASSWORD)" ]; then return; fi
+  (
+    umask 077
+    {
+      sed -e '$a\' .env
+      echo "DB_BACKUP_PASSWORD=$(new_password)"
+    } >.env.next
+  )
+  mv .env.next .env
+  chmod 600 .env
+  DB_BACKUP_PASSWORD="$(setting DB_BACKUP_PASSWORD)"
+  export DB_BACKUP_PASSWORD
+  say ".env に DB_BACKUP_PASSWORD を足しました。"
+}
+
 setup() {
   require_docker
   require_java
   if [ ! -f .env ]; then create_settings; fi
   chmod 600 .env
+  add_backup_password
   load_settings
   if [ ! -f "$CURRENT" ]; then
     local version
     version="$(new_version)"
-    build_version "$version"
+    build_version "$version" || die "入れ物を作れませんでした。インターネットにつないでから、もう一度動かしてください。"
     APP_VERSION="$version"
     export APP_VERSION
   fi
@@ -389,21 +436,37 @@ stop() {
 
 status() {
   require_setup
+  local result=0
   say "版: $APP_VERSION"
   if [ -f "$VERSIONS" ]; then say "残っている版: $(tr '\n' ' ' <"$VERSIONS")"; fi
   if ! is_running app; then
     say "止まっています。"
-    return 1
-  fi
-  local health
-  health="$(docker inspect --format '{{.State.Health.Status}}' "$(container app)")"
-  say "場所: http://localhost:$APP_PORT"
-  if [ "$health" = healthy ]; then
-    say "動いています。確かめに成功しています。"
+    result=1
   else
-    say "動いていますが、確かめに成功していません（${health}）。logs/ を見てください。"
-    return 1
+    local health
+    health="$(docker inspect --format '{{.State.Health.Status}}' "$(container app)")"
+    say "場所: http://localhost:$APP_PORT"
+    if [ "$health" = healthy ]; then
+      say "動いています。確かめに成功しています。"
+    else
+      say "動いていますが、確かめに成功していません（${health}）。logs/ を見てください。"
+      result=1
+    fi
   fi
+  status_u8 || result=1
+  return "$result"
+}
+
+# 控えと求めの記録の警告（軽い主クラス。Spring を起こさず、保存場所に問い合わせられなくても読めた分を示す）。
+status_u8() {
+  if [ "$(image_commands "$APP_VERSION")" != u8 ]; then
+    say "この版には U8 の確かめがありません。"
+    return 0
+  fi
+  compose run --rm --no-deps --no-TTY --entrypoint java ops \
+    -Xmx48m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 \
+    -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 \
+    -cp /app/bouquet.jar bouquet.privacy.StatusMain --ledger /app/ledger --backups /app/backups
 }
 
 upgrade() {
@@ -417,7 +480,13 @@ upgrade() {
     return
   fi
   if ! is_running app; then require_free_port; fi
-  build_version "$version"
+  # 前の版の .env には、控えを読む使い手のパスワードがない。足してから、入れ物を作る。
+  add_backup_password
+  # 入れ物を作れなければ（道具を配布元から取れない）、表にも仕組みにも触れる前に止める。
+  if ! build_version "$version"; then
+    forget_version "$version"
+    die "入れ物を作れませんでした。版は上げていません。今の版のまま動いています。インターネットにつないでから、もう一度動かしてください。"
+  fi
   start_database
   APP_VERSION="$version"
   if ! pending="$(as_owner migrate --pending)"; then
@@ -427,7 +496,7 @@ upgrade() {
   stop_app
   if [ "$pending" != 0 ]; then
     say "表の変更が ${pending}件 あります。先に写しを取ります。"
-    if ! back_up; then
+    if ! back_up_for_upgrade; then
       say "写しを取れませんでした。表は変えていません。" >&2
       return_to "$previous" "$version"
     fi
@@ -443,11 +512,27 @@ upgrade() {
 }
 
 rollback() {
+  local forced=false
+  if [ "$#" -eq 2 ] && [ "$1" = --force-rollback ]; then
+    forced=true
+    shift
+  fi
   if [ "$#" -ne 1 ]; then wrong_usage; fi
   require_setup
   local previous="$APP_VERSION"
   if ! has_version "$1"; then
     die "版 $1 はありません。残っている版: $(tr '\n' ' ' <"$VERSIONS")"
+  fi
+  # 版を替える前に、今の版（U8）の入れ物で確かめる。戻す途中の印か、止まった消去の求めがあれば、戻さない。
+  if [ "$(image_commands "$APP_VERSION")" = u8 ]; then
+    start_database
+    if ! as_ops rollback-check; then
+      if [ "$forced" = false ]; then
+        die "前の版には戻しませんでした。今の版 $previous のまま動いています。" \
+          "それでも戻すときは ./bouquet rollback --force-rollback $1 を使ってください（消去の求めが途中のまま残るおそれがあります）。"
+      fi
+      say "--force-rollback を付けたため、確かめを通さずに戻します。" >&2
+    fi
   fi
   if ! is_running app; then require_free_port; fi
   APP_VERSION="$1"
@@ -456,7 +541,103 @@ rollback() {
     return_to "$previous"
   fi
   use_version "$1"
+  if [ "$forced" = true ]; then
+    # 強制で戻した記録。仕組みの記録とは別に、この PC の写しの置き場所のそばに残す。
+    printf '%s rollback.forced from=%s to=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$previous" "$1" >>"$STATE/rollback-forced.log"
+  fi
   show_address
+}
+
+# 手で動かす命令の前に、使える状態にする。
+prepare_u8_command() {
+  require_setup
+  require_u8
+  start_database
+}
+
+# 控えを取る。
+backup() {
+  prepare_u8_command
+  require_backup_password
+  case "$#" in
+    0) as_ops backup ;;
+    1) if [ "$1" = --force ]; then as_ops backup --force; else wrong_usage; fi ;;
+    *) wrong_usage ;;
+  esac
+}
+
+# 1 日 1 回の処理を手で動かす。
+daily() {
+  prepare_u8_command
+  require_backup_password
+  as_ops daily
+}
+
+# 戻す手順が動いていないことを確かめる（重ねない）。
+require_no_restore_running() {
+  if [ -n "$(compose ps --status running --quiet ops restore redo)" ]; then
+    die "控えの命令か戻す手順が動いています。終わってから、もう一度行ってください。"
+  fi
+}
+
+# 印の段（restoring か redoing）。印がなければ空。
+marker_stage() {
+  if [ ! -f "$RESTORE_MARKER" ]; then return 0; fi
+  sed -n 's/.*"stage" *: *"\([a-z]*\)".*/\1/p' "$RESTORE_MARKER" | head -n 1
+}
+
+# 消し直しと確かめ（後半）を行い、成功したら画面を開く。
+finish_restore() {
+  if ! as_redo restore-redo; then
+    die "戻した後の確かめが終わっていません。休止のままです。直してから、./bouquet restore --continue をもう一度行ってください。"
+  fi
+  if ! launch; then
+    show_reason
+    exit 1
+  fi
+  show_address
+}
+
+# 控えから戻す。取り込み（restore-import）の後、消し直しと確かめ（restore-redo）、画面を開く。
+restore() {
+  if [ "$#" -lt 1 ]; then wrong_usage; fi
+  local name="$1" stage
+  prepare_u8_command
+  require_no_restore_running
+  if [ "$name" = --continue ]; then
+    if [ "$#" -ne 1 ]; then wrong_usage; fi
+    stage="$(marker_stage)"
+    case "$stage" in
+      redoing)
+        stop_app
+        finish_restore
+        return
+        ;;
+      restoring) die "取り込みが終わっていません。./bouquet restore <控えの名前> を、同じ名前でもう一度行ってください。" ;;
+      *) die "戻す途中ではありません。" ;;
+    esac
+  fi
+  case "$name" in
+    bouquet-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9].dump | \
+      bouquet-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]-[0-9]*.dump) ;;
+    -*) wrong_usage ;;
+    *) die "控えの名前の形が正しくありません。例: bouquet-20261226-020000.dump" ;;
+  esac
+  shift
+  local option
+  for option in "$@"; do
+    case "$option" in
+      --allow-old-backup | --without-erasure-records | --skip-safety-copy) ;;
+      *) wrong_usage ;;
+    esac
+  done
+  # 画面と日々の処理を止めてから、取り込む（猶予 30 秒）。
+  compose stop --timeout 30 app >/dev/null
+  if ! as_restore restore-import "$name" "$@"; then
+    die "控えの取り込みを終えられませんでした。画面は止めたままです。" \
+      "理由を直してから、同じ命令（./bouquet restore $name）をもう一度行ってください。"
+  fi
+  finish_restore
 }
 
 run_command() {
@@ -478,6 +659,9 @@ main() {
     status:0) status ;;
     upgrade:0) upgrade ;;
     rollback:*) rollback "$@" ;;
+    backup:*) backup "$@" ;;
+    daily:0) daily ;;
+    restore:*) restore "$@" ;;
     create-admin:2 | reset-admin-password:1) run_command "$command" "$@" ;;
     check-data:2 | check-data:4) run_command "$command" "$@" ;;
     check-orders:0) run_command "$command" ;;

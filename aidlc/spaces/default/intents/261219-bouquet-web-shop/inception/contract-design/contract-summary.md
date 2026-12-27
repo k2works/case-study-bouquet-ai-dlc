@@ -795,3 +795,39 @@ events_added: [order.bundle-completed, order.bundle-rejected, order.bundle-faile
 cli: "check-orders は、結束の整合の 4 種類のずれも数える"
 web: "S7: GET /bundling、POST /bundling/bundle、GET /bundling/shipping、POST /bundling/ship、GET/POST /bundling/could-not-ship/{orderNumber}、GET /bundling/could-not-ship-counts と /{month}。場所に残す問い合わせは shipDate、fromMonth、toMonth、month、bundledCount、shippedCount、couldNotShipped（target は残さない）"
 ```
+
+## U8 が足した名前（Code Generation、Unit ⑧）
+
+```yaml
+contracts_added_by: U8
+  K8:                              # 呼び元は privacy だけ（手順 18 の ArchUnit で確かめる）
+    entries:
+      - name: anonymizeOrders
+        added_by: U8
+        input: { expiredAsOf: "date?", customerId: "text?", limit: "int?", after: "text?" }   # Java では 2 つの入口に分けた: anonymizeExpiredOrders(today, limit, after)、anonymizeOrdersOfCustomer(customerId)
+        output: "{ orderNumbers: [text], next: text? }（期限の側）、[text]（得意先の側）"
+        rules: [期限は RetentionCutoff を 1 か所で呼ぶ, 今回消した番号だけを返す（期限の側）, 版を進めない]
+      - name: listUnshippedOfCustomer
+        added_by: U8
+        output: "[UnshippedOrder { orderNumber, status }]"       # 契約の初版は [text]。状態も要るため、計画のとおり番号と状態にした
+      - name: listOrderNumbersOfCustomer
+        added_by: U8
+        output: [text]
+      - name: advanceOrderNumberTo
+        added_by: U8
+        input: { atLeast: "long?" }                              # なしは今までどおり
+  U5:
+    note: "advanceOrderNumberTo の atLeast は K8 と同じ入口"
+  K9:
+    entries: [suspendCustomer, resumeCustomer, anonymizeCustomer, suspendService, resumeService, getServiceState, endAllSessions]   # 呼び元は privacy だけ
+  K3:
+    entries: [anonymizeEntries]                                  # bouquet_app の列の権限（personal_content、anonymized_at）で動く
+    operation_kinds_added: [customer.erasure-completed, customer.erasure-declined, system.daily-run, system.restored, system.service-suspended, system.service-resumed]   # 内容は件数と結果の言葉だけ
+  privacy:
+    entries: [previewErasure, requestErasure, listStalledRequests, resumeErasureOfCustomer, resumeStalledRequests, runRetention, runDaily, redoAfterRestore]   # PrivacyProtection の入口 8 つ
+  calculation_added: [RetentionCutoff, ErasureProgress, ErasureLimits, ErasureRules, LedgerLines, LedgerRetention, ServiceStateRules, DailySchedule, StatusRules, BackupNames, BackupRetention, RestoreGuards]   # 行の通過 95% 以上をクラス単位でも守る
+  tables_added: [service_state]                                  # V8
+  indexes_added: [shop_order_unerased_shipped_idx, shop_order_unerased_other_idx, operation_entry_personal_order_idx, operation_entry_personal_customer_idx]   # V8
+  roles_added: [bouquet_backup]                                  # V8。パスワードは移行のたびに afterMigrate.sql が置き換える
+operation_kinds_added: [customer.erasure-completed, customer.erasure-declined, system.daily-run, system.restored, system.service-suspended, system.service-resumed]
+```

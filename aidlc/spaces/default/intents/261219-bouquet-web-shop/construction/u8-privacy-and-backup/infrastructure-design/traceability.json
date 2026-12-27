@@ -1,0 +1,471 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u8-privacy-and-backup",
+  "notes": "U8 は新しい常駐の入れ物、口、AWS の部品を足さない。足すのは、手で行う命令の役目 3 つ（ops、restore、redo。profiles: [ops]）、ledger/ と backups/ の bind mount、入れ物の道具（postgresql-client-18。PGDG、署名の鍵を固定。取りに行くのは入れ物を作るときだけ）、V8（service_state、部分索引 4 つ、bouquet_backup、列の権限。何度行っても同じ形）、command の接続の集まり（3 本）、DB_BACKUP_PASSWORD、docker/test/bouquet-test.sh の U8 の節（UNIT7=514fba7 への切り替えを含む）、build.gradle.kts の計算のクラス 11 と bouquet.privacy.calculation、既存の移行テストの期待値の +1、docs/operations.md の更新項目。U7 のレビュー R-08 の指摘（結束の事前の読み取りが門の外で接続を使う）は、infrastructure-specification.md の 同時の門と接続 の予算の表の数え直しに載せ、U7 の文書とコードは変えない。ledger/ の置き場所は bind mount を既定とし、Code Generation の最初の測定（7 項目）で確定する。測っていない値は、infrastructure-specification.md の 未測定の値 に並べた。 レビュー 1 回目の反映: (R-01) DatabaseMigration の 2 引数のコンストラクタ、TestDatabase の BACKUP_PASSWORD、9 つの移行テストと BundlingPerformance の呼び出しを、infrastructure-specification.md の 移行の置き換えの値が届く道 と cicd-pipeline.md の Code Generation の最初の手順に入れた。(R-02) 暫定の決めを infrastructure-specification.md の 人の判断（暫定で進めたもの）の表に集めた。最終の確認は事業責任者（オーナー）。(R-03) postgresql-client-18 の RUN に指紋の照合と curl、gnupg の purge を入れた。(R-04) rollback-check は APP_VERSION を替える前の今の版で動かす。(R-05) ops の資格は命令ごとに分け、daily に DB_OWNER_PASSWORD を渡さない。(R-06) 退き道 (c) へ進む条件を数で書いた。",
+  "upstream_ids": [
+    "NFR1.47",
+    "NFR1.48",
+    "NFR1.49",
+    "NFR1.50",
+    "NFR1.51",
+    "NFR1.52",
+    "NFR1.53",
+    "NFR1.54",
+    "NFR1.55",
+    "NFR1.56",
+    "NFR1.57",
+    "NFR1.58",
+    "NFR1.59",
+    "NFR2.28",
+    "NFR2.29",
+    "NFR2.30",
+    "NFR2.31",
+    "NFR2.32",
+    "NFR2.33",
+    "NFR3.44",
+    "NFR3.45",
+    "NFR3.46",
+    "NFR3.47",
+    "NFR3.48",
+    "NFR3.49",
+    "NFR3.50",
+    "NFR3.51",
+    "NFR3.52",
+    "NFR3.53",
+    "NFR3.54",
+    "NFR4.15",
+    "NFR4.16",
+    "NFR4.17",
+    "NFR5.13",
+    "NFR6.8",
+    "NFR7.41",
+    "NFR7.42",
+    "NFR7.43",
+    "NFR7.44",
+    "NFR7.45",
+    "NFR7.46",
+    "NFR7.47",
+    "NFR7.48",
+    "NFR7.49",
+    "NFR7.50",
+    "NFR7.51",
+    "NFR8.10",
+    "NFR9.14",
+    "NFR9.15",
+    "NFR9.16",
+    "NFR9.17",
+    "NFR9.18",
+    "NFR9.19",
+    "NFR9.20",
+    "NFR9.21",
+    "NFR9.22",
+    "NFR10.35",
+    "NFR10.36",
+    "NFR10.37",
+    "NFR10.38",
+    "NFR10.39",
+    "NFR10.40",
+    "NFR10.41",
+    "NFR10.42",
+    "NFR10.43",
+    "NFR11.17",
+    "NFR11.18",
+    "NFR11.19",
+    "NFR12.9",
+    "NFR13.10",
+    "NFR14.11",
+    "NFR14.12",
+    "NFR14.13",
+    "NFR14.14",
+    "NFR14.15",
+    "NFR15.9",
+    "NFR15.10"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.47",
+      "status": "OK",
+      "target": "cicd-pipeline.md 速さの段の測定項目: S9 の小窓（規模のデータ、100 回以上、95% が 2 秒以内）。infrastructure-specification.md 規模のデータ: 1,000 件の受注を持つ得意先"
+    },
+    {
+      "id": "NFR1.48",
+      "status": "OK",
+      "target": "infrastructure-specification.md ledger/ と backups/ の置き場所: force の時間の測定と判定。cicd-pipeline.md 速さの段の測定項目: 消す求め（標準の得意先）"
+    },
+    {
+      "id": "NFR1.49",
+      "status": "OK",
+      "target": "cicd-pipeline.md 速さの段の測定項目: 消す求め（受注の多い得意先）、ErasureLimits.MAX_ORDERS を測って決め直す。infrastructure-specification.md 運用文書の更新項目: 1,000 件を超えた得意先を消す手順"
+    },
+    {
+      "id": "NFR1.50",
+      "status": "OK",
+      "target": "cicd-pipeline.md 速さの段の測定項目: 期限の消去の区切り（250、500、1,000 の順に測り、基準を満たす最大の値を選ぶ）。monitoring-design.md Metrics & KPIs: 期限の消去の txMillis"
+    },
+    {
+      "id": "NFR1.51",
+      "status": "OK",
+      "target": "cicd-pipeline.md 段ごとに足す確かめ: 実行の計画（1 年分と 5 年分で読む行の数が同じ。索引を落とすとテストが落ちる）。infrastructure-specification.md 表の変更（番号 8）: 部分索引 4 つ"
+    },
+    {
+      "id": "NFR1.52",
+      "status": "OK",
+      "target": "infrastructure-specification.md Infrastructure Services: command の接続の集まり（3 本）。同時の門と接続: U7 の予算の数え直し（残り 2 本、結束の事前の読み取り、max_connections の見積もり 29 から 33）。cicd-pipeline.md 速さの段の測定項目: 通しの負荷。退き道 (c) へ進む条件（数）"
+    },
+    {
+      "id": "NFR1.53",
+      "status": "OK",
+      "target": "cicd-pipeline.md 速さの段の測定項目: 控えの作成（目標 5 分、上限 10 分、通しの負荷の最中）。infrastructure-specification.md Deployment: resource sizing（子プロセスの分のメモリ）"
+    },
+    {
+      "id": "NFR1.54",
+      "status": "OK",
+      "target": "cicd-pipeline.md 速さの段の測定項目: 古い控えと求めの記録の消去（控え 40 個、求めの記録 1,000 ファイル）。infrastructure-specification.md 規模のデータ: 控え 40 個、求めの記録 100 件から 1,000 件"
+    },
+    {
+      "id": "NFR1.55",
+      "status": "OK",
+      "target": "cicd-pipeline.md 速さの段の測定項目: 戻す手順（3 回、1 時間以内が要件、30 分が目標、-j 2 と -j 3 の比べ）。手元の測定の節（BOUQUET_TEST_MEASURE=1。GitHub では動かさない）"
+    },
+    {
+      "id": "NFR1.56",
+      "status": "OK",
+      "target": "cicd-pipeline.md 速さの段の測定項目: 休止の判定と休止中の画面。infrastructure-specification.md Infrastructure Services: 休止の旗（ServiceFlag）と共通の入口（ServiceStateFilter）"
+    },
+    {
+      "id": "NFR1.57",
+      "status": "OK",
+      "target": "cicd-pipeline.md 速さの段の測定項目: 1 日 1 回の処理（通常の日 20 分、たまった日 60 分）。monitoring-design.md Alerts: 1 日 1 回の処理が遅い（slow=true）"
+    },
+    {
+      "id": "NFR1.58",
+      "status": "OK",
+      "target": "cicd-pipeline.md 速さの段の測定項目: 消去済みの表示（C4、S6、S7、S11）。monitoring-design.md Metrics & KPIs: 消去済みの表示の速さ"
+    },
+    {
+      "id": "NFR1.59",
+      "status": "OK",
+      "target": "cicd-pipeline.md 速さの段の測定項目: status と endAllSessions。infrastructure-specification.md 人が使う命令: status（Spring を起こさない軽い主クラス、保存場所が止まっていても 5 秒以内）"
+    },
+    {
+      "id": "NFR2.28",
+      "status": "OK",
+      "target": "infrastructure-specification.md 規模のデータ: 受注 36,500 件、操作の記録 約 300,000 行、求めの記録、控え 40 個。cicd-pipeline.md 段ごとに足す確かめ: つないだテスト"
+    },
+    {
+      "id": "NFR2.29",
+      "status": "OK",
+      "target": "infrastructure-specification.md 表の変更（番号 8）: 部分索引 4 つ（まだ消していない行だけを持つので、年がたっても約 1 年分で止まる）。cicd-pipeline.md 段ごとに足す確かめ: 実行の計画"
+    },
+    {
+      "id": "NFR2.30",
+      "status": "OK",
+      "target": "infrastructure-specification.md 未測定の値: 控えの大きさ 50 MB から 150 MB、backups/ の合計 5 GB 以内。monitoring-design.md Metrics & KPIs: 控えの大きさと合計、空き 10 GB 未満で警告"
+    },
+    {
+      "id": "NFR2.31",
+      "status": "OK",
+      "target": "infrastructure-specification.md 規模のデータ: 求めの記録（実コードの書き方で作る）。cicd-pipeline.md 速さの段の測定項目: 古い控えと求めの記録の消去（走査 0.5 秒以内）"
+    },
+    {
+      "id": "NFR2.32",
+      "status": "OK",
+      "target": "cicd-pipeline.md 段ごとに足す確かめ: つないだテスト（36,500 件を 10 番目の区切りの中で止め、次の処理で続きが成功する）。infrastructure-specification.md Infrastructure Services: 1 日 1 回の処理（6 つの段、再開できる）"
+    },
+    {
+      "id": "NFR2.33",
+      "status": "OK",
+      "target": "infrastructure-specification.md Infrastructure Services: 勧告ロック（直接の接続 1 本、鍵は 1 つの定数）。cicd-pipeline.md 段ごとに足す確かめ: 1 日 1 回の処理を 2 つ同時に起動して 1 つだけ動く"
+    },
+    {
+      "id": "NFR3.44",
+      "status": "OK",
+      "target": "infrastructure-specification.md 入れ物の役目: 役目ごとの使い手と書ける場所。BR との対応: BR46.1 から BR46.6（S9 は社内の鎖の下）。cicd-pipeline.md 段ごとに足す確かめ: 端から端（S9）"
+    },
+    {
+      "id": "NFR3.45",
+      "status": "OK",
+      "target": "infrastructure-specification.md 人が使う命令: restore の名前の形の二重の確かめ（シェルと Java）、決まった指定だけ。cicd-pipeline.md 段ごとに足す確かめ: RuntimeProcessTest（引数の並び、シェルを通さない）"
+    },
+    {
+      "id": "NFR3.46",
+      "status": "OK",
+      "target": "infrastructure-specification.md Deployment: compute model（手で行う命令の役目 3 つ。戻す手順の画面からの実行をしない）。やらないこと。cicd-pipeline.md 段ごとに足す確かめ: 差し込みの部品はテストの側だけに置く"
+    },
+    {
+      "id": "NFR3.47",
+      "status": "OK",
+      "target": "infrastructure-specification.md Infrastructure Services: ServiceStateFilter（Spring Security の前、1 か所）。cicd-pipeline.md 段ごとに足す確かめ: 全入口を RequestMappingHandlerMapping から自動で作って呼び、休止の間はすべて 503"
+    },
+    {
+      "id": "NFR3.48",
+      "status": "OK",
+      "target": "cicd-pipeline.md 段ごとに足す確かめ: 消した得意先のログインの答えが、存在しないメールアドレスと同じ形。入れ物の確かめ 手順 5"
+    },
+    {
+      "id": "NFR3.49",
+      "status": "OK",
+      "target": "infrastructure-specification.md BR との対応: BR46.1 から BR46.6。cicd-pipeline.md 段ごとに足す確かめ: ArchitectureTest に足す規則（専用の入口の呼び元は privacy、cli、起動の追い付きだけ）"
+    },
+    {
+      "id": "NFR3.50",
+      "status": "OK",
+      "target": "cicd-pipeline.md 段ごとに足す確かめ: ArchitectureTest（休止を始める終える入口と K8、K9、K3 の消去の入口の呼び元は privacy だけ）。infrastructure-specification.md Shared Infrastructure: service_state と休止の旗"
+    },
+    {
+      "id": "NFR3.51",
+      "status": "OK",
+      "target": "infrastructure-specification.md Infrastructure Services: bouquet_app の列の権限（表全体の UPDATE は与えない）、bouquet_owner を仕組みに渡さない。表の変更（番号 8）: 権限。手で動かす daily にも持ち主の資格を渡さない（ops の資格は命令ごと）"
+    },
+    {
+      "id": "NFR3.52",
+      "status": "OK",
+      "target": "infrastructure-specification.md 入れ物の役目（役目ごとの使い手と書ける場所）。ledger/ と backups/ の置き場所: 0700、0600、umask 077、chmod 700。monitoring-design.md Alerts: 権限が広い"
+    },
+    {
+      "id": "NFR3.53",
+      "status": "OK",
+      "target": "infrastructure-specification.md 人が使う命令: restore の指定 3 つ（--allow-old-backup、--without-erasure-records、--skip-safety-copy）と K3 の system.restored に認めた指定の名前を残す。monitoring-design.md Alerts: 危険を認めた戻し"
+    },
+    {
+      "id": "NFR3.54",
+      "status": "OK",
+      "target": "cicd-pipeline.md 段ごとに足す確かめ: 確かめ (a) から (f) を 1 つずつ失敗させ、休止が終わらず終了番号が 0 でない。入れ物の確かめ 手順 8"
+    },
+    {
+      "id": "NFR4.15",
+      "status": "OK",
+      "target": "monitoring-design.md Logs & Tracing: 記録に出さないもの、PrivacyLogTest（logs/、ledger/、backups/ の一覧、命令の出力、要求の記録の走査）。cicd-pipeline.md 段ごとに足す確かめ: PrivacyLogTest"
+    },
+    {
+      "id": "NFR4.16",
+      "status": "OK",
+      "target": "infrastructure-specification.md Infrastructure Services: bouquet_backup のパスワードを環境の値で渡し、引数に入れない。monitoring-design.md Logs & Tracing: pg_dump と pg_restore の標準エラーは 4 KB だけ読み、種類だけ残す"
+    },
+    {
+      "id": "NFR4.17",
+      "status": "OK",
+      "target": "infrastructure-specification.md 運用文書の更新項目: 控えが個人情報を含むこと（30 日残る、FileVault、外へ写した控えは写した人が消す）。やらないこと: 控えの暗号化、外への複写"
+    },
+    {
+      "id": "NFR5.13",
+      "status": "OK",
+      "target": "cicd-pipeline.md 段ごとに足す確かめ: endAllSessions（戻した後に社内と得意先のログインの状態が使えない。件数が保存場所と合う）。入れ物の確かめ 手順 8"
+    },
+    {
+      "id": "NFR6.8",
+      "status": "OK",
+      "target": "infrastructure-specification.md Deployment: networking topology と 入れ物の道具: 外へ取りに行くのは入れ物を作るときだけ。cicd-pipeline.md 入れ物の確かめ 手順 15: 外向きの通信を止めた状態で backup、daily、restore が成功"
+    },
+    {
+      "id": "NFR7.41",
+      "status": "OK",
+      "target": "cicd-pipeline.md 段ごとに足す確かめ: つないだテスト（消す取引の 6 つの点へ失敗を差し込み、5 つの表が全行の完全一致で前と同じ）"
+    },
+    {
+      "id": "NFR7.42",
+      "status": "OK",
+      "target": "cicd-pipeline.md 段ごとに足す確かめ: つないだテスト（止める場所 P1 から P6 の KillPoint）。入れ物の確かめ 手順 9（本物の強制終了）"
+    },
+    {
+      "id": "NFR7.43",
+      "status": "OK",
+      "target": "infrastructure-specification.md Infrastructure Services: 求めの門（ErasureGate 2 席、ErasureQueue）。同時の門と接続: 順番待ちと門の待ちは合算で 5 秒。cicd-pipeline.md 段ごとに足す確かめ: 同じ得意先に 2 人が同時に消す、違う得意先 10 件を同時に"
+    },
+    {
+      "id": "NFR7.44",
+      "status": "OK",
+      "target": "cicd-pipeline.md 段ごとに足す確かめ: つないだテスト（期限の消去の区切りの取引の失敗、lock_timeout、途中で止める。冪等）。infrastructure-specification.md BR との対応: BR45.1 から BR45.3"
+    },
+    {
+      "id": "NFR7.45",
+      "status": "OK",
+      "target": "infrastructure-specification.md ledger/ と backups/ の置き場所: 測定 7 項目と判定（bind mount で確定か、名前付きの保存領域か）。cicd-pipeline.md 段ごとに足す確かめ: LedgerFaults（force の失敗、満杯、権限の失敗）"
+    },
+    {
+      "id": "NFR7.46",
+      "status": "OK",
+      "target": "monitoring-design.md Alerts: 壊れた求めがある、求めの記録を書けない。cicd-pipeline.md 段ごとに足す確かめ: 最後の行の壊れは捨て、途中の壊れは自動で進めない"
+    },
+    {
+      "id": "NFR7.47",
+      "status": "OK",
+      "target": "cicd-pipeline.md 段ごとに足す確かめ: 消す取引と届け日の変更、結束、出荷、期限の消去の区切りが重なっても行き詰まり 0（押さえる順）。monitoring-design.md Alerts: 結束と求めが行き詰まった"
+    },
+    {
+      "id": "NFR7.48",
+      "status": "OK",
+      "target": "infrastructure-specification.md Infrastructure Services: 勧告ロックと 1 日 1 回の処理（専用の単一スレッド、起動のときの追い付き）。monitoring-design.md Alerts: 1 日 1 回の処理が動いていない（36 時間）"
+    },
+    {
+      "id": "NFR7.49",
+      "status": "OK",
+      "target": "cicd-pipeline.md 入れ物の確かめ 手順 9 と 10: 休止の間の全入口、休止を終える順。monitoring-design.md Alerts: 印がないまま休止している、戻す途中で止まっている"
+    },
+    {
+      "id": "NFR7.50",
+      "status": "OK",
+      "target": "infrastructure-specification.md 人が使う命令: restore の流れ（stop app、restore、redo、launch）と --continue。控えから戻した後。cicd-pipeline.md 入れ物の確かめ 手順 8、9、14"
+    },
+    {
+      "id": "NFR7.51",
+      "status": "OK",
+      "target": "cicd-pipeline.md 入れ物の確かめ 手順 8: 注文番号の連番が戻す前の最大の番号より大きいところから始まる。infrastructure-specification.md 運用文書の更新項目: 注文番号の重なり"
+    },
+    {
+      "id": "NFR8.10",
+      "status": "OK",
+      "target": "cicd-pipeline.md 段ごとに足す確かめ: 期限の消去の後に、同じ受注の届け日の変更（開いていた画面の版）が成功し、個人情報が復活しない。受注の版が進まない"
+    },
+    {
+      "id": "NFR9.14",
+      "status": "OK",
+      "target": "infrastructure-specification.md 人が使う命令: upgrade の流れ（写しが失敗したら上げない）。cicd-pipeline.md 入れ物の確かめ 手順 2 と 13"
+    },
+    {
+      "id": "NFR9.15",
+      "status": "OK",
+      "target": "infrastructure-specification.md 入れ物の役目（ops の backup、daily）と 運用文書の更新項目: 控えの手順。monitoring-design.md Alerts: 控えを作れていない"
+    },
+    {
+      "id": "NFR9.16",
+      "status": "OK",
+      "target": "monitoring-design.md Metrics & KPIs: 控えの成功と間隔。SLIs / SLOs: 1 日 1 回の控えの成功。cicd-pipeline.md 入れ物の確かめ 手順 3 と 6"
+    },
+    {
+      "id": "NFR9.17",
+      "status": "OK",
+      "target": "monitoring-design.md Metrics & KPIs: 古い控えと古い求めの記録の消去、Alerts: 控えを消せていない。infrastructure-specification.md 今動いている仕組みへの影響: 古い控えの扱い。cicd-pipeline.md 入れ物の確かめ 手順 7"
+    },
+    {
+      "id": "NFR9.18",
+      "status": "OK",
+      "target": "infrastructure-specification.md 表の変更（番号 8）: 控えから戻した後。cicd-pipeline.md 入れ物の確かめ 手順 8 と 14"
+    },
+    {
+      "id": "NFR9.19",
+      "status": "OK",
+      "target": "infrastructure-specification.md 人が使う命令: restore（戻す前の写し、--skip-safety-copy）。cicd-pipeline.md 入れ物の確かめ 手順 8（before-restore の写しが 1 つ増える）、手順 9（取り直さない）"
+    },
+    {
+      "id": "NFR9.20",
+      "status": "OK",
+      "target": "infrastructure-specification.md Deployment: storage（求めの記録と印は業務データの保存場所の外。写真は控えに入らない）。Shared Infrastructure: ledger/"
+    },
+    {
+      "id": "NFR9.21",
+      "status": "OK",
+      "target": "infrastructure-specification.md ledger/ と backups/ の置き場所: 入れ物の作り直し、down、down -v をしても残ること（測定 3）。名前付きの保存領域に替える場合の費用"
+    },
+    {
+      "id": "NFR9.22",
+      "status": "OK",
+      "target": "infrastructure-specification.md 入れ物の役目: backup の使い手（daily と manual は bouquet_backup、upgrade と before-restore は bouquet_owner）、status は bouquet_app。人が使う命令: upgrade の流れ 段 5。ops の資格は命令ごとに分ける（infrastructure-specification.md 入れ物の役目）"
+    },
+    {
+      "id": "NFR10.35",
+      "status": "OK",
+      "target": "monitoring-design.md Metrics & KPIs: 消す求めの時間、求めの断り。Logs & Tracing: 足す出来事（privacy.erasure-step ほか）。手順書に足す数え方"
+    },
+    {
+      "id": "NFR10.36",
+      "status": "OK",
+      "target": "monitoring-design.md Metrics & KPIs: 期限の消去、1 日 1 回の処理。Logs & Tracing: retention.chunk-completed、daily.step-completed"
+    },
+    {
+      "id": "NFR10.37",
+      "status": "OK",
+      "target": "monitoring-design.md Metrics & KPIs: 控えの成功と間隔、控えの大きさと合計。Logs & Tracing: backup.completed、backup.skipped、backup.failed"
+    },
+    {
+      "id": "NFR10.38",
+      "status": "OK",
+      "target": "monitoring-design.md Metrics & KPIs: 戻す手順。Logs & Tracing: restore.step-completed、restore.completed、restore.failed。手順書に足す数え方"
+    },
+    {
+      "id": "NFR10.39",
+      "status": "OK",
+      "target": "infrastructure-specification.md 人が使う命令: status（休止と印、控え、1 日 1 回の処理、求め、権限。警告があれば終了番号 1）。monitoring-design.md Alerts"
+    },
+    {
+      "id": "NFR10.40",
+      "status": "OK",
+      "target": "monitoring-design.md SLIs / SLOs と Alerts: 控えの成功が直近 30 日で 29 日以上、2 日以上で警告、36 時間、1 時間、10 GB、権限の閾値"
+    },
+    {
+      "id": "NFR10.41",
+      "status": "OK",
+      "target": "infrastructure-specification.md 前例から確かめたこと: HealthProbe に service_state を足す。monitoring-design.md Logs & Tracing: 動いているかの確かめ（休止、控えの失敗、ledger/ の失敗で失敗にしない）。cicd-pipeline.md 段ごとに足す確かめ: つないだテスト"
+    },
+    {
+      "id": "NFR10.42",
+      "status": "OK",
+      "target": "monitoring-design.md Logs & Tracing: 操作の記録（K3）の種類（customer.erasure-completed ほか）、動作の記録との区別。cicd-pipeline.md 段ごとに足す確かめ: つないだテスト（K11 の登録、S11 で読める）"
+    },
+    {
+      "id": "NFR10.43",
+      "status": "OK",
+      "target": "monitoring-design.md Metrics & KPIs: 休止。Logs & Tracing: service.suspended、service.resumed、service.refused。Alerts: 印がないまま休止している"
+    },
+    {
+      "id": "NFR11.17",
+      "status": "OK",
+      "target": "cicd-pipeline.md 段ごとに足す確かめ: 端から端（キーボードだけの流れ、フォーカスは やめる、Esc、閉じたら開いたボタンへ戻る）"
+    },
+    {
+      "id": "NFR11.18",
+      "status": "OK",
+      "target": "cicd-pipeline.md 段ごとに足す確かめ: 端から端（消去済みの表示が文字で、項目の名前と対になる。axe の違反 0 件。休止中の画面）"
+    },
+    {
+      "id": "NFR11.19",
+      "status": "OK",
+      "target": "monitoring-design.md Logs & Tracing: 手元の命令の出力（日本語、結果、何をしたか、次に行うこと。NO_COLOR、PrivacyMessages の走査）。cicd-pipeline.md 段ごとに足す確かめ: 英語の混入の走査"
+    },
+    {
+      "id": "NFR12.9",
+      "status": "OK",
+      "target": "cicd-pipeline.md 段ごとに足す確かめ: 端から端（幅 360、768、1280 ピクセルで S9、C4、休止中の画面が横に動かない）"
+    },
+    {
+      "id": "NFR13.10",
+      "status": "OK",
+      "target": "cicd-pipeline.md 行の割合: bouquet.privacy.calculation を calculationPackages に足し、クラス 11 を calculationClasses に足す（そのクラスを作る変更と同じ変更で）。./gradlew verify への組み込み"
+    },
+    {
+      "id": "NFR14.11",
+      "status": "OK",
+      "target": "infrastructure-specification.md 表の変更（番号 8）: 何度行っても同じ形、戻し方は 2 つ。cicd-pipeline.md 入れ物の確かめ 手順 12、13、14（EighthMigrationTest）。移行の置き換えの値が届く道（infrastructure-specification.md）"
+    },
+    {
+      "id": "NFR14.12",
+      "status": "OK",
+      "target": "infrastructure-specification.md 表の変更（番号 8）: 通常の戻しの前の rollback-check（印と止まった求め。--force-rollback）。cicd-pipeline.md 入れ物の確かめ 手順 11。rollback-check は APP_VERSION を替える前の今の版で動かす"
+    },
+    {
+      "id": "NFR14.13",
+      "status": "OK",
+      "target": "infrastructure-specification.md 人が使う命令: 人が打つ 3 つ（backup、restore、status）と daily の足し。内部の段は ./bouquet が順に動かす"
+    },
+    {
+      "id": "NFR14.14",
+      "status": "OK",
+      "target": "infrastructure-specification.md 入れ物の道具: postgresql-client-18（PGDG、署名の鍵の指紋を固定、大きな版 18 の確かめ）、LABEL。cicd-pipeline.md 入れ物の確かめ 準備。monitoring-design.md Metrics & KPIs: 入れ物の道具。指紋の照合と curl、gnupg の purge（infrastructure-specification.md 入れ物の道具）"
+    },
+    {
+      "id": "NFR14.15",
+      "status": "OK",
+      "target": "infrastructure-specification.md 入れ物の道具: 取りに行けないとき（build_version が stop_app より前なので、何も変えずに止まる。版は上げていません、のメッセージ）。人が使う命令: upgrade の流れ 段 2"
+    },
+    {
+      "id": "NFR15.9",
+      "status": "OK",
+      "target": "infrastructure-specification.md Deployment: 時計の置き場（日本時間の 2:00、zone = Asia/Tokyo、入れ物の TZ に頼らない）。cicd-pipeline.md 段ごとに足す確かめ: 時刻帯を UTC と日本時間の両方にして結果が同じ"
+    },
+    {
+      "id": "NFR15.10",
+      "status": "OK",
+      "target": "infrastructure-specification.md 運用文書の更新項目: 時刻の決め方、公開の前の見直し。monitoring-design.md Alerts と Logs & Tracing: 文言を PrivacyMessages の 1 か所に集める"
+    }
+  ]
+}

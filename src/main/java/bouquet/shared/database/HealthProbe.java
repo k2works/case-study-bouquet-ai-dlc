@@ -49,6 +49,11 @@ public class HealthProbe implements AutoCloseable {
             "order_delivery_change",
             "SELECT true FROM (SELECT 1 FROM order_delivery_change LIMIT 1) AS one"
                 + " UNION ALL SELECT true LIMIT 1"
+          },
+          new String[] {
+            "service_state",
+            "SELECT true FROM (SELECT 1 FROM service_state LIMIT 1) AS one"
+                + " UNION ALL SELECT true LIMIT 1"
           });
 
   private final HikariDataSource pool;
@@ -73,7 +78,8 @@ public class HealthProbe implements AutoCloseable {
               customers AS (SELECT 1 FROM customer LIMIT 1),
               shop_orders AS (SELECT 1 FROM shop_order LIMIT 1),
               sequence AS (SELECT last_value FROM order_number_seq),
-              changes AS (SELECT 1 FROM order_delivery_change LIMIT 1)
+              changes AS (SELECT 1 FROM order_delivery_change LIMIT 1),
+              states AS (SELECT 1 FROM service_state LIMIT 1)
               SELECT ok FROM touched
                 WHERE (SELECT count(*) FROM orders) >= 0
                   AND (SELECT count(*) FROM counter) >= 0
@@ -81,6 +87,7 @@ public class HealthProbe implements AutoCloseable {
                   AND (SELECT count(*) FROM shop_orders) >= 0
                   AND (SELECT count(*) FROM sequence) >= 0
                   AND (SELECT count(*) FROM changes) >= 0
+                  AND (SELECT count(*) FROM states) >= 0
               """)
           .query(Boolean.class)
           .single();

@@ -37,12 +37,22 @@ public final class TestApp implements AutoCloseable {
 
   /** 画面を除いた部品だけを起動し、問い合わせの名前を queries に書き留める。 */
   public static TestApp recordingQueries(
-      DatabaseSettings settings, Clock clock, List<String> queries) {
+      DatabaseSettings settings, Clock clock, List<String> queries, String... properties) {
     Consumer<GenericApplicationContext> replacement =
         target ->
             target.registerBean(
                 "queryRecorder", BeanPostProcessor.class, () -> new QueryRecorder(queries));
-    return start(WebApplicationType.NONE, settings, clock, replacement, List.of());
+    return start(WebApplicationType.NONE, settings, clock, replacement, List.of(properties));
+  }
+
+  /** 画面も含めて起動し、問い合わせの名前を queries に書き留める。 */
+  public static TestApp webRecordingQueries(
+      DatabaseSettings settings, Clock clock, List<String> queries, String... properties) {
+    Consumer<GenericApplicationContext> replacement =
+        target ->
+            target.registerBean(
+                "queryRecorder", BeanPostProcessor.class, () -> new QueryRecorder(queries));
+    return start(WebApplicationType.SERVLET, settings, clock, replacement, List.of(properties));
   }
 
   /** 画面も含めて、空いている番号で起動する。 */
@@ -76,6 +86,8 @@ public final class TestApp implements AutoCloseable {
     // この PC で使っている logs/ と photos/ には触らない。
     addUnlessGiven(arguments, properties, "bouquet.log-directory", "build/test-logs");
     addUnlessGiven(arguments, properties, "bouquet.photo-directory", "build/test-photos");
+    // この PC の ledger/ にも触れない。
+    addUnlessGiven(arguments, properties, "bouquet.ledger.directory", "build/test-ledger");
     properties.forEach(property -> arguments.add("--" + property));
     var context =
         new SpringApplicationBuilder(BouquetApplication.class)
