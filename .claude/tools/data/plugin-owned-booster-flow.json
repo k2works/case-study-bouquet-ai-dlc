@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "name": "booster-flow",
+  "files": [
+    {
+      "path": ".claude/scopes/booster-flow-lean.md",
+      "sha256": "sha256:919ceeeaf8a0ca61d4da5b85e1d3292b48d0cb2991039c97bc18c25cecc14b34"
+    }
+  ]
+}

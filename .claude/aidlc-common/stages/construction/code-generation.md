@@ -56,6 +56,7 @@ scopes:
   - classic
   - workshop
   - express
+  - booster-flow-lean
 inputs: ALL prior design artifacts for this unit
 outputs: application code + code-generation-plan.md, code-generation-questions.md, unit-test-instructions.md, code-summary.md, traceability.json (under this stage's per-unit record dir, engine-resolved; the engine writes code-generation-questions.md)
 ---

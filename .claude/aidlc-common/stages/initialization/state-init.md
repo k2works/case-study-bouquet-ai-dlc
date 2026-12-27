@@ -24,6 +24,7 @@ scopes:
   - classic
   - workshop
   - express
+  - booster-flow-lean
 inputs: workspace classification from workspace-detection, scope from orchestrator
 outputs: <record>/aidlc-state.md (full populated version, engine-resolved)
 ---

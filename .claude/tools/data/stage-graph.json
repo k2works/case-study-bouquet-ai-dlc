@@ -24,7 +24,8 @@
       "security-patch",
       "classic",
       "workshop",
-      "express"
+      "express",
+      "booster-flow-lean"
     ],
     "inputs": "none (first stage after session start)",
     "outputs": "the per-intent record tree (one dir per in-scope phase + verification dir) and the space-level knowledge/ dir",
@@ -71,7 +72,8 @@
       "security-patch",
       "classic",
       "workshop",
-      "express"
+      "express",
+      "booster-flow-lean"
     ],
     "inputs": "none (scans filesystem)",
     "outputs": "workspace classification (greenfield/brownfield), technology stack detection",
@@ -118,7 +120,8 @@
       "security-patch",
       "classic",
       "workshop",
-      "express"
+      "express",
+      "booster-flow-lean"
     ],
     "inputs": "workspace classification from workspace-detection, scope from orchestrator",
     "outputs": "<record>/aidlc-state.md (full populated version, engine-resolved)",
@@ -166,7 +169,8 @@
       "enterprise",
       "feature",
       "mvp",
-      "poc"
+      "poc",
+      "booster-flow-lean"
     ],
     "reviewer": "aidlc-product-lead-agent",
     "review_artifact": "intent-statement",
@@ -341,7 +345,8 @@
     "scopes": [
       "enterprise",
       "feature",
-      "mvp"
+      "mvp",
+      "booster-flow-lean"
     ],
     "summary_confirmation": "required",
     "inputs": "Intent statement from intent-capture stage, market research from market-research stage (if executed)",
@@ -425,7 +430,8 @@
     "scopes": [
       "enterprise",
       "feature",
-      "mvp"
+      "mvp",
+      "booster-flow-lean"
     ],
     "summary_confirmation": "required",
     "inputs": "Intent statement, feasibility assessment, constraint register",
@@ -590,7 +596,8 @@
     "scopes": [
       "enterprise",
       "feature",
-      "mvp"
+      "mvp",
+      "booster-flow-lean"
     ],
     "reviewer": "aidlc-product-lead-agent",
     "review_artifact": "wireframes",
@@ -787,7 +794,8 @@
       "security-patch",
       "classic",
       "workshop",
-      "express"
+      "express",
+      "booster-flow-lean"
     ],
     "inputs": "<record>/aidlc-state.md",
     "outputs": "aidlc/spaces/<active-space>/codekb/<repo>/ (9 artifacts: business-overview.md, architecture.md, code-structure.md, api-documentation.md, component-inventory.md, technology-stack.md, dependencies.md, code-quality-assessment.md, reverse-engineering-timestamp.md)",
@@ -894,7 +902,8 @@
       "mvp",
       "infra",
       "classic",
-      "workshop"
+      "workshop",
+      "booster-flow-lean"
     ],
     "summary_confirmation": "required",
     "inputs": "<record>/aidlc-state.md + (brownfield) reverse-engineering evidence",
@@ -1005,7 +1014,8 @@
       "security-patch",
       "classic",
       "workshop",
-      "express"
+      "express",
+      "booster-flow-lean"
     ],
     "reviewer": "aidlc-product-lead-agent",
     "review_artifact": "requirements",
@@ -1104,7 +1114,8 @@
       "feature",
       "mvp",
       "classic",
-      "workshop"
+      "workshop",
+      "booster-flow-lean"
     ],
     "reviewer": "aidlc-product-lead-agent",
     "review_artifact": "stories",
@@ -1211,7 +1222,8 @@
       "feature",
       "mvp",
       "classic",
-      "workshop"
+      "workshop",
+      "booster-flow-lean"
     ],
     "reviewer": "aidlc-product-lead-agent",
     "review_artifact": "mockups",
@@ -1313,7 +1325,8 @@
       "feature",
       "mvp",
       "classic",
-      "workshop"
+      "workshop",
+      "booster-flow-lean"
     ],
     "reviewer": "aidlc-architecture-reviewer-agent",
     "review_artifact": "components",
@@ -1424,7 +1437,8 @@
       "feature",
       "mvp",
       "classic",
-      "workshop"
+      "workshop",
+      "booster-flow-lean"
     ],
     "reviewer": "aidlc-architecture-reviewer-agent",
     "review_artifact": "unit-of-work",
@@ -1523,7 +1537,8 @@
       "feature",
       "mvp",
       "classic",
-      "workshop"
+      "workshop",
+      "booster-flow-lean"
     ],
     "reviewer": "aidlc-architecture-reviewer-agent",
     "review_artifact": "contract-summary",
@@ -1638,7 +1653,8 @@
       "feature",
       "mvp",
       "classic",
-      "workshop"
+      "workshop",
+      "booster-flow-lean"
     ],
     "summary_confirmation": "required",
     "inputs": "All Inception artifacts (requirements, stories, mockups, architecture, units)",
@@ -1772,7 +1788,8 @@
       "mvp",
       "refactor",
       "classic",
-      "workshop"
+      "workshop",
+      "booster-flow-lean"
     ],
     "reviewer": "aidlc-architecture-reviewer-agent",
     "review_artifact": "functional-spec",
@@ -1922,7 +1939,8 @@
       "infra",
       "security-patch",
       "classic",
-      "workshop"
+      "workshop",
+      "booster-flow-lean"
     ],
     "reviewer": "aidlc-architecture-reviewer-agent",
     "review_artifact": "security-requirements",
@@ -2085,7 +2103,8 @@
       "mvp",
       "infra",
       "classic",
-      "workshop"
+      "workshop",
+      "booster-flow-lean"
     ],
     "reviewer": "aidlc-architecture-reviewer-agent",
     "review_artifact": "security-design",
@@ -2254,7 +2273,8 @@
       "mvp",
       "infra",
       "classic",
-      "workshop"
+      "workshop",
+      "booster-flow-lean"
     ],
     "reviewer": "aidlc-architecture-reviewer-agent",
     "review_artifact": "cicd-pipeline",
@@ -2402,7 +2422,8 @@
       "infra",
       "classic",
       "workshop",
-      "express"
+      "express",
+      "booster-flow-lean"
     ],
     "reviewer": "aidlc-architecture-reviewer-agent",
     "review_artifact": "code-generation-plan",
@@ -2503,7 +2524,8 @@
       "infra",
       "classic",
       "workshop",
-      "express"
+      "express",
+      "booster-flow-lean"
     ],
     "inputs": "ALL code generation outputs across all units",
     "outputs": "build-instructions.md, build-and-test-summary.md, test-results.md, cross-unit-traceability.md, CONDITIONAL: integration-test-instructions.md (Standard and above), performance-test-instructions.md and security-test-instructions.md (Comprehensive, when that NFR kind exists) (under this stage's record dir, engine-resolved)",
@@ -2595,7 +2617,8 @@
       "feature",
       "mvp",
       "infra",
-      "workshop"
+      "workshop",
+      "booster-flow-lean"
     ],
     "summary_confirmation": "required",
     "inputs": "Code generation output from code-generation stage, build/test results from build-and-test stage",

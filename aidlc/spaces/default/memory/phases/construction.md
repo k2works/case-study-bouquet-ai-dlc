@@ -28,3 +28,16 @@ imports them as the matching phase rule.
 - Flag any code that bypasses authentication or authorization checks
 
 ## Corrections
+
+## Rules from the booster-flow plugin
+<!-- plugin:booster-flow:rules:0:894e2d8f -->
+<!-- The booster-flow plugin owns this section and plugin sync rewrites it; put the team's own rules in team.md, outside this section. -->
+### Walking Skeleton
+
+Once the first slice works end to end and its integrated checks pass, recommend **Continue automatically**. Plan Approval, the verification command and any enabled summary confirmation remain human decisions.
+
+### Bolt Size
+
+- Plan one Bolt for one Unit, or for a few Units that depend on each other. Prefer a Unit a person can review in a day.
+- If a Unit needs more than about a dozen steps in its plan, go back to Units generation and split it before building.
+<!-- /plugin:booster-flow:rules:0:894e2d8f -->

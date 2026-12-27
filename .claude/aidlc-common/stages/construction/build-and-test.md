@@ -42,6 +42,7 @@ scopes:
   - classic
   - workshop
   - express
+  - booster-flow-lean
 inputs: ALL code generation outputs across all units
 outputs: "build-instructions.md, build-and-test-summary.md, test-results.md, cross-unit-traceability.md, CONDITIONAL: integration-test-instructions.md (Standard and above), performance-test-instructions.md and security-test-instructions.md (Comprehensive, when that NFR kind exists) (under this stage's record dir, engine-resolved)"
 ---
