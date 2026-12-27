@@ -1,0 +1,14 @@
+# gitleaks が見つけた値のうち、実在の秘密ではないと確かめたものだけを、指紋（コミット:ファイル:規則:行）で許す。
+# パスや規則ごと許してはいない。新しい値や別の行は、これまでどおり見つかれば失敗する。
+# 確かめた日: 2026-12-27。値は、コミットの中身を見て確かめた。
+
+# ad3417e の SecretCipher（apps/bouquet）: 開発・テスト専用の公開の既定の鍵（文書にも「公開の値」と明記）。
+# Base64 を戻すと「dev-only-otp-key-32-bytes-long!!」になる。
+ad3417eb311addfbb986d88888402193654f96d0:apps/bouquet/src/main/java/com/example/bouquet/account/adapter/persistence/SecretCipher.java:generic-api-key:32
+# 同じコミットのテスト: 上の公開の既定の鍵と、別の鍵を試すための「0123456789abcdef…」の並び。
+ad3417eb311addfbb986d88888402193654f96d0:apps/bouquet/src/test/java/com/example/bouquet/account/adapter/persistence/SecretCipherTest.java:generic-api-key:12
+ad3417eb311addfbb986d88888402193654f96d0:apps/bouquet/src/test/java/com/example/bouquet/account/adapter/persistence/SecretCipherTest.java:generic-api-key:13
+# f76d31b の結合テストの KEY_A: 「0123456789abcdef」を 2 回つなげたテスト用の値。
+f76d31b456ab04f49a83a8e3c4bb14f43c09674e:src/integrationTest/java/bouquet/staffweb/PurchaseEntryTest.java:generic-api-key:33
+# 5e7b334 のテスト用画像: 写真の中身に別の情報が入らないことを試す印「SECRET-35.6812N-139.7671E」（座標の文字列）。
+5e7b3343df6d64b37e096c4855ecd5e100512af5:src/test/java/bouquet/testing/Pictures.java:generic-api-key:22
