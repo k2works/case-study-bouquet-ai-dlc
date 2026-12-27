@@ -9,6 +9,7 @@
     <dt>申込の状態</dt><dd th:text="${decision.request().statusLabel()}">申込中</dd>
     <dt>受注番号</dt><dd th:text="${decision.request().orderId()}">7</dd>
     <dt>得意先</dt><dd th:text="${decision.request().customerName()}">花子</dd>
+    <dt>得意先の連絡先</dt><dd th:text="${decision.customerContact() == ''} ? '（未登録）' : ${decision.customerContact()}">090-0000-0000</dd>
     <dt>商品</dt><dd th:text="${decision.request().productName()}">バラの花束</dd>
     <dt>いまの届け日</dt><dd th:text="${decision.request().currentDeliveryDate()}">2026-06-10</dd>
     <dt>希望の届け日</dt><dd th:text="${decision.request().requestedDeliveryDate()}">2026-06-12</dd>

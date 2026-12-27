@@ -51,6 +51,12 @@ class DateChangeStatusAdvice {
             return open.contains(orderId);
         }
 
+        /** 申込中の申込の番号（判断の画面への直接のリンク用）。なければ null。 */
+        public Long requestId(long orderId) {
+            DateChangeService s = service.getIfAvailable();
+            return s == null ? null : s.openRequestIdOf(orderId).orElse(null);
+        }
+
         public StatusView status(long orderId) {
             DateChangeService s = service.getIfAvailable();
             Optional<StatusView> status = s == null ? Optional.empty() : s.statusOf(orderId);

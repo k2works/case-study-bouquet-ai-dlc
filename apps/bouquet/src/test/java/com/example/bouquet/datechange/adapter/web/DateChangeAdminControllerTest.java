@@ -52,7 +52,7 @@ class DateChangeAdminControllerTest {
                 new DayView(LocalDate.of(2026, 6, 11), 2, 0, 0, 0, true));
         return new DecisionView(request(3L, true, "申込中"), LocalDate.of(2026, 6, 11),
                 List.of(new ItemTrend(1L, "バラ", 3, days)), canConfirm,
-                canConfirm ? null : "バラ", canConfirm ? null : LocalDate.of(2026, 6, 11));
+                canConfirm ? null : "バラ", canConfirm ? null : LocalDate.of(2026, 6, 11), "090-1234-5678");
     }
 
     @Test
@@ -100,7 +100,7 @@ class DateChangeAdminControllerTest {
     @Test
     void 判断済みの申込には_確定と不可のボタンを出さない() throws Exception {
         DecisionView done = new DecisionView(request(3L, false, "確定"), LocalDate.of(2026, 6, 11), List.of(), false,
-                null, null);
+                null, null, "");
         when(changes.decisionView(3L)).thenReturn(Optional.of(done));
 
         mvc.perform(get("/admin/date-change-requests/3").with(user("staff")))
@@ -174,5 +174,54 @@ class DateChangeAdminControllerTest {
                         .flashAttr("error", "在庫が足りません"))
                 .andExpect(content().string(containsString("届け日の変更を確定しました（受注 7）")))
                 .andExpect(content().string(containsString("在庫が足りません")));
+    }
+
+    @Test
+    void 判断の画面には_得意先の連絡先を描画する() throws Exception {
+        when(changes.decisionView(3L)).thenReturn(Optional.of(decision(true)));
+
+        mvc.perform(get("/admin/date-change-requests/3").with(user("staff")))
+                .andExpect(content().string(containsString("得意先の連絡先")))
+                .andExpect(content().string(containsString("090-1234-5678")));
+    }
+
+    @Test
+    void 連絡先が未登録なら_その旨を示す() throws Exception {
+        DecisionView noContact = new DecisionView(request(3L, true, "申込中"), LocalDate.of(2026, 6, 11), List.of(),
+                true, null, null, "");
+        when(changes.decisionView(3L)).thenReturn(Optional.of(noContact));
+
+        mvc.perform(get("/admin/date-change-requests/3").with(user("staff")))
+                .andExpect(content().string(containsString("（未登録）")));
+    }
+
+    @Test
+    void 一覧には_判断を待つ申込の件数を示す() throws Exception {
+        when(changes.openRequests()).thenReturn(List.of(request(3L, true, "申込中"), request(4L, true, "申込中")));
+
+        mvc.perform(get("/admin/date-change-requests").with(user("staff")))
+                .andExpect(content().string(containsString("2 件")))
+                .andExpect(content().string(containsString("判断を待っています")));
+    }
+
+    @Test
+    void 一覧と判断の画面を開くと_期限切れの申込を閉じてから示す() throws Exception {
+        when(changes.openRequests()).thenReturn(List.of());
+        when(changes.decisionView(3L)).thenReturn(Optional.of(decision(true)));
+
+        mvc.perform(get("/admin/date-change-requests").with(user("staff"))).andExpect(status().isOk());
+        mvc.perform(get("/admin/date-change-requests/3").with(user("staff"))).andExpect(status().isOk());
+
+        org.mockito.Mockito.verify(changes, org.mockito.Mockito.times(2)).closeExpired();
+    }
+
+    @Test
+    void 期限を過ぎていて確定できなかったときは_その理由を示す() throws Exception {
+        when(changes.confirm(3L, "staff")).thenReturn(new DecisionResult.Expired());
+        when(changes.findRequest(3L)).thenReturn(Optional.of(request(3L, false, "不可")));
+
+        mvc.perform(post("/admin/date-change-requests/3/confirm").with(user("staff")))
+                .andExpect(redirectedUrl("/admin/date-change-requests"))
+                .andExpect(flash().attribute("error", "出荷日を過ぎていたため、確定できませんでした。申込は不可にしました（受注 7）"));
     }
 }

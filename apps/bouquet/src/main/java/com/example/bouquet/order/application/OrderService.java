@@ -261,21 +261,33 @@ public class OrderService {
     }
 
     /**
-     * 得意先の受注の届け日を変更できない理由。変更できるなら空。例外を投げない（画面が理由を示すための読み取り）。
-     * 他の得意先の受注は、存在しないものとして理由を返す。
+     * 得意先の受注の届け日を変更できない理由（状態・回数・期限）。変更できるなら空。例外を投げない（画面が
+     * 理由を示すための読み取り）。日付の入力は検査しない。他の得意先の受注は、存在しないものとして理由を返す。
      */
     @Transactional(readOnly = true)
-    public Optional<String> deliveryDateChangeObstacle(long customerId, long orderId, LocalDate newDeliveryDate) {
+    public Optional<String> deliveryDateChangeObstacle(long customerId, long orderId) {
         Optional<Order> order = orders.findById(new OrderId(orderId)).filter(o -> o.customerId() == customerId);
         if (order.isEmpty()) {
             return Optional.of("受注が見つかりません");
         }
-        try {
-            order.get().changeDeliveryDate(newDeliveryDate, LocalDate.now(clock));
-            return Optional.empty();
-        } catch (DomainViolation e) {
-            return Optional.of(e.getMessage());
-        }
+        return order.get().changeObstacle(LocalDate.now(clock)).map(DomainViolation::getMessage);
+    }
+
+    /**
+     * 届け日の変更を申し込める期限を過ぎているか（受注が出荷済、または元の出荷日の当日以降）。受注がなければ
+     * 偽。判断されないまま期限を過ぎた申込を閉じるために使う。変更回数の上限は、期限ではないので含めない。
+     */
+    @Transactional(readOnly = true)
+    public boolean isPastDeliveryDateChangeDeadline(long orderId) {
+        return orders.findById(new OrderId(orderId))
+                .flatMap(o -> o.changeObstacle(LocalDate.now(clock)))
+                .map(v -> v.field().equals("status") || v.field().equals("shipDate")).orElse(false);
+    }
+
+    /** 得意先の連絡先（スタッフが申込の相談をするため）。個人情報なので、判断の画面にだけ使う。 */
+    @Transactional(readOnly = true)
+    public Optional<String> customerContact(long customerId) {
+        return customers.detail(customerId).map(d -> d.summary().contact());
     }
 
     /** 届け日の変更ができるかを検査する（スタッフの判断。得意先の絞り込みなし）。 */

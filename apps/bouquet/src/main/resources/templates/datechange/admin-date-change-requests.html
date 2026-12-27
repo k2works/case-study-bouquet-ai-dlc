@@ -5,6 +5,7 @@
 <body>
 <main>
   <h2>届け日の変更の申込（いまの届け日が近い順）</h2>
+  <p th:if="${!#lists.isEmpty(requests)}" id="open-count"><strong th:text="${#lists.size(requests)} + ' 件'">2 件</strong>の申込が判断を待っています。</p>
   <div th:replace="~{fragments/messages :: flash}"></div>
   <div th:if="${error}" class="errors" role="alert" th:text="${error}">誤り</div>
   <table th:if="${!#lists.isEmpty(requests)}">

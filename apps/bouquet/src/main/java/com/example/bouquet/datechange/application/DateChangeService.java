@@ -78,7 +78,7 @@ public class DateChangeService {
      * 最初の単品と日を示す（確定の時点で改めて判定する）。
      */
     public record DecisionView(RequestView request, LocalDate newShipDate, List<ItemTrend> items, boolean canConfirm,
-                               String shortageItemName, LocalDate firstShortageDate) {
+                               String shortageItemName, LocalDate firstShortageDate, String customerContact) {
     }
 
     /** 判断の結果。在庫が足りない、すでに判断済みは、通常の結果で返す。 */
@@ -95,10 +95,16 @@ public class DateChangeService {
         record ShortOfStock(String itemName, LocalDate firstShortageDate) implements DecisionResult {
         }
 
+        /** 判断されないまま期限（元の出荷日の当日）を過ぎていた。申込は不可で閉じた。受注と確保は変わらない。 */
+        record Expired() implements DecisionResult {
+        }
+
         /** すでに確定か不可になっている（同時の二重の判断で、負けた側）。 */
         record AlreadyDecided(String statusLabel) implements DecisionResult {
         }
     }
+
+    private static final String OPEN_EXISTS = "この受注には、すでに届け日の変更が申込中です。結果をお待ちください";
 
     private final DateChangeRequestRepository requests;
     private final OrderService orders;
@@ -121,17 +127,15 @@ public class DateChangeService {
         try {
             orders.checkDeliveryDateChange(customerId, orderId, newDeliveryDate);
             if (requests.findOpenByOrderId(orderId).isPresent()) {
-                throw new DateChangeViolation("orderId", "この受注には、すでに届け日の変更が申込中です。結果をお待ちください");
+                throw new DateChangeViolation("orderId", OPEN_EXISTS);
             }
             DateChangeRequest saved = requests.save(
                     DateChangeRequest.request(orderId, newDeliveryDate, LocalDateTime.now(clock)));
             return saved.id().value();
-        } catch (OrderViolation e) {
-            throw new DateChangeViolation(e.field(), e.getMessage());
-        } catch (DomainViolation e) {
-            throw new DateChangeViolation(e.field(), e.getMessage());
+        } catch (OrderViolation | DomainViolation e) {
+            throw translate(e);
         } catch (OpenRequestExists e) {
-            throw new DateChangeViolation("orderId", "この受注には、すでに届け日の変更が申込中です。結果をお待ちください");
+            throw new DateChangeViolation("orderId", OPEN_EXISTS);
         }
     }
 
@@ -147,6 +151,10 @@ public class DateChangeService {
         DateChangeRequest request = lock(requestId);
         if (request.isDecided()) {
             return new DecisionResult.AlreadyDecided(request.status().label());
+        }
+        if (orders.isPastDeliveryDateChangeDeadline(request.orderId())) {
+            close(request, "期限切れ（確定の操作）", actor);
+            return new DecisionResult.Expired();
         }
         LocalDate newDelivery = request.requestedDeliveryDate();
         try {
@@ -164,12 +172,8 @@ public class DateChangeService {
             if (!requests.decide(request.confirm(LocalDateTime.now(clock)))) {
                 throw new DateChangeViolation("requestId", "この申込は、ほかの操作で判断されました");
             }
-        } catch (OrderViolation e) {
-            throw new DateChangeViolation(e.field(), e.getMessage());
-        } catch (StockViolation e) {
-            throw new DateChangeViolation(e.field(), e.getMessage());
-        } catch (DomainViolation e) {
-            throw new DateChangeViolation(e.field(), e.getMessage());
+        } catch (OrderViolation | StockViolation | DomainViolation e) {
+            throw translate(e);
         }
         LOG.info("届け日の変更を確定しました: 担当={}, 受注={}, 申込={}", actor, request.orderId(), requestId);
         return new DecisionResult.Confirmed();
@@ -191,21 +195,16 @@ public class DateChangeService {
 
     /**
      * 届け日の変更を申し込めない理由（申込の画面で示す）。申し込めるなら空。
-     * 受注の規則は、いまの届け日の翌日を仮の新しい届け日にして、受注に確かめさせる（規則を複製しない）。
+     * 受注の状態・回数・期限は、受注に確かめさせる（規則を複製しない）。
      */
     @Transactional(readOnly = true)
     public Optional<String> obstacle(long customerId, long orderId) {
-        Optional<OrderView> order = orders.findForCustomer(customerId, orderId);
-        if (order.isEmpty()) {
-            return Optional.of("受注が見つかりません");
-        }
-        Optional<String> byOrder = orders.deliveryDateChangeObstacle(customerId, orderId,
-                order.get().deliveryDate().plusDays(1));
+        Optional<String> byOrder = orders.deliveryDateChangeObstacle(customerId, orderId);
         if (byOrder.isPresent()) {
             return byOrder;
         }
         if (requests.findOpenByOrderId(orderId).isPresent()) {
-            return Optional.of("この受注には、すでに届け日の変更が申込中です。結果をお待ちください");
+            return Optional.of(OPEN_EXISTS);
         }
         return Optional.empty();
     }
@@ -257,8 +256,9 @@ public class DateChangeService {
                 shortageDate = rejected.firstShortageDate();
             }
         }
+        String contact = orders.customerContact(order.get().customerId()).orElse("");
         return Optional.of(new DecisionView(view.get(), newShipDate, items, !request.isDecided() && canMove,
-                shortageItem, shortageDate));
+                shortageItem, shortageDate, contact));
     }
 
     /** 申込中の申込。申込日時の古い順。 */
@@ -293,6 +293,45 @@ public class DateChangeService {
     public Optional<RequestView> latestFor(long customerId, long orderId) {
         return orders.findForCustomer(customerId, orderId)
                 .flatMap(o -> requests.findLatestByOrderId(orderId)).flatMap(this::toView);
+    }
+
+    /**
+     * 判断されないまま期限（元の出荷日の当日）を過ぎた申込を、不可で閉じる。閉じた件数を返す。受注・確保・変更回数は
+     * 変えない。スタッフが一覧・判断の画面を開いたときに呼ぶ（定時ジョブは作らない）。
+     */
+    public int closeExpired() {
+        int closed = 0;
+        for (DateChangeRequest request : requests.findOpen()) {
+            if (orders.isPastDeliveryDateChangeDeadline(request.orderId())
+                    && requests.decide(request.reject(LocalDateTime.now(clock)))) {
+                LOG.info("届け日の変更を不可で閉じました（期限切れ）: 担当=自動, 受注={}, 申込={}", request.orderId(),
+                        request.id().value());
+                closed++;
+            }
+        }
+        return closed;
+    }
+
+    /** 受注の申込中の申込の番号（受注の画面から、判断の画面へ直接移るため）。 */
+    @Transactional(readOnly = true)
+    public Optional<Long> openRequestIdOf(long orderId) {
+        return requests.findOpenByOrderId(orderId).map(r -> r.id().value());
+    }
+
+    private void close(DateChangeRequest request, String reason, String actor) {
+        requests.decide(request.reject(LocalDateTime.now(clock)));
+        LOG.info("届け日の変更を不可で閉じました（{}）: 担当={}, 受注={}, 申込={}", reason, actor, request.orderId(),
+                request.id().value());
+    }
+
+    /** 受注・在庫・ドメインの違反を、画面が項目名で示せる {@link DateChangeViolation} にそろえる。 */
+    private static DateChangeViolation translate(RuntimeException e) {
+        return switch (e) {
+            case OrderViolation v -> new DateChangeViolation(v.field(), v.getMessage());
+            case StockViolation v -> new DateChangeViolation(v.field(), v.getMessage());
+            case DomainViolation v -> new DateChangeViolation(v.field(), v.getMessage());
+            default -> throw e;
+        };
     }
 
     private DateChangeRequest lock(long requestId) {

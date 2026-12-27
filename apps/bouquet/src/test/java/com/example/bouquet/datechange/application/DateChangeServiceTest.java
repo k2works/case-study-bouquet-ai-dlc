@@ -247,12 +247,13 @@ class DateChangeServiceTest {
     }
 
     @Test
-    void 確定の前に受注が出荷済になっていたら_確定できず違反になる() {
+    void 確定の前に受注が出荷済になっていたら_確定できず_期限切れとして不可で閉じる() {
         long orderId = placedOrder("s1");
         long requestId = changes.request(customerId, orderId, d(12));
         jdbc.update("UPDATE ord_order SET status = 'SHIPPED' WHERE order_id = ?", orderId);
 
-        assertViolation(() -> changes.confirm(requestId, "staff-1"), "status");
+        assertThat(changes.confirm(requestId, "staff-1")).isInstanceOf(DecisionResult.Expired.class);
+        assertThat(changes.findRequest(requestId).orElseThrow().statusLabel()).isEqualTo("不可");
     }
 
     @Test
@@ -349,5 +350,75 @@ class DateChangeServiceTest {
         assertThat(changes.statusOf(rejected)).get().extracting(DateChangeService.StatusView::statusLabel)
                 .isEqualTo("不可");
         assertThat(changes.openOrderIds()).contains(open).doesNotContain(none, confirmed, rejected);
+    }
+
+    // --- 期限切れの申込の自動クローズ（Bolt 8。元の出荷日の当日以降は確定できない） ---
+
+    @Test
+    void 出荷日の前日までは_申込は期限内で_閉じられない() {
+        long orderId = placedOrder("x1");
+        long requestId = changes.request(customerId, orderId, d(12));
+        now("2026-06-08T23:00:00");
+
+        assertThat(changes.closeExpired()).isZero();
+
+        assertThat(changes.findRequest(requestId).orElseThrow().statusLabel()).isEqualTo("申込中");
+    }
+
+    @Test
+    void 出荷日の当日になると_判断されなかった申込は不可で閉じられ_受注と確保は変わらない() {
+        long orderId = placedOrder("x2");
+        long requestId = changes.request(customerId, orderId, d(12));
+        now("2026-06-09T08:00:00");
+
+        assertThat(changes.closeExpired()).isEqualTo(1);
+
+        RequestView view = changes.findRequest(requestId).orElseThrow();
+        assertThat(view.statusLabel()).isEqualTo("不可");
+        assertThat(view.open()).isFalse();
+        assertThat(orders.findById(orderId).orElseThrow().deliveryDate()).isEqualTo(d(10));
+        assertThat(orders.findById(orderId).orElseThrow().changeCount()).isZero();
+        assertThat(reservedShipDate(orderId)).isEqualTo(d(9));
+        assertThat(changes.openRequests()).extracting(RequestView::requestId).doesNotContain(requestId);
+        // 閉じたあとは、新しい申込をする道が（期限が過ぎているので）理由つきで閉ざされる
+        assertThat(changes.obstacle(customerId, orderId)).isPresent();
+    }
+
+    @Test
+    void 出荷済になった受注の申込も_閉じられる() {
+        long orderId = placedOrder("x3");
+        long requestId = changes.request(customerId, orderId, d(12));
+        jdbc.update("UPDATE ord_order SET status = 'SHIPPED' WHERE order_id = ?", orderId);
+
+        assertThat(changes.closeExpired()).isEqualTo(1);
+
+        assertThat(changes.findRequest(requestId).orElseThrow().statusLabel()).isEqualTo("不可");
+    }
+
+    @Test
+    void 期限を過ぎた申込を確定しようとすると_期限切れとして不可になる() {
+        long orderId = placedOrder("x4");
+        long requestId = changes.request(customerId, orderId, d(12));
+        now("2026-06-09T08:00:00");
+
+        DecisionResult result = changes.confirm(requestId, "staff-1");
+
+        assertThat(result).isInstanceOf(DecisionResult.Expired.class);
+        assertThat(changes.findRequest(requestId).orElseThrow().statusLabel()).isEqualTo("不可");
+        assertThat(orders.findById(orderId).orElseThrow().deliveryDate()).isEqualTo(d(10));
+        assertThat(orders.findById(orderId).orElseThrow().changeCount()).isZero();
+        assertThat(reservedShipDate(orderId)).isEqualTo(d(9));
+    }
+
+    @Test
+    void 判断の画面には_得意先の連絡先が出る() {
+        long contactCustomer = customers.register("連絡花子", "chg-contact", "correct-horse-1", "090-1234-5678");
+        long orderId = ((PlaceResult.Placed) orders.place(new PlaceCommand(contactCustomer, "x5", productId, "山田花子",
+                "東京都千代田区 1-1", "03-0000-0000", d(10), null))).orderId();
+        long requestId = changes.request(contactCustomer, orderId, d(12));
+
+        assertThat(changes.decisionView(requestId).orElseThrow().customerContact()).isEqualTo("090-1234-5678");
+        assertThat(changes.openRequestIdOf(orderId)).contains(requestId);
+        assertThat(changes.openRequestIdOf(orderId + 9999)).isEmpty();
     }
 }

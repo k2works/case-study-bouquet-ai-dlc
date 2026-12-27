@@ -133,4 +133,14 @@ class DateChangeStatusAdviceTest {
                 .andExpect(content().string(containsString("変更の申込中")))
                 .andExpect(content().string(containsString("/admin/date-change-requests")));
     }
+
+    @Test
+    void 受注の詳細の印は_その申込の判断の画面へ直接つなぐ() throws Exception {
+        when(changes.openOrderIds()).thenReturn(Set.of(7L));
+        when(changes.openRequestIdOf(7L)).thenReturn(Optional.of(42L));
+        when(changes.statusOf(7L)).thenReturn(Optional.of(status("申込中", true)));
+
+        mvc.perform(get("/admin/orders/7").with(user("staff")))
+                .andExpect(content().string(containsString("/admin/date-change-requests/42")));
+    }
 }

@@ -6,6 +6,7 @@ import org.jmolecules.ddd.annotation.AggregateRoot;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * 受注
@@ -124,15 +125,9 @@ public class Order {
      * 確保の契約が判断する）。条件を満たさなければ {@link DomainViolation}。
      */
     public Order changeDeliveryDate(LocalDate newDeliveryDate, LocalDate today) {
-        if (status != OrderStatus.ORDERED) {
-            throw new DomainViolation("status", "出荷済の受注は、届け日を変更できません");
-        }
-        if (changeCount >= MAX_CHANGES) {
-            throw new DomainViolation("changeCount", "届け日の変更は " + MAX_CHANGES
-                    + " 回までです。これ以上変更できません");
-        }
-        if (!shipDate().isAfter(today)) {
-            throw new DomainViolation("shipDate", "出荷日（" + shipDate() + "）の当日以降は、届け日の変更を申し込めません");
+        Optional<DomainViolation> obstacle = changeObstacle(today);
+        if (obstacle.isPresent()) {
+            throw obstacle.get();
         }
         if (newDeliveryDate == null) {
             throw new DomainViolation("deliveryDate", "届け日を入力してください");
@@ -146,6 +141,25 @@ public class Order {
         }
         return new Order(id, orderKey, customerId, productId, productName, price, lines, destination,
                 newDeliveryDate, message, status, changeCount + 1, orderedAt, version);
+    }
+
+    /**
+     * 届け日の変更を申し込めない状態の理由。申し込めるなら空。日付の入力には触れない（状態・回数・期限だけ）。
+     * 申込の画面が、仮の日付を作らずに理由を示すために使う。
+     */
+    public Optional<DomainViolation> changeObstacle(LocalDate today) {
+        if (status != OrderStatus.ORDERED) {
+            return Optional.of(new DomainViolation("status", "出荷済の受注は、届け日を変更できません"));
+        }
+        if (changeCount >= MAX_CHANGES) {
+            return Optional.of(new DomainViolation("changeCount", "届け日の変更は " + MAX_CHANGES
+                    + " 回までです。これ以上変更できません"));
+        }
+        if (!shipDate().isAfter(today)) {
+            return Optional.of(new DomainViolation("shipDate", "出荷日（" + shipDate()
+                    + "）の当日以降は、届け日の変更を申し込めません"));
+        }
+        return Optional.empty();
     }
 
     /** 出荷日。届け日の前日（BR-02）。 */

@@ -35,12 +35,14 @@ public class DateChangeAdminController {
 
     @GetMapping
     public String list(Model model) {
+        changes.closeExpired();
         model.addAttribute("requests", changes.openRequests());
         return "datechange/admin-date-change-requests";
     }
 
     @GetMapping("/{requestId}")
     public String decision(@PathVariable long requestId, Model model) {
+        changes.closeExpired();
         model.addAttribute("decision", changes.decisionView(requestId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
         return "datechange/admin-date-change-decision";
@@ -83,6 +85,8 @@ public class DateChangeAdminController {
             case DecisionResult.ShortOfStock s -> redirect.addFlashAttribute("error",
                     s.itemName() + "の在庫が " + s.firstShortageDate() + " に足りないため確定できませんでした。"
                             + "申込は不可にしました" + order);
+            case DecisionResult.Expired ignored -> redirect.addFlashAttribute("error",
+                    "出荷日を過ぎていたため、確定できませんでした。申込は不可にしました" + order);
             case DecisionResult.AlreadyDecided a ->
                     redirect.addFlashAttribute("error", "この申込はすでに判断済み（" + a.statusLabel() + "）です");
         }
