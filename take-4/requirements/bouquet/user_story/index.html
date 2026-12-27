@@ -2394,6 +2394,76 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/bouquet/bolt_6_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 6 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/bouquet/bolt_7_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 7 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -6517,7 +6587,7 @@
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 受注の状態が「出荷済」である、When 申し込む、Then 変更できないと示される</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 申し込みの結果が出た、When 結果を確認する、Then 変更の完了または不可が、画面で確認できる（メールなど他の手段は未決。イベントモデルの「届け日変更の結果連絡」）</li>
 </ul>
-<p><strong>AI の仮定</strong>: 却下された申し込みを変更回数に数えるかは未確認。</p>
+<p><strong>決定（ADR-0010、2026-12-26 承認）</strong>: 不可になった申込は、変更回数に数えない（確定のときだけ 1 回増える）。</p>
 <h3 id="us-18">US-18 届け日の変更の可否を判断して確定する<a class="headerlink" href="#us-18" title="Permanent link">&para;</a></h3>
 <p><strong>ユースケース</strong>: UC-06</p>
 <p><strong>として</strong>: 受注スタッフ
@@ -6531,7 +6601,7 @@
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 確定の間に別の受注が同じ単品を使い、足りなくなった、When 変更を確定する、Then 変更されず、不可として扱われる</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 更新が失敗した、When 受注と在庫推移を見る、Then 変更前のままである</li>
 </ul>
-<p><strong>AI の仮定</strong>: 変更を確定する主体を受注スタッフとした（未確定事項 4 の前半が未決）。</p>
+<p><strong>決定（ADR-0010、2026-12-26 承認）</strong>: 確定・不可を判断する主体は受注スタッフ（と経営者）。在庫が足りても自動では確定しない。</p>
 <h2 id="_2">ユースケースとの対応<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

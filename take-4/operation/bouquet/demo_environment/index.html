@@ -1966,6 +1966,76 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/bouquet/bolt_6_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 6 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/bouquet/bolt_7_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 7 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2160,6 +2230,17 @@
     <span class="md-ellipsis">
       
         デモデータ（業務を再現した初期データ）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bolt-7us-17us-18" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        届け日の変更の運用（Bolt 7。US-17・US-18）
       
     </span>
   </a>
@@ -5921,6 +6002,14 @@
 <td style="text-align: left;"><code>demo-customer-1</code>（山田）は、注文で保存された「山田 一郎」「山田 春子」と、契約で足した「山田 太郎」の 3 件。注文画面の「過去の届け先から選ぶ」で見える</td>
 </tr>
 <tr>
+<td style="text-align: left;">顧客のデモアカウント（Bolt 7）</td>
+<td style="text-align: left;"><code>demo-shop</code>（パスワード <code>demo-shop-password</code>。認証コード登録済み）。ログイン画面の「顧客（demo-shop）として試す」で入力済みになり、顧客向けの商品一覧を確かめ、注文してから注文履歴を確かめられる（受注は持たない）</td>
+</tr>
+<tr>
+<td style="text-align: left;">届け日の変更（Bolt 7）</td>
+<td style="text-align: left;">山田 花子の「これから出す」受注（届け日 3 日後）に、5 日後への変更の申込が 1 件（申込中）。判断の画面（<code>/admin/date-change-requests</code>）と、顧客の注文詳細の「変更の申込中」（<code>demo-customer-1</code> でログインして確かめる）を確かめられる</td>
+</tr>
+<tr>
 <td style="text-align: left;">受注</td>
 <td style="text-align: left;">8 件。今日出す 5 件（届け日は明日。うち 1 件は出荷済）と、これから出す 3 件</td>
 </tr>
@@ -5939,6 +6028,46 @@
 <li>デモ環境は、いつ起動しても「今日出す受注」を作れるよう、受付の締めを 23:59 にしています（<code>dev</code> の <code>bouquet.order.cutoff-time</code>。既定は 12:00）。このため、デモ環境では、夜まで当日出荷の注文を受け付けます。</li>
 <li>得意先の資格情報も、開発・デモ専用の公開の値です。<code>prod</code> では有効にできません（起動を止めます）。デモデータは再起動で初期状態に戻ります。</li>
 <li>出荷漏れ（出荷日が過ぎた受注）は、受注を過去の日付で作れないため、デモデータには含めません。</li>
+</ul>
+<h2 id="bolt-7us-17us-18">届け日の変更の運用（Bolt 7。US-17・US-18）<a class="headerlink" href="#bolt-7us-17us-18" title="Permanent link">&para;</a></h2>
+<p>得意先は、受注済で変更が 3 回未満の受注について、元の出荷日の前日までに、新しい届け日を申し込めます（注文履歴・詳細の「届け日を変更する」）。受注スタッフ（と経営者）が、在庫を見て確定か不可を決めます。結果は画面で伝わります（メールは送りません）。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">手順</th>
+<th style="text-align: left;">担当</th>
+<th style="text-align: left;">内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1. 申込を確かめる</td>
+<td style="text-align: left;">受注スタッフ</td>
+<td style="text-align: left;">管理メニューの「届け日の変更」（<code>/admin/date-change-requests</code>）で、申込中の一覧（古い順）を開く。受注一覧・詳細にも「変更の申込中」の印が出る。通知は出ないので、<strong>営業時間の始まりと昼に一覧を確かめる</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">2. 判断する</td>
+<td style="text-align: left;">受注スタッフ</td>
+<td style="text-align: left;">「判断する」で、新しい出荷日の前後 7 日の在庫推移を見る（この受注の確保を除いた値。不足の日に「不足」の印）。「確定できない見込み」と出たら、原則として不可にする</td>
+</tr>
+<tr>
+<td style="text-align: left;">3. 確定・不可</td>
+<td style="text-align: left;">受注スタッフ</td>
+<td style="text-align: left;">確定すると、受注の届け日・出荷日が更新され、変更回数が 1 増え、確保が新しい出荷日へ移る。確定の時点で在庫が足りなければ、変更せず、申込は不可になる（理由が画面に出る）。不可は変更回数に数えない</td>
+</tr>
+<tr>
+<td style="text-align: left;">4. 結果を伝える</td>
+<td style="text-align: left;">受注スタッフ</td>
+<td style="text-align: left;">得意先の注文詳細に、「届け日を変更しました」または「変更できませんでした。元の届け日のままお届けします」が出る。<strong>不可の場合は、得意先が画面を見に来ないことがある。出荷日が近いものは電話などで案内する</strong>（一覧は、いまの届け日が近い順に並ぶ）。元の出荷日を過ぎても判断されずに残った申込は、不可にして閉じる（自動では閉じない。次の Bolt の課題）</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>当日の変更</strong>: 元の出荷日の当日以降は、画面から申し込めない。電話などで受け、受注スタッフが対応を決める（画面の申込の対象外）。</li>
+<li><strong>同じ受注の二重の申込</strong>: 申込中のものがあるあいだは、重ねて申し込めない（結果を待つ）。判断のあとは新しく申し込める。</li>
+<li><strong>二重の判断</strong>: 同時に確定・不可を押しても、先の 1 回だけが有効になる。後の操作には「すでに判断済み」と出る。</li>
+<li><strong>ログに残る項目（B13）</strong>: 確定・不可のたびに、アプリケーションのログ（INFO）に「担当（ログイン ID）・受注 ID・申込 ID」を残す。氏名・住所などの個人情報は出さない。専用の監査テーブルは、本番運用の前に必要かを判断する（Bolt 7 の引き継ぎ）。</li>
+<li><strong>確認のしかた（ログ）</strong>: <code>heroku logs -a bouquet-demo --tail</code> で「届け日の変更を確定しました」「届け日の変更を不可にしました」を探す。</li>
 </ul>
 <h2 id="_2">構成<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <ul>

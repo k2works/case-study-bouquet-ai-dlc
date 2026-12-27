@@ -2193,6 +2193,76 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/bouquet/bolt_6_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 6 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/bouquet/bolt_7_plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bolt 7 計画
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -6070,7 +6140,17 @@
 <tr>
 <td style="text-align: left;">届け日変更の申込</td>
 <td style="text-align: left;">DateChangeRequest</td>
-<td style="text-align: left;">得意先からの届け日の変更の申し込み</td>
+<td style="text-align: left;">得意先からの届け日の変更の申し込み。状態は申込中・確定・不可。同じ受注に申込中は 1 件まで</td>
+</tr>
+<tr>
+<td style="text-align: left;">申込中</td>
+<td style="text-align: left;">RequestStatus.REQUESTED</td>
+<td style="text-align: left;">受注スタッフの判断を待っている申込。確定・不可になると変わらない</td>
+</tr>
+<tr>
+<td style="text-align: left;">電話の客</td>
+<td style="text-align: left;">（ログインのない Customer）</td>
+<td style="text-align: left;">ログインのアカウントを持たない得意先。氏名と連絡先（必須）で探し、スタッフが代理で注文を入力する</td>
 </tr>
 </tbody>
 </table>
@@ -6188,7 +6268,7 @@
 </tr>
 <tr>
 <td style="text-align: left;">変更回数</td>
-<td style="text-align: left;">0 以上 3 以下。届け日の変更ごとに 1 増える。却下を数えるかは未決（論点 4）。受注の詳細（A-10）に表示する（Bolt 5）</td>
+<td style="text-align: left;">0 以上 3 以下。届け日の変更ごとに 1 増える。不可は数えない（確定のときだけ増える。ADR-0010）。受注の詳細（A-10）に表示する（Bolt 5）</td>
 <td style="text-align: left;">要件定義の暫定決定</td>
 </tr>
 <tr>
@@ -6322,7 +6402,7 @@
 </tr>
 </tbody>
 </table>
-<p>確定の主体・申込の期限・却下の数え方は論点 4（未決）。確定の処理は、<code>Order</code>（届け日・出荷日・変更回数）と <code>ItemStock</code>（確保の移動）を同一トランザクションで更新する（契約: 出庫予定の移動）。</p>
+<p>確定の主体は受注スタッフ、申込の期限は「元の出荷日が今日より後」、<strong>不可は変更回数に数えない</strong>（論点 4。2026-12-26 に決定。ADR-0010）。確定の処理は、申込の行ロック → <code>ItemStock</code>（確保の移動）→ <code>Order</code>（届け日・出荷日・変更回数の条件つき更新）を同一トランザクションで行う（契約: 出庫予定の移動）。同じ受注に申込中は 1 件まで。確定・不可になった申込は変わらない。</p>
 <h2 id="4">4. 集約と整合性の境界<a class="headerlink" href="#4" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -6401,8 +6481,8 @@
 <td style="text-align: left;"><code>Arrival</code> が受取数量と差異を持つ（反映済み）</td>
 </tr>
 <tr>
-<td style="text-align: left;">4（届け日変更の主体・期限・却下の数え方）</td>
-<td style="text-align: left;"><code>DateChangeRequest</code> の状態と、<code>ChangeCount</code> を増やす契機</td>
+<td style="text-align: left;">4（届け日変更の主体・期限・却下の数え方。<strong>決定済み</strong>。ADR-0010）</td>
+<td style="text-align: left;"><code>DateChangeRequest</code> の状態（申込中 / 確定 / 不可）。変更回数は、確定のときだけ増える</td>
 </tr>
 <tr>
 <td style="text-align: left;">5（仕入先の登録）</td>

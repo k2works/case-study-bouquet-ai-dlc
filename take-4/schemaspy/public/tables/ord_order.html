@@ -118,6 +118,16 @@
                                     <td>
                                         <table border='0' cellspacing='0' cellpadding='0'>
                                             <tr>
+                                                <td title="dch_date_change_request.open_order_id&#39;s name implies that it&#39;s a child of ord_order.order_id, but it doesn&#39;t reference that column."><a href='dch_date_change_request.html'>dch_date_change_request</a><span class='relatedKey'>.open_order_id</span></td>
+                                                <td class="constraint detail">Implied Constraint</td>
+                                                <td class="constraint detail"><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>R</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td title="dch_date_change_request.order_id&#39;s name implies that it&#39;s a child of ord_order.order_id, but it doesn&#39;t reference that column."><a href='dch_date_change_request.html'>dch_date_change_request</a><span class='relatedKey'>.order_id</span></td>
+                                                <td class="constraint detail">Implied Constraint</td>
+                                                <td class="constraint detail"><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>R</span></td>
+                                            </tr>
+                                            <tr>
                                                 <td title="ord_order_line.order_id references ord_order.order_id via fk_ord_order_line_order"><a href='ord_order_line.html'>ord_order_line</a><span class='relatedKey'>.order_id</span></td>
                                                 <td class="constraint detail">fk_ord_order_line_order</td>
                                                 <td class="constraint detail"><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>R</span></td>
@@ -483,12 +493,12 @@
                                 </thead>
                                 <tbody>
                                 <tr>
-                                    <td>ck_ord_order_status</td>
-                                    <td>((status)::text &#61; ANY ((ARRAY[&#39;ORDERED&#39;::character varying, &#39;SHIPPED&#39;::character varying])::text[]))</td>
-                                </tr>
-                                <tr>
                                     <td>ck_ord_order_price</td>
                                     <td>(price &gt;&#61; 0)</td>
+                                </tr>
+                                <tr>
+                                    <td>ck_ord_order_status</td>
+                                    <td>((status)::text &#61; ANY ((ARRAY[&#39;ORDERED&#39;::character varying, &#39;SHIPPED&#39;::character varying])::text[]))</td>
                                 </tr>
                                 <tr>
                                     <td>ck_ord_order_change_count</td>

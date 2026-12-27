@@ -1,5 +1,6 @@
 flyway_schema_history
 stk_disposal
+dch_date_change_request
 cat_product_composition
 stk_reservation
 stk_expected_arrival

@@ -16,5 +16,6 @@ shp_shipment
 stk_expected_arrival
 stk_reservation
 cat_product_composition
+dch_date_change_request
 stk_disposal
 flyway_schema_history
