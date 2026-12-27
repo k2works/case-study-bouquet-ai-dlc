@@ -83,7 +83,7 @@ class DateChangeStatusAdviceTest {
         when(changes.statusOf(7L)).thenReturn(Optional.of(status("申込中", true)));
 
         mvc.perform(get("/shop/orders/7").with(user("hana")))
-                .andExpect(content().string(containsString("届け日の変更を申し込み中です")))
+                .andExpect(content().string(containsString("変更の申込中です")))
                 .andExpect(content().string(containsString("2026-06-12")));
     }
 
@@ -106,7 +106,7 @@ class DateChangeStatusAdviceTest {
     @Test
     void 申込がなければ_結果の表示は出ない() throws Exception {
         mvc.perform(get("/shop/orders/7").with(user("hana")))
-                .andExpect(content().string(not(containsString("届け日の変更を申し込み中"))))
+                .andExpect(content().string(not(containsString("変更の申込中です"))))
                 .andExpect(content().string(not(containsString("届け日を変更しました"))))
                 .andExpect(content().string(not(containsString("変更できませんでした"))));
     }
