@@ -1,0 +1,57 @@
+# AI-DLC の記録（aidlc/spaces/default）の公開用の設定です。
+# 原稿は、workflow（.github/workflows/mkdocs-aidlc.yml）が `site-src-aidlc/` に集めてから作ります。
+# 集めるもの：aidlc/spaces/default の markdown（audit/ は除く）。
+site_name: AI-DLC の記録（フレール・メモワール WEB ショップ）
+site_description: フレール・メモワール WEB ショップの AI-DLC の記録（requirements から Build and Test、CI Pipeline まで）
+site_author: Project Team
+repo_url: https://github.com/k2works/case-study-bouquet-ai-dlc
+repo_name: case-study-bouquet-ai-dlc
+
+docs_dir: site-src-aidlc
+site_dir: site-aidlc
+
+theme:
+  name: material
+  language: ja
+  palette:
+    primary: indigo
+    accent: indigo
+  features:
+    - navigation.tabs
+    - toc.integrate
+    - search.suggest
+    - search.highlight
+
+markdown_extensions:
+  - pymdownx.highlight
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - admonition
+  - toc:
+      permalink: true
+  - attr_list
+
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js
+
+plugins:
+  - search
+
+exclude_docs: |
+  audit/
+  .aidlc-engine/
+
+# 記録の中には、ほかの文書や手元のファイルへの相対リンクがあります。リンク切れは、警告にとどめます
+validation:
+  links:
+    not_found: info
+    absolute_links: info
+    unrecognized_links: info
+  nav:
+    omitted_files: info

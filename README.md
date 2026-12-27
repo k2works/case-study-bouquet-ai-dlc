@@ -2,6 +2,7 @@
 
 [![verify](https://github.com/k2works/case-study-bouquet-ai-dlc/actions/workflows/verify.yml/badge.svg?branch=take-3)](https://github.com/k2works/case-study-bouquet-ai-dlc/actions/workflows/verify.yml?query=branch%3Atake-3)
 [![Heroku デモ](https://img.shields.io/badge/Heroku-デモ環境-430098?logo=heroku&logoColor=white)](https://bouquet-demo-take3-60c4301b9cc5.herokuapp.com/login)
+[![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-AI--DLC_の記録-222?logo=github&logoColor=white)](https://k2works.github.io/case-study-bouquet-ai-dlc/take-3/)
 ![Java 25](https://img.shields.io/badge/Java-25-007396?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-6DB33F?logo=springboot&logoColor=white)
 ![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
