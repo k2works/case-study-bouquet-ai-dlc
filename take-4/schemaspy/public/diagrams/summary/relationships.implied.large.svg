@@ -435,10 +435,54 @@
 <polygon fill="#000000" stroke="#000000" points="402,-847.2001 410,-850.8 406,-847.2 410,-847.2 410,-847.2 410,-847.2 406,-847.2 410,-843.6 402,-847.2001 402,-847.2001"/>
 <ellipse fill="none" stroke="#000000" cx="398.8" cy="-847.2001" rx="3.2" ry="3.2"/>
 </g>
-<!-- dch_date_change_request -->
+<!-- flyway_schema_history -->
 <g id="node7" class="node">
+<title>flyway_schema_history</title>
+<g id="a_node7"><a xlink:href="../../tables/flyway_schema_history.html" xlink:title="flyway_schema_history" target="_top">
+<polygon fill="#ffffff" stroke="transparent" points="692,-1178.2 692,-1440.2 899,-1440.2 899,-1178.2 692,-1178.2"/>
+<polygon fill="#f5f5f5" stroke="transparent" points="692.5,-1417.2 692.5,-1440.2 899.5,-1440.2 899.5,-1417.2 692.5,-1417.2"/>
+<polygon fill="none" stroke="#000000" points="692.5,-1417.2 692.5,-1440.2 899.5,-1440.2 899.5,-1417.2 692.5,-1417.2"/>
+<text text-anchor="start" x="697.5" y="-1425.8" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00" fill="#000000">flyway_schema_history</text>
+<text text-anchor="start" x="865.0219" y="-1425.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">[table]</text>
+<polygon fill="none" stroke="#000000" points="692.5,-1395.2 692.5,-1417.2 899.5,-1417.2 899.5,-1395.2 692.5,-1395.2"/>
+<image xlink:href="../../images/primaryKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="697.5" y="-1412.2"/>
+<text text-anchor="start" x="721.5" y="-1402.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">installed_rank</text>
+<polygon fill="none" stroke="#000000" points="692.5,-1373.2 692.5,-1395.2 899.5,-1395.2 899.5,-1373.2 692.5,-1373.2"/>
+<text text-anchor="start" x="721.5" y="-1380.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">version</text>
+<polygon fill="none" stroke="#000000" points="692.5,-1351.2 692.5,-1373.2 899.5,-1373.2 899.5,-1351.2 692.5,-1351.2"/>
+<text text-anchor="start" x="721.5" y="-1358.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">description</text>
+<polygon fill="none" stroke="#000000" points="692.5,-1329.2 692.5,-1351.2 899.5,-1351.2 899.5,-1329.2 692.5,-1329.2"/>
+<text text-anchor="start" x="721.5" y="-1336.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">type</text>
+<polygon fill="none" stroke="#000000" points="692.5,-1307.2 692.5,-1329.2 899.5,-1329.2 899.5,-1307.2 692.5,-1307.2"/>
+<text text-anchor="start" x="721.5" y="-1314.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">script</text>
+<polygon fill="none" stroke="#000000" points="692.5,-1285.2 692.5,-1307.2 899.5,-1307.2 899.5,-1285.2 692.5,-1285.2"/>
+<text text-anchor="start" x="721.5" y="-1292.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">checksum</text>
+<polygon fill="none" stroke="#000000" points="692.5,-1263.2 692.5,-1285.2 899.5,-1285.2 899.5,-1263.2 692.5,-1263.2"/>
+<text text-anchor="start" x="721.5" y="-1270.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">installed_by</text>
+<polygon fill="none" stroke="#000000" points="692.5,-1241.2 692.5,-1263.2 899.5,-1263.2 899.5,-1241.2 692.5,-1241.2"/>
+<text text-anchor="start" x="721.5" y="-1248.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">installed_on</text>
+<polygon fill="none" stroke="#000000" points="692.5,-1219.2 692.5,-1241.2 899.5,-1241.2 899.5,-1219.2 692.5,-1219.2"/>
+<text text-anchor="start" x="721.5" y="-1226.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">execution_time</text>
+<polygon fill="#ffffff" stroke="transparent" points="692.5,-1197.2 692.5,-1219.2 899.5,-1219.2 899.5,-1197.2 692.5,-1197.2"/>
+<polygon fill="none" stroke="#000000" points="692.5,-1197.2 692.5,-1219.2 899.5,-1219.2 899.5,-1197.2 692.5,-1197.2"/>
+<text text-anchor="start" x="721.5" y="-1204.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">success</text>
+<polygon fill="#ffffff" stroke="transparent" points="692.5,-1178.2 692.5,-1197.2 899.5,-1197.2 899.5,-1178.2 692.5,-1178.2"/>
+<polygon fill="none" stroke="#000000" points="692.5,-1178.2 692.5,-1197.2 899.5,-1197.2 899.5,-1178.2 692.5,-1178.2"/>
+<polygon fill="#ffffff" stroke="transparent" points="693.5,-1179.2 693.5,-1196.2 762.5,-1196.2 762.5,-1179.2 693.5,-1179.2"/>
+<text text-anchor="start" x="695.5" y="-1184.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
+<polygon fill="#ffffff" stroke="transparent" points="762.5,-1179.2 762.5,-1196.2 830.5,-1196.2 830.5,-1179.2 762.5,-1179.2"/>
+<text text-anchor="start" x="793.4431" y="-1184.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
+<polygon fill="#ffffff" stroke="transparent" points="830.5,-1179.2 830.5,-1196.2 898.5,-1196.2 898.5,-1179.2 830.5,-1179.2"/>
+<text text-anchor="start" x="890.3862" y="-1184.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
+<polygon fill="#000000" stroke="#000000" points="762.5,-1179.2 762.5,-1196.2 762.5,-1196.2 762.5,-1179.2 762.5,-1179.2"/>
+<polygon fill="#000000" stroke="#000000" points="830.5,-1179.2 830.5,-1196.2 830.5,-1196.2 830.5,-1179.2 830.5,-1179.2"/>
+</a>
+</g>
+</g>
+<!-- dch_date_change_request -->
+<g id="node8" class="node">
 <title>dch_date_change_request</title>
-<g id="a_node7"><a xlink:href="../../tables/dch_date_change_request.html" xlink:title="dch_date_change_request" target="_top">
+<g id="a_node8"><a xlink:href="../../tables/dch_date_change_request.html" xlink:title="dch_date_change_request" target="_top">
 <polygon fill="#ffffff" stroke="transparent" points="888,-866.2 888,-1062.2 1115,-1062.2 1115,-866.2 888,-866.2"/>
 <polygon fill="#f5f5f5" stroke="transparent" points="888.5,-1039.2 888.5,-1062.2 1115.5,-1062.2 1115.5,-1039.2 888.5,-1039.2"/>
 <polygon fill="none" stroke="#000000" points="888.5,-1039.2 888.5,-1062.2 1115.5,-1062.2 1115.5,-1039.2 888.5,-1039.2"/>
@@ -554,50 +598,6 @@
 <path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M874.0987,-1003.8124C823.5678,-984.4748 883.2407,-854.2 813.5,-854.2"/>
 <polygon fill="#000000" stroke="#000000" points="880.6077,-1004.8915 887.9112,-1009.7515 884.5539,-1005.5458 888.5,-1006.2 888.5,-1006.2 888.5,-1006.2 884.5539,-1005.5458 889.0888,-1002.6485 880.6077,-1004.8915 880.6077,-1004.8915"/>
 <ellipse fill="none" stroke="#000000" cx="877.4508" cy="-1004.3681" rx="3.2" ry="3.2"/>
-</g>
-<!-- flyway_schema_history -->
-<g id="node8" class="node">
-<title>flyway_schema_history</title>
-<g id="a_node8"><a xlink:href="../../tables/flyway_schema_history.html" xlink:title="flyway_schema_history" target="_top">
-<polygon fill="#ffffff" stroke="transparent" points="692,-1178.2 692,-1440.2 899,-1440.2 899,-1178.2 692,-1178.2"/>
-<polygon fill="#f5f5f5" stroke="transparent" points="692.5,-1417.2 692.5,-1440.2 899.5,-1440.2 899.5,-1417.2 692.5,-1417.2"/>
-<polygon fill="none" stroke="#000000" points="692.5,-1417.2 692.5,-1440.2 899.5,-1440.2 899.5,-1417.2 692.5,-1417.2"/>
-<text text-anchor="start" x="697.5" y="-1425.8" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00" fill="#000000">flyway_schema_history</text>
-<text text-anchor="start" x="865.0219" y="-1425.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">[table]</text>
-<polygon fill="none" stroke="#000000" points="692.5,-1395.2 692.5,-1417.2 899.5,-1417.2 899.5,-1395.2 692.5,-1395.2"/>
-<image xlink:href="../../images/primaryKeys.png" width="11px" height="12px" preserveAspectRatio="xMinYMin meet" x="697.5" y="-1412.2"/>
-<text text-anchor="start" x="721.5" y="-1402.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">installed_rank</text>
-<polygon fill="none" stroke="#000000" points="692.5,-1373.2 692.5,-1395.2 899.5,-1395.2 899.5,-1373.2 692.5,-1373.2"/>
-<text text-anchor="start" x="721.5" y="-1380.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">version</text>
-<polygon fill="none" stroke="#000000" points="692.5,-1351.2 692.5,-1373.2 899.5,-1373.2 899.5,-1351.2 692.5,-1351.2"/>
-<text text-anchor="start" x="721.5" y="-1358.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">description</text>
-<polygon fill="none" stroke="#000000" points="692.5,-1329.2 692.5,-1351.2 899.5,-1351.2 899.5,-1329.2 692.5,-1329.2"/>
-<text text-anchor="start" x="721.5" y="-1336.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">type</text>
-<polygon fill="none" stroke="#000000" points="692.5,-1307.2 692.5,-1329.2 899.5,-1329.2 899.5,-1307.2 692.5,-1307.2"/>
-<text text-anchor="start" x="721.5" y="-1314.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">script</text>
-<polygon fill="none" stroke="#000000" points="692.5,-1285.2 692.5,-1307.2 899.5,-1307.2 899.5,-1285.2 692.5,-1285.2"/>
-<text text-anchor="start" x="721.5" y="-1292.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">checksum</text>
-<polygon fill="none" stroke="#000000" points="692.5,-1263.2 692.5,-1285.2 899.5,-1285.2 899.5,-1263.2 692.5,-1263.2"/>
-<text text-anchor="start" x="721.5" y="-1270.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">installed_by</text>
-<polygon fill="none" stroke="#000000" points="692.5,-1241.2 692.5,-1263.2 899.5,-1263.2 899.5,-1241.2 692.5,-1241.2"/>
-<text text-anchor="start" x="721.5" y="-1248.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">installed_on</text>
-<polygon fill="none" stroke="#000000" points="692.5,-1219.2 692.5,-1241.2 899.5,-1241.2 899.5,-1219.2 692.5,-1219.2"/>
-<text text-anchor="start" x="721.5" y="-1226.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">execution_time</text>
-<polygon fill="#ffffff" stroke="transparent" points="692.5,-1197.2 692.5,-1219.2 899.5,-1219.2 899.5,-1197.2 692.5,-1197.2"/>
-<polygon fill="none" stroke="#000000" points="692.5,-1197.2 692.5,-1219.2 899.5,-1219.2 899.5,-1197.2 692.5,-1197.2"/>
-<text text-anchor="start" x="721.5" y="-1204.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000">success</text>
-<polygon fill="#ffffff" stroke="transparent" points="692.5,-1178.2 692.5,-1197.2 899.5,-1197.2 899.5,-1178.2 692.5,-1178.2"/>
-<polygon fill="none" stroke="#000000" points="692.5,-1178.2 692.5,-1197.2 899.5,-1197.2 899.5,-1178.2 692.5,-1178.2"/>
-<polygon fill="#ffffff" stroke="transparent" points="693.5,-1179.2 693.5,-1196.2 762.5,-1196.2 762.5,-1179.2 693.5,-1179.2"/>
-<text text-anchor="start" x="695.5" y="-1184.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
-<polygon fill="#ffffff" stroke="transparent" points="762.5,-1179.2 762.5,-1196.2 830.5,-1196.2 830.5,-1179.2 762.5,-1179.2"/>
-<text text-anchor="start" x="793.4431" y="-1184.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
-<polygon fill="#ffffff" stroke="transparent" points="830.5,-1179.2 830.5,-1196.2 898.5,-1196.2 898.5,-1179.2 830.5,-1179.2"/>
-<text text-anchor="start" x="890.3862" y="-1184.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#000000"> &#160;</text>
-<polygon fill="#000000" stroke="#000000" points="762.5,-1179.2 762.5,-1196.2 762.5,-1196.2 762.5,-1179.2 762.5,-1179.2"/>
-<polygon fill="#000000" stroke="#000000" points="830.5,-1179.2 830.5,-1196.2 830.5,-1196.2 830.5,-1179.2 830.5,-1179.2"/>
-</a>
-</g>
 </g>
 <!-- prc_purchase_order&#45;&gt;cat_supplier -->
 <g id="edge14" class="edge">

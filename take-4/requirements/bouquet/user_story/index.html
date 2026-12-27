@@ -6601,6 +6601,7 @@
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 確定の間に別の受注が同じ単品を使い、足りなくなった、When 変更を確定する、Then 変更されず、不可として扱われる</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 更新が失敗した、When 受注と在庫推移を見る、Then 変更前のままである</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 判断されないまま元の出荷日の当日になった（または受注が出荷済になった）、When 受注スタッフが申込の一覧・判断の画面を開く、または確定する、Then 申込は期限切れとして不可で閉じられ、受注の届け日・出荷日・変更回数・確保は変わらない（Bolt 8）</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Given 申込が期限切れだがスタッフがまだ閉じていない、When 得意先が注文の詳細を開く、Then 「届け日の変更の受付を終了しました。元の届け日のままお届けします」と示され、「申込中」とは示されない（Bolt 9）</li>
 </ul>
 <p><strong>決定（ADR-0010、2026-12-26 承認）</strong>: 確定・不可を判断する主体は受注スタッフ（と経営者）。在庫が足りても自動では確定しない。</p>
 <h2 id="_2">ユースケースとの対応<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
