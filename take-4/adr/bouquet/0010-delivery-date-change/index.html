@@ -5783,6 +5783,13 @@
 <li>受注の画面（<code>order</code> のテンプレート 4 つ）に結果を示すため、<code>datechange/status</code> の Thymeleaf 部品を差し込む。モデルの <code>dateChanges</code> は <code>datechange</code> の <code>@ControllerAdvice</code>（<code>order.adapter.web</code> の画面だけに効く）が足す。Java の依存は B1 を守るが、テンプレートの段では <code>order</code> が部品名・<code>dateChanges</code>・URL を知る。ArchUnit では見えないので、受注の画面の描画テスト（<code>DateChangeStatusAdviceTest</code>）を契約テストとして保つ。</li>
 <li>画面の合成専用の層は、今は作らない。画面が 3 つ以上の Unit にまたがるようになってから判断する。ADR-0009 で <code>AdminCustomerController</code> を <code>order</code> の下に置いた判断は、そのまま残す（customer の書き込みを呼べる場所の制限は、持ち越し D-5 として別に扱う）。</li>
 </ul>
+<h3 id="8-bolt-8">8. 期限切れの申込は、不可で閉じる（Bolt 8 の追記）<a class="headerlink" href="#8-bolt-8" title="Permanent link">&para;</a></h3>
+<ul>
+<li>申込中のまま、受注が出荷済になった、または元の出荷日の当日以降になった申込は、確定できない。スタッフが一覧・判断の画面を開いたとき、および確定を試みたときに、<strong>不可（<code>REJECTED</code>）で閉じる</strong>。専用の状態（<code>EXPIRED</code>）は足さない（スキーマを変えない。得意先から見た結果は同じで、変更されない）。変更回数は数えず、受注と確保は変えない。</li>
+<li>期限切れには、希望の出荷日がすでに過去になった申込も含める（確定の試算が例外になり、判断画面が開けなくなるため）。</li>
+<li>定時ジョブは作らない（運用の追加になるため）。閉じたことは、担当「自動」としてログに残し、スタッフが一覧を開いたとき「不可で閉じました。得意先へご連絡ください」と一覧の上に示す。<strong>既知の制約</strong>: スタッフが開くまでは、得意先の画面と受注の印は「申込中」のまま見える（本番運用の前に、表示時の読み取りでの判定を検討する）。</li>
+<li>確定を試みて期限切れだったときの結果は <code>DecisionResult.Expired</code>（画面は「出荷日の当日以降（または出荷済）のため、確定できませんでした」と示す）。</li>
+</ul>
 <h2 id="_4">結果<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <ul>
 <li>確定が途中で失敗しても、受注・確保・申込は変更前のままになる（トランザクションの外の結合テストで確かめる）。</li>
