@@ -12,6 +12,7 @@ Source of truth: one file per scope under `.claude/scopes/aidlc-<name>.md` (iden
 
 | Scope          | Depth         | TestStrategy | EXECUTE / Total |
 |----------------|---------------|--------------|-----------------|
+| booster-flow-lean | Standard      | (default)    | 23 / 33         |
 | bugfix         | Minimal       | (default)    | 9 / 33          |
 | classic        | Standard      | (default)    | 18 / 33         |
 | enterprise     | Comprehensive | (default)    | 33 / 33         |

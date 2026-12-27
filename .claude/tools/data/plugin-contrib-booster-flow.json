@@ -1,0 +1,117 @@
+{
+  "units-generation": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "practices-discovery": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "delivery-planning": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "refined-mockups": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "requirements-analysis": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "user-stories": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "reverse-engineering": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "contract-design": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "domain-design": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "code-generation": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "functional-design": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "build-and-test": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "infrastructure-design": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "nfr-design": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "ci-pipeline": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "nfr-requirements": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "intent-capture": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "rough-mockups": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "scope-definition": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "feasibility": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "workspace-detection": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "workspace-scaffold": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  },
+  "state-init": {
+    "scopes": [
+      "booster-flow-lean"
+    ]
+  }
+}

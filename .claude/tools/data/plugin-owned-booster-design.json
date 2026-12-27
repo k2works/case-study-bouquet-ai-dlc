@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "name": "booster-design",
+  "files": [
+    {
+      "path": ".claude/sensors/aidlc-boundary-evidence.md",
+      "sha256": "sha256:20278fe8eb965931771f3c81234879ffcadfddcea52e3aa54ef8a850a11af458"
+    },
+    {
+      "path": ".claude/tools/aidlc-sensor-boundary-evidence.ts",
+      "sha256": "sha256:4adda67f58b7bf22f789a226aefc1667c73c56fbfde58f753d16c740ac1a78da"
+    }
+  ]
+}

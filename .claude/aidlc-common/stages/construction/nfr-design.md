@@ -53,6 +53,7 @@ sensors:
   - linter
   - type-check
   - traceability
+  - boundary-evidence
 scopes:
   - enterprise
   - feature
@@ -60,6 +61,7 @@ scopes:
   - infra
   - classic
   - workshop
+  - booster-flow-lean
 inputs: NFR requirements artifacts, functional design artifacts
 outputs: "performance-design.md, security-design.md, scalability-design.md, reliability-design.md, observability-design.md, logical-components.md, traceability.json (under this stage's per-unit record dir, engine-resolved); per-kind applicability via produces_kinds (untagged unit: all)"
 ---
@@ -123,6 +125,16 @@ Design concrete solutions for each NFR category:
 - **Reliability**: Circuit breakers, retry policies with backoff, health checks, graceful degradation, failover strategies, data replication
 - **Observability**: Metrics collection strategy, structured logging design, distributed tracing architecture, alerting rules, dashboard specifications, SLI/SLO tracking, correlation ID propagation
 
+
+<!-- plugin:booster-design:after-step:4:100:3725d7c6 -->
+### Step (booster-design): State the component boundaries
+
+In `logical-components.md`, add a `## Component Boundaries` section. List the
+components this unit touches, the role each class plays (domain, application,
+adapter) and the published contract each component exposes. Name the automated
+check that guards these boundaries (a test that runs with the unit tests). If
+you could not add one, write the reason under the same heading as a deviation.
+<!-- /plugin:booster-design:after-step:4:100:3725d7c6 -->
 ### Step 5: Generate Artifacts
 
 Generate the following in `<record>/construction/{unit-name}/nfr-design/`:
