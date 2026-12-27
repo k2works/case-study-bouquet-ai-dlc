@@ -48,6 +48,8 @@ class DemoDataRunnerTest {
     @Autowired
     CustomerService customers;
     @Autowired
+    com.example.bouquet.datechange.application.DateChangeService changes;
+    @Autowired
     com.example.bouquet.account.application.AccountService accounts;
 
     @Autowired
@@ -75,6 +77,19 @@ class DemoDataRunnerTest {
         long accountId = accounts.findAccountId("demo-shop").orElseThrow();
         assertThat(accounts.otpEnabled(accountId)).isTrue();
         assertThat(accounts.verifyPassword("demo-shop", "demo-shop-password").verified()).isTrue();
+    }
+
+    @Test
+    void 届け日の変更の申込中が1件ある() {
+        var open = changes.openRequests();
+
+        assertThat(open).singleElement().satisfies(r -> {
+            assertThat(r.statusLabel()).isEqualTo("申込中");
+            assertThat(r.customerName()).isEqualTo("山田 花子");
+            assertThat(r.requestedDeliveryDate()).isAfter(r.currentDeliveryDate());
+        });
+        // 申込中の受注は、まだ元の届け日・変更回数 0 のまま（判断はスタッフがする）
+        assertThat(orders.findById(open.getFirst().orderId()).orElseThrow().changeCount()).isZero();
     }
 
     @Test
@@ -122,7 +137,8 @@ class DemoDataRunnerTest {
 
         assertThatThrownBy(() -> new DemoDataRunner(prod, Clock.systemUTC(), mock(CatalogService.class),
                 mock(ProcurementService.class), mock(StockService.class), mock(CustomerService.class),
-                mock(OrderService.class), mock(ShippingService.class), true))
+                mock(OrderService.class), mock(ShippingService.class),
+                mock(com.example.bouquet.datechange.application.DateChangeService.class), true))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -131,7 +147,8 @@ class DemoDataRunnerTest {
         CatalogService untouched = mock(CatalogService.class);
         DemoDataRunner runner = new DemoDataRunner(new MockEnvironment(), Clock.systemUTC(), untouched,
                 mock(ProcurementService.class), mock(StockService.class), mock(CustomerService.class),
-                mock(OrderService.class), mock(ShippingService.class), false);
+                mock(OrderService.class), mock(ShippingService.class),
+                mock(com.example.bouquet.datechange.application.DateChangeService.class), false);
 
         runner.run(null);
 

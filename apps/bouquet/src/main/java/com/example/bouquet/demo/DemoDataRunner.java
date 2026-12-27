@@ -4,6 +4,7 @@ import com.example.bouquet.catalog.application.CatalogService;
 import com.example.bouquet.catalog.domain.model.item.ItemId;
 import com.example.bouquet.catalog.domain.model.product.CompositionLine;
 import com.example.bouquet.customer.application.CustomerService;
+import com.example.bouquet.datechange.application.DateChangeService;
 import com.example.bouquet.order.application.OrderService;
 import com.example.bouquet.order.application.OrderService.PlaceCommand;
 import com.example.bouquet.order.application.OrderService.PlaceResult;
@@ -54,9 +55,11 @@ class DemoDataRunner implements ApplicationRunner {
     private final CustomerService customers;
     private final OrderService orders;
     private final ShippingService shipping;
+    private final DateChangeService dateChanges;
 
     DemoDataRunner(Environment environment, Clock clock, CatalogService catalog, ProcurementService procurement,
                    StockService stock, CustomerService customers, OrderService orders, ShippingService shipping,
+                   DateChangeService dateChanges,
                    @Value("${bouquet.demo-data.enabled:false}") boolean enabled) {
         if (enabled && environment.acceptsProfiles(Profiles.of("prod"))) {
             throw new IllegalStateException("prod では、デモデータの登録（bouquet.demo-data）を有効にできません");
@@ -69,6 +72,7 @@ class DemoDataRunner implements ApplicationRunner {
         this.customers = customers;
         this.orders = orders;
         this.shipping = shipping;
+        this.dateChanges = dateChanges;
     }
 
     @Override
@@ -83,6 +87,7 @@ class DemoDataRunner implements ApplicationRunner {
         long[] customerIds = registerCustomers();
         List<Long> orderIds = placeOrders(customerIds, products, today);
         registerPhoneCustomerAndDestinations(customerIds);
+        requestDateChange(customerIds[0], orderIds.get(6), today);
         // 今日出す 1 件目は出荷済にし、出荷の画面に「出荷済」の受注がある状態にする
         shipping.register(orderIds.get(0));
         // 白ユリが輸送中に傷み、今日出す 2 件ぶんに足りなくなる（出荷の画面の「不足」を見せる）
@@ -188,6 +193,14 @@ class DemoDataRunner implements ApplicationRunner {
         customers.registerPhoneCustomer("高田 聡", "090-0000-0009");
         customers.rememberDestination(customerIds[0], "山田 太郎", "大阪府大阪市サンプル区 9-8-7", "06-0000-0010",
                 java.time.LocalDateTime.now());
+    }
+
+    /**
+     * 届け日の変更の申込を 1 件作る（Bolt 7。スタッフの判断画面と、得意先の「申込中」の表示の確認用）。
+     * 山田 花子の「これから出す」受注（届け日は 3 日後）を、2 日遅らせたい申込。判断はスタッフがする。
+     */
+    private void requestDateChange(long customerId, long orderId, LocalDate today) {
+        dateChanges.request(customerId, orderId, today.plusDays(5));
     }
 
     /** 受注を作る。今日出す 5 件（届け日は明日）と、これから出す 3 件。 */
